@@ -93,7 +93,11 @@ Tracked per skill based on the student's **best 10-question Galaxy Training sess
 - `9 – 10 / 10` → **3 Stars (`★★★`)**
 - `6 – 8 / 10` → **2 Stars (`★★☆`)**
 - `4 – 5 / 10` → **1 Star (`★☆☆`)**
-- `1 – 3 / 10` → **0 Stars (`☆☆☆`)** — recorded in High Score Report under the `1–3` improvement tier.
+- `0 – 3 / 10` → **0 Stars (`☆☆☆`)** — recorded in High Score Report under the `0–3` improvement tier.
+
+`training_skill_stats.has_full_session` tells a real `0 / 10` from a skill without a finished session. Reports show `–` instead of `0/10` for the latter.
+
+Report cards order focus areas and lesson advice by: *Beginning*, then skills with 2–9 answers below 60%, then *Competent* (each lowest result first), then for lessons the remaining skills in curriculum order.
 
 ### 4.3 Daily Orbit Adaptive Selection Algorithm
 When generating a student's 10-question Daily Orbit set:
@@ -101,6 +105,8 @@ When generating a student's 10-question Daily Orbit set:
 2. Weight selection: **40%** *Beginning/Weak* skills, **30%** *Unattempted/Incomplete* skills, **20%** *Competent* reinforcement, **10%** *Mastery* spaced-repetition review.
 3. Map question difficulty (`1–5` flames) across the 10-node path and student's selected Tier (**Elementary** = diff 1–3, **Intermediate** = diff 2–4, **Advanced** = diff 3–5, **Master** = diff 4–5 + HOTS).
 4. Guarantee zero duplicate question IDs or `(templateId, seed)` pairs seen by the student in the last 30 days.
+
+**Current state**: `mathengine.PickTemplates` covers points 1 and 3 and rotates through all skills by the time since each was last used (the student's last 14 paths). It is shared with Star Duels, Super Warp and Sunday Meteor. Weighting by proficiency (point 2) is not built yet, see issue #61.
 
 ---
 

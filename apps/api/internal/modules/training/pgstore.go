@@ -22,6 +22,7 @@ type pgPracticePayload struct {
 	Submitted        map[int]map[string]string  `json:"submitted,omitempty"`
 	GeneratorVersion int                        `json:"generatorVersion,omitempty"`
 	TemplateCode     string                     `json:"templateCode,omitempty"`
+	ResumeEligible   bool                       `json:"resumeEligible,omitempty"`
 }
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
@@ -99,7 +100,7 @@ func (s *Service) loadNationalAveragesPG(ctx context.Context) (map[string]int, e
 func (s *Service) loadStatsPG(ctx context.Context, studentID string) (map[string]*skillStat, error) {
 	stMap := make(map[string]*skillStat)
 	rows, err := s.pool.Query(ctx, `
-		SELECT skill_code, recent_results, best_session_score, best_stars
+		SELECT skill_code, recent_results, best_session_score, best_stars, has_full_session
 		FROM training_skill_stats
 		WHERE student_id = $1::uuid
 	`, studentID)
@@ -111,14 +112,15 @@ func (s *Service) loadStatsPG(ctx context.Context, studentID string) (map[string
 		var code string
 		var resultsRaw []byte
 		var bestScore, bestStars int
-		if err := rows.Scan(&code, &resultsRaw, &bestScore, &bestStars); err != nil {
+		var hasFullSession bool
+		if err := rows.Scan(&code, &resultsRaw, &bestScore, &bestStars, &hasFullSession); err != nil {
 			return nil, err
 		}
 		var win []bool
 		if err := json.Unmarshal(resultsRaw, &win); err != nil {
 			return nil, err
 		}
-		stMap[code] = &skillStat{recentWindow: win, bestSessionScore: bestScore, bestStars: bestStars}
+		stMap[code] = &skillStat{recentWindow: win, bestSessionScore: bestScore, bestStars: bestStars, hasFullSession: hasFullSession}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -179,9 +181,9 @@ func recordSkillStatPG(ctx context.Context, tx pgx.Tx, studentID, skillCode stri
 	}
 	var st skillStat
 	var results []byte
-	if err := tx.QueryRow(ctx, `SELECT recent_results, best_session_score, best_stars
+	if err := tx.QueryRow(ctx, `SELECT recent_results, best_session_score, best_stars, has_full_session
 		FROM training_skill_stats WHERE student_id = $1::uuid AND skill_code = $2 FOR UPDATE`,
-		studentID, skillCode).Scan(&results, &st.bestSessionScore, &st.bestStars); err != nil {
+		studentID, skillCode).Scan(&results, &st.bestSessionScore, &st.bestStars, &st.hasFullSession); err != nil {
 		return err
 	}
 	if err := json.Unmarshal(results, &st.recentWindow); err != nil {
@@ -207,10 +209,23 @@ func saveSkillStatPG(ctx context.Context, tx pgx.Tx, studentID, skillCode string
 		UPDATE training_skill_stats SET
 			recent_results = $3::jsonb, recent_window_count = $4, recent_correct_count = $5,
 			proficiency_pct = $6, proficiency_tier = $7, best_session_score = $8, best_stars = $9,
+			has_full_session = $10,
 			updated_at = NOW()
 		WHERE student_id = $1::uuid AND skill_code = $2
-	`, studentID, skillCode, resultsRaw, len(st.recentWindow), correct, pct, string(tier), st.bestSessionScore, st.bestStars)
+	`, studentID, skillCode, resultsRaw, len(st.recentWindow), correct, pct, string(tier), st.bestSessionScore, st.bestStars, st.hasFullSession)
 	return err
+}
+
+func (s *Service) latestActiveSessionIDPG(ctx context.Context, tx pgx.Tx, studentID string) (string, error) {
+	var id string
+	err := tx.QueryRow(ctx, `SELECT id FROM training_practice_sessions WHERE student_id = $1::uuid AND mode = 'PRACTICE'
+ AND answered->'resumeEligible' = 'true'::jsonb
+ AND (SELECT count(*) FROM jsonb_each(COALESCE(answered->'answered', '{}'::jsonb)) AS a WHERE a.value = 'true'::jsonb) < jsonb_array_length(COALESCE(answered->'seeds', '[]'::jsonb))
+ ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE`, studentID).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrSessionNotFound
+	}
+	return id, err
 }
 
 func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string) (*activePractice, error) {
@@ -248,6 +263,7 @@ func (s *Service) loadSessionPG(ctx context.Context, tx pgx.Tx, sessionID string
 		}
 	}
 	return &activePractice{
+		resumeEligible:   payload.ResumeEligible,
 		sessionID:        sessionID,
 		studentID:        studentID,
 		skillCode:        skillCode,
@@ -267,6 +283,7 @@ func (s *Service) saveSessionPG(ctx context.Context, sess *activePractice, grade
 		return nil
 	}
 	raw, err := json.Marshal(pgPracticePayload{
+		ResumeEligible:   sess.resumeEligible,
 		Seeds:            sess.seeds,
 		Curated:          sess.curated,
 		Answered:         sess.answered,

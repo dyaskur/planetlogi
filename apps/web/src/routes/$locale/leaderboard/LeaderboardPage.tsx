@@ -13,7 +13,6 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
   const user = useAuthStore((s) => s.user);
   const [selectedCode, setSelectedCode] = useState("HERO_OF_DAY");
   const [scope, setScope] = useState<"CLASS" | "SCHOOL" | "NATIONAL">("NATIONAL");
-  const [filterGrade, setFilterGrade] = useState<number>(0);
   const [viewMode, setViewMode] = useState<"TOP50" | "NEARBY">("TOP50");
   const [elapsed, setElapsed] = useState(0);
 
@@ -23,9 +22,9 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
   });
 
   const boardQuery = useQuery({
-    queryKey: ["lb-board", selectedCode, scope, filterGrade, viewMode, locale],
+    queryKey: ["lb-board", selectedCode, scope, viewMode, locale],
     queryFn: () =>
-      apiClient.getLeaderboardBoard(selectedCode, { scope, filterGrade, viewMode, locale }),
+      apiClient.getLeaderboardBoard(selectedCode, { scope, filterGrade: 0, viewMode, locale }),
   });
 
   useEffect(() => {
@@ -52,8 +51,6 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
   const activeChallenge = board?.challenge ?? challenges.find((c) => c.code === selectedCode);
   const studentGrade =
     typeof user?.grade === "number" && user.grade >= 1 && user.grade <= 6 ? user.grade : null;
-  const gradeFilterIncompatible =
-    filterGrade !== 0 && studentGrade !== null && filterGrade !== studentGrade;
 
   // Only the first load of the challenge list may replace the whole page. Switching
   // the board, scope, grade or view keeps the controls on screen, so a slow or failed
@@ -102,8 +99,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
         </span>
       </div>
 
-      {/* 6 Open Challenges */}
-      <div className="space-y-2">
+      {openChallenges.length > 0 && <div className="space-y-2">
         <p className="text-xs font-bold uppercase tracking-wider text-indigo-300">
           {t("leaderboard.openSection")}
         </p>
@@ -124,10 +120,9 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
-      {/* 4 Seasonal Challenges */}
-      <div className="space-y-2">
+      {seasonalChallenges.length > 0 && <div className="space-y-2">
         <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
           {t("leaderboard.seasonalSection")}
         </p>
@@ -148,15 +143,16 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Filters + Drill-down Board */}
       <div className="grid gap-6 lg:grid-cols-3">
-        <GalaxyCard className="lg:col-span-2 space-y-4">
+        <GalaxyCard className={(board?.hallOfFame.length ?? 0) > 0 ? "lg:col-span-2 space-y-4" : "lg:col-span-3 space-y-4"}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-xl font-extrabold text-white">
                 {activeChallenge?.icon} {activeChallenge?.title}
+                {studentGrade !== null ? ` · ${t("leaderboard.gradeOption", { grade: studentGrade })}` : null}
               </h2>
               <p className="text-xs text-slate-300">{activeChallenge?.description}</p>
             </div>
@@ -181,19 +177,6 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
                 {t(`leaderboard.scopes.${sc}`)}
               </button>
             ))}
-
-            <select
-              value={filterGrade}
-              onChange={(e) => setFilterGrade(Number(e.target.value))}
-              className="min-h-11 rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-xs font-bold text-white"
-            >
-              <option value={0}>{t("leaderboard.allGrades")}</option>
-              {[1, 2, 3, 4, 5, 6].map((g) => (
-                <option key={g} value={g}>
-                  {t("leaderboard.gradeOption", { grade: g })}
-                </option>
-              ))}
-            </select>
 
             <div className="ml-auto flex gap-1.5">
               <button
@@ -235,59 +218,23 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
             )
           ) : entries.length === 0 ? (
             <div className="flex flex-col items-center gap-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center">
-              {gradeFilterIncompatible ? (
-                <>
-                  <p className="text-xl font-extrabold text-white">
-                    {t("leaderboard.gradeFilterEmptyTitle")}
-                  </p>
-                  <p className="text-sm text-slate-300">
-                    {t("leaderboard.gradeFilterEmptyBody", {
-                      grade: studentGrade ?? filterGrade,
-                    })}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2">
-                    <GalaxyButton onClick={() => setFilterGrade(0)}>
-                      {t("leaderboard.gradeFilterAllGrades")}
-                    </GalaxyButton>
-                    {studentGrade !== null ? (
-                      <GalaxyButton
-                        variant="secondary"
-                        onClick={() => setFilterGrade(studentGrade)}
-                      >
-                        {t("leaderboard.gradeFilterMyGrade", { grade: studentGrade })}
-                      </GalaxyButton>
-                    ) : null}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <p className="text-xl font-extrabold text-white">
-                    {t("leaderboard.emptyTitle")}
-                  </p>
-                  <p className="text-sm text-slate-300">
-                    {board.challenge.code === "SUPER_NOVA"
-                      ? t("leaderboard.emptySuperNovaBody")
-                      : t("leaderboard.emptyBody")}
-                  </p>
-                  {board.challenge.code === "SUPER_NOVA" ? (
-                    <Link
-                      to="/$locale/super-nova"
-                      params={{ locale }}
-                      className={galaxyButtonClass("primary", "md")}
-                    >
-                      {t("leaderboard.emptySuperNovaCta")}
-                    </Link>
-                  ) : (
-                    <Link
-                      to="/$locale/daily-orbit"
-                      params={{ locale }}
-                      className={galaxyButtonClass("primary", "md")}
-                    >
-                      {t("leaderboard.emptyCta")}
-                    </Link>
-                  )}
-                </>
-              )}
+              <p className="text-xl font-extrabold text-white">{t("leaderboard.emptyTitle")}</p>
+              <p className="text-sm text-slate-300">
+                {t(`leaderboard.emptyBoards.${board.challenge.code}`, { defaultValue: t("leaderboard.emptyUnknownBody") })}
+              </p>
+              {board.challenge.code === "SUPER_NOVA" ? (
+                <Link to="/$locale/super-nova" params={{ locale }} className={galaxyButtonClass("primary", "md")}>
+                  {t("leaderboard.emptySuperNovaCta")}
+                </Link>
+              ) : board.challenge.code === "STAR_CREW" ? (
+                <Link to="/$locale/star-crew" params={{ locale }} className={galaxyButtonClass("primary", "md")}>
+                  {t("leaderboard.emptyCrewCta")}
+                </Link>
+              ) : ["HERO_OF_DAY", "TOP_BRAIN", "ORBIT_STREAK"].includes(board.challenge.code) ? (
+                <Link to="/$locale/daily-orbit" params={{ locale }} className={galaxyButtonClass("primary", "md")}>
+                  {t("leaderboard.emptyCta")}
+                </Link>
+              ) : null}
             </div>
           ) : (
             <div className="overflow-x-auto">
@@ -320,7 +267,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
                           ) : null}
                         </div>
                       </td>
-                      <td className="py-2.5 pr-3 text-slate-300">G{row.grade}</td>
+                      <td className="py-2.5 pr-3 text-slate-300">{t("leaderboard.gradeOption", { grade: row.grade })}</td>
                       <td className="py-2.5 text-right font-extrabold text-cyan-200 planetlogi-tabular">
                         {row.score}{" "}
                         {board.challenge.metricLabel
@@ -339,7 +286,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
 
         {/* Hall of Fame Archive */}
-        <GalaxyCard className="space-y-4">
+        {(board?.hallOfFame.length ?? 0) > 0 && <GalaxyCard className="space-y-4">
           <div className="flex items-center gap-2">
             <Trophy className="h-5 w-5 text-amber-300" />
             <h2 className="text-lg font-extrabold text-white">{t("leaderboard.hallOfFame")}</h2>
@@ -355,7 +302,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
                   <div>
                     <p className="text-sm font-bold text-white">{hof.winnerName}</p>
                     <p className="text-xs text-slate-300">
-                      {hof.season} • G{hof.grade}
+                      {hof.season} • {t("leaderboard.gradeOption", { grade: hof.grade })}
                     </p>
                   </div>
                 </div>
@@ -365,7 +312,7 @@ export function LeaderboardPage({ locale }: { locale: Locale }) {
               </div>
             ))}
           </div>
-        </GalaxyCard>
+        </GalaxyCard>}
       </div>
     </div>
   );

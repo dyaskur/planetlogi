@@ -8,22 +8,106 @@
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
 - [x] **ISSUE-95-MERGE** Reconcile #231 content and QA records in content/questions, tests and TASKS.md. *(Owner: agent-practice-95 | Done: 2026-12-28T11:53Z)*
+- [x] **ISSUE-95-CONFLICT** Reconcile practice changes with current main, resume and Mistake Bank. *(Owner: agent-practice-95 | Done: 2026-12-29T01:43Z)*
+  - Scope: API practice modules, migrations, question player, Training routes, API client and tests. Spec docs/02, 04, 07.
 - [x] **ISSUE-95-QA** Apply owner approval to the 24 Grade 2 replacements from #225 in content/questions and review CSVs. *(Owner: agent-practice-95 | Done: 2026-12-28T10:06Z)*
 - [x] **ISSUE-95** Curated student practice, strategies and inline answers *(Owner: agent-practice-95 | Done: 2026-12-28T09:49Z)*
   - Scope: content/questions, API seed, mathengine, practicebank, training, dailyorbit, academy, admincms report and preview, API client, web practice routes and question player, i18n, tests. Spec docs/02, 04, 07.
+- [!] **ISSUE-209** `[BE/FE]` Repair leaderboard availability and empty states *(Owner: agent-issue-209 | Blocked: repository-wide golangci-lint reports 27 existing findings outside this change; implementation and targeted checks complete)*
+  - **Depends On**: P3-BE-05, P3-FE-05. **Scope**: `apps/api/internal/modules/leaderboards/`, `apps/web/src/routes/$locale/leaderboard/`, `packages/i18n/locales/{en,id}/social.json`, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` (leaderboards).
+
+- [!] **ISSUE-99-REVIEW** `[BE/FE]` Address PR #229 review findings *(Owner: agent-99 | Blocked: repository-wide golangci-lint reports 27 existing findings outside changed lines)*
+  - **Depends On**: P1-BE-03, ISSUE-112. **Scope** mistake capture, privacy export, Training and API client. **Spec** docs/02-features-student-portal.md §6.
+
+- [x] **ISSUE-99-SYNC** `[SHARED]` Resolve PR #229 generated contract conflicts with main *(Owner: agent-99 | Done: 2026-12-28T11:37Z)*
+  - **Scope**: packages/api-client and TASKS.md. Preserve all auth and Mistake Bank operations.
+- [!] **ISSUE-99** `[BE/FE]` Student Mistake Bank and retries (#99) *(Owner: agent-99 | Blocked: resolve 25 pre-existing API lint findings and rerun golangci-lint run ./... before sign-off)*
+  - **Acceptance Criteria**: Capture each failed question once, grade retries privately, master after two consecutive correct retries, and provide EN/ID retry sessions and Academy links.
+  - **Depends On**: P1-BE-03, ISSUE-112. **Spec** docs/02-features-student-portal.md §6 and #99. **Scope** API migration, source modules, practice routes, client, Training and locales.
+- [x] **PR237-MIGRATION** `[DB]` Fix duplicate migration version *(Owner: agent-training-237-migration | Done: 2026-12-28T21:20Z)*
+  - **Depends On**: ISSUE-214-API. **Spec**: docs/08-technical-architecture-and-database.md.
+  - **Scope**: Training migration, TASKS.md.
+  - **Acceptance Criteria**: Unique migration ordering and isolated seed pass.
+
+- [x] **PR237-CACHE-REVIEW** `[FE]` Refresh Training progress after submission *(Owner: agent-training-237-cache | Done: 2026-12-28T21:16Z)*
+  - **Depends On**: PR237-PENDING-REVIEW. **Spec**: docs/02-features-student-portal.md §6.
+  - **Scope**: Training routes and tests, TASKS.md.
+  - **Acceptance Criteria**: Review and resumed sessions reflect settled answers; focused checks pass.
+
+- [x] **PR237-PENDING-REVIEW** `[FE]` Preserve Training progress during pending submissions *(Owner: agent-training-237-pending | Done: 2026-12-28T21:14Z)*
+  - **Depends On**: PR237-REVIEW. **Spec**: docs/02-features-student-portal.md §6.
+  - **Scope**: Training routes and tests, TASKS.md.
+  - **Acceptance Criteria**: Review cannot discard a pending answer update; regression and focused checks pass.
+
+- [x] **PR237-REVIEW** `[FE]` Keep Training answered indexes current after review *(Owner: agent-training-237-review | Done: 2026-12-28T21:07Z)*
+  - **Depends On**: ISSUE-214-API. **Spec**: docs/02-features-student-portal.md §6.
+  - **Scope**: Training routes and tests, TASKS.md.
+  - **Acceptance Criteria**: Submitted indexes survive review and answered questions are skipped; focused regression and checks pass.
+
+- [x] **ISSUE-214-API** `[BE/SHARED]` Restore latest unfinished Training practice *(Owner: agent-training-214-api | Done: 2026-12-28T14:50Z)*
+  - **Depends On**: P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md.
+  - **Scope**: Training backend, generated API contract, TASKS.md.
+  - **Acceptance Criteria**: Authenticated student-scoped latest unfinished regular session restores questions and progress in memory and PostgreSQL; focused tests and API generation pass.
+
+- [!] **ISSUE-214** `[BE/FE/SHARED]` Remember Training curriculum and shorten mobile path to practice *(Owner: agent-training-214-continuation | Blocked: signup curriculum is not exposed by profile; connect it when signup/profile support is available)*
+  - **Depends On**: P1-FE-03, P1-BE-03. **Spec**: docs/02-features-student-portal.md §6, docs/04-curriculum-and-pedagogy.md, docs/07-i18n-multilanguage-architecture.md.
+  - **Scope**: Training backend, API contract, additive migrations if needed, Training routes and locales, relevant tests, TASKS.md.
+  - **Acceptance Criteria**: Per-account curriculum precedence and persistence; compact mobile selector and resume action; EN/ID parity and responsive verification.
+
+- [x] **ISSUE-198/200** `[BE/FE/SHARED]` Name and order the parts of an answer; keep the Training review correct and answer each question once (#198, #200) *(Owner: agent-answers-198 | Done: 2026-12-28T22:25Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §6, `docs/03-question-engine-and-math-tools.md`, `docs/07-i18n-multilanguage-architecture.md`
+  - **Scope**: `apps/api/internal/modules/training/`, `apps/api/internal/mathengine/` (tests only), `apps/web/src/components/question-player/`, `apps/web/src/routes/$locale/training/`, `apps/web/src/routes/$locale/astro-quiz/AstroQuizPrintPage.tsx`, `packages/i18n/locales/{en,id}/training.json`, `packages/api-client/`, `scripts/ci/`, `docs/`, `TASKS.md`. The Star Duels page stays with #205.
+  - **Handoff**: `answerText()` in `components/question-player/answerText.ts` turns an answer into text for a child: parts in the order of the boxes with their labels and units, fractions as `5/8`, options as `B. 48`. Use it instead of printing the values or keys of an answer. `POST /api/v1/training/sessions/submit` no longer grades a question whose answer is stored: it returns the first result with `alreadyAnswered` and `submittedAnswer`, and `session.answeredIndexes`. Sessions from before answers were stored are graded as before, without changing totals. No migration or env var.
+  - **Verified**: `go vet ./...`, `go test` for training (with PostgreSQL 16) and mathengine, web tests, typecheck, lint, i18n parity; the new tests fail on the old code. Shots in `scripts/ci/training-answer-shots.mjs`.
+
+- [x] **ISSUE-196** `[FE/SHARED]` AstroQuiz • keep the answers when a student leaves a paper (#196) *(Owner: agent-quiz-196 | Done: 2026-12-28T12:45Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §9, `docs/03-question-engine-and-math-tools.md` §1
+  - **Scope**: `apps/web/src/routes/$locale/astro-quiz/`, `apps/web/src/components/question-player/QuestionPlayer.tsx`, `packages/api-client/src/`, `packages/i18n/locales/{en,id}/{astro-quiz,player}.json`, `scripts/ci/quiz-shots.mjs`, `docs/`, `TASKS.md`.
+  - **Handoff**: `AstroQuizPage` stores answers through the existing save endpoint after each question, on "Back", before another page opens (`useBlocker`), when the tab is hidden, and on reload or close (`saveAstroQuizPaper` is a `keepalive` request). A dialog asks before leaving only when a save fails. The page remounts per account, so typed answers never reach another child on the same device. AstroQuiz has one answer button ("Save & Next") and shows the save state beside the question numbers. No API change, migration or env var.
+
+- [!] **ISSUE-213** `[ENGINE]` Keep addition within 20 while preserving saved questions *(Owner: agent-issue-213 | Blocked: full API lint has 27 existing findings; full API test interrupted under resource pressure)*
+  - **Depends On**: ISSUE-82-PART2. **Spec**: `docs/04-curriculum-and-pedagogy.md` §2 and issue #213.
+  - **Scope**: `apps/api/internal/mathengine/`, `TASKS.md`. **Acceptance Criteria**: version the corrected generator, preserve version 1, and test bounded named templates over 5,000 seeds.
+
+- [x] **ISSUE-207** `[BE/FE/SHARED]` Fix Planet Stories reader and unlock flow (#207) *(Owner: agent-stories-207 | Done: 2026-12-28T16:30Z)*
+  - **Depends On**: `P3-BE-02`, `P3-FE-02`.
+  - **Spec**: `docs/02-features-student-portal.md`, `docs/07-i18n-multilanguage-architecture.md`.
+  - **Scope**: `apps/api/internal/modules/stories/`, `apps/api/db/migrations/202612280401_stories_completion.sql`, `apps/web/src/routes/$locale/stories/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/stories.json`, `tests/e2e/`, `TASKS.md`.
+  - **Acceptance Criteria**: Preserve page and reload localized chapter; confirm priced unlock with balance; actionable errors; chapter completion and replay; full-width illustration; bilingual responsive coverage.
+
+- [~] **ISSUE-204/205** `[BE/FE/SHARED]` Bell shows real notifications; Star Duels start only on purpose and keep their answers (#204, #205) *(Owner: agent-bell-duels-204 | Started: 2026-12-28T22:05Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §§2.1, 11.1, `docs/05-gamification-social-and-safety.md`, `docs/07-i18n-multilanguage-architecture.md`
+  - **Scope**: `apps/api/internal/modules/notifications/` (new), notification code in `apps/api/internal/modules/leaderboards/`, opponent list and incoming duels in `apps/api/internal/modules/social/`, `apps/api/cmd/{server,openapi}/main.go`, `apps/web/src/components/shell/`, `apps/web/src/routes/$locale/star-duels/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/{common,social}.json`, `scripts/ci/`, `docs/`, `TASKS.md`.
+  - **Handoff**: New module `apps/api/internal/modules/notifications/` owns `GET /api/v1/notifications` and `POST /api/v1/notifications/read` (body `{ids}`), with one source per message (`sources.go`); read marks are in `phase2_state` (`notifications_read_v1`). The bell (`components/shell/NotificationList.tsx`) writes the texts from type and values. Star Duels: filters no longer start a duel, start/accept/incomplete send ask first, answers are kept in `localStorage` per account and duel (`duelAnswers.ts`), `OpponentProfile.crewmate` is new. No migration or env var.
 
 - [x] **ISSUE-114** `[BE/FE/SHARED]` Academy • resume the last unfinished lesson and show skill progress (#114) *(Owner: agent-academy-114 | Done: 2026-12-28T06:28Z)*
   - **Spec**: `docs/02-features-student-portal.md` §§2.2, 6–7, `docs/04-curriculum-and-pedagogy.md`
   - **Scope**: `apps/api/internal/modules/academy/`, `apps/web/src/routes/$locale/academy/`, `apps/web/src/routes/$locale/dashboard/`, `apps/web/src/routes/$locale/training/practiceContext.ts`, `packages/i18n/locales/{en,id}/academy.json`, `packages/api-client/`, `tests/e2e/academy-resume-progress.spec.ts`, `TASKS.md`.
   - **Handoff**: Added server-side `lastActivityAt` progress timestamps updated only on draft save, answer submission, self-check toggle and scroll completion (never on GET), legacy `draftUpdatedAt`/`selfCheckUpdatedAt` fallback, per-student latest-incomplete resume selection (`updatedAt DESC, lessonId ASC`, skipping deleted lessons and tracking `DO_LEARN`/`SELF_CHECK` next steps), and batch `GET /api/v1/academy/topics` fields `resume`, `progress`, `skillProgress` plus lesson `started`/`completed`/`nextStep`/`nextQuestionIndex` (zero N+1 loads or per-card requests, `completionPct: null` when unassessed). Added EN/ID `academy.json` resume/skill-progress keys, `AcademyProgressPanel`/`SkillProgressList` on the Academy hub and lazily-enabled Dashboard Academy card with first-visit/completed/unavailable fallbacks and link to lesson + first unsolved step (`question`/`step` URL params; direct lesson URLs also resume at first unsolved Q), keeping Academy completion/Star Scrolls visually separate from Training proficiency/best stars. Regenerated OpenAPI + `api-client` schema/types. Verified: `gofmt -l` clean, `go vet ./...`, `go build ./...`, `CI=true go test -count=1 ./...`, `go test -race -count=1 ./internal/modules/academy/...`, `golangci-lint run ./internal/modules/academy/...` (0 findings in touched files; 3 pre-existing in untouched files), `pnpm api:gen`, `pnpm i18n:check` (16 ns), `pnpm typecheck` (9/9), `pnpm lint` (9/9), full web Vitest (59 files / 495 tests incl. new Go/Vitest regressions), `pnpm build` (5/5), and Playwright Chromium desktop+tablet `academy-resume-progress.spec.ts` 12/12 across EN/ID × 375/768/1440 plus existing `academy-training-roundtrip.spec.ts` 14/14. No migrations or env vars.
+- [x] **ISSUE-203** `[BE/DB/FE/SHARED]` Reports • tell practised skills from untouched ones, advise on the weak ones first (#203) *(Owner: agent-reports-203 | Done: 2026-12-28T22:22Z)*
+  - **Depends On**: ISSUE-101 (PR 139). **Spec**: `docs/02-features-student-portal.md` §14, `docs/04-curriculum-and-pedagogy.md` §4.2.
+  - **Scope**: `apps/api/internal/modules/reports/`, session marker in `apps/api/internal/modules/training/{service,pgstore,features}.go`, one additive migration, `apps/web/src/routes/$locale/report/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/{training,reports}.json`, `docs/`, `scripts/ci/`, `TASKS.md`.
+  - **Acceptance Criteria**: Skills with answers are never listed as not done; a finished session with 0 right counts as a result; weak skills lead the advice; "Practice Now" opens its skill; EN/ID parity.
+  - **Handoff**: `training_skill_stats.has_full_session` (migration `202612290101`, with backfill) separates a real 0 of 10 from no session. `GET /api/v1/reports/high-score` has a new `practiced` group; `tier1To3` now holds 0 to 3. `sortByAdvice` in `report_card.go` ranks lesson advice and focus areas. "Practice Now" links to `/training?grade&skill`, and links without a curriculum stay on the student's own track. No env var.
+
 - [x] **ISSUE-166** `[BE/FE/SHARED]` Show today and future Daily Star Badge days by their real state, not as missed (#166) *(Owner: agent-badges-166 | Done: 2026-12-28T00:28Z)*
   - **Spec**: `docs/05-gamification-social-and-safety.md` §2.2, `docs/02-features-student-portal.md` §12.1, `docs/07-i18n-multilanguage-architecture.md`
   - **Scope**: `apps/api/internal/modules/customization/`, `apps/web/src/routes/$locale/achievement/`, `packages/i18n/locales/{en,id}/stories.json`, `packages/api-client/`, `docs/`, `scripts/ci/badge-shots.mjs`, `tests/e2e/badge-month.spec.ts`, `TASKS.md`.
   - **Handoff**: `DailyBadgeCard.state` (`EARNED`/`RECOVERABLE`/`EXPIRED`/`TODAY`/`UPCOMING`) is computed on the server in the student timezone with the same date rule as `POST /api/v1/badges/recover`; the achievement page draws cards from it and the recovery dialog shows the live coin balance. No migration or env var.
+- [x] **ISSUE-193/194/195** `[BE/FE/SHARED]` Super Warp server pause, answerable questions and pictures in every quick game (#193, #194, #195) *(Owner: agent-quick-games | Done: 2026-12-28T12:30Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §§5–6, `docs/07-i18n-multilanguage-architecture.md`
+  - **Scope**: `apps/api/internal/modules/supernova/`, `apps/api/internal/mathengine/` (tests only), `apps/web/src/components/question-player/{QuestionStem,AnswerFields}.tsx`, `apps/web/src/routes/$locale/{super-nova,star-duels,events}/`, `apps/web/src/routes/$locale/training/{SpeedDrillView,PracticeReviewView}.tsx`, `packages/i18n/locales/{en,id}/social.json`, `packages/api-client/`, `scripts/ci/`, `tests/e2e/`, `docs/`, `TASKS.md`. Which questions a game picks stays with #197.
+  - **Handoff**: `POST /api/v1/super-nova/super-warp/{pause,resume}` stop and restart the server clock (max 3 pauses; both take the number of the pause: repeating the current one changes nothing, one out of order gets 409), `start` returns `pausesLeft`, `finish` returns `expired`. `QuestionStem` (text plus diagram) and `AnswerFields` (labelled boxes with prefix/suffix, or options) are shared by Super Warp, Speed Drill, Star Duels and Sunday Meteor; both reviews use `QuestionStem`. Use them instead of printing `question.stem` on a new screen. No migration or env var.
+  - **Verified**: CI on PR #233 (Go with race and PostgreSQL 16, OpenAPI/TS freshness, i18n, lint, typecheck, unit tests, build) and the new shots in `scripts/ci/quick-game-shots.mjs`.
 - [x] **ISSUE-163/173-FOLLOWUP** `[FE]` Keep leaderboard controls while a board loads, ask for an answer in Speed Drill (PR #190 review) *(Owner: agent-review-190 | Done: 2026-12-28T05:20Z)*
   - **Scope**: `apps/web/src/routes/$locale/leaderboard/`, `apps/web/src/routes/$locale/training/{SpeedDrillView.tsx,trainingFeatures.test.tsx}`, `TASKS.md`.
   - **Handoff**: `LeaderboardPage` replaces the whole page only while the challenge list itself is missing; a board that is loading or failed shows its state inside the board card. `SpeedDrillView` stops empty answers in the browser with `player:answerRequired` and focuses the first empty field. No new env vars, migrations, endpoints or i18n keys.
   - **Verified**: new component tests for both, run by CI on PR #190.
+- [x] **ISSUE-197** `[BE/ENGINE]` Vary the skills in Daily Orbit, Star Duels, Super Warp and Sunday Meteor (#197) *(Owner: agent-variety-197 | Done: 2026-12-28T12:35Z)*
+  - **Spec**: `docs/02-features-student-portal.md` §3, `docs/04-curriculum-and-pedagogy.md` §4.3
+  - **Scope**: `apps/api/internal/mathengine/pick*.go`, `apps/api/internal/modules/dailyorbit/`, question picking in `apps/api/internal/modules/{social,supernova,leaderboards}/service.go`, `docs/`, `TASKS.md`.
+  - **Handoff**: New shared `mathengine.PickTemplates` (seeded, least recently used first, no repeated skill, topics spread, levels rising). Daily Orbit reads the student's last 14 stored paths; "Change question" follows the request, the curricula and the levels. Started paths, duels and meteor events keep their stored questions. `questions_json` gets an optional `replaced` list; no migration, env var or API change. Merge after #233, because Super Warp can't show every question type without it.
+  - **Verified**: `go vet ./...`, `go build ./...`, `go test -race ./...` with a seeded PostgreSQL 16, `golangci-lint` (no new findings).
 - [x] **ISSUE-160** `[BE/FE/SHARED]` Send "Report question" to the Admin CMS instead of discarding it (#160) *(Owner: agent-issue-160 | Done: 2026-12-27T23:34Z)*
   - **Scope**: `apps/api/internal/modules/admincms/`, `apps/api/db/migrations/`, `apps/web/src/components/question-player/`, `apps/web/src/routes/$locale/admin/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/player.json`, `tests/e2e/`, `TASKS.md`.
   - **Refs #160** (#155 owns the full helpdesk).
@@ -176,9 +260,10 @@
 | Phase 3 | Gamification, Planet Stories, Social & Events | 13 | 13 | 0 | 0 | 0 | Completed & CI-verified (except historical PR6 blocker tracked in Section 7) |
 | Phase 4 | Brain Galaxy, School/Teacher Portal & CMS v2 | 11 | 9 | 0 | 2 | 0 | Blocked: P4-QA-01 cross-browser E2E & P4-CNT-01 human bilingual QA sign-off pending |
 | Phase 5 | Security Audit, Performance, Launch & Deferred Monetization | 7 | 1 | 0 | 6 | 0 | Blocked: billing/payment/legal sign-off, off-host staging backup drill, live 5k staging load, Lighthouse staging run & staged beta launch pending |
-| Top-level | Top-level follow-up tasks (PR40-FIX, PR107-ACADEMY-FIX, ISSUE-112, ISSUE-112-REVIEW, ISSUE-112-R2, ISSUE-112-R3, ISSUE-111, ISSUE-111-REVIEW, ISSUE-102, ISSUE-102-R2, ISSUE-136, ISSUE-136-FOLLOWUP, ISSUE-82-PART1, ISSUE-82-PART2, ISSUE-85, ISSUE-85-STEP2, ISSUE-86, ISSUE-115-REVIEW-2, ISSUE-115-REVIEW-3, ISSUE-101, ISSUE-101-REVIEW, ISSUE-84, ISSUE-83, ISSUE-81, ISSUE-97, ISSUE-113, ISSUE-114, ISSUE-122, WHATS-NEW, WHATS-NEW-2, WHATS-NEW-3, WHATS-NEW-4, WHATS-NEW-5, ISSUE-100) | 34 | 34 | 0 | 0 | 0 | Completed & verified follow-ups |
-| Section 7 | Handoff & Activity Log | 64 | 57 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
-| **Total** | **All checkboxes in TASKS.md** | **159** | **144** | **0** | **15** | **0** | **144/159 done, 15 blocked gates pending** |
+| Top-level | Top-level follow-up tasks | 52 | 48 | 0 | 4 | 0 | Includes blocked ISSUE-213, ISSUE-214 and ISSUE-99 tasks |
+| PR #238 follow-ups | Story reader review tasks | 8 | 8 | 0 | 0 | 0 | Completed |
+| Section 7 | Handoff & Activity Log | 65 | 58 | 0 | 7 | 0 | Historical handoffs preserved; includes blocked prerequisite entries |
+| **Total** | **All task checkboxes in TASKS.md** | **186** | **167** | **0** | **19** | **0** | **167/186 done, 19 blocked gates pending** |
 
 ---
 
@@ -581,9 +666,73 @@
 
 ---
 
+- [x] **PR-238-CANCEL** Preserve story ending when canceling next chapter *(Owner: agent-stories-207 | Done: 2026-12-28T16:34Z)*
+
+- [x] **PR-238-SAVE** Preserve completion when the final bookmark fails *(Owner: agent-stories-207 | Done: 2026-12-28T16:36Z)*
+
+- [x] **PR-238-RECOVERY** Address story review recovery findings *(Owner: agent-stories-207 | Done: 2026-12-28T16:49Z)*
+
+- [x] **PR-238-UNLOCK-RACE** Guard unlock recovery and insufficient retries *(Owner: agent-stories-207 | Done: 2026-12-28T16:56Z)*
+
+- [x] **PR-238-STALE-BALANCE** Refresh balance after canceled unlock *(Owner: agent-stories-207 | Done: 2026-12-28T17:02Z)*
+
+- [x] **PR-238-READER-RACES** Fix reader locale and navigation races *(Owner: agent-stories-207 | Done: 2026-12-28T17:17Z)*
+
+- [x] **PR-238-BOOKMARK-TEST** Verify locale switches do not reset bookmarks *(Owner: agent-stories-207 | Done: 2026-12-28T17:21Z)*
+
+- [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
+
 ## Section 7 — Handoff & Activity Log
+- 2026-12-29T01:43Z · `agent-practice-95` · `ISSUE-95-CONFLICT` [x] Merged current main, connected curated sessions to resume and Mistake Bank, and preserved updated Daily Orbit selection and hints. Added migration `202612290201_curated_mistake_snapshot.sql` for bilingual retry snapshots. Verified PostgreSQL Training, Daily Orbit, Academy and seed tests, curated resume and retries, Go vet/build/lint, typecheck and 250 frontend tests.
 - 2026-12-28T11:53Z · `agent-practice-95` · `ISSUE-95-MERGE` [x] Matched renumbered questions by content, recorded owner approval for 15 new Grade 3 bar graphs and synchronized CSVs. PostgreSQL seeded 1,560 published. Updated Training concurrency test for mixed sessions. Passed three runs, seed and pack tests, targeted Go vet/build/lint and OpenAPI parity.
 - 2026-12-28T10:06Z · `agent-practice-95` · `ISSUE-95-QA` [x] Recorded owner approval for the 24 replacement pictographs in `content/questions` and synchronized review CSVs. Committed pack and PostgreSQL practice tests passed. Local seed published all 1,560 questions. No schema or configuration changes.
+
+- **ISSUE-209**: Removed unsourced seasonal boards and the ineffective grade selector, localized grade and per-board empty guidance, and hid empty archive/sections. No API contract, migration, or env changes. Verified Go tests, PostgreSQL source/privacy fixtures, vet/build, web typecheck/lint/build, i18n parity, five frontend tests, and Chromium at 375/768/1440. Repository-wide golangci-lint reports 27 pre-existing findings; none on changed lines. Review follow-up aligns the leaderboard spec, API summary and generated client, with a bilingual guidance coverage test.
+- 2026-12-28T22:00Z · `agent-99` · `ISSUE-99-REVIEW` `[!]` Implemented scoped privacy export, UUID cursor pagination, stale queue recovery, and transactional capture with merged Academy and Assignment state. Go suites on PostgreSQL, rollback and pagination tests, vet/build, frontend typecheck/lint/i18n, and six responsive browser tests passed. Go lint reports 27 findings outside changed lines, so task sign-off remains blocked. New API query parameter `after`, no new migration or environment variables.
+- 2026-12-28T11:37Z · `agent-99` · `ISSUE-99-SYNC` `[x]` Regenerated packages/api-client OpenAPI and TypeScript schema for PR #229 with main at 8058fb4. Verified combined operation set, client typecheck and 27 tests, plus six Admin CMS tests. No new migrations or settings.
+- 2026-12-28T09:45Z · `agent-99` · `ISSUE-99` `[!]` Implemented migration `202612280933_practice_mistakes.sql`, four source adapters, GET `/api/v1/practice/mistakes`, POST `/api/v1/practice/mistakes/{id}/retry`, generated client schema and bilingual Training `MistakeBank.tsx`. No new env vars.
+  - Seeded PostgreSQL 16 source suites, HTTP/replay/isolation tests, Go vet/build, sqlc, OpenAPI parity, pnpm typecheck/lint/i18n:check, Vite build, 49 Training tests and six EN/ID Playwright cases passed. Go lint found zero new issues. Full lint still reports 25 existing findings (8 errcheck, 2 ineffassign, 11 staticcheck, 4 unused) outside the changed lines.
+
+- 2026-12-28T14:40Z · `agent-issue-213` · `ISSUE-213` `[!]` Version 2 bounds addition within 20 while versions 0/1 preserve saved questions; 5,000-seed bounds and legacy regression tests in `apps/api/internal/mathengine/`. No migrations, env vars, or endpoints. Verified `go vet ./...`, `go build ./...`, targeted mathengine, AstroQuiz, Daily Orbit and Academy tests, and lint of changes (0 issues); full lint reports 27 existing findings and full `go test ./...` was interrupted under resource pressure.
+
+- **PR237-MIGRATION**: Renamed unapplied Training index migration to `202612280501_training_active_session_index.sql` to avoid the merged Stories version. Fresh isolated PostgreSQL 18 seed migrated all 21 versions successfully; focused PostgreSQL Training tests pass. No SQL or env changes.
+
+- **PR237-CACHE-REVIEW**: Invalidate review and active-session caches after answer success and block exit while pending. Training round-trip tests (42), fresh-cache regression, web typecheck and lint pass. No new API, env vars or translations.
+
+- **PR237-PENDING-REVIEW**: Disabled Training Review during answer submission; `TrainingPage.tsx` and `practiceRoundTrip.test.tsx` cover pending submission and out-of-order resume. Focused Vitest (42 tests), web typecheck and lint pass. No new endpoints, migrations, env vars or locale keys.
+
+- 2026-12-28T21:07Z · `agent-training-237-review` · `PR237-REVIEW` `[x]` Training keeps submitted indexes in both active and restored session state; out-of-order review/resume regression added in `practiceRoundTrip.test.tsx`. Focused Vitest (42 tests), web typecheck and lint passed; no API, env or locale changes. Node 22 produced an engine warning (project requests Node 24).
+
+- 2026-12-28T16:18Z · `agent-training-214-review` · `ISSUE-214` `[!]` Fixed delayed curriculum topic reset and competing Continue/start actions; corrected question and recommendation fixtures. PostgreSQL 16 seed/migrations and race tests for resume row locking, restoration and concurrent answers passed; Training round-trip Vitest 41/41 passed. Signup curriculum remains unavailable; real-auth switching and responsive resume card remain unverified. Full PostgreSQL Training suite was interrupted after hanging; focused tests passed. No new env vars or endpoints.
+- 2026-12-28T16:14Z · `agent-training-214-review` · `ISSUE-214` `[!]` Review follow-up: lock active-session selection, exclude legacy/unknown and mastery sessions from resume using explicit guided eligibility, add lookup index migration and account-cache cleanup, hide stale resume cards, regenerate API contract. Signup curriculum remains unavailable. Focused Training Go tests/vet, web Vitest (77), typecheck and lint pass; PostgreSQL locking/migration and real-auth/responsive resume tests still need verification.
+
+- 2026-12-28T14:55Z · `agent-training-214-continuation` · `ISSUE-214` `[!]` Merged origin/main, preserving both task records; EN/ID Chromium account-switch regression with mocked authentication passes, and first skill in the 390×844 fixture requires 246.5px scrolling in each locale. Training Vitest 50/50 and existing EN/ID 375/768/1440 Chromium round trips 7/7 pass. Signup curriculum remains unavailable from the profile; use the existing single Daily Orbit fallback until that source exists. No new endpoint, migration or env var.
+
+- 2026-12-28T14:50Z · `agent-training-214-implementation` · `ISSUE-214` `[!]` Added account-keyed curriculum preference, compact selector, EN/ID resume card and active-session restoration; `GET /api/v1/training/sessions/active` from 3855eff, no migration or env vars. Profile has no signup curriculum field; single Daily Orbit selection is used as fallback. Vitest Training context/round-trip 50 passed, web typecheck/lint/build and i18n parity passed, Chromium round-trip 7 passed at 375/768/1440 EN/ID. Scroll-distance measurement and account-switch browser regression remain.
+- 2026-12-28T14:50Z · `agent-training-214-api` · `ISSUE-214-API` `[x]` Parent verified PostgreSQL 16 `TestLegacySavedPracticeSessionSeedsLoadAndGradeFromPostgres` and `TestActivePracticeRestoresLatestForStudent`; focused golangci-lint against 3855eff^ passed after rollback fix. Prior API generation, Go tests, vet and build passed.
+
+- **PR-238-OPEN-EPOCH:** Unlock invalidates older opens; locale-loading exit resets the open mutation. 30 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-BOOKMARK-TEST:** Locale regression checks the sole bookmark write remains page 10 after switching; 28 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-READER-RACES:** Chapter requests retain request locale and generation; dialog blocks keyboard navigation and final-save retry survives locale loading. 28 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-STALE-BALANCE:** Invalidated balance on canceled unlock success and ambiguous failure; 24 story tests, scoped ESLint and web typecheck pass. No API, migration or env changes.
+
+- **PR-238-UNLOCK-RACE:** Confirmed insufficient funds stays disabled with low balance; canceled unlock callbacks cannot navigate or close a newer dialog. 22 story tests, scoped ESLint and web typecheck pass. No API or migration changes.
+
+- **PR-238-RECOVERY tests:** Added dedicated EN→ID→EN narration state and cross-chapter open/bookmark error regressions. All 20 story component tests, scoped ESLint and web typecheck pass; no API or migration changes.
+
+- **PR-238-RECOVERY:** Added session refresh for balance, entitlement reconciliation after ambiguous unlock, chapter mutation reset and narration reset on locale change. Direct migration regression passes on PostgreSQL; 17 story tests, ESLint and web typecheck pass. Dedicated narration and stale-error transition regressions remain. No new API, migration or env vars.
+
+- **PR-238-SAVE:** Reader blocks replay/navigation until the final bookmark succeeds, retaining retry on failure. Story tests (14), scoped ESLint and web typecheck pass; no API or migration changes.
+
+- **PR-238-CANCEL:** Unlock confirmation remains in the reader; cancel preserves the ending. Story component tests (13), scoped ESLint and web typecheck pass; no API or translation changes.
+
+- **ISSUE-207 (2026-12-28, agent-stories-207):** Reader reloads by locale, confirms unlocks with balance, offers retryable errors and end/replay navigation. Durable completion in `stories_progress_v1` is separate from bookmarks; migration `202612280401_stories_completion.sql` backfills legacy final pages; OpenAPI/client expose `completed`. No env vars. Verified Go vet/build, stories race tests with disposable PostgreSQL (legacy replay/restart), migration SQL and sqlc generation, scoped golangci-lint, API generation, i18n parity, typecheck, lint, build, 12 story component tests and six Chromium EN/ID viewport tests at 375/768/1440.
+
+- **ISSUE-207 partial (2026-12-28, agent-stories-207):** Reader now reloads chapters by locale, asks before unlocking using a fresh wallet balance, provides loading/errors and end/replay controls. Existing API stores only the latest page, so a replay overwrites the only completion signal; add durable completion to the stories service and API contract before marking done. Verify retry/race handling and three browser viewports, complete build/full checks, and rerun focused tests after the final narration change. Focused story tests passed 12/12 before the narration lint fix; i18n parity and typecheck passed; focused ESLint passed after the fix. No migration or env vars.
+
 
 - [!] **CI-RUNTIME** `[INFRA]` Parallelize visual captures and reduce Go race-suite runtime *(Owner: agent-infra-ci | Blocked: full golangci-lint reports 23 existing findings on the unchanged Go source at 14558bc)*
   - **Depends On**: `P0-01`, `PR6-CI-TEST-CONTENTION`
@@ -594,6 +743,8 @@
 - 2026-12-28T09:49Z · `agent-practice-95` · `ISSUE-95` [x] Kept owner approval on 1,536 unchanged items and left 24 new Grade 2 replacements from #225 pending in `content/questions`, corrected 16 strategy tags and stale seed metadata. Run the existing seed pipeline to publish. No migration or env changes.
   - `apps/api/internal/practicebank` supplies published bilingual snapshots to Training, Daily Orbit and Academy. HOTS sends optional `heuristicCode` on session start. Static-only sets may be shorter than ten. Updated reporting, preview, generated client and inline QuestionPlayer fields.
   - Passed Go vet/build/tests, changed-line golangci-lint, PostgreSQL seed/reseed and Daily Orbit tests, pnpm api:gen/i18n:check/typecheck/lint/build, 521 web tests and 6 Chromium EN/ID checks at 375/768/1440 px.
+- 2026-12-28T22:22Z · `agent-reports-203` · `ISSUE-203` `[x]` Reports tell practised skills from untouched ones and advise on the weak ones first (`reports/`, `training/`, `ReportPage.tsx`, `StudentReportCardPrintPage.tsx`). Verified by GitHub Actions on PR #240: Go vet and race tests with PostgreSQL, API contract, i18n parity, lint, typecheck, web tests, build, and `scripts/ci/report-shots.mjs`, which opens the report, the card and a skill in Chromium with sample data. Not tried: a real phone or tablet, and a real printout.
+- 2026-12-28T12:45Z · `agent-quiz-196` · `ISSUE-196` `[x]` AstroQuiz answers survive leaving a paper (`AstroQuizPage.tsx`, `QuestionPlayer.tsx`, api-client `keepalive`). Verified by GitHub Actions on PR #232 at `cf3379a`: i18n parity, lint, typecheck, web and api-client tests, build, and `scripts/ci/quiz-shots.mjs`, which plays a paper in Chromium with a stand-in API (reload, closed tab, header link, Back/Forward, lost connection, language switch). Not tried: a real phone or tablet.
 - 2026-12-28T06:28Z · `agent-academy-114` · `ISSUE-114` `[x]` Implemented #114 Space Academy resume + skill progress: `Service.ListHub` batches `resume`, `progress`, `skillProgress`, lesson next-step metadata, and per-student `lastActivityAt` (mutations only; GET never writes) with stable `updatedAt DESC, lessonId ASC` selection, legacy timestamp fallback, deleted-lesson/track-change recovery, and `completionPct: null` for unassessed skills. Synced OpenAPI/TS client, added EN/ID `academy.json` keys, `AcademyProgressPanel`/`SkillProgressList` on the Academy hub and lazily fetched Dashboard Academy card, and `question`/`step` deep links to the first unsolved step. Verified `gofmt -l`, `go vet ./...`, `go build ./...`, `CI=true go test -count=1 ./...`, `go test -race -count=1 ./internal/modules/academy/...`, `golangci-lint` (touched files clean; 3 pre-existing untouched findings), `pnpm api:gen`, `pnpm i18n:check`, `pnpm typecheck`, `pnpm lint`, web Vitest 59 files/495 tests, `pnpm build`, and Playwright Chromium desktop+tablet 26/26 (`academy-resume-progress` 12 + existing round-trip 14). No migrations or env vars.
 - 2026-12-28T00:28Z · `agent-badges-166` · `ISSUE-166` `[x]` daily badge cards show their real day state (`customization/badges.go`, `AchievementBadgesPage.tsx`), new required response field `state` on `DailyBadgeCard`, balance check in the recovery dialog, and 7 badge shots in the visual preview. Verified by GitHub Actions on PR #183: Go vet/tests with PostgreSQL, OpenAPI and schema freshness, i18n parity, typecheck, lint, web tests, build. Not run: `tests/e2e/badge-month.spec.ts`.
 - 2026-12-28T09:00Z · `agent-fe-guest-1` · `FIX-GUEST-DASH` PR #156 CodeRabbit follow-up: (1) declared auth security on the seven student-data operations that previously fell back to the demo identity (streak status/calendar, training curricula/skills, daily-orbit today, reports high-score/proficiency) via Huma `Security`/`Errors: 401` and regenerated OpenAPI + api-client schema (byte-identical to `go run ./cmd/openapi`); (2) allowlisted `whats-new` as a public shell segment in `apps/web/src/router.tsx`; (3) Dashboard Cryo Shields now shows `– / 3` until streak data arrives instead of a fake 2/3; (4) e2e fixtures updated for the login shell: new `tests/e2e/guest-gate.spec.ts`, auth/me mocks in `question-player.spec.ts` (beforeEach) and `svg-diagrams-responsive.spec.ts` (daily-orbit test), and rewrote the pr23-demo subscription loading test to delay the billing/subscription request instead of auth/me. Verified: `go vet`, `go build`, Go tests for the four modules + `internal/server`, web `tsc --noEmit`, `eslint src`, Vitest 343/343, api-client tsc, OpenAPI regen parity, Playwright chromium-desktop (guest-gate 7/7, pr23-demo 3/3, question-player + stabilization pass; remaining failures academy-worked-examples 6, landing 2, svg 6 are identical to the `origin/main` baseline). Cloudflare proxy was not the cause; bug exists in `origin/main` too.
@@ -1006,3 +1157,9 @@
 - [x] **FIX-GUEST-DASH** `[BE]` `[FE]` Stop unauthenticated visitors from seeing demo student data on the dashboard *(Owner: agent-fe-guest-1 | Done: 2026-12-27T16:20Z)*
   - Scope: `apps/api/internal/modules/{streak,training,dailyorbit,reports}` resolvers return 401 without a token when an auth service is wired (demo identity stays for unit tests only); `apps/web` shell routes redirect guests to `/$locale/login`; remove hardcoded "Raka" / 12 SP / 25 AC fallbacks from `DashboardPreviewPage`.
   - **Handoff**: Signed-out requests to `streak/status`, `streak/calendar`, `training` curricula/skills, `daily-orbit/today` and `reports` now get 401 when an auth service is wired; before, they were served as the demo student `demo-pilot1` (this was the source of the fake 3-day streak and Cryo Shields). The demo identity remains only when no auth service exists (unit tests); `requireAuth` parameters were removed from those resolvers. In `apps/web/src/router.tsx` the shell redirects guests to `/$locale/login`, except `pricing`, `help` and `leaderboard`. `DashboardPreviewPage` no longer invents "Raka", 12 SP, 25 AC or 2 Cryo Shields. Regression tests: `guest_test.go` in streak, training, dailyorbit and reports. `tests/e2e/stabilization.spec.ts` overflow test now opens `/pricing` instead of `/dashboard`. No API contract, env or migration changes. Checked: `go vet ./...`, `go build ./...`, `go test` for the four modules and `internal/server`, web `tsc --noEmit`, `eslint src`, `vitest run` (120 tests). Not run: Playwright e2e, i18n parity (no strings added), and a check in a real browser.
+
+- **ISSUE-214 handoff**: Partial, unverified edits in TrainingPage.tsx and practiceContext.ts add per-account local selection and a horizontal mobile selector. Resume needs an authoritative API for finding and restoring unfinished sessions; profile preference integration, tests, responsive checks and completion remain. `pnpm --filter @planetlogi/web typecheck` could not run because node_modules is absent. No PR created.
+
+- **ISSUE-214 replacement handoff (2026-12-28T14:40Z)**: Existing partial frontend edits remain unverified; web typecheck passed. Training exposes start, submit, bookmark and review endpoints, but no unfinished-session discovery/restoration endpoint. Coordinate a backend/API-client prerequisite and extend the task scope before implementing resume; complete profile fallback, regression tests and viewport checks afterward. No PR created.
+
+- **ISSUE-214 implementation handoff**: Expanded scope was assigned and the existing frontend partial edits remain unchanged. Training stores seeds and answered indexes in `training_practice_sessions`; restoration needs an authenticated student-scoped selection, regeneration without answer leakage, and an initial unanswered index. No backend or contract changes were made and no checks were run.

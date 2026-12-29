@@ -27,8 +27,8 @@ func TestLeaderboardsTenThousandPilotsUnder50msAndMaskedPII(t *testing.T) {
 	svc.mu.Unlock()
 
 	challenges := svc.ListChallenges("en")
-	if len(challenges) != 10 {
-		t.Fatalf("expected 6 open + 4 seasonal = 10 challenges, got %d", len(challenges))
+	if len(challenges) != 6 {
+		t.Fatalf("expected 6 source-backed challenges, got %d", len(challenges))
 	}
 
 	start := time.Now()
@@ -562,6 +562,7 @@ func TestPersistedRankingSourcesAndPrivacyPG(t *testing.T) {
 		}
 		return got
 	}
+	covered := map[string]bool{}
 	for _, tc := range []struct {
 		code, scope     string
 		count, rank     int
@@ -579,8 +580,8 @@ func TestPersistedRankingSourcesAndPrivacyPG(t *testing.T) {
 		{"STAR_CREW", "NATIONAL", 1, 1, 35, 35, ""},
 		{"SUPER_NOVA", "NATIONAL", 3, 2, 25, 12, "B."},
 		{"ORBIT_STREAK", "NATIONAL", 3, 2, 9, 7, "Dewi L."},
-		{"ZODIAC_WARP", "NATIONAL", 2, 2, 9, 7, "B."},
 	} {
+		covered[tc.code] = true
 		got := board(a, 5, tc.code, tc.scope)
 		if got.TotalPilots != tc.count || got.CurrentRank != tc.rank || len(got.Entries) == 0 || got.Entries[0].Score != tc.top {
 			t.Fatalf("%s/%s: %+v", tc.code, tc.scope, got)
@@ -604,6 +605,11 @@ func TestPersistedRankingSourcesAndPrivacyPG(t *testing.T) {
 			t.Fatalf("%s/%s top masked name=%q want contains %q", tc.code, tc.scope, got.Entries[0].MaskedName, tc.topNameContains)
 		}
 	}
+	for _, challenge := range s.ListChallenges("en") {
+		if !covered[challenge.Code] {
+			t.Errorf("listed challenge %s has no verified score source", challenge.Code)
+		}
+	}
 	if got := board(a, 5, "HERO_OF_DAY", "CLASS"); len(got.Entries) != 2 || got.Entries[0].MaskedName != "B. P." || got.Entries[1].MaskedName != "Alya R." {
 		t.Fatalf("unexpected masked class names: %+v", got.Entries)
 	}
@@ -615,5 +621,27 @@ func TestPersistedRankingSourcesAndPrivacyPG(t *testing.T) {
 	cancel()
 	if _, err := s.getBoard(canceled, a, 5, "HERO_OF_DAY", "NATIONAL", 0, "TOP50", "en"); err == nil {
 		t.Fatal("expected leaderboard read failure")
+	}
+}
+
+func TestListedChallengesHaveBilingualEmptyGuidance(t *testing.T) {
+	for _, locale := range []string{"en", "id"} {
+		raw, err := os.ReadFile("../../../../../packages/i18n/locales/" + locale + "/social.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		var texts struct {
+			Leaderboard struct {
+				EmptyBoards map[string]string `json:"emptyBoards"`
+			} `json:"leaderboard"`
+		}
+		if err := json.Unmarshal(raw, &texts); err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range NewService(nil).ListChallenges(locale) {
+			if strings.TrimSpace(texts.Leaderboard.EmptyBoards[c.Code]) == "" {
+				t.Errorf("%s missing empty guidance for %s", locale, c.Code)
+			}
+		}
 	}
 }

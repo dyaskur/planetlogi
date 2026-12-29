@@ -1303,7 +1303,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List 6 Open Challenges and 4 Seasonal Challenges */
+        /** List available leaderboard challenges */
         get: operations["leaderboards-challenges"];
         put?: never;
         post?: never;
@@ -1337,7 +1337,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List student notifications */
+        /** List what is new or waiting for the student */
         get: operations["notifications-list"];
         put?: never;
         post?: never;
@@ -1356,7 +1356,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Mark all notifications as read */
+        /** Mark the given notifications as read */
         post: operations["notifications-mark-read"];
         delete?: never;
         options?: never;
@@ -1375,6 +1375,38 @@ export interface paths {
         get: operations["parent-overview"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list-mistakes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice/mistakes/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["retry-mistake"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1542,7 +1574,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3) */
+        /** Get student High Score star-tier report (9-10, 6-8, 4-5, 0-3) */
         get: operations["reports-high-score"];
         put?: never;
         post?: never;
@@ -1807,6 +1839,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/super-nova/super-warp/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a Super Warp sprint on the server clock (max 3 pauses) */
+        post: operations["supernova-warp-pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/super-nova/super-warp/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused Super Warp sprint with the time that was left */
+        post: operations["supernova-warp-resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/super-nova/super-warp/start": {
         parameters: {
             query?: never;
@@ -1989,6 +2055,23 @@ export interface paths {
         put?: never;
         /** Start a Galaxy Training practice session with up to 10 questions */
         post: operations["training-start-session"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/sessions/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Restore the latest unfinished practice session */
+        get: operations["training-active-session"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2899,6 +2982,7 @@ export interface components {
         };
         ChapterSummary: {
             code: string;
+            completed: boolean;
             /** Format: int64 */
             index: number;
             /** Format: int64 */
@@ -2919,6 +3003,7 @@ export interface components {
             readonly $schema?: string;
             accentColor: string;
             chapterCode: string;
+            completed: boolean;
             /** Format: int64 */
             lastPageRead: number;
             pages: components["schemas"]["StoryPage"][] | null;
@@ -3712,11 +3797,15 @@ export interface components {
              * @example https://example.com/schemas/HighScoreBuckets.json
              */
             readonly $schema?: string;
+            /** @description Skills with answers but no finished 10-question session */
+            practiced: components["schemas"]["SkillView"][] | null;
             studentId?: string;
+            /** @description Best full session of 0 to 3 correct; the name predates counting 0 */
             tier1To3: components["schemas"]["SkillView"][] | null;
             tier4To5: components["schemas"]["SkillView"][] | null;
             tier6To8: components["schemas"]["SkillView"][] | null;
             tier9To10: components["schemas"]["SkillView"][] | null;
+            /** @description Skills without a single answer */
             unplayed: components["schemas"]["SkillView"][] | null;
         };
         HintRevealResult: {
@@ -3953,14 +4042,63 @@ export interface components {
             correction: string;
             mistake: string;
         };
-        NotificationItem: {
-            body: string;
-            category: string;
-            /** Format: date-time */
-            createdAt: string;
+        Mistake: {
             id: string;
+            /** Format: date-time */
+            lastAttemptAt: string;
+            lesson?: string;
+            question: components["schemas"]["RenderedQuestion"];
+            /** Format: int64 */
+            revision: number;
+            source: string;
+            status: string;
+            /** Format: int64 */
+            streak: number;
+            topic: string;
+            /** Format: int64 */
+            wrongCount: number;
+        };
+        MistakePage: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MistakePage.json
+             */
+            readonly $schema?: string;
+            items: components["schemas"]["Mistake"][] | null;
+            /** Format: int64 */
+            total: number;
+        };
+        MistakeRetry: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/MistakeRetry.json
+             */
+            readonly $schema?: string;
+            result: components["schemas"]["GradeResult"];
+            /** Format: int64 */
+            revision: number;
+            status: string;
+            /** Format: int64 */
+            streak: number;
+            /** Format: int64 */
+            wrongCount: number;
+        };
+        NotificationItem: {
+            /** @description Title of the assignment (ASSIGNMENT_NEW) */
+            assignment?: string;
+            id: string;
+            /** @description Masked name of the challenger (DUEL_INCOMING) */
+            pilotName?: string;
             read: boolean;
-            title: string;
+            /**
+             * Format: int64
+             * @description Astro Coins in the gift (BONUS_GIFT)
+             */
+            rewardAc?: number;
+            /** @enum {string} */
+            type: "DUEL_INCOMING" | "ASSIGNMENT_NEW" | "SUNDAY_METEOR" | "BONUS_GIFT" | "WEEKLY_GOAL_REACHED";
         };
         "Notifications-listResponse": {
             /**
@@ -3970,6 +4108,16 @@ export interface components {
              */
             readonly $schema?: string;
             items: components["schemas"]["NotificationItem"][] | null;
+        };
+        "Notifications-mark-readRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Notifications-mark-readRequest.json
+             */
+            readonly $schema?: string;
+            /** @description IDs from the list */
+            ids: string[] | null;
         };
         "Notifications-mark-readResponse": {
             /**
@@ -3998,6 +4146,7 @@ export interface components {
         OpponentProfile: {
             buddyColor: string;
             buddyName: string;
+            crewmate?: boolean;
             /** Format: int64 */
             grade: number;
             id: string;
@@ -4243,6 +4392,7 @@ export interface components {
             readonly $schema?: string;
             /** Format: int64 */
             answered: number;
+            answeredIndexes?: number[] | null;
             bookmarkedIndexes?: number[] | null;
             /** Format: int64 */
             correct: number;
@@ -4500,6 +4650,19 @@ export interface components {
             newPassword: string;
             otpCode?: string;
         };
+        "Retry-mistakeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Retry-mistakeRequest.json
+             */
+            readonly $schema?: string;
+            answers: {
+                [key: string]: string;
+            };
+            /** Format: int64 */
+            revision: number;
+        };
         ReviewQueueView: {
             /**
              * Format: uri
@@ -4637,6 +4800,8 @@ export interface components {
             difficulty: number;
             /** Format: int64 */
             grade: number;
+            /** @description True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result */
+            hasFullSession: boolean;
             heuristicCode?: string;
             name: string;
             /** Format: int64 */
@@ -5009,6 +5174,8 @@ export interface components {
             /** Format: int64 */
             durationSec: number;
             isPractice: boolean;
+            /** Format: int64 */
+            pausesLeft: number;
             questions: components["schemas"]["WarpQuestion"][] | null;
             sessionId: string;
         };
@@ -5065,9 +5232,38 @@ export interface components {
              * @example https://example.com/schemas/Supernova-warp-finishResponse.json
              */
             readonly $schema?: string;
+            expired: boolean;
             hub: components["schemas"]["HubSummary"];
             /** Format: int64 */
             score: number;
+        };
+        "Supernova-warp-pauseRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Supernova-warp-pauseRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.
+             */
+            pause: number;
+            sessionId: string;
+        };
+        "Supernova-warp-resumeRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Supernova-warp-resumeRequest.json
+             */
+            readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.
+             */
+            pause: number;
+            sessionId: string;
         };
         "Supernova-warp-startRequest": {
             /**
@@ -5337,6 +5533,7 @@ export interface components {
             /** Format: int64 */
             grade?: number;
             heuristicCode?: string;
+            resumeEligible?: boolean;
             skillCode: string;
         };
         "Training-submit-answerRequest": {
@@ -5360,8 +5557,14 @@ export interface components {
              * @example https://example.com/schemas/Training-submit-answerResponse.json
              */
             readonly $schema?: string;
+            /** @description The question was answered before; result is that first answer's, and nothing was changed */
+            alreadyAnswered: boolean;
             result: components["schemas"]["GradeResult"];
             session: components["schemas"]["PracticeSession"];
+            /** @description The first answer, when alreadyAnswered is true */
+            submittedAnswer?: {
+                [key: string]: string;
+            };
         };
         "Training-weekly-goal-updateRequest": {
             /**
@@ -5445,6 +5648,20 @@ export interface components {
             structuralValid: boolean;
             /** Format: int64 */
             warningCount: number;
+        };
+        WarpClock: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/WarpClock.json
+             */
+            readonly $schema?: string;
+            paused: boolean;
+            /** Format: int64 */
+            pausesLeft: number;
+            /** Format: int64 */
+            remainingSec: number;
+            sessionId: string;
         };
         WarpQuestion: {
             /** Format: int64 */
@@ -9291,9 +9508,7 @@ export interface operations {
     };
     "notifications-list": {
         parameters: {
-            query?: {
-                locale?: string;
-            };
+            query?: never;
             header?: {
                 Authorization?: string;
             };
@@ -9326,9 +9541,7 @@ export interface operations {
     };
     "notifications-mark-read": {
         parameters: {
-            query?: {
-                locale?: string;
-            };
+            query?: never;
             header?: {
                 Authorization?: string;
             };
@@ -9337,7 +9550,11 @@ export interface operations {
                 pl_access?: string;
             };
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Notifications-mark-readRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -9383,6 +9600,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ParentChildOverview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "list-mistakes": {
+        parameters: {
+            query?: {
+                locale?: string;
+                after?: string;
+                grade?: number;
+                topic?: string;
+                source?: "training" | "daily-orbit" | "assignments" | "academy";
+                status?: "open" | "mastered";
+                page?: number;
+                limit?: number;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MistakePage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "retry-mistake": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Retry-mistakeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MistakeRetry"];
                 };
             };
             /** @description Error */
@@ -10477,6 +10777,84 @@ export interface operations {
             };
         };
     };
+    "supernova-warp-pause": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supernova-warp-pauseRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarpClock"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "supernova-warp-resume": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supernova-warp-resumeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarpClock"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "supernova-warp-start": {
         parameters: {
             query?: {
@@ -10954,6 +11332,86 @@ export interface operations {
             };
             /** @description Error */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-active-session": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeSession"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -24,6 +24,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
@@ -70,6 +71,7 @@ type SkillView struct {
 	ProficiencyTier  ProficiencyTier `json:"proficiencyTier"`
 	BestSessionScore int             `json:"bestSessionScore"`
 	BestStars        int             `json:"bestStars"`
+	HasFullSession   bool            `json:"hasFullSession" doc:"True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result"`
 }
 
 type HeuristicNode struct {
@@ -99,10 +101,15 @@ type PracticeSession struct {
 	SkillName         string                        `json:"skillName"`
 	Questions         []mathengine.RenderedQuestion `json:"questions"`
 	Answered          int                           `json:"answered"`
+	AnsweredIndexes   []int                         `json:"answeredIndexes,omitempty"`
 	Correct           int                           `json:"correct"`
 	StarsEarned       int                           `json:"starsEarned"`
 	BookmarkedIndexes []int                         `json:"bookmarkedIndexes,omitempty"`
 	Recommendation    *PracticeRecommendation       `json:"recommendation,omitempty"`
+
+	// firstAnswer is set when a submission hit a question that was already
+	// answered: the answer that counts, not the one that was just sent.
+	firstAnswer map[string]string
 }
 
 type skillCatalogEntry struct {
@@ -124,10 +131,17 @@ type skillStat struct {
 	recentWindow     []bool // max 20 recent valid attempts
 	bestSessionScore int
 	bestStars        int
+	hasFullSession   bool // a 10-question session was finished, even with 0 correct
 }
+
+// noSessionScore marks an answer that did not finish a 10-question session, so it
+// never counts as a session result of 0.
+const noSessionScore = -1
 
 type activePractice struct {
 	curated          map[int]*practicebank.Item
+	sequence         uint64
+	resumeEligible   bool
 	sessionID        string
 	studentID        string
 	skillCode        string
@@ -376,6 +390,7 @@ func (s *Service) loadSkillStatsForRead(ctx context.Context, studentID string) (
 			recentWindow:     win,
 			bestSessionScore: st.bestSessionScore,
 			bestStars:        st.bestStars,
+			hasFullSession:   st.hasFullSession,
 		}
 	}
 	s.mu.Unlock()
@@ -708,10 +723,11 @@ func normalizeFingerprintText(s string) string {
 // StartPracticeOptions carries explicit UI choices for the next practice set.
 // Difficulty is the manual difficulty filter (empty/"all" means no filter).
 type StartPracticeOptions struct {
-	HeuristicCode string
-	Difficulty    string
-	Curriculum    string
-	Grade         int
+	HeuristicCode  string
+	Difficulty     string
+	Curriculum     string
+	Grade          int
+	ResumeEligible bool
 }
 
 func (s *Service) StartPracticeSession(studentID, skillCode, locale string) (PracticeSession, error) {
@@ -877,6 +893,8 @@ func (s *Service) StartPracticeSessionWithOptionsContext(ctx context.Context, st
 	}
 
 	sess := &activePractice{
+		sequence:         uint64(seq),
+		resumeEligible:   opts.ResumeEligible,
 		sessionID:        sessID,
 		studentID:        studentID,
 		skillCode:        target.code,
@@ -916,6 +934,64 @@ func (s *Service) StartPracticeSessionWithOptionsContext(ctx context.Context, st
 			TutorialLessonCode: recommendation.TutorialLessonCode,
 		},
 	}, nil
+}
+
+// ActivePracticeSession restores the latest unfinished regular practice for one student.
+func (s *Service) ActivePracticeSession(ctx context.Context, studentID, locale string) (PracticeSession, error) {
+	var sess *activePractice
+	if s.pool != nil && isUUID(studentID) {
+		tx, err := s.pool.Begin(ctx)
+		if err != nil {
+			return PracticeSession{}, err
+		}
+		defer func() { _ = tx.Rollback(ctx) }()
+		id, err := s.latestActiveSessionIDPG(ctx, tx, studentID)
+		if err != nil {
+			return PracticeSession{}, err
+		}
+		sess, err = s.loadSessionPG(ctx, tx, id)
+		if err != nil {
+			return PracticeSession{}, err
+		}
+		if sess.studentID != studentID {
+			return PracticeSession{}, ErrSessionNotFound
+		}
+		if err = tx.Commit(ctx); err != nil {
+			return PracticeSession{}, err
+		}
+	} else {
+		if err := s.lockMemoryForCtx(ctx); err != nil {
+			return PracticeSession{}, err
+		}
+		defer s.mu.Unlock()
+		for _, candidate := range s.sessions {
+			if candidate.studentID == studentID && candidate.resumeEligible && len(candidate.answered) < len(candidate.seeds) && (sess == nil || candidate.sequence > sess.sequence) {
+				sess = candidate
+			}
+		}
+		if sess == nil {
+			return PracticeSession{}, ErrSessionNotFound
+		}
+	}
+	view := PracticeSession{SessionID: sess.sessionID, SkillCode: sess.skillCode, Answered: len(sess.answered), Correct: sess.correct, StarsEarned: StarsForScore(sess.correct), AnsweredIndexes: sortedTrueIndexes(sess.answered), BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked), Questions: make([]mathengine.RenderedQuestion, len(sess.seeds))}
+	for _, skill := range s.catalog {
+		if skill.code == sess.skillCode {
+			view.SkillName = skill.name.For(locale)
+			break
+		}
+	}
+	for i, seed := range sess.seeds {
+		prob, ok := sess.curated[i].Problem(sess.templateCode, sess.generatorVersion, seed, locale)
+		if !ok {
+			return PracticeSession{}, fmt.Errorf("generate training question: template %q not found", sess.templateCode)
+		}
+		q := prob.Question
+		if lc := academy.LessonCodeForSkill(q.SkillCode); lc != "" {
+			q.VideoTutorialID = lc
+		}
+		view.Questions[i] = q
+	}
+	return view, nil
 }
 
 func (s *Service) buildAdaptiveCandidates(target skillCatalogEntry, opts StartPracticeOptions) []AdaptiveCandidate {
@@ -999,6 +1075,9 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		if questionIndex < 1 || questionIndex > len(sess.seeds) {
 			return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("question index must be 1..%d", len(sess.seeds))
 		}
+		if res, view, ok, err := s.replayFirstAnswer(sess, questionIndex, locale); err != nil || ok {
+			return res, view, err
+		}
 		now := s.nowTime()
 		seed := sess.seeds[questionIndex-1]
 		prob, _ := sess.curated[questionIndex-1].Problem(sess.templateCode, sess.generatorVersion, seed, locale)
@@ -1008,6 +1087,11 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		gradeRes := mathengine.Grade(prob, submitted)
 
 		if !sess.answered[questionIndex] {
+			if !gradeRes.IsCorrect {
+				if err := mistakes.CaptureCurated(ctx, tx, studentID, "training", sessionID, questionIndex, sess.templateCode, sess.generatorVersion, seed, sess.curated[questionIndex-1]); err != nil {
+					return mathengine.GradeResult{}, PracticeSession{}, err
+				}
+			}
 			if s.ledger != nil {
 				xp := int64(1)
 				if gradeRes.IsCorrect {
@@ -1040,7 +1124,7 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 			}
 			sess.submitted[questionIndex] = cloneStringMap(submitted)
 			sess.correct = correct
-			sessionScore := 0
+			sessionScore := noSessionScore
 			if len(sess.answered) == 10 {
 				sessionScore = correct
 			}
@@ -1074,14 +1158,7 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		if err := tx.Commit(ctx); err != nil {
 			return mathengine.GradeResult{}, PracticeSession{}, err
 		}
-		return gradeRes, PracticeSession{
-			SessionID:         sess.sessionID,
-			SkillCode:         sess.skillCode,
-			Answered:          len(sess.answered),
-			Correct:           sess.correct,
-			StarsEarned:       StarsForScore(sess.correct),
-			BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked),
-		}, nil
+		return gradeRes, practiceProgress(sess), nil
 	}
 
 	resolvedTZ := s.resolveStudentTimezoneMemory(ctx, studentID, tz)
@@ -1096,6 +1173,9 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 	}
 	if questionIndex < 1 || questionIndex > len(sess.seeds) {
 		return mathengine.GradeResult{}, PracticeSession{}, fmt.Errorf("question index must be 1..%d", len(sess.seeds))
+	}
+	if res, view, ok, err := s.replayFirstAnswer(sess, questionIndex, locale); err != nil || ok {
+		return res, view, err
 	}
 
 	seed := sess.seeds[questionIndex-1]
@@ -1133,7 +1213,7 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		}
 		sess.submitted[questionIndex] = cloneStringMap(submitted)
 		sess.correct = correct
-		sessionScore := 0
+		sessionScore := noSessionScore
 		if len(sess.answered) == 10 {
 			sessionScore = correct
 		}
@@ -1155,15 +1235,44 @@ func (s *Service) SubmitPracticeAnswerWithTZ(ctx context.Context, studentID, ses
 		}
 	}
 
-	view := PracticeSession{
+	return gradeRes, practiceProgress(sess), nil
+}
+
+// practiceProgress is what a submission reports about the session.
+func practiceProgress(sess *activePractice) PracticeSession {
+	return PracticeSession{
 		SessionID:         sess.sessionID,
 		SkillCode:         sess.skillCode,
 		Answered:          len(sess.answered),
+		AnsweredIndexes:   sortedTrueIndexes(sess.answered),
 		Correct:           sess.correct,
 		StarsEarned:       StarsForScore(sess.correct),
 		BookmarkedIndexes: sortedTrueIndexes(sess.bookmarked),
 	}
-	return gradeRes, view, nil
+}
+
+// replayFirstAnswer returns the stored result of a question that was already
+// answered, so that a second submission is never graded: only the first answer
+// counts, and the page has to show that one. It reads the session review, which
+// keeps the two in step. ok is false for a new question, and for the oldest
+// sessions, which stored that a question was answered but not the answer.
+func (s *Service) replayFirstAnswer(sess *activePractice, questionIndex int, locale string) (res mathengine.GradeResult, view PracticeSession, ok bool, err error) {
+	if !sess.answered[questionIndex] || len(sess.submitted[questionIndex]) == 0 {
+		return res, view, false, nil
+	}
+	review, err := s.buildPracticeReviewView(sess, locale)
+	if err != nil {
+		return res, view, false, err
+	}
+	item := review.Items[questionIndex-1]
+	res = mathengine.GradeResult{
+		IsCorrect:      *item.IsCorrect,
+		CorrectAnswers: item.WorkedSolution.CorrectAnswers,
+		WorkedSolution: *item.WorkedSolution,
+	}
+	view = practiceProgress(sess)
+	view.firstAnswer = item.SubmittedAnswer
+	return res, view, true, nil
 }
 
 // RecordSkillAttempt adds an external attempt to Proficiency once per student and attempt ID.
@@ -1172,14 +1281,14 @@ func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, 
 		return err
 	}
 	if s.pool != nil && isUUID(studentID) {
-		return s.recordSkillAttemptPG(ctx, studentID, attemptID, skillCode, isCorrect, 0)
+		return s.recordSkillAttemptPG(ctx, studentID, attemptID, skillCode, isCorrect, noSessionScore)
 	}
 	if err := s.lockMemoryForCtx(ctx); err != nil {
 		return err
 	}
 	defer s.mu.Unlock()
 	resolvedTZ := s.resolveStudentTimezoneMemoryLocked(ctx, studentID, "")
-	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0); err != nil {
+	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, noSessionScore); err != nil {
 		return err
 	}
 	return s.applySpacedReviewOutcomeMemoryLocked(studentID, attemptID, skillCode, resolvedTZ, isCorrect)
@@ -1187,7 +1296,7 @@ func (s *Service) RecordSkillAttempt(ctx context.Context, studentID, attemptID, 
 
 // RecordSkillAttemptTx adds the attempt inside the caller's transaction.
 func (s *Service) RecordSkillAttemptTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode string, isCorrect bool) error {
-	inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, isCorrect, 0)
+	inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, isCorrect, noSessionScore)
 	if err != nil {
 		return err
 	}
@@ -1228,6 +1337,10 @@ func (st *skillStat) record(isCorrect bool, sessionScore int) {
 	if len(st.recentWindow) > 20 {
 		st.recentWindow = st.recentWindow[len(st.recentWindow)-20:]
 	}
+	if sessionScore == noSessionScore {
+		return
+	}
+	st.hasFullSession = true
 	if sessionScore > st.bestSessionScore {
 		st.bestSessionScore = sessionScore
 		st.bestStars = StarsForScore(sessionScore)
@@ -1236,6 +1349,7 @@ func (st *skillStat) record(isCorrect bool, sessionScore int) {
 
 func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillStat, avgMap map[string]int, locale string) SkillView {
 	var attempts, correct, pct, bestScore, bestStars int
+	var hasFullSession bool
 	tier := TierIncomplete
 	if stMap != nil {
 		if st, ok := stMap[entry.code]; ok {
@@ -1248,6 +1362,7 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 			pct, tier = ComputeProficiency(st.recentWindow)
 			bestScore = st.bestSessionScore
 			bestStars = st.bestStars
+			hasFullSession = st.hasFullSession
 		}
 	}
 	var nationalAvg *int
@@ -1274,6 +1389,7 @@ func (s *Service) toSkillView(entry skillCatalogEntry, stMap map[string]*skillSt
 		ProficiencyTier:  tier,
 		BestSessionScore: bestScore,
 		BestStars:        bestStars,
+		HasFullSession:   hasFullSession,
 	}
 }
 
@@ -1450,6 +1566,7 @@ func privateNoStoreMiddleware(ctx huma.Context, next func(huma.Context)) {
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
+	h.registerMistakes(api)
 	huma.Register(api, huma.Operation{
 		OperationID: "training-curricula",
 		Method:      http.MethodGet,
@@ -1603,11 +1720,12 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, func(ctx context.Context, in *struct {
 		AuthQuery
 		Body struct {
-			HeuristicCode string `json:"heuristicCode,omitempty"`
-			SkillCode     string `json:"skillCode" minLength:"1"`
-			Difficulty    string `json:"difficulty,omitempty"`
-			Curriculum    string `json:"curriculum,omitempty"`
-			Grade         int    `json:"grade,omitempty"`
+			HeuristicCode  string `json:"heuristicCode,omitempty"`
+			SkillCode      string `json:"skillCode" minLength:"1"`
+			Difficulty     string `json:"difficulty,omitempty"`
+			Curriculum     string `json:"curriculum,omitempty"`
+			Grade          int    `json:"grade,omitempty"`
+			ResumeEligible bool   `json:"resumeEligible,omitempty"`
 		}
 	}) (*struct{ Body PracticeSession }, error) {
 		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
@@ -1618,10 +1736,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			h.svc.SetStudentTimezone(p.ID, p.Timezone)
 		}
 		sess, err := h.svc.StartPracticeSessionWithOptionsContext(ctx, p.ID, in.Body.SkillCode, locale, StartPracticeOptions{
-			HeuristicCode: in.Body.HeuristicCode,
-			Difficulty:    in.Body.Difficulty,
-			Curriculum:    in.Body.Curriculum,
-			Grade:         in.Body.Grade,
+			HeuristicCode:  in.Body.HeuristicCode,
+			Difficulty:     in.Body.Difficulty,
+			Curriculum:     in.Body.Curriculum,
+			Grade:          in.Body.Grade,
+			ResumeEligible: in.Body.ResumeEligible,
 		})
 		if err != nil {
 			if errors.Is(err, ErrSkillNotFound) {
@@ -1631,6 +1750,29 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error400BadRequest(err.Error())
 			}
 			return nil, huma.Error503ServiceUnavailable("unable to start practice session")
+		}
+		return &struct{ Body PracticeSession }{Body: sess}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "training-active-session", Method: http.MethodGet, Path: "/api/v1/training/sessions/active",
+		Summary: "Restore the latest unfinished practice session", Tags: []string{"Training"},
+		Security: []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Errors:   []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusServiceUnavailable}, Middlewares: huma.Middlewares{privateNoStoreMiddleware},
+	}, func(ctx context.Context, in *struct{ AuthQuery }) (*struct{ Body PracticeSession }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if p.Role != auth.RoleStudent {
+			return nil, huma.Error403Forbidden("student session required")
+		}
+		sess, err := h.svc.ActivePracticeSession(ctx, p.ID, locale)
+		if errors.Is(err, ErrSessionNotFound) {
+			return nil, huma.Error404NotFound("no unfinished practice session")
+		}
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load practice session")
 		}
 		return &struct{ Body PracticeSession }{Body: sess}, nil
 	})
@@ -1651,8 +1793,10 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 	}) (*struct {
 		Body struct {
-			Result  mathengine.GradeResult `json:"result"`
-			Session PracticeSession        `json:"session"`
+			Result          mathengine.GradeResult `json:"result"`
+			Session         PracticeSession        `json:"session"`
+			AlreadyAnswered bool                   `json:"alreadyAnswered" doc:"The question was answered before; result is that first answer's, and nothing was changed"`
+			SubmittedAnswer map[string]string      `json:"submittedAnswer,omitempty" doc:"The first answer, when alreadyAnswered is true"`
 		}
 	}, error) {
 		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
@@ -1669,12 +1813,16 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		out := &struct {
 			Body struct {
-				Result  mathengine.GradeResult `json:"result"`
-				Session PracticeSession        `json:"session"`
+				Result          mathengine.GradeResult `json:"result"`
+				Session         PracticeSession        `json:"session"`
+				AlreadyAnswered bool                   `json:"alreadyAnswered" doc:"The question was answered before; result is that first answer's, and nothing was changed"`
+				SubmittedAnswer map[string]string      `json:"submittedAnswer,omitempty" doc:"The first answer, when alreadyAnswered is true"`
 			}
 		}{}
 		out.Body.Result = res
 		out.Body.Session = sess
+		out.Body.AlreadyAnswered = sess.firstAnswer != nil
+		out.Body.SubmittedAnswer = sess.firstAnswer
 		return out, nil
 	})
 

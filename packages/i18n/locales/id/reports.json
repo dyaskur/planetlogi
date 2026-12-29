@@ -63,6 +63,7 @@
     "strengthsEmpty": "Belum ada keterampilan yang mencapai Mahir (80%+). Terus berlatih di Galaxy Training!",
     "focusTitle": "Area Fokus",
     "focusEmpty": "Belum ada keterampilan yang perlu dukungan tambahan. Selesaikan 10 soal pada satu keterampilan untuk melacak penguasaan.",
+    "focusCheckAgain": "Perlu dicek lagi: {{correct}} dari {{attempts}} benar",
     "recommendedTitle": "Rekomendasi Pelajaran Space Academy",
     "recommendedSubtitle": "Tonton pelajaran terpandu berikut untuk memperkuat pemahaman.",
     "recommendedEmpty": "Belum ada rekomendasi pelajaran Space Academy untuk filter ini.",

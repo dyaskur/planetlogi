@@ -77,6 +77,8 @@ const ACCOUNT_SCOPED_QUERY_PREFIXES = [
   "astro-quiz-attempt",
   "astro-quiz-print",
   "training-review-queue",
+  "training-active-session",
+  "mistakes",
   "galaxy-showcase",
   "duels-lobby",
   "star-crew",

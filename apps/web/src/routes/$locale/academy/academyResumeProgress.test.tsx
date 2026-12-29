@@ -16,6 +16,7 @@ import type {
   AcademyLessonDetail,
   AcademyTopicsResponse,
   AcademyTopicSummary,
+  SkillView,
 } from "@planetlogi/api-client";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
@@ -640,6 +641,196 @@ describe("Space Academy resume and skill progress (#114)", () => {
       expect(panel!.textContent).toContain(resources[locale].academy.resume.unavailableTitle);
       expect(container.textContent).not.toContain("0%");
       expect(container.querySelector('[data-testid="academy-skill-progress"]')).toBeNull();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "shows Academy completion and Training mastery as separate labeled values with unassessed state (%s)",
+    async (locale) => {
+      const masterySkill: SkillView = {
+        code: "num-div-remainder",
+        name: "Division with Remainders",
+        grade: 3,
+        topicCode: "mul-div",
+        topicName: "Multiplication & Division",
+        curricula: ["SINGAPORE_MOE"],
+        category: "CORE",
+        difficulty: 3,
+        templateCode: "g3_div_with_remainder",
+        nationalAvgPct: null,
+        attemptsCount: 10,
+        correctCount: 8,
+        proficiencyPct: 80,
+        proficiencyTier: "MASTERY",
+        bestSessionScore: 8,
+        bestStars: 2,
+      };
+      const unassessedSkill: SkillView = {
+        ...masterySkill,
+        code: "num-div-facts",
+        name: "Division Facts",
+        attemptsCount: 0,
+        correctCount: 0,
+        proficiencyPct: 0,
+        proficiencyTier: "INCOMPLETE",
+        bestSessionScore: 0,
+        bestStars: 0,
+      };
+      mocks.apiClient.getSkills.mockResolvedValue({
+        skills: [masterySkill, unassessedSkill],
+      });
+      mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+
+      await renderAt(`/${locale}/academy?grade=3`, locale);
+
+      const startedSkill = container.querySelector(
+        '[data-skill-progress="num-div-remainder"]'
+      );
+      expect(startedSkill?.textContent).toContain(
+        resources[locale].academy.skillProgress.completionPct.replace("{{pct}}", "25")
+      );
+      expect(startedSkill?.textContent).toContain(
+        resources[locale].academy.skillProgress.trainingMasteryValue
+          .replace("{{tier}}", resources[locale].common.proficiency.mastery)
+          .replace("{{pct}}", "80")
+          .replace("{{correct}}", "8")
+          .replace("{{attempts}}", "10")
+      );
+
+      const unassessed = container.querySelector('[data-skill-progress="num-div-facts"]');
+      expect(unassessed?.textContent).toContain(
+        resources[locale].academy.skillProgress.trainingMasteryUnassessed
+      );
+      expect(unassessed?.textContent).not.toContain("0%");
+      expect(
+        container.querySelector('[data-testid="training-mastery-summary"]')?.textContent
+      ).toContain(
+        resources[locale].academy.resume.trainingMasterySummary
+          .replace("{{mastered}}", "1")
+          .replace("{{total}}", "2")
+      );
+      const checkLink = container.querySelector(
+        'a[href*="mode=mastery-check"][href*="skill=num-div-remainder"]'
+      );
+      expect(checkLink).not.toBeNull();
+      expect(checkLink?.className).toContain("min-h-11");
+      expect(mocks.apiClient.getSkills).toHaveBeenCalledWith("ALL", 0, locale);
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "renders a localized unavailable state instead of Not assessed yet when Training skills fail (%s)",
+    async (locale) => {
+      mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+      mocks.apiClient.getSkills.mockRejectedValue(new Error("skills unavailable"));
+
+      await renderAt(`/${locale}/academy?grade=3`, locale);
+
+      const summary = container.querySelector('[data-testid="training-mastery-summary"]');
+      expect(summary).not.toBeNull();
+      expect(summary!.textContent).toContain(
+        resources[locale].academy.resume.trainingMasteryUnavailable
+      );
+      expect(summary!.textContent).not.toContain(
+        resources[locale].academy.resume.trainingMasteryUnassessed
+      );
+
+      const unavailableValues = container.querySelectorAll(
+        '[data-testid="training-mastery-unavailable"]'
+      );
+      expect(unavailableValues.length).toBe(2);
+      unavailableValues.forEach((value) => {
+        expect(value.textContent).toContain(
+          resources[locale].academy.skillProgress.trainingMasteryUnavailable
+        );
+      });
+      expect(container.querySelector('[data-testid="training-mastery-unassessed"]')).toBeNull();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "shows a loading indicator instead of Not assessed yet while Training skills load (%s)",
+    async (locale) => {
+      let resolveSkills!: (value: { skills: SkillView[] }) => void;
+      const pendingSkills = new Promise<{ skills: SkillView[] }>((resolve) => {
+        resolveSkills = resolve;
+      });
+      mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+      mocks.apiClient.getSkills.mockReturnValue(pendingSkills);
+
+      await renderAt(`/${locale}/academy?grade=3`, locale);
+
+      const summary = container.querySelector('[data-testid="training-mastery-summary"]');
+      expect(summary).not.toBeNull();
+      expect(summary!.textContent).toContain(resources[locale].academy.masteryCheck.loading);
+      expect(summary!.textContent).not.toContain(
+        resources[locale].academy.resume.trainingMasteryUnassessed
+      );
+      expect(container.querySelector('[data-testid="training-mastery-loading"]')).not.toBeNull();
+      expect(container.querySelector('[data-testid="training-mastery-unassessed"]')).toBeNull();
+
+      await act(async () => {
+        resolveSkills({ skills: [] });
+      });
+      await flush();
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "preserves the active curriculum on independent mastery check links (%s)",
+    async (locale) => {
+      mocks.apiClient.getCurricula.mockResolvedValue({
+        curricula: [
+          {
+            code: "SINGAPORE_MOE",
+            name: "Singapore Math MOE",
+            description: "CPA",
+            skillCount: 2,
+          },
+        ],
+      });
+      mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+      mocks.apiClient.getSkills.mockResolvedValue({ skills: [] });
+
+      await renderAt(`/${locale}/academy?grade=3&curriculum=SINGAPORE_MOE`, locale);
+
+      const checkLink = container.querySelector(
+        'a[href*="mode=mastery-check"][href*="skill=num-div-remainder"]'
+      );
+      expect(checkLink).not.toBeNull();
+      expect(checkLink!.getAttribute("href")).toContain("curriculum=SINGAPORE_MOE");
+    }
+  );
+
+  it.each(["en", "id"] as const)(
+    "shows a localized unavailable state in the lesson view when Training skills fail (%s)",
+    async (locale) => {
+      mocks.apiClient.getCurricula.mockResolvedValue({
+        curricula: [
+          {
+            code: "SINGAPORE_MOE",
+            name: "Singapore Math MOE",
+            description: "CPA",
+            skillCount: 1,
+          },
+        ],
+      });
+      mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLessonDetail("g3-md-l1"));
+      mocks.apiClient.getSkills.mockRejectedValue(new Error("skills unavailable"));
+
+      await renderAt(`/${locale}/academy?grade=3&lesson=g3-md-l1`, locale);
+
+      const unavailable = container.querySelector(
+        '[data-testid="academy-training-mastery-unavailable"]'
+      );
+      expect(unavailable).not.toBeNull();
+      expect(unavailable!.textContent).toContain(
+        resources[locale].academy.masteryCheck.loadError
+      );
+      expect(container.querySelector('[data-testid="academy-training-mastery-unassessed"]')).toBeNull();
+      expect(container.textContent).not.toContain(
+        resources[locale].academy.masteryCheck.unassessed
+      );
     }
   );
 });

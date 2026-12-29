@@ -5,6 +5,8 @@ import { Flame, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { ApiError, type RenderedQuestion } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { AnswerFields } from "../../../components/question-player/AnswerFields";
+import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient } from "../../../store/authStore";
 
 export function EventsPage({ locale }: { locale: Locale }) {
@@ -12,7 +14,7 @@ export function EventsPage({ locale }: { locale: Locale }) {
   const qc = useQueryClient();
 
   const [meteorSess, setMeteorSess] = useState<{ sessionId: string; questions: RenderedQuestion[] } | null>(null);
-  const [meteorAnswers, setMeteorAnswers] = useState<Record<number, string>>({});
+  const [meteorAnswers, setMeteorAnswers] = useState<Record<number, Record<string, string>>>({});
   const [meteorResult, setMeteorResult] = useState<{ correct: number; total: number; rewardSp: number } | null>(null);
   const [meteorError, setMeteorError] = useState<string | null>(null);
 
@@ -51,8 +53,10 @@ export function EventsPage({ locale }: { locale: Locale }) {
   const submitMeteorMut = useMutation({
     mutationFn: () => {
       const payload: Record<number, Record<string, string>> = {};
-      Object.entries(meteorAnswers).forEach(([idx, val]) => {
-        payload[Number(idx)] = { answer: val.trim() };
+      Object.entries(meteorAnswers).forEach(([idx, fields]) => {
+        payload[Number(idx)] = Object.fromEntries(
+          Object.entries(fields).map(([key, value]) => [key, value.trim()])
+        );
       });
       return apiClient.submitSundayMeteor(meteorSess!.sessionId, payload, locale);
     },
@@ -61,6 +65,7 @@ export function EventsPage({ locale }: { locale: Locale }) {
       setMeteorSess(null);
       setMeteorResult(res);
       setMeteorError(null);
+      void qc.invalidateQueries({ queryKey: ["shell-notifications"] });
     },
     onError: (err) => {
       setMeteorError(meteorErrorMessage(err, "events.sundaySubmitError"));
@@ -168,14 +173,23 @@ export function EventsPage({ locale }: { locale: Locale }) {
           <div className="space-y-3">
             {meteorSess.questions.map((q, idx) => (
               <div key={q.id} className="rounded-xl bg-[#0B1026] p-3.5 space-y-2">
-                <p className="text-sm font-bold text-white">
-                  #{idx + 1}. {q.stem}
-                </p>
-                <input
-                  type="text"
-                  value={meteorAnswers[idx] ?? ""}
-                  onChange={(e) => setMeteorAnswers((a) => ({ ...a, [idx]: e.target.value }))}
-                  className="min-h-11 w-full sm:w-56 rounded-xl border border-indigo-400/35 bg-[#131B3A] px-3 text-sm font-bold text-white"
+                <QuestionStem
+                  question={q}
+                  lead={`#${idx + 1}. `}
+                  className="text-base font-bold text-white"
+                />
+                <AnswerFields
+                  question={q}
+                  idPrefix={`meteor-ans-${idx}`}
+                  values={meteorAnswers[idx] ?? {}}
+                  onChange={(key, value) =>
+                    setMeteorAnswers((a) => ({ ...a, [idx]: { ...a[idx], [key]: value } }))
+                  }
+                  labelFor={(part) =>
+                    part.label
+                      ? `${part.label} — ${t("events.sundayAnswerInput", { n: idx + 1 })}`
+                      : t("events.sundayAnswerInput", { n: idx + 1 })
+                  }
                 />
               </div>
             ))}

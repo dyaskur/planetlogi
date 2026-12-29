@@ -301,3 +301,26 @@ func TestParseStoryCatalogRejectsMalformedInput(t *testing.T) {
 		t.Fatal("expected error for incomplete chapter sequence")
 	}
 }
+
+func TestCompletionSurvivesReplay(t *testing.T) {
+	ctx := t.Context()
+	svc := NewService(nil)
+	const chapter = "terra_pebble-ch0"
+	for _, page := range []int{20, 1, 7} {
+		if err := svc.BookmarkPage(ctx, "reader", chapter, page); err != nil {
+			t.Fatal(err)
+		}
+	}
+	view, err := svc.OpenChapter(ctx, "reader", chapter, "en")
+	if err != nil || !view.Completed || view.LastPageRead != 7 {
+		t.Fatalf("replay progress: %+v, %v", view, err)
+	}
+	worlds := svc.ListPlanets(ctx, "reader", "id")
+	if !worlds[0].Chapters[0].Completed {
+		t.Fatal("completion missing from chapter list")
+	}
+	other, err := svc.OpenChapter(ctx, "other", chapter, "en")
+	if err != nil || other.Completed {
+		t.Fatalf("completion leaked: %+v, %v", other, err)
+	}
+}

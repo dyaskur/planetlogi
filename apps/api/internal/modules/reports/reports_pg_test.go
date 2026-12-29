@@ -5,10 +5,12 @@ import (
 	"context"
 	"encoding/csv"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -355,5 +357,23 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 	}
 	if !foundSafeFormula {
 		t.Fatalf("expected formula-neutralized masked name in CSV rows: %v", rows)
+	}
+
+	// #203: answers from other modules leave no score, a finished session with 0 right does.
+	for i := range 3 {
+		if err := trnSvc.RecordSkillAttempt(ctx, childB, fmt.Sprintf("issue203-%s-%d", tag, i), "num-mul-6-7-8-9", true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	recordSkillAttempts(t, trnSvc, childB, "num-div-remainder", 0, 10)
+	hs, err := h.BuildHighScoresContext(ctx, childB, "ALL", 3, "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := skillCodes(hs.Practiced); !slices.Equal(got, []string{"num-mul-6-7-8-9"}) {
+		t.Fatalf("practiced without a session = %v, want num-mul-6-7-8-9", got)
+	}
+	if got := skillCodes(hs.Tier1To3); !slices.Equal(got, []string{"num-div-remainder"}) {
+		t.Fatalf("0-3 group = %v, want num-div-remainder", got)
 	}
 }

@@ -6,7 +6,7 @@
     "lobbyError": "We couldn’t load your duels.",
     "retry": "Try again",
     "classmateLimit": "You already challenged this classmate today. Choose another pilot.",
-    "noOpponent": "No eligible pilot is available for this mode right now. Try another mode.",
+    "noOpponent": "That pilot can’t be challenged right now. Choose another pilot.",
     "startError": "We couldn’t start this duel. Check your active duels and try again.",
     "scoreUnavailable": "Score unavailable",
     "loading": "Loading duels…",
@@ -21,10 +21,11 @@
       "history": "History",
       "rules": "Rules"
     },
-    "modes": {
+    "filterLabel": "Choose which pilots to show",
+    "filters": {
+      "ALL": "All Pilots",
       "CLASSMATE": "My Classmate",
-      "CREW": "My Star Crew",
-      "RANDOM": "Random Match"
+      "CREW": "My Star Crew"
     },
     "launchDuel": "Launch Duel",
     "acceptDuel": "Accept Duel",
@@ -45,7 +46,23 @@
       "DRAW": "Draw",
       "LOSS": "Defeat"
     },
-    "answerInput": "Answer for question {{n}}"
+    "answerInput": "Answer for question {{n}}",
+    "randomDuel": "Challenge a Random Pilot · 1 ⚡",
+    "noOpponents": {
+      "ALL": "There are no other pilots in your grade yet. Try again later.",
+      "CLASSMATE": "None of your classmates are here yet. Try a random pilot.",
+      "CREW": "No crew friends in your grade yet. Invite your friends to your Star Crew."
+    },
+    "confirmStartTitle": "Start a duel against {{name}}?",
+    "confirmRandomTitle": "Start a duel against a random pilot?",
+    "confirmStartBody": "A duel uses 1 energy cell. Your energy now: {{left}}.",
+    "confirmStartBack": "Not yet",
+    "confirmStartGo": "Start · 1 ⚡",
+    "answeredCount": "{{answered}} of {{total}} filled in",
+    "confirmSubmitTitle": "Send it now?",
+    "confirmSubmitBody": "Questions still empty: {{empty}} of {{total}}. Empty questions earn no points.",
+    "confirmSubmitBack": "Keep answering",
+    "confirmSubmitSend": "Send"
   },
   "crew": {
     "title": "Star Crew (BFF)",
@@ -72,9 +89,9 @@
   },
   "leaderboard": {
     "title": "Galaxy Leaderboards",
-    "subtitle": "Track rankings across 6 Open Challenges and 4 Seasonal Events with safe masked pilot names.",
+    "subtitle": "Track rankings with safely masked pilot names.",
     "openSection": "6 Open Challenges",
-    "seasonalSection": "4 Seasonal Challenges",
+    "seasonalSection": "Seasonal Challenges",
     "scopes": {
       "CLASS": "Class",
       "SCHOOL": "School",
@@ -113,7 +130,17 @@
     },
     "loading": "Loading leaderboards…",
     "loadError": "We couldn't load the leaderboards. Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "emptyCrewCta": "Visit Star Crew",
+    "emptyBoards": {
+      "HERO_OF_DAY": "Earn Star Points today, such as by completing Daily Orbit.",
+      "TOP_BRAIN": "Earn Star Points this week, such as by completing Daily Orbit.",
+      "CHAMPION_CLASS": "Join a class and earn Star Points together this month.",
+      "STAR_CREW": "Join a crew and earn Star Points together this week.",
+      "SUPER_NOVA": "Complete a scored Super Nova challenge run this week.",
+      "ORBIT_STREAK": "Build a learning streak by completing Daily Orbit."
+    },
+    "emptyUnknownBody": "No scores on this board yet."
   },
   "events": {
     "title": "Cosmic Events",
@@ -129,6 +156,7 @@
     "sundayClosedError": "The Sunday Meteor Challenge is closed right now. Come back Sunday 06:00–22:00 local time.",
     "sundayAlreadyDoneError": "You already completed today's Sunday Meteor Challenge.",
     "sundayStartError": "We couldn't start the Meteor Challenge. Check your connection and try again.",
+    "sundayAnswerInput": "Answer for question {{n}}",
     "sundaySubmitError": "We couldn't submit your answers. Your answers are still here — please try again.",
     "creatorTitle": "Quarterly Creator Challenge",
     "creatorQuarter": "Season {{quarter}}",
@@ -150,7 +178,32 @@
     "bonusGiftClaimed": "Already claimed today! Come back tomorrow.",
     "bonusGiftSuccess": "Yay! +{{ac}} Astro Coins added to your wallet!",
     "markAllRead": "Mark all read",
-    "close": "Close"
+    "close": "Close",
+    "notificationsError": "We couldn’t load your notifications.",
+    "notificationsRetry": "Try again",
+    "unread": "New",
+    "notifications": {
+      "DUEL_INCOMING": {
+        "title": "{{pilotName}} challenged you!",
+        "body": "A Star Duel with 5 questions is waiting for you."
+      },
+      "ASSIGNMENT_NEW": {
+        "title": "You have a new assignment",
+        "body": "{{assignment}}"
+      },
+      "SUNDAY_METEOR": {
+        "title": "The Sunday Meteor Challenge is open",
+        "body": "Answer 10 bonus questions before 22:00."
+      },
+      "BONUS_GIFT": {
+        "title": "Your daily gift is ready",
+        "body": "Collect +{{rewardAc}} Astro Coins today."
+      },
+      "WEEKLY_GOAL_REACHED": {
+        "title": "You reached this week’s goal!",
+        "body": "See your practice on the Home page."
+      }
+    }
   },
   "superWarp": {
     "finalizingTitle": "Locking In Your Super Warp Answers...",
@@ -160,6 +213,11 @@
     "finishErrorBody": "Something went wrong while recording your score. Your answers stay safely locked — tap Retry to submit the exact same answers again.",
     "finishAmbiguousError": "The connection dropped or timed out before we got a reply. Your locked answers may already have been graded — tap Retry to safely check or submit the exact same answers.",
     "retryFinish": "Retry Submission",
-    "retryingFinish": "Retrying..."
+    "retryingFinish": "Retrying...",
+    "pausesLeft": "Pauses left: {{left}}",
+    "pauseFailed": "The pause didn't go through, so the clock kept running.",
+    "resumeFailed": "We couldn't resume this sprint. Try again, or finish with the answers you have.",
+    "expiredTitle": "Time was already up",
+    "expiredBody": "Your answers arrived after the sprint had ended, so this sprint has no score. Try another one!"
   }
 }

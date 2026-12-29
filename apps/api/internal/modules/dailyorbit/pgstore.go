@@ -77,6 +77,7 @@ type pgSessionPayload struct {
 	Slots                []pgSlotPayload `json:"slots"`
 	CompletedCount       int             `json:"completedCount"`
 	CompletionBonusAward bool            `json:"completionBonusAward"`
+	Replaced             []string        `json:"replaced,omitempty"`
 }
 
 func isUUID(s string) bool { return reqguard.IsUUID(s) }
@@ -274,7 +275,29 @@ func (s *Service) loadSessionPG(ctx context.Context, studentID, localDate string
 		completedCount:       payload.CompletedCount,
 		totalSPEarned:        totalSPEarned,
 		completionBonusAward: payload.CompletionBonusAward,
+		replaced:             payload.Replaced,
 	}, nil
+}
+
+// recentTemplatesPG reads the template codes of the student's last days before
+// localDate, newest first.
+func (s *Service) recentTemplatesPG(ctx context.Context, studentID, localDate string) ([][]string, error) {
+	subjID, err := s.subjectIDPG(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var recent [][]string
+	err = s.dbPG().QueryRow(ctx, `
+		SELECT coalesce(jsonb_agg(day.codes ORDER BY day.local_date DESC), '[]'::jsonb)
+		FROM (
+			SELECT local_date, jsonb_path_query_array(questions_json, '$.slots[*].templateCode') AS codes
+			FROM daily_orbit_sessions
+			WHERE student_id = $1::uuid AND subject_id = $2::uuid AND local_date < $3::date
+			ORDER BY local_date DESC
+			LIMIT $4
+		) day
+	`, studentID, subjID, localDate, recentDays).Scan(&recent)
+	return recent, err
 }
 
 func (s *Service) saveSessionPG(ctx context.Context, studentID string, sess *internalSession) error {
@@ -290,6 +313,7 @@ func (s *Service) saveSessionPG(ctx context.Context, studentID string, sess *int
 		Slots:                make([]pgSlotPayload, len(sess.slots)),
 		CompletedCount:       sess.completedCount,
 		CompletionBonusAward: sess.completionBonusAward,
+		Replaced:             sess.replaced,
 	}
 	for i, sl := range sess.slots {
 		payload.Slots[i] = pgSlotPayload{

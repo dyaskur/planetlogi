@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"math/big"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -144,6 +146,8 @@ const (
 	duelsStateModule = "star_duels_v1"
 	duelsStateCap    = 50
 	activeDuelTTL    = 7 * 24 * time.Hour
+	// duelsToAvoid is how many earlier duels are read to vary the questions.
+	duelsToAvoid = 6
 )
 
 // newDuelID returns a random duel ID so the reward ledger idempotency key
@@ -182,6 +186,9 @@ type OpponentProfile struct {
 	MaskedName string `json:"maskedName"`
 	Grade      int    `json:"grade"`
 	Relation   string `json:"relation"` // CLASSMATE | CREW | RANDOM
+	// Crewmate is also set for a classmate who is in the student's crew, whose
+	// Relation stays CLASSMATE because of the daily classmate limit.
+	Crewmate   bool   `json:"crewmate,omitempty"`
 	BuddyColor string `json:"buddyColor"`
 	BuddyName  string `json:"buddyName"`
 	WeeklySP   int64  `json:"weeklySp"`
@@ -584,23 +591,29 @@ func (s *Service) SetClockForTest(fn func() time.Time) {
 	s.nowClock = fn
 }
 
-func templatesForGrade(grade int) []string {
+// duelTemplates chooses the questions of a new duel. The duel ID seeds the
+// choice and the student's earlier duels (newest first) are avoided. The
+// result is stored with the duel, so the opponent who replies gets the same set.
+func duelTemplates(grade int, duelID string, earlier []persistedDuel) []string {
 	if grade < 1 || grade > 6 {
 		grade = 1
 	}
-	list := mathengine.TemplatesForGrade(grade)
-	codes := make([]string, 0, DuelQuestionCount)
-	for _, t := range list {
-		codes = append(codes, t.Code)
+	recent := make([][]string, 0, duelsToAvoid)
+	for _, d := range earlier[:min(len(earlier), duelsToAvoid)] {
+		recent = append(recent, d.Templates)
 	}
-	if len(codes) == 0 {
-		codes = []string{"g1_add_within_20", "g1_sub_within_20"}
+	h := fnv.New64a()
+	_, _ = h.Write([]byte(duelID))
+	picked := mathengine.PickTemplates(mathengine.TemplatesForGrade(grade), mathengine.PickRules{
+		Count:  DuelQuestionCount,
+		Seed:   int64(h.Sum64() >> 1),
+		Recent: recent,
+	})
+	codes := make([]string, len(picked))
+	for i, t := range picked {
+		codes[i] = t.Code
 	}
-	out := make([]string, DuelQuestionCount)
-	for i := 0; i < DuelQuestionCount; i++ {
-		out[i] = codes[i%len(codes)]
-	}
-	return out
+	return codes
 }
 
 func (s *Service) pickOpponent(grade int, mode, opponentID string) OpponentProfile {
@@ -609,11 +622,11 @@ func (s *Service) pickOpponent(grade int, mode, opponentID string) OpponentProfi
 	return s.pickOpponentLocked(grade, mode, opponentID)
 }
 
-func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) persistedDuel {
+func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time, earlier []persistedDuel) persistedDuel {
 	opp := sanitizeOpponentProfile(s.pickOpponent(grade, "CLASSMATE", ""))
 	seq := s.nextSeq()
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, earlier)
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
@@ -642,11 +655,11 @@ func (s *Service) buildIncomingDuel(grade int, locale string, now time.Time) per
 	}
 }
 
-func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Time, opp OpponentProfile, oppScore int) persistedDuel {
+func (s *Service) buildOutgoingDuel(grade int, mode, locale string, now time.Time, opp OpponentProfile, oppScore int, earlier []persistedDuel) persistedDuel {
 	opp = sanitizeOpponentProfile(opp)
 	seq := s.nextSeq()
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, earlier)
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
@@ -687,7 +700,7 @@ func (s *Service) ensureIncomingLocked(studentID string, grade int, locale strin
 	opp := sanitizeOpponentProfile(s.pickOpponentLocked(grade, "CLASSMATE", ""))
 	s.seq++
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, s.memoryRecordsLocked(studentID))
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)
@@ -826,10 +839,8 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 			continue
 		}
 		summary.Questions = nil
-		if summary.Direction == "INCOMING" && summary.Status == "PENDING" {
-			if !isDuelExpiredRecord(summary, now) && !(s.pool != nil && isLegacySyntheticOpponent(summary.Opponent.ID)) {
-				incoming = append(incoming, summary)
-			}
+		if s.isOpenIncoming(summary, now) {
+			incoming = append(incoming, summary)
 		} else if summary.Status == "COMPLETED" {
 			history = append(history, summary)
 		}
@@ -862,6 +873,55 @@ func (s *Service) buildLobbyFromRecords(localDate string, used, grade int, local
 	}
 }
 
+// isOpenIncoming reports whether the record is a challenge that still waits
+// for the student's answer.
+func (s *Service) isOpenIncoming(rec DuelRecord, now time.Time) bool {
+	return rec.Direction == "INCOMING" && rec.Status == "PENDING" &&
+		!isDuelExpiredRecord(rec, now) &&
+		!(s.pool != nil && isLegacySyntheticOpponent(rec.Opponent.ID))
+}
+
+// OpenIncoming lists the challenges that wait for the student, newest first,
+// without opening the lobby. A round that the lobby has not delivered yet is
+// included under the ID that it will have there; nothing is written.
+func (s *Service) OpenIncoming(ctx context.Context, studentID string, grade int) ([]DuelRecord, error) {
+	if grade < 1 || grade > 6 {
+		grade = 1
+	}
+	now := s.now()
+	var records []persistedDuel
+	if s.duelStore != nil {
+		doc, err := s.refreshDuels(ctx, studentID)
+		if err != nil {
+			return nil, err
+		}
+		records = doc.Duels
+		if s.pool != nil {
+			round, err := s.incomingRound(ctx, studentID, grade, now, records)
+			if err != nil {
+				return nil, err
+			}
+			if round.ID != "" && findDuelIndex(records, round.ID) < 0 {
+				records = append([]persistedDuel{round}, records...)
+			}
+		}
+	} else {
+		s.mu.Lock()
+		records = s.memoryRecordsLocked(studentID)
+		s.mu.Unlock()
+	}
+	out := make([]DuelRecord, 0)
+	for _, p := range records {
+		if s.isOpenIncoming(p.Record, now) {
+			rec := sanitizeDuelRecord(p.Record)
+			rec.Questions = nil
+			out = append(out, rec)
+		}
+	}
+	slices.SortStableFunc(out, func(a, b DuelRecord) int { return b.CreatedAt.Compare(a.CreatedAt) })
+	return out, nil
+}
+
 func (s *Service) GetLobby(ctx context.Context, studentID string, grade int, tz, locale string) DuelLobby {
 	lobby, _ := s.GetLobbyE(ctx, studentID, grade, tz, locale)
 	return lobby
@@ -886,7 +946,7 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 				return DuelLobby{}, err
 			}
 		} else if !hasActiveOrCompletedIncoming(doc.Duels, now) {
-			candidate = s.buildIncomingDuel(grade, locale, now)
+			candidate = s.buildIncomingDuel(grade, locale, now, doc.Duels)
 		}
 		if candidate.ID != "" && findDuelIndex(doc.Duels, candidate.ID) < 0 {
 
@@ -967,7 +1027,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 				} else {
 					opponent = s.pickOpponent(grade, mode, opponentID)
 				}
-				candidate = s.buildOutgoingDuel(grade, mode, locale, now, opponent, score)
+				candidate = s.buildOutgoingDuel(grade, mode, locale, now, opponent, score, doc.Duels)
 				if alreadyChallenged(doc.Duels, candidate.Record.Opponent, localDate, tz) {
 					return nil, ErrClassmateLimit
 				}
@@ -1010,7 +1070,7 @@ func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz
 
 	s.seq++
 	id := newDuelID()
-	templates := templatesForGrade(grade)
+	templates := duelTemplates(grade, id, s.memoryRecordsLocked(studentID))
 	templateVersions := templateVersionsFor(templates)
 	seeds := make([]int64, DuelQuestionCount)
 	qs := make([]mathengine.RenderedQuestion, 0, DuelQuestionCount)

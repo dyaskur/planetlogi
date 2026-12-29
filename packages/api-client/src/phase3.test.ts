@@ -94,6 +94,21 @@ describe("Phase 3 API client", () => {
     expect(JSON.parse(String(request?.body))).toEqual(body);
   });
 
+  it("lets an AstroQuiz save outlive the page, so a reload cannot cancel it", async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await client.saveAstroQuizPaper("G1/HOTS 01", 75, { 1: { answer: "15" } }, "id");
+
+    const [url, request] = fetchMock.mock.calls[0]!;
+    expect(url).toBe(`${base}/api/v1/astro-quiz/papers/G1%2FHOTS%2001/save?locale=id`);
+    expect(request).toMatchObject({ method: "POST", credentials: "include", keepalive: true });
+    expect(JSON.parse(String(request?.body))).toEqual({
+      elapsedSec: 75,
+      drafts: { 1: { answer: "15" } },
+    });
+  });
+
   it("requests localized story chapters and grade-filtered showcase entries", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()

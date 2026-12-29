@@ -1,4 +1,28 @@
 {
+  "mistakes": {
+    "title": "Bank Kesalahan",
+    "rule": "Jawab soal dengan benar dua kali berturut-turut untuk menguasainya.",
+    "open": "Belum dikuasai",
+    "mastered": "Dikuasai",
+    "all": "Coba lagi semua soal yang belum dikuasai",
+    "retry": "Coba lagi",
+    "show": "Lihat pembahasan",
+    "hide": "Tutup pembahasan",
+    "streak": "{{streak}} dari 2 jawaban benar berturut-turut",
+    "wrong": "Jumlah kesalahan: {{count}}",
+    "back": "Kembali ke bank soal",
+    "empty": "Belum ada soal di sini.",
+    "loading": "Memuat soal…",
+    "error": "Bank soal belum bisa diperbarui. Silakan coba lagi.",
+    "stale": "Soal ini sudah diperbarui di tab lain, jadi kita lanjut ke soal berikutnya.",
+    "previous": "Sebelumnya",
+    "next": "Berikutnya",
+    "lesson": "Pelajaran Space Academy",
+    "training": "Galaxy Training",
+    "daily-orbit": "Daily Orbit",
+    "assignments": "Tugas",
+    "academy": "Space Academy"
+  },
   "title": "Latihan Galaksi",
   "subtitle": "Pilih dari 6 jalur kurikulum SD, kuasai strategi HOTS, dan kumpulkan bintang kemahiranmu.",
   "gradeSelector": "Kelas {{grade}}",
@@ -17,6 +41,7 @@
   "sessionProgress": "Soal {{current}} dari {{total}} — Selesaikan 10 soal untuk membuka hadiah!",
   "backToSkills": "Kembali ke Daftar Materi",
   "modeSkills": "Jalur Materi",
+  "alreadyAnswered": "Soal ini sudah pernah kamu jawab. Ini jawaban pertamamu, dan itulah yang dihitung.",
   "modeSpeedDrill": "Latihan Cepat",
   "difficulty": {
     "label": "Tingkat Kesulitan",
@@ -128,7 +153,9 @@
     "tier9To10": "3 Bintang (9–10 / 10)",
     "tier6To8": "2 Bintang (6–8 / 10)",
     "tier4To5": "1 Bintang (4–5 / 10)",
-    "tier1To3": "Perlu Latihan (1–3 / 10)",
+    "tier1To3": "Perlu Latihan (0–3 / 10)",
+    "practiced": "Sudah Dilatih, Belum Ada Sesi 10 Soal",
+    "correctOfAttempts": "{{correct}} dari {{attempts}} benar",
     "unplayed": "Belum Dikerjakan",
     "practiceNow": "Latih Sekarang",
     "topicMastered": "{{mastered}} / {{total}} materi dikuasai"
@@ -152,5 +179,16 @@
       "SINGLE_LEVEL": "Hanya ada satu tingkat untuk materi ini: tetap di materi ini dan tersedia tutorial."
     },
     "tutorialHint": "Perlu penyegaran? Buka tutorial untuk materi ini."
-  }
+  },
+  "masteryLabel": "Kemahiran Latihan",
+  "unassessed": "Belum dinilai",
+  "masteryCheck": {
+    "title": "Cek Kemahiran Mandiri",
+    "description": "Jawab 10 soal baru secara mandiri untuk mengukur Kemahiran Latihan. Petunjuk terpandu dan latihan Akademi tetap terpisah.",
+    "activeNote": "Cek mandiri sedang berjalan. Petunjuk tidak tersedia di sini; jika butuh bantuan terpandu, kembali ke pelajaran. Jawaban yang dibantu tidak dihitung sebagai kemahiran mandiri.",
+    "backToGuided": "Kembali ke pelajaran terpandu",
+    "result": "Hasil cek mandiri: {{correct}} dari {{answered}} benar"
+  },
+  "continuePractice": "Lanjutkan: {{skill}}, soal {{step}}",
+  "continueAction": "Lanjutkan"
 }

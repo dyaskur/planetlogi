@@ -1884,6 +1884,9 @@
           "code": {
             "type": "string"
           },
+          "completed": {
+            "type": "boolean"
+          },
           "index": {
             "format": "int64",
             "type": "integer"
@@ -1914,7 +1917,8 @@
           "unlockCostAc",
           "unlocked",
           "lastPageRead",
-          "pageCount"
+          "pageCount",
+          "completed"
         ],
         "type": "object"
       },
@@ -1935,6 +1939,9 @@
           },
           "chapterCode": {
             "type": "string"
+          },
+          "completed": {
+            "type": "boolean"
           },
           "lastPageRead": {
             "format": "int64",
@@ -1966,6 +1973,7 @@
           "title",
           "accentColor",
           "lastPageRead",
+          "completed",
           "pages"
         ],
         "type": "object"
@@ -4293,10 +4301,21 @@
             "readOnly": true,
             "type": "string"
           },
+          "practiced": {
+            "description": "Skills with answers but no finished 10-question session",
+            "items": {
+              "$ref": "#/components/schemas/SkillView"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "studentId": {
             "type": "string"
           },
           "tier1To3": {
+            "description": "Best full session of 0 to 3 correct; the name predates counting 0",
             "items": {
               "$ref": "#/components/schemas/SkillView"
             },
@@ -4333,6 +4352,7 @@
             ]
           },
           "unplayed": {
+            "description": "Skills without a single answer",
             "items": {
               "$ref": "#/components/schemas/SkillView"
             },
@@ -4347,6 +4367,7 @@
           "tier6To8",
           "tier4To5",
           "tier1To3",
+          "practiced",
           "unplayed"
         ],
         "type": "object"
@@ -5084,36 +5105,166 @@
         ],
         "type": "object"
       },
+      "Mistake": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "lastAttemptAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lesson": {
+            "type": "string"
+          },
+          "question": {
+            "$ref": "#/components/schemas/RenderedQuestion"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "source": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "streak": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "wrongCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "source",
+          "topic",
+          "status",
+          "wrongCount",
+          "lastAttemptAt",
+          "revision",
+          "streak",
+          "question"
+        ],
+        "type": "object"
+      },
+      "MistakePage": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/MistakePage.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Mistake"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "total": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "type": "object"
+      },
+      "MistakeRetry": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/MistakeRetry.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "result": {
+            "$ref": "#/components/schemas/GradeResult"
+          },
+          "revision": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "status": {
+            "type": "string"
+          },
+          "streak": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "wrongCount": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "result",
+          "streak",
+          "revision",
+          "wrongCount",
+          "status"
+        ],
+        "type": "object"
+      },
       "NotificationItem": {
         "additionalProperties": false,
         "properties": {
-          "body": {
-            "type": "string"
-          },
-          "category": {
-            "type": "string"
-          },
-          "createdAt": {
-            "format": "date-time",
+          "assignment": {
+            "description": "Title of the assignment (ASSIGNMENT_NEW)",
             "type": "string"
           },
           "id": {
             "type": "string"
           },
+          "pilotName": {
+            "description": "Masked name of the challenger (DUEL_INCOMING)",
+            "type": "string"
+          },
           "read": {
             "type": "boolean"
           },
-          "title": {
+          "rewardAc": {
+            "description": "Astro Coins in the gift (BONUS_GIFT)",
+            "format": "int64",
+            "type": "integer"
+          },
+          "type": {
+            "enum": [
+              "DUEL_INCOMING",
+              "ASSIGNMENT_NEW",
+              "SUNDAY_METEOR",
+              "BONUS_GIFT",
+              "WEEKLY_GOAL_REACHED"
+            ],
             "type": "string"
           }
         },
         "required": [
           "id",
-          "title",
-          "body",
-          "category",
-          "read",
-          "createdAt"
+          "type",
+          "read"
         ],
         "type": "object"
       },
@@ -5141,6 +5292,36 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "Notifications-mark-readRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Notifications-mark-readRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "ids": {
+            "description": "IDs from the list",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ids"
         ],
         "type": "object"
       },
@@ -5213,6 +5394,9 @@
           },
           "buddyName": {
             "type": "string"
+          },
+          "crewmate": {
+            "type": "boolean"
           },
           "grade": {
             "format": "int64",
@@ -5970,6 +6154,16 @@
           "answered": {
             "format": "int64",
             "type": "integer"
+          },
+          "answeredIndexes": {
+            "items": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "bookmarkedIndexes": {
             "items": {
@@ -6772,6 +6966,36 @@
         ],
         "type": "object"
       },
+      "Retry-mistakeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Retry-mistakeRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "answers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "revision": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision",
+          "answers"
+        ],
+        "type": "object"
+      },
       "ReviewQueueView": {
         "additionalProperties": false,
         "properties": {
@@ -7184,6 +7408,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "hasFullSession": {
+            "description": "True once a 10-question Galaxy Training session was finished, so a best score of 0 is a real result",
+            "type": "boolean"
+          },
           "heuristicCode": {
             "type": "string"
           },
@@ -7230,7 +7458,8 @@
           "proficiencyPct",
           "proficiencyTier",
           "bestSessionScore",
-          "bestStars"
+          "bestStars",
+          "hasFullSession"
         ],
         "type": "object"
       },
@@ -8315,6 +8544,10 @@
           "isPractice": {
             "type": "boolean"
           },
+          "pausesLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/WarpQuestion"
@@ -8333,6 +8566,7 @@
           "isPractice",
           "durationSec",
           "autoSkipSec",
+          "pausesLeft",
           "questions"
         ],
         "type": "object"
@@ -8457,6 +8691,9 @@
             "readOnly": true,
             "type": "string"
           },
+          "expired": {
+            "type": "boolean"
+          },
           "hub": {
             "$ref": "#/components/schemas/HubSummary"
           },
@@ -8467,7 +8704,64 @@
         },
         "required": [
           "score",
+          "expired",
           "hub"
+        ],
+        "type": "object"
+      },
+      "Supernova-warp-pauseRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Supernova-warp-pauseRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "pause": {
+            "description": "Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "pause"
+        ],
+        "type": "object"
+      },
+      "Supernova-warp-resumeRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Supernova-warp-resumeRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "pause": {
+            "description": "Number of this pause in the sprint, counted from 1. Repeat it when a reply was lost.",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "pause"
         ],
         "type": "object"
       },
@@ -9250,6 +9544,9 @@
           "heuristicCode": {
             "type": "string"
           },
+          "resumeEligible": {
+            "type": "boolean"
+          },
           "skillCode": {
             "minLength": 1,
             "type": "string"
@@ -9308,16 +9605,28 @@
             "readOnly": true,
             "type": "string"
           },
+          "alreadyAnswered": {
+            "description": "The question was answered before; result is that first answer's, and nothing was changed",
+            "type": "boolean"
+          },
           "result": {
             "$ref": "#/components/schemas/GradeResult"
           },
           "session": {
             "$ref": "#/components/schemas/PracticeSession"
+          },
+          "submittedAnswer": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The first answer, when alreadyAnswered is true",
+            "type": "object"
           }
         },
         "required": [
           "result",
-          "session"
+          "session",
+          "alreadyAnswered"
         ],
         "type": "object"
       },
@@ -9596,6 +9905,41 @@
           "errorCount",
           "warningCount",
           "evaluatedAt"
+        ],
+        "type": "object"
+      },
+      "WarpClock": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/WarpClock.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "pausesLeft": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "remainingSec": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "paused",
+          "remainingSec",
+          "pausesLeft"
         ],
         "type": "object"
       },
@@ -15885,7 +16229,7 @@
             "description": "Error"
           }
         },
-        "summary": "List 6 Open Challenges and 4 Seasonal Challenges",
+        "summary": "List available leaderboard challenges",
         "tags": [
           "Leaderboards"
         ]
@@ -16000,15 +16344,6 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "explode": false,
-            "in": "query",
-            "name": "locale",
-            "schema": {
-              "default": "en",
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -16033,7 +16368,7 @@
             "description": "Error"
           }
         },
-        "summary": "List student notifications",
+        "summary": "List what is new or waiting for the student",
         "tags": [
           "Notifications"
         ]
@@ -16056,17 +16391,18 @@
             "schema": {
               "type": "string"
             }
-          },
-          {
-            "explode": false,
-            "in": "query",
-            "name": "locale",
-            "schema": {
-              "default": "en",
-              "type": "string"
-            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Notifications-mark-readRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -16089,7 +16425,7 @@
             "description": "Error"
           }
         },
-        "summary": "Mark all notifications as read",
+        "summary": "Mark the given notifications as read",
         "tags": [
           "Notifications"
         ]
@@ -16166,6 +16502,231 @@
         "summary": "Parent Portal family dashboard snapshot (streaks, mastery counts, top focus areas)",
         "tags": [
           "Parent"
+        ]
+      }
+    },
+    "/api/v1/practice/mistakes": {
+      "get": {
+        "operationId": "list-mistakes",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "grade",
+            "schema": {
+              "format": "int64",
+              "maximum": 6,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "topic",
+            "schema": {
+              "maxLength": 128,
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "enum": [
+                "training",
+                "daily-orbit",
+                "assignments",
+                "academy"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "default": "open",
+              "enum": [
+                "open",
+                "mastered"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "default": 1,
+              "format": "int64",
+              "maximum": 1000000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 20,
+              "format": "int64",
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakePage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/practice/mistakes/{id}/retry": {
+      "post": {
+        "operationId": "retry-mistake",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Retry-mistakeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MistakeRetry"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "tags": [
+          "Training"
         ]
       }
     },
@@ -17095,7 +17656,7 @@
             "bearerAuth": []
           }
         ],
-        "summary": "Get student High Score star-tier report (9-10, 6-8, 4-5, 1-3)",
+        "summary": "Get student High Score star-tier report (9-10, 6-8, 4-5, 0-3)",
         "tags": [
           "Reports"
         ]
@@ -18214,6 +18775,138 @@
         ]
       }
     },
+    "/api/v1/super-nova/super-warp/pause": {
+      "post": {
+        "operationId": "supernova-warp-pause",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Supernova-warp-pauseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpClock"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pause a Super Warp sprint on the server clock (max 3 pauses)",
+        "tags": [
+          "SuperNova"
+        ]
+      }
+    },
+    "/api/v1/super-nova/super-warp/resume": {
+      "post": {
+        "operationId": "supernova-warp-resume",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Supernova-warp-resumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarpClock"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Resume a paused Super Warp sprint with the time that was left",
+        "tags": [
+          "SuperNova"
+        ]
+      }
+    },
     "/api/v1/super-nova/super-warp/start": {
       "post": {
         "operationId": "supernova-warp-start",
@@ -19010,6 +19703,120 @@
           }
         ],
         "summary": "Start a Galaxy Training practice session with up to 10 questions",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/sessions/active": {
+      "get": {
+        "operationId": "training-active-session",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Restore the latest unfinished practice session",
         "tags": [
           "Training"
         ]

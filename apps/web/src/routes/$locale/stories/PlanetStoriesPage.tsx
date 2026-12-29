@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronLeft, ChevronRight, Lock, Volume2, VolumeX } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import type { StoryChapterViewer } from "@planetlogi/api-client";
+import { ApiError, type StoryChapterViewer, type PlanetWorld } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { endSpeechTurn, takeSpeechTurn } from "../../../components/speechTurn";
 import {
@@ -15,6 +15,7 @@ import {
   unlockSharedAudio,
   warmTtsCapability,
 } from "../../../components/ttsAudio";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
 export function PlanetStoriesPage({ locale }: { locale: Locale }) {
@@ -22,11 +23,15 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   const qc = useQueryClient();
   const user = useAuthStore((s) => s.user);
   const [selectedGrade, setSelectedGrade] = useState<number>(user?.grade ?? 1);
-  const [viewer, setViewer] = useState<StoryChapterViewer | null>(null);
+  const [chapterCode, setChapterCode] = useState<string | null>(null);
+  const [pendingChapter, setPendingChapter] = useState<PlanetWorld["chapters"][number] | null>(null);
   const [pageIdx, setPageIdx] = useState(0);
-  const [ttsEnabled, setTtsEnabled] = useState(false);
+  const [ttsLocale, setTtsLocale] = useState<Locale | null>(null);
+  const ttsEnabled = ttsLocale === locale;
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const speechGenRef = useRef(0);
+  const unlockEpoch = useRef(0);
+  const openEpoch = useRef(0);
 
   const stopNarration = useCallback(() => {
     speechGenRef.current += 1;
@@ -78,37 +83,81 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getStoryPlanets(locale),
   });
 
+  const balanceQuery = useQuery({
+    queryKey: ["story-balance", user?.id],
+    queryFn: async () => {
+      try { return (await apiClient.me()).user.astroCoins ?? 0; }
+      catch (err) { if (err instanceof ApiError && err.status === 401) return (await apiClient.refresh()).user.astroCoins ?? 0; throw err; }
+    },
+    enabled: !!pendingChapter,
+    staleTime: 0,
+  });
+  const chapterQuery = useQuery({
+    queryKey: ["story-chapter", user?.id, chapterCode, locale],
+    queryFn: () => apiClient.openStoryChapter(chapterCode!, locale),
+    enabled: !!chapterCode,
+    staleTime: Infinity,
+  });
+  const viewer: StoryChapterViewer | undefined = chapterQuery.data;
+  useEffect(() => { stopNarration(); return () => { setTtsLocale(null); }; }, [locale, stopNarration]);
+
   const openMut = useMutation({
-    mutationFn: (code: string) => apiClient.openStoryChapter(code, locale),
-    onSuccess: (v) => {
-      setViewer(v);
-      setPageIdx(Math.max(0, (v.lastPageRead || 1) - 1));
+    mutationFn: ({ code, requestLocale }: { code: string; requestLocale: Locale; epoch: number }) => apiClient.openStoryChapter(code, requestLocale),
+    onSuccess: (v, vars) => {
+      if (vars.epoch !== openEpoch.current) return;
+      qc.setQueryData(["story-chapter", user?.id, v.chapterCode, vars.requestLocale], v);
+      setChapterCode(v.chapterCode);
+      bookmarkMut.reset();
+      setPageIdx(v.completed ? 0 : Math.max(0, (v.lastPageRead || 1) - 1));
       setErrorMsg(null);
     },
+    onError: (_err, vars) => { if (vars.epoch === openEpoch.current) setErrorMsg(t("stories.openError")); },
   });
 
   const unlockMut = useMutation({
-    mutationFn: (code: string) => apiClient.unlockStoryChapter(code, locale),
-    onSuccess: (v) => {
-      setViewer(v);
-      setPageIdx(Math.max(0, (v.lastPageRead || 1) - 1));
+    mutationFn: ({ code, requestLocale }: { code: string; epoch: number; requestLocale: Locale }) => apiClient.unlockStoryChapter(code, requestLocale),
+    onSuccess: (v, vars) => {
+      if (vars.epoch !== unlockEpoch.current) { void qc.invalidateQueries({ queryKey: ["story-planets"] }); void qc.invalidateQueries({ queryKey: ["story-balance"] }); return; }
+      openEpoch.current++;
+      qc.setQueryData(["story-chapter", user?.id, v.chapterCode, vars.requestLocale], v);
+      setChapterCode(v.chapterCode);
+      openMut.reset();
+      bookmarkMut.reset();
+      setPendingChapter(null);
+      setPageIdx(v.completed ? 0 : Math.max(0, (v.lastPageRead || 1) - 1));
       setErrorMsg(null);
       void qc.invalidateQueries({ queryKey: ["story-planets"] });
+      void qc.invalidateQueries({ queryKey: ["story-balance"] });
     },
-    onError: () => setErrorMsg(t("stories.unlockError")),
+    onError: async (err, vars) => {
+      const result = await planetsQuery.refetch();
+      if (vars.epoch !== unlockEpoch.current) { void qc.invalidateQueries({ queryKey: ["story-balance"] }); return; }
+      const code = vars.code;
+      if (result.data?.planets.some(p => p.chapters.some(c => c.code === code && c.unlocked))) {
+        setPendingChapter(null);
+        openMut.mutate({ code, requestLocale: locale, epoch: ++openEpoch.current });
+        void balanceQuery.refetch();
+        return;
+      }
+      setErrorMsg(err instanceof ApiError && err.status === 400 && err.message.toLowerCase().includes("insufficient") ? t("stories.insufficient") : t("stories.unlockFailed"));
+      void balanceQuery.refetch();
+    },
   });
 
   const bookmarkMut = useMutation({
     scope: { id: `story-bookmark-${user?.id}` },
-    mutationFn: (vars: { code: string; page: number }) =>
+    mutationFn: (vars: { code: string; page: number; final: boolean }) =>
       apiClient.bookmarkStoryPage(vars.code, vars.page),
+    onSettled: () => { void qc.invalidateQueries({ queryKey: ["story-planets"] }); },
   });
 
+  const finalSaveBlocked = !!bookmarkMut.variables?.final && (bookmarkMut.isPending || bookmarkMut.isError);
+
   function goToPage(nextIdx: number) {
-    if (!viewer) return;
+    if (!viewer || finalSaveBlocked || pendingChapter) return;
     const bounded = Math.max(0, Math.min(viewer.pages.length - 1, nextIdx));
     setPageIdx(bounded);
-    bookmarkMut.mutate({ code: viewer.chapterCode, page: bounded + 1 });
+    bookmarkMut.mutate({ code: viewer.chapterCode, page: bounded + 1, final: bounded === viewer.pages.length - 1 });
     if (ttsEnabled) {
       readPage(viewer.pages[bounded]?.text, viewer.pages[bounded + 1]?.text);
     }
@@ -117,11 +166,11 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   function toggleTts() {
     if (!viewer) return;
     if (ttsEnabled) {
-      setTtsEnabled(false);
+      setTtsLocale(null);
       stopNarration();
       return;
     }
-    setTtsEnabled(true);
+    setTtsLocale(locale);
     readPage(viewer.pages[pageIdx]?.text, viewer.pages[pageIdx + 1]?.text);
   }
 
@@ -135,6 +184,17 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
+
+  const unlockDialog = (
+    <ConfirmDialog open={!!pendingChapter} title={t("stories.confirmTitle", { title: pendingChapter?.title, cost: pendingChapter?.unlockCostAc })}
+        description={balanceQuery.isLoading ? t("stories.balanceLoading") : balanceQuery.isError ? t("stories.balanceError") : balanceQuery.data !== undefined && pendingChapter ? balanceQuery.data < pendingChapter.unlockCostAc ? t("stories.notEnough", { missing: pendingChapter.unlockCostAc - balanceQuery.data }) : t("stories.confirmBalance", { balance: balanceQuery.data, remaining: balanceQuery.data - pendingChapter.unlockCostAc }) : ""}
+        confirmLabel={t("stories.confirmUnlock")} cancelLabel={t("stories.cancel")} confirmVariant="primary"
+        confirmDisabled={unlockMut.isPending || balanceQuery.isFetching || balanceQuery.isError || balanceQuery.data === undefined || !pendingChapter || (balanceQuery.data < pendingChapter.unlockCostAc && !(unlockMut.isError && unlockMut.variables?.code === pendingChapter.code && !(unlockMut.error instanceof ApiError && unlockMut.error.status === 400 && unlockMut.error.message.toLowerCase().includes("insufficient"))))}
+        onCancel={() => { unlockEpoch.current++; setPendingChapter(null); unlockMut.reset(); }} onConfirm={() => { if (pendingChapter) unlockMut.mutate({ code: pendingChapter.code, epoch: unlockEpoch.current, requestLocale: locale }); }}>
+        {errorMsg && <p role="alert" className="text-rose-200">{errorMsg}</p>}
+        {balanceQuery.isError && <GalaxyButton onClick={() => void balanceQuery.refetch()}>{t("stories.retry")}</GalaxyButton>}
+      </ConfirmDialog>
+  );
 
   // 20-Page Digital Storybook Viewer
   if (viewer) {
@@ -159,10 +219,14 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
             </button>
             <GalaxyButton
               variant="secondary"
+              disabled={finalSaveBlocked}
               onClick={() => {
                 stopNarration();
-                setTtsEnabled(false);
-                setViewer(null);
+                setTtsLocale(null);
+                openEpoch.current++; setChapterCode(null);
+                openMut.reset();
+                bookmarkMut.reset();
+                void qc.invalidateQueries({ queryKey: ["story-planets"] });
               }}
             >
               {t("stories.backToWorlds")}
@@ -181,6 +245,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
             {/* Decorative cosmic vector art (text-free so i18n text overlays crisply) */}
             <svg
               viewBox="0 0 600 180"
+              preserveAspectRatio="none"
               className="w-full h-40 opacity-90"
               aria-hidden="true"
             >
@@ -212,7 +277,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
           <div className="flex items-center justify-between border-t border-indigo-400/20 bg-[#131B3A] p-4">
             <GalaxyButton
               variant="secondary"
-              disabled={pageIdx <= 0}
+              disabled={pageIdx <= 0 || finalSaveBlocked}
               onClick={() => goToPage(pageIdx - 1)}
             >
               <ChevronLeft className="h-4 w-4 mr-1" />
@@ -231,6 +296,22 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
           </div>
         </GalaxyCard>
 
+        {bookmarkMut.isError && <div role="alert" className="text-rose-200">{t("stories.bookmarkError")} <GalaxyButton onClick={() => bookmarkMut.mutate(bookmarkMut.variables!)}>{t("stories.retry")}</GalaxyButton></div>}
+        {openMut.isError && <div role="alert" className="text-rose-200">{t("stories.openError")} <GalaxyButton onClick={() => openMut.mutate(openMut.variables!)}>{t("stories.retry")}</GalaxyButton></div>}
+        {pageIdx === viewer.pages.length - 1 && (
+          <GalaxyCard className="space-y-3">
+            <h2 className="text-xl font-bold text-white">{t("stories.theEnd")}</h2>
+            <div className="flex flex-wrap gap-2">
+              {(() => {
+                const chapters = planetsQuery.data?.planets.find(p => p.code === viewer.planetCode)?.chapters ?? [];
+                const next = chapters[chapters.findIndex(c => c.code === viewer.chapterCode) + 1];
+                return next && next.code !== viewer.chapterCode ? <GalaxyButton disabled={finalSaveBlocked} onClick={() => { stopNarration(); setTtsLocale(null); if (next.unlocked) openMut.mutate({ code: next.code, requestLocale: locale, epoch: ++openEpoch.current }); else { setErrorMsg(null); setPendingChapter(next); } }}>{next.unlocked ? t("stories.nextChapter") : t("stories.nextChapterCost", { cost: next.unlockCostAc })}</GalaxyButton> : null;
+              })()}
+              <GalaxyButton variant="secondary" disabled={finalSaveBlocked} onClick={() => goToPage(0)}>{t("stories.readAgain")}</GalaxyButton>
+              <GalaxyButton variant="secondary" disabled={finalSaveBlocked} onClick={() => { stopNarration(); setTtsLocale(null); openEpoch.current++; setChapterCode(null); openMut.reset(); bookmarkMut.reset(); void qc.invalidateQueries({ queryKey: ["story-planets"] }); }}>{t("stories.backToWorlds")}</GalaxyButton>
+            </div>
+          </GalaxyCard>
+        )}
         {/* Page Thumbnail Strip */}
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{t("stories.thumbnails")}</p>
@@ -239,6 +320,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
               <button
                 key={p.page}
                 type="button"
+                disabled={finalSaveBlocked}
                 onClick={() => goToPage(idx)}
                 className={`min-h-11 min-w-11 shrink-0 rounded-xl text-xs font-extrabold cursor-pointer ${
                   idx === pageIdx
@@ -251,9 +333,12 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
             ))}
           </div>
         </div>
+        {unlockDialog}
       </div>
     );
   }
+
+  if (chapterCode) return <div className="space-y-3 text-white" role="status">{bookmarkMut.isError && finalSaveBlocked && <div role="alert">{t("stories.bookmarkError")} <GalaxyButton onClick={() => bookmarkMut.mutate(bookmarkMut.variables!)}>{t("stories.retry")}</GalaxyButton></div>}{chapterQuery.isError ? <>{t("stories.openError")} <GalaxyButton onClick={() => void chapterQuery.refetch()}>{t("stories.retry")}</GalaxyButton></> : t("stories.loading")} <GalaxyButton variant="secondary" disabled={finalSaveBlocked} onClick={() => { openEpoch.current++; openMut.reset(); setChapterCode(null); }}>{t("stories.backToWorlds")}</GalaxyButton></div>;
 
   // Planet Selector & Chapter Timeline
   const planets = planetsQuery.data?.planets ?? [];
@@ -290,6 +375,9 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
         </div>
       ) : null}
 
+      {planetsQuery.isError && <div role="alert" className="text-rose-200">{t("stories.listError")} <GalaxyButton onClick={() => void planetsQuery.refetch()}>{t("stories.retry")}</GalaxyButton></div>}
+      {planetsQuery.isLoading && <p className="text-white">{t("stories.loading")}</p>}
+      {openMut.isError && <GalaxyButton onClick={() => openMut.mutate(openMut.variables!)}>{t("stories.retry")}</GalaxyButton>}
       {activePlanet ? (
         <GalaxyCard className="space-y-4">
           <div className="flex items-center gap-3">
@@ -334,16 +422,16 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
                 </div>
 
                 {ch.unlocked ? (
-                  <GalaxyButton onClick={() => openMut.mutate(ch.code)} disabled={openMut.isPending}>
+                  <GalaxyButton onClick={() => openMut.mutate({ code: ch.code, requestLocale: locale, epoch: ++openEpoch.current })} disabled={openMut.isPending}>
                     <BookOpen className="h-4 w-4 mr-1.5" />
-                    {ch.lastPageRead > 1
+                    {ch.completed ? `✓ ${t("stories.readAgain")}` : ch.lastPageRead > 1
                       ? t("stories.continuePage", { page: ch.lastPageRead, total: ch.pageCount })
                       : t("stories.readAction")}
                   </GalaxyButton>
                 ) : (
                   <GalaxyButton
                     variant="secondary"
-                    onClick={() => unlockMut.mutate(ch.code)}
+                    onClick={() => { setErrorMsg(null); setPendingChapter(ch); }}
                     disabled={unlockMut.isPending}
                   >
                     {t("stories.unlockAction", { cost: ch.unlockCostAc })}
@@ -354,6 +442,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
           </div>
         </GalaxyCard>
       ) : null}
+      {unlockDialog}
     </div>
   );
 }

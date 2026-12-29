@@ -22,10 +22,10 @@ import { apiClient, useAuthStore } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 import { WeeklyGoalCard } from "../dashboard/WeeklyGoalCard";
 import { PracticeReviewView } from "./PracticeReviewView";
+import { MistakeBank } from "./MistakeBank";
 import { ReviewQueueCard } from "./ReviewQueueCard";
 import { SpeedDrillView } from "./SpeedDrillView";
 import {
-  DEFAULT_CURRICULUM_CODE,
   DIFFICULTY_FILTERS,
   HOTS_CURRICULUM_CODE,
   buildAcademySearch,
@@ -58,14 +58,24 @@ function ActivePracticeSession({
   locale,
   initialSession,
   initialQuestionIndex = 0,
+  isMasteryCheck = false,
+  guidedLessonCode,
   onBookmarksChange,
+  onSessionUpdate,
   onExit,
   onReview,
 }: {
   locale: Locale;
   initialSession: PracticeSession;
   initialQuestionIndex?: number;
+  isMasteryCheck?: boolean;
+  guidedLessonCode?: string;
   onBookmarksChange?: (indexes: number[]) => void;
+  onSessionUpdate?: (
+    totals: Pick<PracticeSession, "sessionId" | "answered" | "correct" | "starsEarned"> & {
+      answeredIndexes: number[];
+    }
+  ) => void;
   onExit: () => void;
   onReview: (sessionId: string) => void;
 }) {
@@ -75,6 +85,7 @@ function ActivePracticeSession({
   const [qIdx, setQIdx] = useState(initialQuestionIndex);
   const [lastGrade, setLastGrade] = useState<GradeResult | null>(null);
   const [submittedAnswers, setSubmittedAnswers] = useState<Record<string, string>>({});
+  const [alreadyAnswered, setAlreadyAnswered] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [bookmarkError, setBookmarkError] = useState<string | null>(null);
   const [bookmarkedIndexes, setBookmarkedIndexes] = useState<number[]>(
@@ -93,10 +104,10 @@ function ActivePracticeSession({
 
   useLayoutEffect(() => {
     activeQuestionIdxRef.current = qIdx + 1;
-    const isLastQuestionGraded =
-      qIdx + 1 >= session.questions.length && lastGrade !== null;
-    isUnfinishedRef.current = !isLastQuestionGraded;
-  }, [qIdx, session.questions.length, lastGrade]);
+    isUnfinishedRef.current = session.questions.some(
+      (_, index) => !session.answeredIndexes?.includes(index + 1)
+    );
+  }, [qIdx, session.questions, session.answeredIndexes]);
 
   useEffect(() => {
     return registerLocaleSwitchGuard(() => {
@@ -118,6 +129,10 @@ function ActivePracticeSession({
         locale
       ),
     onSuccess: (data, vars) => {
+      // Reset, not invalidate: an old copy would list this question as not answered
+      // until the new one arrives, with a button to answer it again.
+      void queryClient.resetQueries({ queryKey: ["training-session-review", vars.sessionId] });
+      void queryClient.invalidateQueries({ queryKey: ["training-active-session"] });
       void queryClient.invalidateQueries({ queryKey: ["training-skills"] });
       void queryClient.invalidateQueries({ queryKey: ["training-hots"] });
       void queryClient.invalidateQueries({ queryKey: ["training-review-queue"] });
@@ -126,7 +141,15 @@ function ActivePracticeSession({
       if (!mountedRef.current) return;
       if (activeQuestionIdxRef.current !== vars.questionIndex) return;
       setSubmitError(null);
-      setSubmittedAnswers(vars.answers);
+      // The question may have been answered in another tab or on another device.
+      // The first answer counts, so that one is shown.
+      const firstAnswer = data.alreadyAnswered ? data.submittedAnswer : undefined;
+      const answeredIndexes = [...(data.session.answeredIndexes ?? []), vars.questionIndex];
+      setSubmittedAnswers(firstAnswer ?? vars.answers);
+      setAlreadyAnswered(
+        firstAnswer !== undefined &&
+          Object.entries(firstAnswer).some(([key, value]) => vars.answers[key]?.trim() !== value.trim())
+      );
       setLastGrade(data.result);
       setSession((prev) => {
         if (prev.sessionId !== vars.sessionId) return prev;
@@ -135,7 +158,15 @@ function ActivePracticeSession({
           answered: data.session.answered,
           correct: data.session.correct,
           starsEarned: data.session.starsEarned,
+          answeredIndexes: Array.from(new Set([...(prev.answeredIndexes ?? []), ...answeredIndexes])),
         };
+      });
+      onSessionUpdate?.({
+        sessionId: data.session.sessionId,
+        answered: data.session.answered,
+        correct: data.session.correct,
+        starsEarned: data.session.starsEarned,
+        answeredIndexes,
       });
       if (data.session.bookmarkedIndexes) {
         setBookmarkedIndexes(data.session.bookmarkedIndexes);
@@ -152,6 +183,7 @@ function ActivePracticeSession({
     mutationFn: (vars: { questionIndex: number; bookmarked: boolean }) =>
       apiClient.bookmarkPracticeQuestion(session.sessionId, vars.questionIndex, vars.bookmarked),
     onSuccess: (res) => {
+      void queryClient.resetQueries({ queryKey: ["training-session-review", res.sessionId] });
       if (!mountedRef.current) return;
       setBookmarkError(null);
       setBookmarkedIndexes(res.bookmarkedIndexes);
@@ -213,6 +245,43 @@ function ActivePracticeSession({
               ) : null}
             </div>
           ) : null}
+          {isMasteryCheck ? (
+            <div
+              data-testid="mastery-check-active"
+              className="space-y-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/10 px-3 py-2"
+            >
+              <p className="text-xs font-bold uppercase tracking-wide text-cyan-200">
+                {t("training:masteryCheck.title")}
+              </p>
+              <p className="text-xs font-semibold text-cyan-100">
+                {t("training:masteryCheck.activeNote")}
+              </p>
+              {session.answered > 0 ? (
+                <p className="text-xs font-semibold text-slate-200">
+                  {t("training:masteryCheck.result", {
+                    correct: session.correct,
+                    answered: session.answered,
+                  })}
+                </p>
+              ) : null}
+              {guidedLessonCode ? (
+                <Link
+                  to="/$locale/academy"
+                  params={{ locale }}
+                  search={buildAcademySearch({
+                    grade: currentQuestion.grade,
+                    curriculum: currentQuestion.curriculumCode,
+                    lesson: guidedLessonCode,
+                    skill: session.skillCode,
+                  })}
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-[#0B1026]/80 px-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
+                >
+                  <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                  <span>{t("training:masteryCheck.backToGuided")}</span>
+                </Link>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <StarRating stars={session.starsEarned as 0 | 1 | 2 | 3} />
@@ -220,11 +289,12 @@ function ActivePracticeSession({
             variant="secondary"
             className="min-h-11"
             onClick={() => onReview(session.sessionId)}
+            disabled={submitMutation.isPending}
           >
             <Bookmark className="h-4 w-4" aria-hidden="true" />
             <span>{t("training:bookmark.reviewBtn", { count: bookmarkedIndexes.length })}</span>
           </GalaxyButton>
-          <GalaxyButton variant="secondary" className="min-h-11" onClick={onExit}>
+          <GalaxyButton variant="secondary" className="min-h-11" onClick={onExit} disabled={submitMutation.isPending}>
             {t("training:backToSkills")}
           </GalaxyButton>
         </div>
@@ -250,9 +320,11 @@ function ActivePracticeSession({
         mode="GALAXY_TRAINING"
         locale={locale}
         question={currentQuestion}
+        hintsEnabled={!isMasteryCheck}
         locked={lastGrade !== null}
         isCorrect={lastGrade ? lastGrade.isCorrect : null}
         submittedAnswer={submittedAnswers}
+        resultNote={alreadyAnswered ? t("training:alreadyAnswered") : undefined}
         workedSolution={lastGrade?.workedSolution ?? null}
         submitting={submitMutation.isPending}
         extraHeaderActions={
@@ -291,11 +363,18 @@ function ActivePracticeSession({
           });
         }}
         onNext={() => {
-          if (qIdx + 1 < session.questions.length) {
-            activeQuestionIdxRef.current = qIdx + 2;
-            setQIdx(qIdx + 1);
+          // The next question without an answer; after the last one, back to any
+          // that were jumped over from the review.
+          const open = session.questions
+            .map((_, index) => index)
+            .filter((index) => index !== qIdx && !session.answeredIndexes?.includes(index + 1));
+          const nextIndex = open.find((index) => index > qIdx) ?? open[0];
+          if (nextIndex !== undefined) {
+            activeQuestionIdxRef.current = nextIndex + 1;
+            setQIdx(nextIndex);
             setLastGrade(null);
             setSubmittedAnswers({});
+            setAlreadyAnswered(false);
             setSubmitError(null);
           } else {
             onReview(session.sessionId);
@@ -322,13 +401,15 @@ function TrainingPageContent({
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const defaultGrade = user?.grade ?? 1;
+  const isMasteryCheck = search.mode === "mastery-check";
   const hasContextParams = Boolean(
     search.curriculum || search.grade !== undefined || search.skill
   );
 
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
+  const [topicCurriculum, setTopicCurriculum] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
-  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL">("SKILLS");
+  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL" | "MISTAKES">("SKILLS");
   const [localDifficulty, setLocalDifficulty] = useState<DifficultyFilter>(() =>
     search.difficulty ? search.difficulty : search.skill ? "all" : loadSavedDifficulty()
   );
@@ -346,6 +427,7 @@ function TrainingPageContent({
 
   const mountedRef = useRef(true);
   const startingSkillRef = useRef(false);
+  const autoStartHandledRef = useRef(false);
   const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const focusedTargetKeyRef = useRef<string | null>(null);
 
@@ -361,11 +443,24 @@ function TrainingPageContent({
     queryFn: () => apiClient.getCurricula(locale),
   });
 
+  const profileQuery = useQuery({
+    queryKey: ["profile-training", user?.id],
+    queryFn: () => apiClient.getProfileBundle(),
+    enabled: Boolean(user?.id),
+    retry: false,
+  });
+  const resumeQuery = useQuery({
+    queryKey: ["training-active-session", user?.id, locale],
+    queryFn: () => apiClient.getActivePracticeSession(locale),
+    enabled: Boolean(user?.id) && !isMasteryCheck,
+    retry: false,
+    staleTime: 0,
+  });
   const curricula = curriculaQuery.data?.curricula;
   const needsAllSkills = Boolean(search.skill);
 
   const allSkillsQuery = useQuery({
-    queryKey: ["training-skills", "ALL", 0, locale],
+    queryKey: ["training-skills", user?.id ?? "guest", "ALL", 0, locale],
     queryFn: () => apiClient.getSkills("ALL", 0, locale),
     enabled: needsAllSkills,
   });
@@ -406,26 +501,24 @@ function TrainingPageContent({
         hotsAllQuery.isPending));
 
   const resolution = useMemo(() => {
-    if (!hasContextParams) {
-      return {
-        mode: "ordinary" as const,
-        curriculum: DEFAULT_CURRICULUM_CODE,
-        grade: defaultGrade,
-        focusedSkillCode: null,
-      };
-    }
     return resolveTrainingContext({
       search,
       defaultGrade,
+      locale,
+      profileCurriculum: profileQuery.data?.settings.dailyOrbitCurricula?.length === 1
+        ? profileQuery.data.settings.dailyOrbitCurricula[0] : undefined,
+      savedCurriculum: user?.id ? (() => { try { return localStorage.getItem(`pl_training_curriculum:${user.id}`); } catch { return null; } })() : null,
       curricula: curricula ?? [],
       allSkills: allSkillsQuery.data?.skills,
       hotsWheelSkillCodes,
     });
-  }, [hasContextParams, defaultGrade, search, curricula, allSkillsQuery.data?.skills, hotsWheelSkillCodes]);
+  }, [defaultGrade, search, curricula, allSkillsQuery.data?.skills, hotsWheelSkillCodes, locale, user, profileQuery.data]);
 
-  const activeCurriculum = hasContextParams
-    ? resolution.curriculum
-    : DEFAULT_CURRICULUM_CODE;
+  const activeCurriculum = resolution.curriculum;
+  if (topicCurriculum !== activeCurriculum) {
+    setTopicCurriculum(activeCurriculum);
+    setSelectedTopic("ALL");
+  }
   const grade = hasContextParams ? resolution.grade : defaultGrade;
   const focusedSkillCode =
     !isResolvingContext && resolution.mode === "ready"
@@ -443,7 +536,14 @@ function TrainingPageContent({
     );
 
   const skillsQuery = useQuery({
-    queryKey: ["training-skills", activeCurriculum, grade, locale, difficulty],
+    queryKey: [
+      "training-skills",
+      user?.id ?? "guest",
+      activeCurriculum,
+      grade,
+      locale,
+      difficulty,
+    ],
     queryFn: () =>
       difficulty === "all"
         ? apiClient.getSkills(activeCurriculum, grade, locale)
@@ -595,6 +695,7 @@ function TrainingPageContent({
         locale,
         difficulty,
         activeCurriculum,
+        !isMasteryCheck,
         ...(vars.heuristicCode ? [vars.heuristicCode] : [])
       );
     },
@@ -623,6 +724,27 @@ function TrainingPageContent({
     startMutation.mutate({ skillCode, difficulty });
   }
 
+  useEffect(() => {
+    if (!isMasteryCheck || autoStartHandledRef.current) return;
+    if (isResolvingContext || !showSkillCatalog || !focusedSkillCode) return;
+    if (activeSession || reviewSessionId || startMutation.isPending || startingSkillRef.current) {
+      return;
+    }
+    autoStartHandledRef.current = true;
+    startingSkillRef.current = true;
+    setStartError(null);
+    startMutation.mutate({ skillCode: focusedSkillCode, difficulty: "all" });
+  }, [
+    isMasteryCheck,
+    isResolvingContext,
+    showSkillCatalog,
+    focusedSkillCode,
+    activeSession,
+    reviewSessionId,
+    startMutation,
+    difficulty,
+  ]);
+
   function setRowRef(code: string) {
     return (el: HTMLDivElement | null) => {
       if (el) rowRefs.current.set(code, el);
@@ -631,6 +753,7 @@ function TrainingPageContent({
   }
 
   function handleSelectCurriculum(curCode: string) {
+    if (user?.id) { try { localStorage.setItem(`pl_training_curriculum:${user.id}`, curCode); } catch { /* Storage may be unavailable. */ } }
     void navigate({
       to: "/$locale/training",
       params: { locale },
@@ -681,6 +804,7 @@ function TrainingPageContent({
           setReviewSessionId(null);
           setActiveSession(null);
           setStartError(null);
+          void resumeQuery.refetch();
         }}
         onResumeQuestion={
           activeSession && activeSession.sessionId === reviewSessionId
@@ -701,9 +825,26 @@ function TrainingPageContent({
         locale={locale}
         initialSession={activeSession}
         initialQuestionIndex={activeStartIdx}
+        isMasteryCheck={isMasteryCheck}
+        guidedLessonCode={lessonBySkill.get(activeSession.skillCode)}
         onBookmarksChange={(indexes) =>
           setActiveSession((prev) =>
             prev ? { ...prev, bookmarkedIndexes: indexes } : prev
+          )
+        }
+        onSessionUpdate={(totals) =>
+          setActiveSession((prev) =>
+            prev && prev.sessionId === totals.sessionId
+              ? {
+                  ...prev,
+                  answered: totals.answered,
+                  correct: totals.correct,
+                  starsEarned: totals.starsEarned,
+                  answeredIndexes: Array.from(
+                    new Set([...(prev.answeredIndexes ?? []), ...totals.answeredIndexes])
+                  ),
+                }
+              : prev
           )
         }
         onReview={(sessId) => setReviewSessionId(sessId)}
@@ -712,6 +853,7 @@ function TrainingPageContent({
           setActiveStartIdx(0);
           setReviewSessionId(null);
           setStartError(null);
+          void resumeQuery.refetch();
         }}
       />
     );
@@ -719,6 +861,21 @@ function TrainingPageContent({
 
   return (
     <div className="space-y-6">
+      {resumeQuery.data && !resumeQuery.isFetching && !resumeQuery.isError && !isMasteryCheck ? (
+        <GalaxyCard className="flex flex-wrap items-center justify-between gap-3">
+          <p className="font-bold text-white">{t("training:continuePractice", {
+            skill: resumeQuery.data.skillName,
+            step: Math.max(0, resumeQuery.data.questions.findIndex((_, index) => !resumeQuery.data.answeredIndexes?.includes(index + 1))) + 1,
+          })}</p>
+          <GalaxyButton className="min-h-11" disabled={startMutation.isPending} onClick={() => {
+            const session = resumeQuery.data;
+            if (!session || startingSkillRef.current || startMutation.isPending) return;
+            const next = session.questions.findIndex((_, index) => !session.answeredIndexes?.includes(index + 1));
+            setActiveStartIdx(Math.max(0, next));
+            setActiveSession(session);
+          }}>{t("training:continueAction")}</GalaxyButton>
+        </GalaxyCard>
+      ) : null}
       <GalaxyCard className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -749,11 +906,19 @@ function TrainingPageContent({
               <Timer className="h-4 w-4" aria-hidden="true" />
               <span>{t("training:modeSpeedDrill")}</span>
             </button>
+            <button
+              type="button"
+              aria-pressed={practiceTab === "MISTAKES"}
+              onClick={() => setPracticeTab("MISTAKES")}
+              className="min-h-11 rounded-lg px-3.5 text-xs font-bold text-slate-200 aria-pressed:bg-cyan-300 aria-pressed:text-slate-950"
+            >
+              {t("training:mistakes.title")}
+            </button>
           </div>
         </div>
 
         {/* Difficulty Tier Filter (Combined with curriculum & grade, persisted safely) */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={practiceTab === "MISTAKES" ? "hidden" : "flex flex-wrap items-center gap-2"}>
           <span className="text-xs font-bold uppercase tracking-wider text-cyan-200">
             {t("training:difficulty.label")}:
           </span>
@@ -776,7 +941,7 @@ function TrainingPageContent({
 
         {practiceTab === "SKILLS" ? (
           /* 6 Curriculum Track Selector */
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="flex gap-3 overflow-x-auto sm:grid sm:grid-cols-2 lg:grid-cols-3">
             {(curriculaQuery.data?.curricula ?? []).map((cur) => {
               const active =
                 !isResolvingContext &&
@@ -793,14 +958,14 @@ function TrainingPageContent({
                   key={cur.code}
                   type="button"
                   onClick={() => handleSelectCurriculum(cur.code)}
-                  className={`min-h-11 rounded-2xl border-2 p-4 text-left transition-all cursor-pointer ${
+                  className={`min-h-11 min-w-40 shrink-0 rounded-2xl border-2 p-3 text-left transition-all cursor-pointer sm:min-w-0 sm:p-4 ${
                     active || activeInValidRecovery
                       ? "border-[#22D3EE] bg-[#6366F1]/25 shadow-lg"
                       : "border-indigo-400/20 bg-[#1E2A55]/70 hover:border-indigo-400/50"
                   }`}
                 >
                   <p className="text-base font-extrabold text-white">{cur.name}</p>
-                  <p className="mt-1 text-xs text-slate-300">{cur.description}</p>
+                  <p className="mt-1 hidden text-xs text-slate-300 sm:block">{cur.description}</p>
                 </button>
               );
             })}
@@ -808,7 +973,9 @@ function TrainingPageContent({
         ) : null}
       </GalaxyCard>
 
-      {practiceTab === "SPEED_DRILL" ? (
+      {practiceTab === "MISTAKES" ? (
+        <MistakeBank key={JSON.stringify([user?.id, locale])} locale={locale} />
+      ) : practiceTab === "SPEED_DRILL" ? (
         <SpeedDrillView
           locale={locale}
           grade={grade}
@@ -825,11 +992,49 @@ function TrainingPageContent({
             practicePending={startMutation.isPending}
           />
 
+      {isMasteryCheck && focusedSkillCode ? (
+        <GalaxyCard className="space-y-2 border-cyan-400/35 bg-[#1A2550]/90">
+          <div data-testid="mastery-check-banner" className="space-y-2">
+            <h2 className="text-base font-extrabold text-white">
+              {t("training:masteryCheck.title")}
+            </h2>
+            <p className="text-xs font-semibold text-cyan-100">
+              {t("training:masteryCheck.description")}
+            </p>
+            {lessonBySkill.get(focusedSkillCode) ? (
+              <Link
+                to="/$locale/academy"
+                params={{ locale }}
+                search={buildAcademySearch({
+                  grade,
+                  curriculum: activeCurriculum,
+                  lesson: lessonBySkill.get(focusedSkillCode),
+                  skill: focusedSkillCode,
+                })}
+                className="inline-flex min-h-11 items-center rounded-lg border border-cyan-400/40 bg-[#0B1026]/80 px-3 text-xs font-bold text-cyan-200 hover:bg-cyan-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
+              >
+                {t("training:masteryCheck.backToGuided")}
+              </Link>
+            ) : null}
+          </div>
+        </GalaxyCard>
+      ) : null}
+
       {startError ? (
-        <GalaxyCard>
+        <GalaxyCard className="space-y-3">
           <p role="alert" className="text-sm font-bold text-red-300">
             {startError}
           </p>
+          {isMasteryCheck && focusedSkillCode ? (
+            <GalaxyButton
+              variant="secondary"
+              className="min-h-11"
+              disabled={startMutation.isPending}
+              onClick={() => startPracticeSkill(focusedSkillCode, "all")}
+            >
+              {t("common:common.retry")}
+            </GalaxyButton>
+          ) : null}
         </GalaxyCard>
       ) : null}
 
@@ -1267,10 +1472,14 @@ function TrainingPageContent({
                                 </div>
                                 {viewMode === "PROFICIENCY" ? (
                                   <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
+                                    <span className="font-semibold text-cyan-200">
+                                      {t("training:masteryLabel")}:
+                                    </span>
                                     <ProficiencyPill
                                       tier={sk.proficiencyTier}
                                       label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
                                       pct={sk.proficiencyPct}
+                                      attemptedCount={sk.attemptsCount}
                                     />
                                     {sk.nationalAvgPct != null ? (
                                       <>
@@ -1278,23 +1487,46 @@ function TrainingPageContent({
                                         <span aria-hidden="true">•</span>
                                       </>
                                     ) : null}
-                                    <span>
-                                      {t("training:yourProficiency", {
-                                        pct: sk.proficiencyPct,
-                                        correct: sk.correctCount,
-                                        attempts: sk.attemptsCount,
-                                      })}
-                                    </span>
-                                    {sk.proficiencyTier === "INCOMPLETE" && remainingToMastery > 0 ? (
+                                    {sk.attemptsCount === 0 ? (
                                       <>
-                                        <span aria-hidden="true">•</span>
-                                        <span className="font-semibold text-amber-200">
-                                          {t("training:masteryRemaining", {
-                                            count: remainingToMastery,
+                                        <span
+                                          data-testid="training-mastery-unassessed"
+                                          className="font-semibold text-slate-200"
+                                        >
+                                          {t("training:unassessed")}
+                                        </span>
+                                        {remainingToMastery > 0 ? (
+                                          <>
+                                            <span aria-hidden="true">•</span>
+                                            <span className="font-semibold text-amber-200">
+                                              {t("training:masteryRemaining", {
+                                                count: remainingToMastery,
+                                              })}
+                                            </span>
+                                          </>
+                                        ) : null}
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span>
+                                          {t("training:yourProficiency", {
+                                            pct: sk.proficiencyPct,
+                                            correct: sk.correctCount,
+                                            attempts: sk.attemptsCount,
                                           })}
                                         </span>
+                                        {sk.proficiencyTier === "INCOMPLETE" && remainingToMastery > 0 ? (
+                                          <>
+                                            <span aria-hidden="true">•</span>
+                                            <span className="font-semibold text-amber-200">
+                                              {t("training:masteryRemaining", {
+                                                count: remainingToMastery,
+                                              })}
+                                            </span>
+                                          </>
+                                        ) : null}
                                       </>
-                                    ) : null}
+                                    )}
                                   </div>
                                 ) : (
                                   <div className="flex items-center gap-3 text-xs text-slate-300">
@@ -1358,8 +1590,9 @@ function TrainingPageContent({
 }
 
 export function TrainingPage({ locale }: { locale: Locale }) {
+  const userId = useAuthStore((s) => s.user?.id);
   const rawSearch = useSearch({ strict: false }) as Record<string, unknown>;
   const search = parseTrainingSearch(rawSearch);
-  const routeContextKey = `${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}`;
+  const routeContextKey = `${userId ?? "guest"}|${locale}|${search.curriculum ?? ""}|${search.grade !== undefined ? String(search.grade) : ""}|${search.skill ?? ""}|${search.mode ?? ""}`;
   return <TrainingPageContent key={routeContextKey} locale={locale} search={search} />;
 }

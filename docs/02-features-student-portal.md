@@ -34,7 +34,10 @@
 - **Right Utility Cluster** (auto-collapses secondary actions—and primary navigation links at narrower widths—into a **3-dot overflow menu** on viewports `<1280px`):
   1. **Orbit Streak Counter** (glowing flame icon + active streak count; links to `/streak/daily-orbit`).
   2. **Bonus Gift Icon** (cosmic gift capsule; opens Daily Login / Mystery Bonus modal when claimable).
-  3. **Notification Bell**: Popover dropdown listing live notifications (incoming Star Duels, new Parent/Teacher Assignments, Event announcements, Streak warnings; displays localized *"No new notifications!"* when empty).
+  3. **Notification Bell**: Popover dropdown listing only what happened or can be done now: an incoming Star Duel, an assignment that was not started, the Sunday Meteor while it is open and not finished, today's gift until it is taken, and a reached weekly goal. Displays localized *"No new notifications!"* when empty.
+     - The list is worked out on every request from the data of those modules (`apps/api/internal/modules/notifications`); nothing is stored but the IDs that were read (`phase2_state`, module `notifications_read_v1`). An item disappears by itself once there is nothing left to do.
+     - The API sends a type and values; the web app writes the text in the active language. Pressing a message marks it as read and opens its page.
+     - To add a message: a type and a source in `notifications/`, then its icon, target and `social:shell.notifications.<TYPE>` texts in the web app.
   4. **9-Dot App Launcher**: Quick-jump grid modal linking directly to:
      - **Space Academy** (`/academy`)
      - **Star Duels** (`/star-duels`)
@@ -85,6 +88,11 @@ The core daily habit loop engineered to take **15–20 minutes**.
   2. **Intermediate** (Unlocks at **15 total SP**)
   3. **Advanced** (Unlocks at **50 total SP**)
   4. **Master** (Unlocks at **100 total SP**)
+- **Which questions come up**:
+  - The path differs per student and per day, and stays the same after a reload. It avoids the skills of the last days, so every skill that fits the tier and curricula comes round within two weeks.
+  - Within a day no skill comes twice and one topic gives at most two questions, as long as the chosen curricula have enough question types.
+  - The level never goes down along the path. A tier with fewer than ten skills in a grade is filled up from the nearest level.
+  - Choosing another tier or curriculum replaces only the questions that are not answered yet. Going back to the first choice brings the first questions back.
 - **Active Curriculum(s) Filter Popover**:
   - Allows toggling active question pools for Daily Orbit: **HOTS** and **Singapore Math MOE (G1–G6)** enabled by default, plus **Kurikulum Merdeka**, **Cambridge Primary 0096**, and **Challenging Maths**.
 - **Today's SP Breakdown Dropdown**:
@@ -94,6 +102,7 @@ The core daily habit loop engineered to take **15–20 minutes**.
     1. *Make it easier*
     2. *Make it harder*
     3. *Change topic*
+  - *Easier* and *harder* move to the nearest level that has a question in the chosen curricula, also outside the tier. At the end of the scale the student gets another question of the same level. A question that was swapped out does not come back that day while others are left.
 - **Single-Attempt Lock & Skip Mechanics**:
   - Submitting an answer locks the question permanently (server rejects repeat submissions with `HTTP 409 Conflict` / `400`).
   - Clicking **Show Answer** before submitting opens a **Skip Question Confirmation** modal warning that **0 SP** will be earned for that question; confirming reveals the full worked solution and marks the node skipped.
@@ -125,7 +134,9 @@ The core daily habit loop engineered to take **15–20 minutes**.
   - Rapid-fire **2-minute timed math sprint** tailored to the student's grade.
   - **Rules**: **1 pt per correct answer**, **auto-skips after 10 seconds** per question with **no penalty**.
   - Two entry modes: **"Practise First"** (unranked warmup) and **"Challenge Now"** (ranked attempt).
-  - **Fair Pause Mechanic**: Clicking *Pause* takes effect **after the current question** finishes so students cannot freeze a question to calculate offline.
+  - **Fair Pause Mechanic**: Clicking *Pause* takes effect **after the current question** finishes so students cannot freeze a question to calculate offline. The pause runs on the **server clock** (`POST /api/v1/super-nova/super-warp/pause` and `/api/v1/super-nova/super-warp/resume`, max 3 per sprint): the time that was left is kept. Both requests carry the number of the pause (`pause`, from 1), so the current one can be repeated after a lost reply, and one that is late or skips a number is refused (409). The question stays hidden until the server answers; if a resume gets no answer, the page plays on with the waiting time taken off its own clock, because the server's clock may already be running. The page never waits longer than the sprint has left: at zero it sends the answers.
+  - **Time Is Up**: Answers that reach the server after the deadline score 0 and come back with `expired: true`; the page then says that the time was up instead of "0 questions solved".
+  - **Answer Inputs & Pictures**: Super Warp, Speed Drill, Star Duels and Sunday Meteor draw a question with the shared `QuestionStem` (text plus its diagram) and `AnswerFields` (labelled boxes with prefix/suffix, or options). In Super Warp one tap on an option is the answer.
   - **Frozen-Snapshot Finalization & Idempotent Retry**: Once the first finish request is triggered (manual finish, final-question submit, or timer expiry), the client immediately freezes an immutable snapshot of submitted answers (merging any non-empty current input), stops both sprint and question timers, and locks out gameplay input so students cannot enter extra answers the server silently ignores. On finish failure—including reward-recording `503` failures and ambiguous network timeouts or disconnects—the exact frozen snapshot is preserved with a localized (`en` & `id`) error alert and Retry control that resubmits the identical snapshot. Server-side grading freezes the on-time score and handles already-finalized retries idempotently without re-grading new answers or double-counting weekly `S` score or history.
   - Includes **Score History** table.
 
@@ -157,6 +168,11 @@ Students can toggle every curriculum skill list between two visual modes:
   - **Incomplete** (`<10 questions answered`, Slate)
   - Displays **Your Proficiency % (`X out of Y`)**; only shows **PlanetLogi Avg** (`PlanetLogi Avg: X%` / `Rata-rata PlanetLogi: X%`) beside it when a real value computed from qualifying student data is available (`>= 10` attempts per student, minimum `50` qualifying students per skill, refreshed nightly), and hides it when `nationalAvgPct` is `null` — never displays a static or fallback benchmark as an average.
 - Each skill row includes direct **Video Tutorial** modal button and **Practice** CTA (launches a 10-question Galaxy Training session with progress bar *"Complete 10 questions to unlock rewards"*).
+
+### Answering Once & Session Review
+- **Only the first answer to a question counts.** A second submission (another tab or device, or a repeated request) is not graded: `POST /api/v1/training/sessions/submit` returns the stored result with `alreadyAnswered: true` and the first answer in `submittedAnswer`, and changes no totals. The page shows the first answer, and says that it is the first one when the child just sent something else. (Sessions from before answers were stored have no first answer to return and are graded as before.)
+- **Next Question** opens the next question without an answer, then any that were jumped over, then the review.
+- **Session Review** always loads the current state after an answer or a flag. It shows the question with its picture, if it has one, the child's answer, the correct answer and the steps.
 
 ---
 
@@ -207,7 +223,7 @@ Structured exam and revision paper hub across **Grades 1–6**:
   3. **HOTS Papers** (Heuristic papers grouped by strategy & age band)
 - **Weekly Supply Pod Reward**: Completing any paper before the weekly deadline (Sunday `23:59` local time) awards **1 Supply Pod per week** containing up to **5 Astro Coins (AC)**.
 - **Exam Player & Printable Mode**:
-  - Live elapsed timer (`00:00:00`), 20-question Proficiency sidebar, **Save** draft, **Submit** (*"Submit paper to see the solutions"*), and **Print Worksheet** (`/astro-quiz/print/[id]`) rendering an ink-friendly A4 printable layout.
+  - Live elapsed timer (`00:00:00`), 20-question Proficiency sidebar, answers saved to the student's account per question (**Save & Next**) and whenever the paper is left (back, another page, reload, closed tab), a warning before leaving when a save fails, **Save Progress**, **Submit** (*"Submit paper to see the solutions"*), and **Print Worksheet** (`/astro-quiz/print/[id]`) rendering an ink-friendly A4 printable layout.
 
 ---
 
@@ -225,15 +241,13 @@ Structured exam and revision paper hub across **Grades 1–6**:
 ## 11. Social Features: Star Duels, Star Crew & Galaxy Leaderboards
 
 ### 11.1 Star Duels — 1v1 Peer Challenge (`/star-duels`)
-- The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Unsubmitted answers remain in the current page only. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
+- The lobby lists unfinished outgoing and accepted duels, even at zero energy. Resume reopens the same questions without charging energy. Typed answers are kept on the device per account and duel (`localStorage`, `pl_duel_<account>_<duel>`) until the duel is sent. If a reward is pending after grading, retry saves the frozen result without asking for new answers.
 - After a failed submission, the player checks the refreshed lobby. A frozen grade offers only the save-result action. When grading rolled back, the student can edit the original answers and resubmit.
 - If the lobby cannot load, show a retry action and withhold launch controls until the server confirms the balance.
 - **Daily Energy Cap**: **3 energy cells per day** (prevents grinding; resets midnight user TZ).
-- **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules**.
-- **3 Matchmaking Options**:
-  1. **My Classmate** (select from class roster dropdown)
-  2. **My Star Crew** (select from friend crew list)
-  3. **Random Pilot** (`Match` button pairing with a same-grade opponent using masked identity)
+- **Tabs**: **New Challenge**, **Incoming**, **History**, **Rules** (`?tab=incoming` opens a tab directly).
+- **Choosing an opponent**: **All Pilots**, **My Classmate** and **My Star Crew** only filter the list (crewmates and classmates come first, at most 30 pilots). A duel starts from the card of a pilot or with the separate **Random Pilot** button (same-grade opponent, masked identity).
+- **Confirmation first**: starting and accepting a duel both ask for confirmation and show the energy left. The energy cell is used as soon as the student confirms. Sending a duel with empty boxes asks for confirmation too.
 - Awards **Star Points (SP)** based on duel score & win bonus (counted in Today's SP breakdown).
 
 ### 11.2 Star Crew — Best Friends Team (`/star-crew`)
@@ -251,11 +265,10 @@ Structured exam and revision paper hub across **Grades 1–6**:
   4. **Star Crew** (Weekly Mon–Sun)
   5. **Super Nova** (Weekly Mon–Sat, ranked by diamond `S` score)
   6. **Orbit Streak** (Daily `06:00–22:00`)
-- **4 Seasonal / Closed Event Challenges**:
-  - *Zodiac Warp*, *Comet vs Meteor*, *Star Academy Cup*, *Galactic City Race* (activated on schedule via Admin CMS).
+- Seasonal challenges are hidden until scheduled events and score sources are available.
 - **Drill-Down Controls**:
   - Scopes: **My Class**, **My School**, **National** (e.g., *Indonesia Schools* / *Global*).
-  - Views: **Show Top 50**, **See Who is Nearby** (`±5` positions around student), **Grade Filter** (`Grade 1–6`), and **Hall of Fame** archive.
+  - Views: **Show Top 50** and **See Who is Nearby** (`±5` positions around student). Rankings use the student’s grade, displayed beside the board title. The Hall of Fame is hidden while empty.
   - **Privacy**: Peer names are always masked (e.g., `Amr S.` or `Pilot A***`).
 
 ---
@@ -305,9 +318,10 @@ Structured exam and revision paper hub across **Grades 1–6**:
 
 - **Proficiency Report Tab**:
   - Filters: All **6 Curricula** & **Grade Level (G1–G6)**.
-  - Categorizes every skill into **Mastery (80–100%)**, **Competent (60–79%)**, **Beginning (0–59%)**, and **Incomplete (<10 Qs)** with expandable per-topic grids and direct "Practice Now" deep links.
+  - Categorizes every skill into **Mastery (80–100%)**, **Competent (60–79%)**, **Beginning (0–59%)**, and **Incomplete (<10 Qs)** with expandable per-topic grids and "Practice Now" links that open that skill in Galaxy Training.
 - **High Score Report Tab**:
-  - Visualizes best scores across **star tiers** (`9–10`, `6–8`, `4–5`, `1–3` out of 10) for every practiced skill.
+  - Visualizes best scores across **star tiers** (`9–10`, `6–8`, `4–5`, `0–3` out of 10) for every skill with a finished 10-question session.
+  - Skills with answers but no finished session are listed as *Practiced, No 10-Question Session Yet* with their recent correct answers; only skills without a single answer are *Not Practiced Yet*.
 
 ---
 

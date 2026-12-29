@@ -2,8 +2,13 @@ import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, statSync, wr
 import http from "node:http";
 import { extname, posix, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
+import { BELL_DUEL_SHOTS, bellDuelFixture } from "./bell-duel-shots.mjs";
+import { QUICK_GAME_SHOTS, quickGameFixture } from "./quick-game-shots.mjs";
 import { badgeFixture, BADGE_SHOTS } from "./badge-shots.mjs";
+import { TRAINING_ANSWER_SHOTS, trainingAnswerFixture } from "./training-answer-shots.mjs";
 import { academyFixture, MOVIE_SHOTS, MOVIE_VIEWPORTS } from "./movie-shots.mjs";
+import { quizFixture, QUIZ_SHOTS } from "./quiz-shots.mjs";
+import { reportFixture, REPORT_SHOTS } from "./report-shots.mjs";
 
 let chromiumModule = null;
 async function loadChromium() {
@@ -114,7 +119,12 @@ export const SHOT_MATRIX = [
     authenticated: true,
     readyText: "Orbit Pairs",
   },
+  ...QUICK_GAME_SHOTS,
+  ...BELL_DUEL_SHOTS,
   ...BADGE_SHOTS,
+  ...TRAINING_ANSWER_SHOTS,
+  ...QUIZ_SHOTS,
+  ...REPORT_SHOTS,
   ...MOVIE_SHOTS,
 ];
 
@@ -447,7 +457,7 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   }
   if (pathname === "/api/v1/notifications" || pathname === "/api/v1/notifications/read") {
     if (pathname.endsWith("/read")) return { status: 200, body: { ok: true } };
-    return { status: 200, body: { items: [] } };
+    return { status: 200, body: { items: shot.notifications ?? [] } };
   }
   if (pathname === "/api/v1/bonus-gift" || pathname === "/api/v1/bonus-gift/claim") {
     return {
@@ -465,8 +475,19 @@ export function buildApiFixtureResponse(pathname, method, shot) {
   if (pathname === "/api/v1/brain-galaxy/hub") {
     return { status: 200, body: makeBrainGalaxyHub() };
   }
+  const bellDuel = bellDuelFixture(pathname, shot);
+  if (bellDuel) return { status: 200, body: bellDuel };
+  const quickGame = quickGameFixture(pathname, shot);
+  if (quickGame) return { status: 200, body: quickGame };
+  const trainingAnswer = trainingAnswerFixture(pathname, shot);
+  if (trainingAnswer) return { status: 200, body: trainingAnswer };
+
   const badges = badgeFixture(pathname, shot);
   if (badges) return { status: 200, body: badges };
+  const report = reportFixture(pathname, shot);
+  if (report) return { status: 200, body: report };
+  const quiz = quizFixture(pathname);
+  if (quiz) return { status: 200, body: quiz };
   const academy = academyFixture(pathname, shot, makeDailyOrbitQuestion);
   if (academy) return { status: 200, body: academy };
   return {
@@ -529,7 +550,7 @@ async function captureShot(browser, serverUrl, shot, screenshotPath) {
         timeout: 15_000,
       });
     }
-    if (shot.steps) await shot.steps(page, shot, viewport);
+    if (shot.steps) await shot.steps(page, shot, viewport, buildApiFixtureResponse);
     await page.evaluate(async () => {
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     });

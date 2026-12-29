@@ -2,10 +2,13 @@ package dailyorbit
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"hash/fnv"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -17,6 +20,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
@@ -26,6 +30,11 @@ import (
 const (
 	MaxChangeQuestionsPerDay = 3
 	CompletionBonusAC        = 5
+
+	// recentDays is how many earlier paths are read to avoid their skills.
+	recentDays = 14
+	// seedStep gives a slot new numbers when its question is replaced.
+	seedStep = 313
 )
 
 var (
@@ -146,6 +155,7 @@ type internalSession struct {
 	completedCount       int
 	totalSPEarned        int
 	completionBonusAward bool
+	replaced             []string // template codes swapped out today
 }
 
 type SkillAttemptRecorder interface {
@@ -276,57 +286,113 @@ func deriveSlotSeed(studentID, localDate string, slotIdx int, tier Tier) int64 {
 	return int64(h.Sum64()&0x000fffffffffffff) + 1
 }
 
-func filterTemplatesByTierAndCurricula(pool []mathengine.TemplateMeta, tier Tier, curricula []string) []mathengine.TemplateMeta {
-	minDiff, maxDiff := 1, 5
+// tierLevels returns the difficulty range of a tier.
+func tierLevels(tier Tier) (minLevel, maxLevel int) {
 	switch tier {
 	case TierElementary:
-		maxDiff = 3
+		return 1, 3
 	case TierIntermediate:
-		minDiff, maxDiff = 2, 4
+		return 2, 4
 	case TierAdvanced:
-		minDiff, maxDiff = 3, 5
+		return 3, 5
 	case TierMaster:
-		minDiff, maxDiff = 4, 5
+		return 4, 5
 	}
-	currSet := make(map[string]bool, len(curricula))
-	for _, c := range curricula {
-		currSet[c] = true
-	}
+	return 1, 5
+}
 
-	byTierAndCurr := make([]mathengine.TemplateMeta, 0, len(pool))
-	byCurrOnly := make([]mathengine.TemplateMeta, 0, len(pool))
-	byTierOnly := make([]mathengine.TemplateMeta, 0, len(pool))
+// templatesForPrefs returns the grade's templates that belong to the active
+// curricula, or all of the grade when none does.
+func templatesForPrefs(prefs *studentPrefs) []mathengine.TemplateMeta {
+	pool := mathengine.TemplatesForGrade(prefs.grade)
+	if len(prefs.activeCurricula) == 0 {
+		return pool
+	}
+	out := make([]mathengine.TemplateMeta, 0, len(pool))
 	for _, t := range pool {
-		inTier := t.Difficulty >= minDiff && t.Difficulty <= maxDiff
-		inCurr := len(currSet) == 0 || t.CurriculumCode == "" || currSet[t.CurriculumCode]
-		if !inCurr {
-			for _, c := range t.Curricula {
-				if currSet[c] {
-					inCurr = true
-					break
-				}
-			}
-		}
-		if inTier && inCurr {
-			byTierAndCurr = append(byTierAndCurr, t)
-		}
-		if inCurr {
-			byCurrOnly = append(byCurrOnly, t)
-		}
-		if inTier {
-			byTierOnly = append(byTierOnly, t)
+		if t.CurriculumCode == "" || slices.Contains(prefs.activeCurricula, t.CurriculumCode) ||
+			slices.ContainsFunc(t.Curricula, func(c string) bool { return slices.Contains(prefs.activeCurricula, c) }) {
+			out = append(out, t)
 		}
 	}
-	if len(byTierAndCurr) > 0 {
-		return byTierAndCurr
+	if len(out) == 0 {
+		return pool
 	}
-	if len(byCurrOnly) > 0 {
-		return byCurrOnly
+	return out
+}
+
+// derivePickSeed seeds the choice of skills. It covers everything the student
+// can set, so switching a tier or curriculum back and forth on one day leads to
+// the same questions again.
+func derivePickSeed(studentID, localDate string, prefs *studentPrefs) int64 {
+	curricula := slices.Clone(prefs.activeCurricula)
+	slices.Sort(curricula)
+	h := fnv.New64a()
+	_, _ = fmt.Fprintf(h, "pick|%s|%s|%d|%s|%s", studentID, localDate, prefs.grade, prefs.tier, strings.Join(curricula, ","))
+	return int64(h.Sum64() >> 1)
+}
+
+// pickForPendingSlots chooses a template for every pending slot from the
+// student's current tier and curricula. Answered slots stay as they are and
+// count as used, so their skills do not come up again that day.
+func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSession, recent [][]string) {
+	fixed := make(map[int]string)
+	for i, sl := range sess.slots {
+		if sl.status != SlotPending {
+			fixed[i] = sl.templateCode
+		}
 	}
-	if len(byTierOnly) > 0 {
-		return byTierOnly
+	minLevel, maxLevel := tierLevels(prefs.tier)
+	picked := mathengine.PickTemplates(templatesForPrefs(prefs), mathengine.PickRules{
+		Count:    len(sess.slots),
+		Seed:     derivePickSeed(studentID, sess.localDate, prefs),
+		MinLevel: minLevel,
+		MaxLevel: maxLevel,
+		Recent:   recent,
+		Fixed:    fixed,
+	})
+	changed := map[int]bool{}
+	for i, sl := range sess.slots {
+		// A slot that keeps its template keeps its generator version too: the
+		// student may have the question on screen already.
+		if sl.status == SlotPending && picked[i].Code != sl.templateCode {
+			sl.curated = nil
+			sl.templateCode = picked[i].Code
+			sl.generatorVersion = mathengine.CurrentTemplateVersion(picked[i].Code)
+			changed[i] = true
+		}
 	}
-	return pool
+	avoidRepeatedQuestions(sess, changed)
+}
+
+// avoidRepeatedQuestions gives a changed slot new numbers while it shows the
+// same question as another slot. Two slots share a template only when the
+// chosen curricula have fewer templates than the path has slots.
+func avoidRepeatedQuestions(sess *internalSession, changed map[int]bool) {
+	question := func(sl *internalSlot) string {
+		prob, _ := mathengine.GenerateByCodeVersion(sl.templateCode, sl.generatorVersion, sl.seed, "en")
+		raw, _ := json.Marshal([]any{prob.Question.Stem, prob.Question.Diagram, prob.Solution.CorrectAnswers})
+		return sl.templateCode + string(raw)
+	}
+	sharing := map[string]int{}
+	for _, sl := range sess.slots {
+		sharing[sl.templateCode]++
+	}
+	shown := map[string]bool{}
+	for i, sl := range sess.slots {
+		if !changed[i] && sharing[sl.templateCode] > 1 {
+			shown[question(sl)] = true
+		}
+	}
+	for i, sl := range sess.slots {
+		if !changed[i] || sharing[sl.templateCode] < 2 {
+			continue
+		}
+		for try := 0; try < 20 && shown[question(sl)]; try++ {
+			sl.seed += seedStep
+		}
+		shown[question(sl)] = true
+	}
 }
 
 func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string, prefs *studentPrefs, localDate string) (*internalSession, error) {
@@ -339,7 +405,11 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 		if pgSess != nil {
 			return pgSess, nil
 		}
-		sess := s.newSessionLocked(studentID, prefs, localDate)
+		recent, err := s.recentTemplatesPG(ctx, studentID, localDate)
+		if err != nil {
+			return nil, err
+		}
+		sess := s.newSessionLocked(studentID, prefs, localDate, recent)
 		skills := []string{}
 		for _, m := range mathengine.TemplatesForGrade(prefs.grade) {
 			for _, slot := range sess.slots {
@@ -371,40 +441,64 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 	if sess, ok := s.sessions[key]; ok {
 		return sess, nil
 	}
-	sess := s.newSessionLocked(studentID, prefs, localDate)
+	sess := s.newSessionLocked(studentID, prefs, localDate, s.recentTemplatesMemory(studentID, localDate))
 	s.sessions[key] = sess
 	return sess, nil
 }
 
-func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localDate string) *internalSession {
-	gradePool := mathengine.TemplatesForGrade(prefs.grade)
-	if len(gradePool) == 0 {
-		gradePool = mathengine.Registry()
+// recentTemplates returns the template codes of the student's last days before
+// localDate, newest first.
+func (s *Service) recentTemplates(ctx context.Context, studentID, localDate string) ([][]string, error) {
+	if s.pool != nil && isUUID(studentID) {
+		return s.recentTemplatesPG(ctx, studentID, localDate)
 	}
-	templates := filterTemplatesByTierAndCurricula(gradePool, prefs.tier, prefs.activeCurricula)
+	return s.recentTemplatesMemory(studentID, localDate), nil
+}
 
-	slots := make([]*internalSlot, 10)
-	for i := 0; i < 10; i++ {
-		idx := i + 1
-		stage, shape, sp := stageForIndex(idx)
-		tmpl := templates[i%len(templates)]
-		slots[i] = &internalSlot{
-			index:            idx,
-			stageName:        stage,
-			nodeShape:        shape,
-			rewardSP:         sp,
-			templateCode:     tmpl.Code,
-			generatorVersion: mathengine.CurrentTemplateVersion(tmpl.Code),
-			seed:             deriveSlotSeed(studentID, localDate, idx, prefs.tier),
-			status:           SlotPending,
+func (s *Service) recentTemplatesMemory(studentID, localDate string) [][]string {
+	var dates []string
+	for key, sess := range s.sessions {
+		if key == studentID+":"+sess.localDate && sess.localDate < localDate {
+			dates = append(dates, sess.localDate)
 		}
 	}
+	slices.Sort(dates)
+	slices.Reverse(dates)
+	recent := make([][]string, 0, recentDays)
+	for _, date := range dates[:min(len(dates), recentDays)] {
+		recent = append(recent, slotTemplates(s.sessions[studentID+":"+date].slots))
+	}
+	return recent
+}
 
-	return &internalSession{
+func slotTemplates(slots []*internalSlot) []string {
+	codes := make([]string, len(slots))
+	for i, sl := range slots {
+		codes[i] = sl.templateCode
+	}
+	return codes
+}
+
+func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localDate string, recent [][]string) *internalSession {
+	sess := &internalSession{
 		localDate: localDate,
 		tier:      prefs.tier,
-		slots:     slots,
+		slots:     make([]*internalSlot, 10),
 	}
+	for i := range sess.slots {
+		idx := i + 1
+		stage, shape, sp := stageForIndex(idx)
+		sess.slots[i] = &internalSlot{
+			index:     idx,
+			stageName: stage,
+			nodeShape: shape,
+			rewardSP:  sp,
+			seed:      deriveSlotSeed(studentID, localDate, idx, prefs.tier),
+			status:    SlotPending,
+		}
+	}
+	pickForPendingSlots(studentID, prefs, sess, recent)
+	return sess
 }
 
 func (s *Service) GetToday(ctx context.Context, studentID string, grade int, tz, locale string) (SessionView, error) {
@@ -465,6 +559,11 @@ func (s *Service) SubmitAnswer(ctx context.Context, studentID string, grade int,
 			return err
 		}
 		gradeRes := mathengine.Grade(prob, submitted)
+		if !gradeRes.IsCorrect && s.tx != nil {
+			if err := mistakes.CaptureCurated(ctx, s.tx, studentID, "daily-orbit", sess.localDate, slot.index, slot.templateCode, slot.generatorVersion, slot.seed, slot.curated); err != nil {
+				return err
+			}
+		}
 
 		xpDelta := int64(1)
 		if gradeRes.IsCorrect {
@@ -650,6 +749,111 @@ func (s *Service) SkipSlot(ctx context.Context, studentID string, grade int, tz,
 	return slotView, sessionView, nil
 }
 
+// pickReplacement chooses the question that replaces one slot, within the
+// active curricula. "easier" and "harder" move to the nearest level that has a
+// question, also outside the tier, because the student asked for it. At the
+// end of the scale they stay on the same level. "topic" keeps the level and
+// changes the topic. Questions of today's path, and those already swapped out,
+// come back only when nothing else is left.
+func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSession, pos int, mode string, recent [][]string) (mathengine.TemplateMeta, bool) {
+	pool := templatesForPrefs(prefs)
+	if len(pool) == 0 {
+		return mathengine.TemplateMeta{}, false
+	}
+	var current mathengine.TemplateMeta
+	fixed := make(map[int]string, len(sess.slots)-1)
+	usedCode, usedSkill, topicCount := map[string]bool{}, map[string]bool{}, map[string]int{}
+	for _, t := range mathengine.Registry() {
+		for i, sl := range sess.slots {
+			if sl.templateCode != t.Code {
+				continue
+			}
+			usedCode[t.Code], usedSkill[t.SkillCode] = true, true
+			if i == pos {
+				current = t
+			} else {
+				fixed[i] = t.Code
+				topicCount[t.TopicCode]++
+			}
+		}
+		if slices.Contains(sess.replaced, t.Code) {
+			usedCode[t.Code], usedSkill[t.SkillCode] = true, true
+		}
+	}
+
+	minLevel, maxLevel := tierLevels(prefs.tier)
+	// steps is how far a template is from the request, negative when it does
+	// not answer it.
+	steps := func(t mathengine.TemplateMeta) int {
+		up := t.Difficulty - current.Difficulty
+		switch {
+		case mode == "easier":
+			return -up - 1
+		case mode == "harder":
+			return up - 1
+		case t.TopicCode == current.TopicCode:
+			return -1
+		case t.Difficulty < minLevel || t.Difficulty > maxLevel:
+			return 10 + max(up, -up)
+		}
+		return max(up, -up)
+	}
+	sameLevel := func(t mathengine.TemplateMeta) int {
+		return -max(t.Difficulty-current.Difficulty, current.Difficulty-t.Difficulty)
+	}
+	newSkill := func(t mathengine.TemplateMeta) bool { return !usedSkill[t.SkillCode] }
+	newCode := func(t mathengine.TemplateMeta) bool { return !usedCode[t.Code] }
+	notCurrent := func(t mathengine.TemplateMeta) bool { return t.Code != current.Code }
+
+	candidates := pool
+	if current.Code != "" {
+		candidates = []mathengine.TemplateMeta{current} // same skill, new numbers
+		for _, list := range [][]mathengine.TemplateMeta{
+			nearestTemplates(pool, steps, newSkill),
+			nearestTemplates(pool, steps, newCode),
+			nearestTemplates(pool, steps, notCurrent),
+			nearestTemplates(pool, sameLevel, newSkill),
+			nearestTemplates(pool, sameLevel, newCode),
+			nearestTemplates(pool, sameLevel, notCurrent),
+		} {
+			if len(list) > 0 {
+				candidates = list
+				break
+			}
+		}
+	}
+	fewInTopic := slices.DeleteFunc(slices.Clone(candidates), func(t mathengine.TemplateMeta) bool { return topicCount[t.TopicCode] > 1 })
+	if len(fewInTopic) > 0 {
+		candidates = fewInTopic
+	}
+	picked := mathengine.PickTemplates(candidates, mathengine.PickRules{
+		Count:  len(sess.slots),
+		Seed:   derivePickSeed(studentID, sess.localDate, prefs) + int64(sess.changeQuestionUsed),
+		Recent: recent,
+		Fixed:  fixed,
+	})
+	return picked[pos], true
+}
+
+// nearestTemplates returns the accepted templates with the fewest steps,
+// leaving out those with a negative number of steps.
+func nearestTemplates(pool []mathengine.TemplateMeta, steps func(mathengine.TemplateMeta) int, accept func(mathengine.TemplateMeta) bool) []mathengine.TemplateMeta {
+	var out []mathengine.TemplateMeta
+	fewest := 0
+	for _, t := range pool {
+		n := steps(t)
+		if n < 0 || !accept(t) || (len(out) > 0 && n > fewest) {
+			continue
+		}
+		if n < fewest {
+			out = nil
+		}
+		fewest = n
+		out = append(out, t)
+	}
+	return out
+}
+
 func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade int, tz, locale string, slotIndex int, mode string) (SlotView, SessionView, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -681,42 +885,22 @@ func (s *Service) ChangeQuestion(ctx context.Context, studentID string, grade in
 			return ErrAlreadyAnswered
 		}
 
-		gradePool := mathengine.TemplatesForGrade(prefs.grade)
-		var picked *mathengine.TemplateMeta
-		for i := range gradePool {
-			tmpl := gradePool[i]
-			if tmpl.Code == slot.templateCode {
-				continue
-			}
-			if mode == "easier" && tmpl.Difficulty <= 2 {
-				picked = &tmpl
-				break
-			}
-			if mode == "harder" && tmpl.Difficulty >= 3 {
-				picked = &tmpl
-				break
-			}
-			if mode == "topic" {
-				picked = &tmpl
-				break
-			}
+		recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
+		if err != nil {
+			return err
 		}
-		if picked == nil {
-			for i := range gradePool {
-				tmpl := gradePool[i]
-				if tmpl.Code != slot.templateCode {
-					picked = &tmpl
-					break
-				}
-			}
-		}
-		if picked == nil {
+		picked, ok := pickReplacement(studentID, prefs, sess, slotIndex-1, mode, recent)
+		if !ok {
 			return ErrNoReplacementAvailable
 		}
 		slot.curated = nil
+		if picked.Code != slot.templateCode {
+			sess.replaced = append(sess.replaced, slot.templateCode)
+		}
 		slot.templateCode = picked.Code
 		slot.generatorVersion = mathengine.CurrentTemplateVersion(picked.Code)
-		slot.seed += 313
+		slot.seed += seedStep
+		avoidRepeatedQuestions(sess, map[int]bool{slotIndex - 1: true})
 		sess.changeQuestionUsed++
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return fmt.Errorf("persist daily orbit session: %w", err)
@@ -750,21 +934,16 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 		if err != nil {
 			return err
 		}
+		// Choosing the tier that is already active leaves today's path alone.
+		changed := sess.tier != tier || prefs.tier != tier
 		prefs.tier = tier
 		sess.tier = tier
-		gradePool := mathengine.TemplatesForGrade(prefs.grade)
-		if len(gradePool) > 0 {
-			filtered := filterTemplatesByTierAndCurricula(gradePool, tier, prefs.activeCurricula)
-			for i, sl := range sess.slots {
-				if sl.status == SlotPending {
-					nextCode := filtered[i%len(filtered)].Code
-					if nextCode != sl.templateCode {
-						sl.curated = nil
-						sl.templateCode = nextCode
-						sl.generatorVersion = mathengine.CurrentTemplateVersion(nextCode)
-					}
-				}
+		if changed {
+			recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
+			if err != nil {
+				return err
 			}
+			pickForPendingSlots(studentID, prefs, sess, recent)
 		}
 		if err := s.savePrefsPG(ctx, studentID, prefs); err != nil {
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
@@ -776,6 +955,13 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 		return nil
 	})
 	return view, err
+}
+
+func sameCurricula(a, b []string) bool {
+	a, b = slices.Clone(a), slices.Clone(b)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(slices.Compact(a), slices.Compact(b))
 }
 
 func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int, tz, locale string, curricula []string) (SessionView, error) {
@@ -801,20 +987,14 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 		if err != nil {
 			return err
 		}
+		changed := !sameCurricula(prefs.activeCurricula, valid)
 		prefs.activeCurricula = valid
-		gradePool := mathengine.TemplatesForGrade(prefs.grade)
-		if len(gradePool) > 0 {
-			filtered := filterTemplatesByTierAndCurricula(gradePool, prefs.tier, prefs.activeCurricula)
-			for i, sl := range sess.slots {
-				if sl.status == SlotPending {
-					nextCode := filtered[i%len(filtered)].Code
-					if nextCode != sl.templateCode {
-						sl.curated = nil
-						sl.templateCode = nextCode
-						sl.generatorVersion = mathengine.CurrentTemplateVersion(nextCode)
-					}
-				}
+		if changed {
+			recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
+			if err != nil {
+				return err
 			}
+			pickForPendingSlots(studentID, prefs, sess, recent)
 		}
 		if err := s.savePrefsPG(ctx, studentID, prefs); err != nil {
 			return fmt.Errorf("persist daily orbit prefs: %w", err)

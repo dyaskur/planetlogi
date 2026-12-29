@@ -4,15 +4,9 @@ import { Bookmark, CheckCircle2, XCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, StarRating } from "@planetlogi/ui";
+import { answerText, formatAnswerForLocale } from "../../../components/question-player/answerText";
+import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient } from "../../../store/authStore";
-
-function formatSubmittedAnswer(submitted?: Record<string, string>): string {
-  if (!submitted) return "—";
-  const entries = Object.entries(submitted);
-  if (entries.length === 0) return "—";
-  if (entries.length === 1) return entries[0]![1] || "—";
-  return entries.map(([k, v]) => `${k}: ${v}`).join(", ");
-}
 
 export function PracticeReviewView({
   locale,
@@ -25,7 +19,7 @@ export function PracticeReviewView({
   onBackToSkills: () => void;
   onResumeQuestion?: (questionIndex: number) => void;
 }) {
-  const { t } = useTranslation(["training", "common"]);
+  const { t } = useTranslation(["training", "player", "common"]);
   const [filter, setFilter] = useState<"ALL" | "FLAGGED">("ALL");
 
   const reviewQuery = useQuery({
@@ -165,14 +159,22 @@ export function PracticeReviewView({
                 ) : null}
               </div>
 
-              <p className="text-sm font-semibold text-white">{item.question.stem}</p>
+              <QuestionStem question={item.question} className="text-sm font-semibold text-white" />
 
               {item.answered ? (
                 <div className="space-y-2 rounded-xl bg-[#0B1026]/70 p-3 text-xs text-slate-200">
                   {item.submittedAnswer ? (
-                    <p className="font-semibold text-cyan-200">
+                    <p className="text-sm font-semibold text-cyan-200">
                       {t("training:bookmark.yourAnswer", {
-                        answer: formatSubmittedAnswer(item.submittedAnswer),
+                        answer: answerText(item.question, item.submittedAnswer) || "—",
+                      })}
+                    </p>
+                  ) : null}
+                  {item.workedSolution ? (
+                    <p className="text-sm font-semibold text-emerald-200">
+                      {t("player:correctAnswer")}:{" "}
+                      {answerText(item.question, item.workedSolution.correctAnswers, {
+                        formatValue: (value) => formatAnswerForLocale(value, locale),
                       })}
                     </p>
                   ) : null}

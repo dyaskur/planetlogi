@@ -174,13 +174,13 @@ func TestDailyOrbitPGPersistenceRestart(t *testing.T) {
 	svc1.nowClock = func() time.Time { return fixedNow }
 	today := getToday(t, svc1, studentID)
 	for _, earlier := range today.Slots[:4] {
-		p, _ := mathengine.GenerateByCode(earlier.Question.TemplateCode, earlier.Question.Seed, "en")
+		p, _ := testStoredDailyProblem(t, svc1, studentID, today.LocalDate, earlier.Index)
 		if _, _, err := svc1.SubmitAnswer(ctx, studentID, 1, "Asia/Jakarta", "en", earlier.Index, p.Solution.CorrectAnswers, earlier.Question.TemplateCode, earlier.Question.Seed); err != nil {
 			t.Fatal(err)
 		}
 	}
 	sl := today.Slots[4]
-	prob, _ := mathengine.GenerateByCode(sl.Question.TemplateCode, sl.Question.Seed, "en")
+	prob, _ := testStoredDailyProblem(t, svc1, studentID, today.LocalDate, sl.Index)
 	submit := func(svc *Service, answers map[string]string) (SlotView, SessionView, error) {
 		return svc.SubmitAnswer(ctx, studentID, 1, "Asia/Jakarta", "en", sl.Index, answers, sl.Question.TemplateCode, sl.Question.Seed)
 	}
@@ -297,7 +297,7 @@ func TestDailyOrbitPGConcurrentSubmissions(t *testing.T) {
 	errs := make([]error, 2)
 	for i := 0; i < 2; i++ {
 		slot := today.Slots[i]
-		prob, _ := mathengine.GenerateByCode(slot.Question.TemplateCode, slot.Question.Seed, "en")
+		prob, _ := testStoredDailyProblem(t, newSvc(), studentID, today.LocalDate, slot.Index)
 		svc := newSvc()
 		wg.Add(1)
 		go func(idx int) {
@@ -347,7 +347,7 @@ func TestDailyOrbitPGSingleConnectionPool(t *testing.T) {
 	svc.SetAttemptRecorder(training.NewServiceWithPG(pool, nil))
 	today := getToday(t, svc, studentID)
 	slot := today.Slots[0]
-	prob, _ := mathengine.GenerateByCode(slot.Question.TemplateCode, slot.Question.Seed, "en")
+	prob, _ := testStoredDailyProblem(t, svc, studentID, today.LocalDate, slot.Index)
 
 	submitCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -381,7 +381,7 @@ func TestDailyOrbitPGStatusDoesNotDeadlockSingleConnection(t *testing.T) {
 	svc.nowClock = func() time.Time { return fixedNow }
 	today := getToday(t, svc, studentID)
 	slot := today.Slots[0]
-	prob, _ := mathengine.GenerateByCode(slot.Question.TemplateCode, slot.Question.Seed, "en")
+	prob, _ := testStoredDailyProblem(t, svc, studentID, today.LocalDate, slot.Index)
 
 	stop := make(chan struct{})
 	statusErr := make(chan error, 1)
@@ -564,4 +564,46 @@ func TestDailyOrbitPGCurriculumFollowsParentSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertCurricula(svc, []string{"KURIKULUM_MERDEKA"})
+}
+
+func TestDailyOrbitMistakeCapture(t *testing.T) {
+	dsn := os.Getenv("TEST_DATABASE_URL")
+	if dsn == "" {
+		t.Skip("requires seeded PostgreSQL")
+	}
+	ctx := context.Background()
+	pool, err := pgxpool.New(ctx, dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	student := newTestStudent(t, pool)
+	svc := NewServiceWithPG(pool, nil, nil)
+	svc.nowClock = func() time.Time {
+		return time.Date(2099, 1, 2, 10, 0, 0, 0, timewindow.LoadLocationSafe("Asia/Jakarta"))
+	}
+	slot := getToday(t, svc, student).Slots[0]
+	q := slot.Question
+	problem, _ := testStoredDailyProblem(t, svc, student, "2099-01-02", slot.Index)
+	answers := map[string]string{}
+	for key := range problem.Solution.CorrectAnswers {
+		answers[key] = "9999"
+	}
+	if _, _, err := svc.SubmitAnswer(ctx, student, 1, "Asia/Jakarta", "en", slot.Index, answers, q.TemplateCode, q.Seed); err != nil {
+		t.Fatal(err)
+	}
+	var count int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM practice_mistakes WHERE student_id=$1 AND source='daily-orbit' AND seed=$2 AND status='open'`, student, q.Seed).Scan(&count); err != nil || count != 1 {
+		t.Fatalf("daily mistake count %d: %v", count, err)
+	}
+}
+
+func testStoredDailyProblem(t *testing.T, svc *Service, student, date string, index int) (mathengine.GeneratedProblem, bool) {
+	t.Helper()
+	sess, err := svc.loadSessionPG(context.Background(), student, date)
+	if err != nil || sess == nil {
+		t.Fatalf("load session: %v", err)
+	}
+	sl := sess.slots[index-1]
+	return sl.curated.Problem(sl.templateCode, sl.generatorVersion, sl.seed, "en")
 }

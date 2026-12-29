@@ -43,7 +43,7 @@ describe("warpFinish", () => {
       locale: "id",
       answers: base,
       currentQuestionIndex: 2,
-      currentInput: "  14  ",
+      currentInput: { answer: "  14  " },
     });
     expect(merged.answers).toEqual({
       1: { answer: "7" },
@@ -57,10 +57,26 @@ describe("warpFinish", () => {
       locale: "id",
       answers: base,
       currentQuestionIndex: 2,
-      currentInput: "   ",
+      currentInput: { answer: "   " },
     });
     expect(skippedBlank.answers).toEqual({ 1: { answer: "7" } });
     expect(skippedBlank.answeredCount).toBe(1);
+  });
+
+  it("keeps the keys of multi-part and multiple choice answers and counts each as one", () => {
+    const frozen = createFrozenWarpSubmission({
+      sessionId: "warp-parts",
+      locale: "en",
+      answers: { 1: { choice: "B" }, 2: { tens: "", ones: "" } },
+      currentQuestionIndex: 3,
+      currentInput: { tens: " 4 ", ones: "" },
+    });
+    expect(frozen.answers).toEqual({
+      1: { choice: "B" },
+      2: { tens: "", ones: "" },
+      3: { tens: "4", ones: "" },
+    });
+    expect(frozen.answeredCount).toBe(2);
   });
 
   it("uses explicitAnswers for final-question submits and counts only non-empty entries", () => {
@@ -75,7 +91,7 @@ describe("warpFinish", () => {
       locale: "en",
       answers: { 1: { answer: "old" } },
       currentQuestionIndex: 4,
-      currentInput: "ignored",
+      currentInput: { answer: "ignored" },
       explicitAnswers: explicit,
     });
 

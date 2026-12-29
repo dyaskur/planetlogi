@@ -190,9 +190,18 @@ func TestPublishedPracticePG(t *testing.T) {
 		prob, _ := i.Problem("g1_one_more_less", 1, 1, "id")
 		answers[i.Code] = prob.Solution.CorrectAnswers
 	}
-	sess, err := svc.StartPracticeSession(student, skill, "en")
+	sess, err := svc.StartPracticeSessionWithOptions(student, skill, "en", training.StartPracticeOptions{ResumeEligible: true})
 	if err != nil {
 		t.Fatal(err)
+	}
+	resumed, err := training.NewServiceWithPG(db, nil).ActivePracticeSession(ctx, student, "id")
+	if err != nil || len(resumed.Questions) != len(sess.Questions) {
+		t.Fatalf("resume: %v", err)
+	}
+	for i := range sess.Questions {
+		if resumed.Questions[i].ID != sess.Questions[i].ID {
+			t.Fatalf("resume changed question %d", i)
+		}
 	}
 	idx := 0
 	for j, q := range sess.Questions {

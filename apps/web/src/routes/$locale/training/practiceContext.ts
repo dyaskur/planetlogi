@@ -70,6 +70,7 @@ export interface TrainingSearch {
   grade?: number | string;
   skill?: string;
   difficulty?: DifficultyFilter;
+  mode?: "mastery-check";
 }
 
 export interface AcademySearch {
@@ -125,6 +126,7 @@ export function parseTrainingSearch(raw: Record<string, unknown>): TrainingSearc
   const grade = readGradeParam(raw.grade);
   const skill = readStringParam(raw.skill);
   const diffRaw = readStringParam(raw.difficulty);
+  const modeRaw = readStringParam(raw.mode);
   if (curriculum !== undefined) out.curriculum = curriculum;
   if (grade !== undefined) out.grade = grade;
   if (skill !== undefined) out.skill = skill;
@@ -134,6 +136,7 @@ export function parseTrainingSearch(raw: Record<string, unknown>): TrainingSearc
       out.difficulty = normalized;
     }
   }
+  if (modeRaw === "mastery-check") out.mode = "mastery-check";
   return out;
 }
 
@@ -179,6 +182,7 @@ export function buildTrainingSearch(params: {
   grade?: number | string | null;
   skill?: string | null;
   difficulty?: DifficultyFilter | null;
+  mode?: "mastery-check" | null;
 }): TrainingSearch {
   const out: TrainingSearch = {};
   if (params.curriculum?.trim()) out.curriculum = params.curriculum.trim();
@@ -190,6 +194,7 @@ export function buildTrainingSearch(params: {
   if (params.difficulty && params.difficulty !== "all") {
     out.difficulty = normalizeDifficultyFilter(params.difficulty);
   }
+  if (params.mode === "mastery-check") out.mode = "mastery-check";
   return out;
 }
 
@@ -373,6 +378,9 @@ export function resolveTrainingContext(input: {
   curricula: readonly CurriculumSummary[];
   allSkills?: readonly SkillView[];
   hotsWheelSkillCodes?: ReadonlySet<string>;
+  savedCurriculum?: string | null;
+  profileCurriculum?: string | null;
+  locale?: string;
 }): TrainingContextResolution {
   const { search, curricula, allSkills, hotsWheelSkillCodes } = input;
   const safeDefaultGrade =
@@ -380,9 +388,9 @@ export function resolveTrainingContext(input: {
       ? input.defaultGrade
       : 1;
   const curriculumMap = new Map(curricula.map((c) => [c.code, c]));
-  const defaultCurriculum = curriculumMap.has(DEFAULT_CURRICULUM_CODE)
-    ? DEFAULT_CURRICULUM_CODE
-    : (curricula[0]?.code ?? DEFAULT_CURRICULUM_CODE);
+  const ownCurriculum = [input.savedCurriculum, input.profileCurriculum, input.locale === "id" ? "KURIKULUM_MERDEKA" : undefined]
+    .find((code): code is string => Boolean(code && curriculumMap.has(code)));
+  const defaultCurriculum = ownCurriculum ?? curricula[0]?.code ?? DEFAULT_CURRICULUM_CODE;
 
   const hasCurriculum = Boolean(search.curriculum);
   const hasGrade = search.grade !== undefined;
@@ -490,10 +498,11 @@ export function resolveTrainingContext(input: {
     };
   }
 
+  // Links without a track stay on the student's own list track when it has the skill.
   const supportedCurriculum = pickSupportedCurriculum(
     matchedSkill,
     curricula,
-    undefined,
+    ownCurriculum === HOTS_CURRICULUM_CODE ? undefined : ownCurriculum,
     hotsWheelSkillCodes
   );
 

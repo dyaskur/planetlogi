@@ -83,6 +83,23 @@ export interface WorkedSolution {
   steps: SolutionStep[];
 }
 
+export interface Mistake {
+  id: string;
+  source: "training" | "academy" | "assignments" | "daily-orbit";
+  topic: string;
+  status: "open" | "mastered";
+  revision: number;
+  streak: number;
+  wrongCount: number;
+  lastAttemptAt: string;
+  question: RenderedQuestion;
+  lesson?: string;
+}
+
+export interface MistakeRetry extends Pick<Mistake, "status" | "revision" | "streak" | "wrongCount"> {
+  result: GradeResult;
+}
+
 export interface GradeResult {
   isCorrect: boolean;
   correctAnswers: Record<string, string>;
@@ -169,6 +186,8 @@ export interface SkillView {
   proficiencyTier: "INCOMPLETE" | "BEGINNING" | "COMPETENT" | "MASTERY";
   bestSessionScore: number;
   bestStars: number;
+  /** True once a 10-question session was finished, so a best score of 0 is a real result. */
+  hasFullSession?: boolean;
 }
 
 export interface HOTSQuadrant {
@@ -211,12 +230,13 @@ export interface PracticeSession {
   correct: number;
   starsEarned: number;
   bookmarkedIndexes?: number[];
+  answeredIndexes?: number[];
   recommendation?: PracticeRecommendation;
 }
 
 export type PracticeSessionProgress = Pick<
   PracticeSession,
-  "sessionId" | "skillCode" | "answered" | "correct" | "starsEarned" | "bookmarkedIndexes"
+  "sessionId" | "skillCode" | "answered" | "answeredIndexes" | "correct" | "starsEarned" | "bookmarkedIndexes"
 >;
 
 export interface BookmarkResponse {
@@ -366,7 +386,10 @@ export interface HighScoreReport {
   tier9To10: SkillView[];
   tier6To8: SkillView[];
   tier4To5: SkillView[];
+  /** Best full session of 0 to 3 correct. */
   tier1To3: SkillView[];
+  /** Skills with answers but no finished 10-question session. */
+  practiced?: SkillView[];
   unplayed: SkillView[];
 }
 
@@ -881,7 +904,17 @@ export interface SuperWarpStart {
   isPractice: boolean;
   durationSec: number;
   autoSkipSec: number;
+  /** Missing on an API without server-side pauses: the sprint can't be paused then. */
+  pausesLeft?: number;
   questions: Array<{ index: number; question: RenderedQuestion }>;
+}
+
+/** Server clock of a sprint, returned by pause and resume. */
+export interface SuperWarpClock {
+  sessionId: string;
+  paused: boolean;
+  remainingSec: number;
+  pausesLeft: number;
 }
 
 export interface StoryChapterSummary {
@@ -892,6 +925,7 @@ export interface StoryChapterSummary {
   unlocked: boolean;
   lastPageRead: number;
   pageCount: number;
+  completed: boolean;
 }
 
 export interface PlanetWorld {
@@ -909,6 +943,7 @@ export interface StoryChapterViewer {
   title: string;
   accentColor: string;
   lastPageRead: number;
+  completed: boolean;
   pages: Array<{ page: number; sceneTheme: string; text: string }>;
 }
 
@@ -956,6 +991,8 @@ export interface OpponentProfile {
   maskedName: string;
   grade: number;
   relation: "CLASSMATE" | "CREW" | "RANDOM";
+  /** In the student's Star Crew; also set for a classmate. */
+  crewmate?: boolean;
   buddyColor: string;
   buddyName: string;
   weeklySp: number;
@@ -1045,14 +1082,7 @@ export interface LeaderboardBoard {
   }>;
 }
 
-export interface NotificationItem {
-  id: string;
-  title: string;
-  body: string;
-  category: string;
-  read: boolean;
-  createdAt: string;
-}
+export type NotificationItem = components["schemas"]["NotificationItem"];
 
 export interface BonusGiftStatus {
   localDate: string;
@@ -1979,11 +2009,13 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       locale: string,
       difficulty?: DifficultyFilter,
       curriculum?: string,
+      resumeEligible?: boolean,
       heuristicCode?: string
     ) {
-      const body: { skillCode: string; difficulty?: string; curriculum?: string; heuristicCode?: string } = {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string; heuristicCode?: string; resumeEligible?: boolean } = {
         skillCode,
         heuristicCode,
+        resumeEligible,
       };
       if (difficulty && difficulty !== "all") {
         body.difficulty = difficulty;
@@ -1997,13 +2029,22 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify(body),
       });
     },
+    getActivePracticeSession(locale: string) {
+      return request<PracticeSession>(`/api/v1/training/sessions/active?locale=${encodeURIComponent(locale)}`);
+    },
     submitPracticeAnswer(
       sessionId: string,
       questionIndex: number,
       answers: Record<string, string>,
       locale: string
     ) {
-      return request<{ result: GradeResult; session: PracticeSessionProgress }>(
+      return request<{
+        result: GradeResult;
+        session: PracticeSessionProgress;
+        /** The question was answered before; `result` belongs to `submittedAnswer`, the first answer. */
+        alreadyAnswered?: boolean;
+        submittedAnswer?: Record<string, string>;
+      }>(
         `/api/v1/training/sessions/submit?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ sessionId, questionIndex, answers }) }
       );
@@ -2081,6 +2122,22 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     getWeeklyGoal(studentId?: string) {
       const q = studentId ? `?studentId=${encodeURIComponent(studentId)}` : "";
       return request<WeeklyGoalView>(`/api/v1/training/weekly-goal${q}`);
+    },
+    getMistakes(locale: string, filters: {
+      grade?: number; topic?: string; source?: Mistake["source"];
+      status?: Mistake["status"]; page?: number; limit?: number; after?: string;
+    } = {}) {
+      const query = new URLSearchParams({ locale });
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined) query.set(key, String(value));
+      }
+      return request<{ items: Mistake[]; total: number }>(`/api/v1/practice/mistakes?${query}`);
+    },
+    retryMistake(id: string, revision: number, answers: Record<string, string>, locale: string) {
+      return request<MistakeRetry>(
+        `/api/v1/practice/mistakes/${encodeURIComponent(id)}/retry?locale=${encodeURIComponent(locale)}`,
+        { method: "POST", body: JSON.stringify({ revision, answers }) }
+      );
     },
     getReviewQueue(locale: string) {
       return request<ReviewQueueView>(
@@ -2280,7 +2337,8 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     saveAstroQuizPaper(code: string, elapsedSec: number, drafts: Record<number, Record<string, string>>, locale: string) {
       return request<AstroQuizAttemptView>(
         `/api/v1/astro-quiz/papers/${encodeURIComponent(code)}/save?locale=${locale}`,
-        { method: "POST", body: JSON.stringify({ elapsedSec, drafts }) }
+        // keepalive: a save in progress finishes even when the learner reloads or closes the tab.
+        { method: "POST", body: JSON.stringify({ elapsedSec, drafts }), keepalive: true }
       );
     },
     submitAstroQuizPaper(code: string, elapsedSec: number, drafts: Record<number, Record<string, string>>, locale: string) {
@@ -2398,8 +2456,21 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         body: JSON.stringify({ isPractice }),
       });
     },
+    /** `pause` numbers the pauses of a sprint from 1. It can be repeated while that pause is on; out of order it is refused (409). */
+    pauseSuperWarp(sessionId: string, pause: number, locale: string) {
+      return request<SuperWarpClock>(`/api/v1/super-nova/super-warp/pause?locale=${locale}`, {
+        method: "POST",
+        body: JSON.stringify({ sessionId, pause }),
+      });
+    },
+    resumeSuperWarp(sessionId: string, pause: number, locale: string) {
+      return request<SuperWarpClock>(`/api/v1/super-nova/super-warp/resume?locale=${locale}`, {
+        method: "POST",
+        body: JSON.stringify({ sessionId, pause }),
+      });
+    },
     finishSuperWarp(sessionId: string, answers: Record<number, Record<string, string>>, locale: string) {
-      return request<{ score: number; hub: SuperNovaHubSummary }>(
+      return request<{ score: number; expired?: boolean; hub: SuperNovaHubSummary }>(
         `/api/v1/super-nova/super-warp/finish?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ sessionId, answers }) }
       );
@@ -2505,11 +2576,14 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/leaderboards/${encodeURIComponent(challenge)}?scope=${opts.scope}&filterGrade=${opts.filterGrade}&viewMode=${opts.viewMode}&locale=${opts.locale}`
       );
     },
-    getNotifications(locale: string) {
-      return request<{ items: NotificationItem[] }>(`/api/v1/notifications?locale=${locale}`);
+    getNotifications() {
+      return request<{ items: NotificationItem[] }>("/api/v1/notifications");
     },
-    markNotificationsRead() {
-      return request<{ ok: boolean }>("/api/v1/notifications/read", { method: "POST" });
+    markNotificationsRead(ids: string[]) {
+      return request<{ ok: boolean }>("/api/v1/notifications/read", {
+        method: "POST",
+        body: JSON.stringify({ ids }),
+      });
     },
     getBonusGift() {
       return request<BonusGiftStatus>("/api/v1/bonus-gift");

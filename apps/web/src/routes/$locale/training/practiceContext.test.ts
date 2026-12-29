@@ -116,10 +116,39 @@ describe("practiceContext helpers", () => {
     expect(pickSupportedCurriculum({ curricula: ["OLD_TRACK"] }, CURRICULA)).toBeNull();
   });
 
+  it("resolves curriculum by address, account, profile, language, then catalog order", () => {
+    const base = { defaultGrade: 1, curricula: CURRICULA, locale: "id", savedCurriculum: "CAMBRIDGE_0096", profileCurriculum: "SINGAPORE_MOE" };
+    expect(resolveTrainingContext({ ...base, search: { curriculum: "HOTS_WHEEL" } }).curriculum).toBe("HOTS_WHEEL");
+    expect(resolveTrainingContext({ ...base, search: {} }).curriculum).toBe("CAMBRIDGE_0096");
+    expect(resolveTrainingContext({ ...base, savedCurriculum: "removed", search: {} }).curriculum).toBe("SINGAPORE_MOE");
+    expect(resolveTrainingContext({ ...base, savedCurriculum: null, profileCurriculum: null, search: {} }).curriculum).toBe("KURIKULUM_MERDEKA");
+    expect(resolveTrainingContext({ ...base, locale: "en", savedCurriculum: null, profileCurriculum: null, curricula: CURRICULA.slice(1), search: {} }).curriculum).toBe("SINGAPORE_MOE");
+  });
+
+  it("opens a linked skill on the student's own track when that track has it", () => {
+    const linked = (savedCurriculum: string | null) =>
+      resolveTrainingContext({
+        search: { grade: 3, skill: "num-div-remainder" },
+        defaultGrade: 3,
+        curricula: CURRICULA,
+        allSkills: SKILLS,
+        savedCurriculum,
+        locale: "en",
+      });
+    expect(linked("SINGAPORE_MOE")).toMatchObject({
+      mode: "ready",
+      curriculum: "SINGAPORE_MOE",
+      focusedSkillCode: "num-div-remainder",
+    });
+    for (const elsewhere of [null, "CAMBRIDGE_0096", "HOTS_WHEEL"]) {
+      expect(linked(elsewhere)).toMatchObject({ mode: "ready", curriculum: "KURIKULUM_MERDEKA" });
+    }
+  });
+
   it("returns ordinary mode when no context params exist", () => {
     expect(resolveTrainingContext({ search: {}, defaultGrade: 2, curricula: CURRICULA })).toEqual({
       mode: "ordinary",
-      curriculum: "SINGAPORE_MOE",
+      curriculum: "KURIKULUM_MERDEKA",
       grade: 2,
       focusedSkillCode: null,
     });
@@ -367,6 +396,16 @@ describe("practiceContext helpers", () => {
     expect(buildTrainingSearch({ curriculum: "SINGAPORE_MOE", grade: 2, difficulty: "all" })).toEqual({
       curriculum: "SINGAPORE_MOE",
       grade: 2,
+    });
+    expect(parseTrainingSearch({ mode: "mastery-check" })).toEqual({ mode: "mastery-check" });
+    expect(parseTrainingSearch({ mode: "guided" })).toEqual({});
+    expect(
+      buildTrainingSearch({ curriculum: "SINGAPORE_MOE", grade: 2, skill: "s1", mode: "mastery-check" })
+    ).toEqual({
+      curriculum: "SINGAPORE_MOE",
+      grade: 2,
+      skill: "s1",
+      mode: "mastery-check",
     });
   });
 });

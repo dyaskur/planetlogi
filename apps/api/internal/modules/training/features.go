@@ -17,6 +17,7 @@ import (
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/academy"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
@@ -1206,6 +1207,11 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 			return SpeedDrillAnswerResponse{}, err
 		}
 		gradeRes := mathengine.Grade(prob, submitted)
+		if !gradeRes.IsCorrect {
+			if err := mistakes.Capture(ctx, tx, studentID, "training", "drill:"+drillID, questionIndex, item.TemplateCode, item.GeneratorVersion, item.Seed); err != nil {
+				return SpeedDrillAnswerResponse{}, err
+			}
+		}
 
 		if s.ledger != nil {
 			xp := int64(1)
@@ -1243,7 +1249,7 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 			drill.correctCount++
 		}
 
-		if err := recordSkillStatPG(ctx, tx, studentID, item.SkillCode, gradeRes.IsCorrect, 0); err != nil {
+		if err := recordSkillStatPG(ctx, tx, studentID, item.SkillCode, gradeRes.IsCorrect, noSessionScore); err != nil {
 			return SpeedDrillAnswerResponse{}, fmt.Errorf("persist speed drill skill stats: %w", err)
 		}
 		if err := s.recordWeeklyProgressPG(ctx, tx, studentID, WeeklySourceSpeedDrill, tz, now); err != nil {
@@ -1337,7 +1343,7 @@ func (s *Service) SubmitSpeedDrillAnswer(ctx context.Context, studentID, drillID
 	if gradeRes.IsCorrect {
 		drill.correctCount++
 	}
-	if err := s.recordSkillAttemptLocked(ctx, studentID, "", item.SkillCode, gradeRes.IsCorrect, 0); err != nil {
+	if err := s.recordSkillAttemptLocked(ctx, studentID, "", item.SkillCode, gradeRes.IsCorrect, noSessionScore); err != nil {
 		return SpeedDrillAnswerResponse{}, err
 	}
 	if isValidIANATZ(strings.TrimSpace(tz)) {
@@ -1767,7 +1773,7 @@ func (s *Service) RecordSkillAttemptWithMeta(ctx context.Context, studentID, att
 			return nil
 		}
 	}
-	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, 0); err != nil {
+	if err := s.recordSkillAttemptLocked(ctx, studentID, attemptID, skillCode, isCorrect, noSessionScore); err != nil {
 		return err
 	}
 	if isValidIANATZ(strings.TrimSpace(tz)) {
@@ -1785,7 +1791,7 @@ func (s *Service) RecordSkillAttemptWithMeta(ctx context.Context, studentID, att
 
 // RecordSkillAttemptWithMetaTx joins both proficiency and weekly goal progress to the caller's transaction.
 func (s *Service) RecordSkillAttemptWithMetaTx(ctx context.Context, tx pgx.Tx, studentID, attemptID, skillCode, source, tz string, isCorrect bool) error {
-	inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, isCorrect, 0)
+	inserted, err := recordSkillAttemptTxFlag(ctx, tx, studentID, attemptID, skillCode, isCorrect, noSessionScore)
 	if err != nil {
 		return err
 	}
