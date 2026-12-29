@@ -72,7 +72,7 @@
   },
   "leaderboard": {
     "title": "Papan Peringkat Galaksi",
-    "subtitle": "Pantau peringkat di 6 Tantangan Terbuka dan 4 Acara Musiman dengan nama pilot yang disamarkan aman.",
+    "subtitle": "Pantau peringkat dengan nama pilot yang disamarkan.",
     "openSection": "6 Tantangan Terbuka",
     "seasonalSection": "4 Tantangan Musiman",
     "scopes": {
@@ -113,7 +113,16 @@
     },
     "loading": "Memuat papan peringkat…",
     "loadError": "Papan peringkat belum bisa dimuat. Periksa koneksimu dan coba lagi.",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "emptyCrewCta": "Kunjungi Kru Bintang",
+    "emptyBoards": {
+      "HERO_OF_DAY": "Raih Star Points hari ini, misalnya dengan menyelesaikan Orbit Harian.",
+      "TOP_BRAIN": "Raih Star Points minggu ini, misalnya dengan menyelesaikan Orbit Harian.",
+      "CHAMPION_CLASS": "Bergabunglah dengan kelas dan raih Star Points bersama bulan ini.",
+      "STAR_CREW": "Bergabunglah dengan kru dan raih Star Points bersama minggu ini.",
+      "SUPER_NOVA": "Selesaikan sesi tantangan Super Nova berskor minggu ini.",
+      "ORBIT_STREAK": "Bangun streak belajar dengan menyelesaikan Orbit Harian."
+    }
   },
   "events": {
     "title": "Acara Kosmik",

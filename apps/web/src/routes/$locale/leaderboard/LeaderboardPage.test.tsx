@@ -38,16 +38,16 @@ const CHALLENGE = {
   active: true,
 };
 
-async function renderPage(): Promise<HTMLElement> {
+async function renderPage(locale: "en" | "id" = "en"): Promise<HTMLElement> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
-    lng: "en",
+    lng: locale,
     fallbackLng: "en",
     interpolation: { escapeValue: false },
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <LeaderboardPage locale="en" /> }),
+    routeTree: createRootRoute({ component: () => <LeaderboardPage locale={locale} /> }),
     history: createMemoryHistory(),
   });
   const container = document.createElement("div");
@@ -90,6 +90,8 @@ it("invites the first pilot instead of showing an empty table", async () => {
     expect(container.textContent).toContain(resources.en.social.leaderboard.emptyTitle)
   );
   expect(container.querySelector("table")).toBeNull();
+  expect(container.textContent).not.toContain(resources.en.social.leaderboard.hallOfFame);
+  expect(container.textContent).not.toContain(resources.en.social.leaderboard.seasonalSection);
   const cta = container.querySelector<HTMLAnchorElement>('a[href="/en/daily-orbit"]');
   expect(cta?.textContent).toContain(resources.en.social.leaderboard.emptyCta);
   expect(cta?.className).toContain("min-h-11");
@@ -138,7 +140,7 @@ it("keeps the controls on screen while another scope loads", async () => {
   expect(container.textContent).toContain(copy.loading);
   expect(container.textContent).toContain(CHALLENGE.title);
   findButton(container, copy.scopes.NATIONAL);
-  expect(container.querySelector("select")).not.toBeNull();
+  expect(container.querySelector("select")).toBeNull();
   // The previous board must not pass for the one still loading.
   expect(container.textContent).not.toContain("Nova***");
 
@@ -166,3 +168,21 @@ it("lets the student leave a board that failed to load", async () => {
   await vi.waitFor(() => expect(container.textContent).toContain("Nova***"));
   expect(container.querySelector('[role="alert"]')).toBeNull();
 });
+
+for (const locale of ["en", "id"] as const) {
+  it(`shows the right empty guidance for every board in ${locale}`, async () => {
+    const copy = resources[locale].social.leaderboard;
+    const challenges = Object.keys(copy.emptyBoards).map((code) => ({ ...CHALLENGE, code, title: code, icon: "" }));
+    vi.spyOn(apiClient, "getLeaderboardChallenges").mockResolvedValue({ challenges });
+    vi.spyOn(apiClient, "getLeaderboardBoard").mockImplementation((code) => Promise.resolve({
+      ...OPEN_BOARD, challenge: challenges.find((c) => c.code === code)!, entries: [], totalPilots: 0,
+    }));
+    const container = await renderPage(locale);
+    for (const challenge of challenges) {
+      await vi.waitFor(() => expect(container.textContent).toContain(challenge.title));
+      await act(async () => findButton(container, challenge.title).click());
+      await vi.waitFor(() => expect(container.textContent).toContain(copy.emptyBoards[challenge.code as keyof typeof copy.emptyBoards]));
+    }
+    expect(container.textContent).not.toContain(copy.hallOfFame);
+  });
+}

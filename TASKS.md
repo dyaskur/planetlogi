@@ -7,6 +7,9 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
+- [!] **ISSUE-209** `[BE/FE]` Repair leaderboard availability and empty states *(Owner: agent-issue-209 | Blocked: repository-wide golangci-lint reports 27 existing findings outside this change; implementation and targeted checks complete)*
+  - **Depends On**: P3-BE-05, P3-FE-05. **Scope**: `apps/api/internal/modules/leaderboards/`, `apps/web/src/routes/$locale/leaderboard/`, `packages/i18n/locales/{en,id}/social.json`, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` (leaderboards).
+
 - [!] **ISSUE-99-REVIEW** `[BE/FE]` Address PR #229 review findings *(Owner: agent-99 | Blocked: repository-wide golangci-lint reports 27 existing findings outside changed lines)*
   - **Depends On**: P1-BE-03, ISSUE-112. **Scope** mistake capture, privacy export, Training and API client. **Spec** docs/02-features-student-portal.md §6.
 
@@ -657,6 +660,8 @@
 - [x] **PR-238-OPEN-EPOCH** Guard open requests across unlock and locale exit *(Owner: agent-stories-207 | Done: 2026-12-28T17:23Z)*
 
 ## Section 7 — Handoff & Activity Log
+
+- **ISSUE-209**: Removed unsourced seasonal boards and the ineffective grade selector, localized grade and per-board empty guidance, and hid empty archive/sections. No API contract, migration, or env changes. Verified Go tests, PostgreSQL source/privacy fixtures, vet/build, web typecheck/lint/build, i18n parity, five frontend tests, and Chromium at 375/768/1440. Repository-wide golangci-lint reports 27 pre-existing findings; none on changed lines.
 - 2026-12-28T22:00Z · `agent-99` · `ISSUE-99-REVIEW` `[!]` Implemented scoped privacy export, UUID cursor pagination, stale queue recovery, and transactional capture with merged Academy and Assignment state. Go suites on PostgreSQL, rollback and pagination tests, vet/build, frontend typecheck/lint/i18n, and six responsive browser tests passed. Go lint reports 27 findings outside changed lines, so task sign-off remains blocked. New API query parameter `after`, no new migration or environment variables.
 - 2026-12-28T11:37Z · `agent-99` · `ISSUE-99-SYNC` `[x]` Regenerated packages/api-client OpenAPI and TypeScript schema for PR #229 with main at 8058fb4. Verified combined operation set, client typecheck and 27 tests, plus six Admin CMS tests. No new migrations or settings.
 - 2026-12-28T09:45Z · `agent-99` · `ISSUE-99` `[!]` Implemented migration `202612280933_practice_mistakes.sql`, four source adapters, GET `/api/v1/practice/mistakes`, POST `/api/v1/practice/mistakes/{id}/retry`, generated client schema and bilingual Training `MistakeBank.tsx`. No new env vars.
