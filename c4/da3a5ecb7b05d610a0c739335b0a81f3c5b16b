@@ -1,0 +1,20 @@
+apps/api/cmd/onboard-school/main.go
+  h_cd75ea2bdd5ed4 6,43,142-144,161-165
+apps/api/internal/modules/school/legacy_backfill.go
+  h_cd75ea2bdd5ed4 318-334
+apps/api/internal/modules/school/onboarding.go
+  h_cd75ea2bdd5ed4 748-752,798-805
+apps/web/src/routes/$locale/admin/AdminSchoolsOnboarding.tsx
+  h_cd75ea2bdd5ed4 79-94,457,460,470,473
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c4da3a5ecb7b05d610a0c739335b0a81f3c5b16b",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
