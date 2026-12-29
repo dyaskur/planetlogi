@@ -30,7 +30,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const [showCurriculaMenu, setShowCurriculaMenu] = useState(false);
   const [showChangeMenu, setShowChangeMenu] = useState(false);
   const [showBreakdown, setShowBreakdown] = useState(false);
-  const [actionError, setActionError] = useState<"session" | "submit" | "generic" | null>(null);
+  const [actionError, setActionError] = useState<"session" | "submit" | "generic" | "noReplacement" | null>(null);
 
   const sessionQuery = useQuery({
     queryKey: sessionCacheKey,
@@ -57,11 +57,14 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
   const renderActionErrorMessage = () =>
     actionError === "session"
       ? t("daily-orbit:errorSessionExpired")
+      : actionError === "noReplacement"
+        ? t("daily-orbit:changeUnavailable")
       : actionError === "submit"
         ? t("daily-orbit:errorActionFailed")
         : t("daily-orbit:errorGenericAction");
 
   const hasVisibleActionError =
+    actionError === "noReplacement" ||
     actionError === "submit" ||
     actionError === "generic" ||
     (actionError === "session" && sessionExpired);
@@ -100,14 +103,22 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
 
   const changeMutation = useMutation({
     onMutate: () => setActionError(null),
-    mutationFn: (vars: { slotIndex: number; mode: "easier" | "harder" | "topic" }) =>
-      apiClient.changeDailyOrbitQuestion(vars.slotIndex, vars.mode, locale, grade),
+    mutationFn: (vars: { slotIndex: number; mode: "easier" | "harder" | "topic"; previewToken: string }) =>
+      apiClient.changeDailyOrbitQuestion(vars.slotIndex, vars.mode, vars.previewToken, locale, grade),
     onSuccess: (data) => {
       setActionError(null);
       queryClient.setQueryData(sessionCacheKey, data.session);
       setShowChangeMenu(false);
     },
-    onError: (err) => handleMutationError(err, "generic"),
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 400 && (err.message.includes("no replacement question") || err.detail?.includes("no replacement question"))) {
+        setActionError("noReplacement");
+        void queryClient.invalidateQueries({ queryKey: sessionCacheKey });
+      } else {
+        handleMutationError(err, "generic");
+        void queryClient.invalidateQueries({ queryKey: sessionCacheKey });
+      }
+    },
   });
 
   const reconcileSessionUpdate = (prev: DailyOrbitSession | undefined, incoming: DailyOrbitSession): DailyOrbitSession => {
@@ -376,7 +387,7 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
                 type="button"
                 disabled={changeRemaining === 0 || changeMutation.isPending}
                 onClick={() => setShowChangeMenu((v) => !v)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-bold text-indigo-800 hover:bg-indigo-100 disabled:opacity-45 cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-3 text-xs font-bold text-indigo-800 hover:bg-indigo-100 disabled:opacity-45 cursor-pointer"
               >
                 <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
@@ -391,18 +402,20 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
                       ["harder", t("daily-orbit:changeHarder")],
                       ["topic", t("daily-orbit:changeTopic")],
                     ] as const
-                  ).map(([mode, label]) => (
+                  ).filter(([mode]) => activeSlot.replacementOptions?.[mode] != null && activeSlot.replacementTokens?.[mode]).map(([mode, label]) => (
                     <button
                       key={mode}
                       type="button"
+                      disabled={changeMutation.isPending}
                       onClick={() =>
-                        changeMutation.mutate({ slotIndex: activeSlot.index, mode })
+                        changeMutation.mutate({ slotIndex: activeSlot.index, mode, previewToken: activeSlot.replacementTokens?.[mode] ?? "" })
                       }
-                      className="flex w-full min-h-10 items-center rounded-lg px-3 text-left text-xs font-semibold text-slate-800 hover:bg-indigo-50 cursor-pointer"
+                      className="flex w-full min-h-11 items-center rounded-lg px-3 text-left text-xs font-semibold text-slate-800 hover:bg-indigo-50 cursor-pointer"
                     >
-                      {label}
+                      {label} · {t("daily-orbit:changeReward", { reward: activeSlot.replacementOptions?.[mode] })}
                     </button>
                   ))}
+                  {Object.keys(activeSlot.replacementOptions ?? {}).length === 0 ? <p className="p-3 text-xs text-slate-700">{t("daily-orbit:changeUnavailable")}</p> : null}
                 </div>
               ) : null}
             </div>

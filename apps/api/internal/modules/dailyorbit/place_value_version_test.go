@@ -84,12 +84,15 @@ func TestNewDailyOrbitSessionsStampCurrentVersion(t *testing.T) {
 	for grade := 1; grade <= 6; grade++ {
 		for _, tier := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
 			for _, curr := range []string{"SINGAPORE_MOE", "KURIKULUM_MERDEKA", "CAMBRIDGE_0096", "HOTS_WHEEL"} {
-				sess := svc.newSessionLocked("stamp", &studentPrefs{
+				sess, err := svc.newSessionLocked("stamp", &studentPrefs{
 					grade:           grade,
 					tier:            tier,
 					activeCurricula: []string{curr},
 					totalSP:         100,
 				}, localDate, nil)
+				if err != nil {
+					t.Fatalf("grade %d tier %s curr %s: %v", grade, tier, curr, err)
+				}
 				for _, sl := range sess.slots {
 					if got, want := sl.generatorVersion, mathengine.CurrentTemplateVersion(sl.templateCode); got != want {
 						t.Fatalf("grade %d tier %s curr %s template %s: generatorVersion %d, want %d", grade, tier, curr, sl.templateCode, got, want)
@@ -160,11 +163,16 @@ func TestSetTierAndSetCurriculaKeepLegacySlotsWhenNothingChanges(t *testing.T) {
 
 func TestPickForPendingSlotsKeepsVersionOfUnchangedTemplate(t *testing.T) {
 	prefs := &studentPrefs{grade: 3, tier: TierElementary, activeCurricula: []string{"CAMBRIDGE_0096"}}
-	sess := NewService(nil, nil).newSessionLocked("keep-version", prefs, "2026-12-27", nil)
+	sess, err := NewService(nil, nil).newSessionLocked("keep-version", prefs, "2026-12-27", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	sess.slots[0].generatorVersion = 0
 	sess.slots[1].templateCode = "g1_add_within_20"
 	sess.slots[1].generatorVersion = 0
-	pickForPendingSlots("keep-version", prefs, sess, nil)
+	if err := pickForPendingSlots("keep-version", prefs, sess, nil); err != nil {
+		t.Fatal(err)
+	}
 	if got := sess.slots[0].generatorVersion; got != 0 {
 		t.Fatalf("unchanged slot got version %d, want its old version 0", got)
 	}
