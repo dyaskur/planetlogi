@@ -1,0 +1,16 @@
+apps/api/internal/modules/supernova/persistence_and_puzzle_test.go
+  h_cd75ea2bdd5ed4 183-193
+apps/api/internal/modules/supernova/service.go
+  h_cd75ea2bdd5ed4 849-851,862,869-875,883,890,895,996,1004,1025,1031,1449,1452-1454
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b8537c71d27d97875ddc6f0000dcb889977bc7c8",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
