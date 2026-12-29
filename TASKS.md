@@ -11,6 +11,7 @@
   - **Depends On**: P3-BE-03, P3-FE-03. **Spec**: docs/02-features-student-portal.md, docs/05-gamification-social-and-safety.md, docs/07-i18n-multilanguage-architecture.md.
   - **Scope**: customization API and generated contract, Astro Buddy and Showcase routes, stories locale files, tests, TASKS.md. Shared contract coordination: #212 adds a saved-Buddy flag; avoid shell shared with PR #236.
   - **Acceptance Criteria**: Visible or hidden avatar choices, localized names and ordering, recoverable save errors and unsaved warning, distinct Showcase states, bilingual responsive verification.
+  - **Handoff**: PR #236 also edits common locale files; #212 changes only `nav.editAvatar` to name Astro Buddy. Indonesian wording awaits native-speaker review.
 
 - [!] **ISSUE-99-REVIEW** `[BE/FE]` Address PR #229 review findings *(Owner: agent-99 | Blocked: repository-wide golangci-lint reports 27 existing findings outside changed lines)*
   - **Depends On**: P1-BE-03, ISSUE-112. **Scope** mistake capture, privacy export, Training and API client. **Spec** docs/02-features-student-portal.md §6.

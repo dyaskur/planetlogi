@@ -43,4 +43,5 @@ it.each(["en", "id"] as const)("shows a separate empty grade message for a saved
   const container = await renderPage(locale);
   await vi.waitFor(() => expect(container.textContent).toContain(resources[locale].stories.showcase.empty));
   expect(container.textContent).not.toContain(resources[locale].stories.showcase.missingBuddy);
+  expect(container.textContent).toContain(resources[locale].stories.showcase.earnHint);
 });

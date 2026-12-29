@@ -221,7 +221,8 @@
     "loading": "Loading the showcase…",
     "error": "Could not load the showcase.",
     "retry": "Try again",
-    "missingBuddy": "Save your Astro Buddy to join the showcase."
+    "missingBuddy": "Save your Astro Buddy to join the showcase.",
+    "earnHint": "Earn at least 1 SP to join the showcase."
   },
   "badges": {
     "title": "Daily Star Badges",

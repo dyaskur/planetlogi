@@ -71,7 +71,7 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
             <p>{t("showcase.missingBuddy")}</p>
             <p>{t("showcase.joinHint")}</p>
             <Link className="inline-flex min-h-11 items-center underline" to="/$locale/astro-buddy" params={{ locale }}>{t("showcase.buddyLink")}</Link>
-          </> : <p>{t("showcase.empty")}</p>}
+          </> : <><p>{t("showcase.empty")}</p>{ownGrade ? <p>{t("showcase.earnHint")}</p> : null}</>}
         </GalaxyCard>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
