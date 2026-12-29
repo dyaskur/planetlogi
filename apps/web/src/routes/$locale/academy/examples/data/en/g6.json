@@ -318,7 +318,7 @@
       "conceptTitle": "Compare Equal Percentages of Different Totals",
       "source": "mathengine",
       "seed": 792771,
-      "stem": "Both schools have the same pie chart of student choices. School X surveyed 80 students and school Y surveyed 120. How many more students chose A at school Y than at school X?",
+      "stem": "Both schools have the same pie chart of student choices. School X surveyed 560 students and school Y surveyed 600. How many more students chose B at school Y than at school X?",
       "conceptSummary": "Find 25% of each school's total before comparing.",
       "hints": [
         "Find 25% of each school's total before comparing."
@@ -347,7 +347,7 @@
       },
       "steps": [
         {
-          "text": "25% of 80 = 20 and 25% of 120 = 30. The difference is 10 students."
+          "text": "25% of 560 = 140 and 25% of 600 = 150. The difference is 10 students."
         }
       ],
       "answer": "10 students",
@@ -361,10 +361,10 @@
       "conceptTitle": "Combine a Pie Chart and a Table",
       "source": "mathengine",
       "seed": 792772,
-      "stem": "The chart shows choices from 640 students in school X. The table lists the number choosing A at school Y: | School | A |; | Y | 10 |. How many students chose A across both schools?",
-      "conceptSummary": "Find the number choosing A in school X from the chart, then add the table count.",
+      "stem": "The pie chart shows choices from 280 students in school X. In school Y's survey record, 19 students chose category B. How many students chose B across both schools?",
+      "conceptSummary": "Find the number choosing B in school X from the chart, then add school Y's count.",
       "hints": [
-        "Find the number choosing A in school X from the chart, then add the table count."
+        "Find the number choosing B in school X from the chart, then add school Y's count."
       ],
       "diagram": {
         "type": "pie_chart",
@@ -390,10 +390,10 @@
       },
       "steps": [
         {
-          "text": "25% of 640 = 160. Adding the table count gives 160 + 10 = 170 students."
+          "text": "25% of 280 = 70. Adding school Y's count gives 70 + 19 = 89 students."
         }
       ],
-      "answer": "170 students",
+      "answer": "89 students",
       "recap": "Now try similar problems for Combine a Pie Chart and a Table in Guided Practice."
     },
     "g6-dp-l2": {
@@ -554,7 +554,7 @@
       "conceptTitle": "Find a Missing Pie Chart Category",
       "source": "mathengine",
       "seed": 797651,
-      "stem": "A survey of 320 students is shown. How many chose category B?",
+      "stem": "A survey of 200 students is shown. How many chose category A?",
       "conceptSummary": "Subtract the known percentages from 100%, then find that share of the total.",
       "hints": [
         "Subtract the known percentages from 100%, then find that share of the total."
@@ -566,28 +566,28 @@
             {
               "color": "#6366F1",
               "label": "A",
-              "pct": 25
+              "pct": 30,
+              "valueLabel": "?"
             },
             {
               "color": "#22D3EE",
               "label": "B",
-              "pct": 25,
-              "valueLabel": "?"
+              "pct": 30
             },
             {
               "color": "#FBBF24",
               "label": "C",
-              "pct": 50
+              "pct": 40
             }
           ]
         }
       },
       "steps": [
         {
-          "text": "100% − 25% − 50% = 25%; 25% of 320 = 80 students."
+          "text": "100% − 30% − 40% = 30%; 30% of 200 = 60 students."
         }
       ],
-      "answer": "80 students",
+      "answer": "60 students",
       "recap": "Now try similar problems for Find a Missing Pie Chart Category in Guided Practice."
     },
     "g6-fpr-l1": {

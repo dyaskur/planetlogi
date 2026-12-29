@@ -318,7 +318,7 @@
       "conceptTitle": "Membandingkan Persen Sama dari Total Berbeda",
       "source": "mathengine",
       "seed": 792771,
-      "stem": "Kedua sekolah memiliki diagram lingkaran pilihan siswa yang sama. Sekolah X menyurvei 80 siswa dan sekolah Y menyurvei 120 siswa. Berapa lebih banyak siswa yang memilih A di sekolah Y daripada di sekolah X?",
+      "stem": "Kedua sekolah memiliki diagram lingkaran pilihan siswa yang sama. Sekolah X menyurvei 560 siswa dan sekolah Y menyurvei 600 siswa. Berapa lebih banyak siswa yang memilih B di sekolah Y daripada di sekolah X?",
       "conceptSummary": "Hitung 25% dari total tiap sekolah sebelum membandingkan.",
       "hints": [
         "Hitung 25% dari total tiap sekolah sebelum membandingkan."
@@ -347,7 +347,7 @@
       },
       "steps": [
         {
-          "text": "25% dari 80 = 20 dan 25% dari 120 = 30. Selisihnya 10 siswa."
+          "text": "25% dari 560 = 140 dan 25% dari 600 = 150. Selisihnya 10 siswa."
         }
       ],
       "answer": "10 siswa",
@@ -361,10 +361,10 @@
       "conceptTitle": "Menggabungkan Diagram Lingkaran dan Tabel",
       "source": "mathengine",
       "seed": 792772,
-      "stem": "Diagram menunjukkan pilihan 640 siswa di sekolah X. Tabel mencatat jumlah pemilih A di sekolah Y: | Sekolah | A |; | Y | 10 |. Berapa jumlah siswa yang memilih A di kedua sekolah?",
-      "conceptSummary": "Cari jumlah pemilih A di sekolah X dari diagram, lalu tambahkan jumlah pada tabel.",
+      "stem": "Diagram lingkaran menunjukkan pilihan 280 siswa di sekolah X. Pada catatan survei sekolah Y, 19 siswa memilih kategori B. Berapa jumlah siswa yang memilih B di kedua sekolah?",
+      "conceptSummary": "Cari jumlah pemilih B di sekolah X dari diagram, lalu tambahkan jumlah dari sekolah Y.",
       "hints": [
-        "Cari jumlah pemilih A di sekolah X dari diagram, lalu tambahkan jumlah pada tabel."
+        "Cari jumlah pemilih B di sekolah X dari diagram, lalu tambahkan jumlah dari sekolah Y."
       ],
       "diagram": {
         "type": "pie_chart",
@@ -390,10 +390,10 @@
       },
       "steps": [
         {
-          "text": "25% dari 640 = 160. Tambahkan jumlah pada tabel: 160 + 10 = 170 siswa."
+          "text": "25% dari 280 = 70. Tambahkan jumlah dari sekolah Y: 70 + 19 = 89 siswa."
         }
       ],
-      "answer": "170 siswa",
+      "answer": "89 siswa",
       "recap": "Sekarang coba soal serupa untuk Menggabungkan Diagram Lingkaran dan Tabel di Latihan Terbimbing."
     },
     "g6-dp-l2": {
@@ -554,7 +554,7 @@
       "conceptTitle": "Mencari Kategori Diagram Lingkaran yang Hilang",
       "source": "mathengine",
       "seed": 797651,
-      "stem": "Survei terhadap 320 siswa ditampilkan. Berapa siswa memilih kategori B?",
+      "stem": "Survei terhadap 200 siswa ditampilkan. Berapa siswa memilih kategori A?",
       "conceptSummary": "Kurangi persentase yang diketahui dari 100%, lalu hitung bagian tersebut dari total.",
       "hints": [
         "Kurangi persentase yang diketahui dari 100%, lalu hitung bagian tersebut dari total."
@@ -566,28 +566,28 @@
             {
               "color": "#6366F1",
               "label": "A",
-              "pct": 25
+              "pct": 30,
+              "valueLabel": "?"
             },
             {
               "color": "#22D3EE",
               "label": "B",
-              "pct": 25,
-              "valueLabel": "?"
+              "pct": 30
             },
             {
               "color": "#FBBF24",
               "label": "C",
-              "pct": 50
+              "pct": 40
             }
           ]
         }
       },
       "steps": [
         {
-          "text": "100% − 25% − 50% = 25%; 25% dari 320 = 80 siswa."
+          "text": "100% − 30% − 40% = 30%; 30% dari 200 = 60 siswa."
         }
       ],
-      "answer": "80 siswa",
+      "answer": "60 siswa",
       "recap": "Sekarang coba soal serupa untuk Mencari Kategori Diagram Lingkaran yang Hilang di Latihan Terbimbing."
     },
     "g6-fpr-l1": {
