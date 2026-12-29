@@ -46,6 +46,18 @@ func TestConfirmProfileCheckPersistenceAndRepeatCompletion(t *testing.T) {
 	firstCheckedAt := *first.ProfileCheckedAt
 	time.Sleep(5 * time.Millisecond)
 
+	// Changing grade or school after initial confirmation must be rejected (parent/OTP required).
+	if _, err := svc.ConfirmProfileCheck(ctx, student, ProfileCheckInput{
+		Grade: intPtr(5),
+	}); !errors.Is(err, ErrProfileAlreadyChecked) {
+		t.Fatalf("expected ErrProfileAlreadyChecked for repeat grade change, got %v", err)
+	}
+	if _, err := svc.ConfirmProfileCheck(ctx, student, ProfileCheckInput{
+		SchoolName: "Another School",
+	}); !errors.Is(err, ErrProfileAlreadyChecked) {
+		t.Fatalf("expected ErrProfileAlreadyChecked for repeat school change, got %v", err)
+	}
+
 	// Repeat confirmation with CompleteOnboarding=true preserves original profileCheckedAt
 	// and persists onboardingCompletedAt.
 	second, err := svc.ConfirmProfileCheck(ctx, student, ProfileCheckInput{

@@ -17,8 +17,9 @@ import (
 )
 
 var (
-	ErrStudentOnly       = errors.New("student account required for profile check")
-	ErrSchoolManagedLock = errors.New("school-enrolled students cannot change their assigned school or grade")
+	ErrStudentOnly           = errors.New("student account required for profile check")
+	ErrSchoolManagedLock     = errors.New("school-enrolled students cannot change their assigned school or grade")
+	ErrProfileAlreadyChecked = errors.New("grade and school can only be confirmed once by the student; ask a parent to update settings")
 )
 
 var validCurriculumCodes = map[string]bool{
@@ -147,13 +148,20 @@ func (s *Service) confirmProfileCheckPG(ctx context.Context, studentID string, i
 		if trimmedSchool != "" && !strings.EqualFold(trimmedSchool, strings.TrimSpace(rosterSchoolName)) {
 			return ProfileCheckResponse{}, ErrSchoolManagedLock
 		}
+	} else if checkedAt != nil {
+		if in.Grade != nil && *in.Grade != currentGrade {
+			return ProfileCheckResponse{}, ErrProfileAlreadyChecked
+		}
+		if trimmedSchool != "" && !strings.EqualFold(trimmedSchool, strings.TrimSpace(nextSchoolName)) {
+			return ProfileCheckResponse{}, ErrProfileAlreadyChecked
+		}
 	} else if trimmedSchool != "" {
 		nextSelfSchool = trimmedSchool
 		nextSchoolName = trimmedSchool
 	}
 
 	nextGrade := currentGrade
-	if !schoolManaged && in.Grade != nil {
+	if !schoolManaged && checkedAt == nil && in.Grade != nil {
 		nextGrade = *in.Grade
 	}
 	nextLocale := currentLocale
@@ -163,7 +171,9 @@ func (s *Service) confirmProfileCheckPG(ctx context.Context, studentID string, i
 
 	var nextDaily map[string][]string
 	if len(dailyRaw) > 0 {
-		_ = json.Unmarshal(dailyRaw, &nextDaily)
+		if err := json.Unmarshal(dailyRaw, &nextDaily); err != nil {
+			return ProfileCheckResponse{}, fmt.Errorf("decode active curricula: %w", err)
+		}
 	}
 	if nextDaily == nil {
 		nextDaily = map[string][]string{}
@@ -242,6 +252,13 @@ func (s *Service) confirmProfileCheckMem(studentID string, in ProfileCheckInput,
 		if trimmedSchool != "" && !strings.EqualFold(trimmedSchool, strings.TrimSpace(b.Child.SchoolName)) {
 			return ProfileCheckResponse{}, ErrSchoolManagedLock
 		}
+	} else if b.Child.ProfileCheckedAt != nil {
+		if in.Grade != nil && *in.Grade != b.Child.Grade {
+			return ProfileCheckResponse{}, ErrProfileAlreadyChecked
+		}
+		if trimmedSchool != "" && !strings.EqualFold(trimmedSchool, strings.TrimSpace(b.Child.SchoolName)) {
+			return ProfileCheckResponse{}, ErrProfileAlreadyChecked
+		}
 	} else {
 		if in.Grade != nil {
 			b.Child.Grade = *in.Grade
@@ -305,7 +322,7 @@ func (h *Handler) registerProfileCheckRoute(api huma.API) {
 		res, err := h.svc.ConfirmProfileCheck(ctx, actor, in.Body)
 		if err != nil {
 			switch {
-			case errors.Is(err, ErrStudentOnly), errors.Is(err, ErrSchoolManagedLock):
+			case errors.Is(err, ErrStudentOnly), errors.Is(err, ErrSchoolManagedLock), errors.Is(err, ErrProfileAlreadyChecked):
 				return nil, huma.Error403Forbidden(err.Error())
 			case errors.Is(err, ErrInvalidInput):
 				return nil, huma.Error400BadRequest(err.Error())

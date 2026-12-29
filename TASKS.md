@@ -7,7 +7,7 @@
 > 4. **Mark as Completed (`[x]`) ONLY AFTER verification passes**: replace `[~]` with `[x]`, append `*(Owner: <your-agent-id> | Done: YYYY-MM-DDTHH:MMZ)*`, and log a summary in **Section 7 (Handoff & Activity Log)**.
 > 5. **If Blocked**, mark `[!]` with the exact reason and log it in Section 7.
 
-- [x] **ISSUE-65** `[BE/DB/FE/SHARED]` First-login profile check wizard (school, grade, locale, curricula) *(Owner: agent-issue-65 | Done: 2026-12-29T09:46Z)*
+- [!] **ISSUE-65** `[BE/DB/FE/SHARED]` First-login profile check wizard (school, grade, locale, curricula) *(Owner: agent-issue-65 | Blocked: PG integration test and Playwright E2E coverage pending follow-up; unit/component/build checks pass)*
   - **Spec**: GitHub Issue #65, `docs/02-features-student-portal.md`, `docs/07-i18n-multilanguage-architecture.md`.
   - **Scope**: `apps/api/db/migrations/202612290202_student_profile_onboarding.sql`, `apps/api/internal/modules/auth/`, `apps/api/internal/modules/profile/`, `packages/api-client/`, `packages/i18n/locales/{en,id}/dashboard.json`, `apps/web/src/routes/$locale/dashboard/`, `TASKS.md`.
   - **Acceptance Criteria**: Additive migration with `profile_checked_at` & `onboarding_completed_at`, expose on student profile/session, authenticated `POST /api/v1/profile/check` with school-managed read-only lock, dismissible Quick Profile Check wizard with optional 3-step orientation, EN/ID parity, responsive touch targets, unit & component tests.
