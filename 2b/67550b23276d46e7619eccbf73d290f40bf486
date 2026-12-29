@@ -1,0 +1,16 @@
+apps/web/src/routes/$locale/academy/examples/data/en/g6.json
+  h_cd75ea2bdd5ed4 321,350,364-365,367,393,396,557,569-570,575,580,587,590
+apps/web/src/routes/$locale/academy/examples/data/id/g6.json
+  h_cd75ea2bdd5ed4 321,350,364-365,367,393,396,557,569-570,575,580,587,590
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b67550b23276d46e7619eccbf73d290f40bf486",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
