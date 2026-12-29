@@ -54,7 +54,10 @@
     "closedError": "Challenge Mode is closed right now (Mon–Sat 06:00–22:00 local time). Try Practice Mode instead!",
     "alreadyDoneError": "This challenge has already been completed today.",
     "startError": "We couldn't start this challenge. Check your connection and try again.",
-    "tapError": "We couldn't record that tap. Please try again."
+    "tapError": "We couldn't record that tap. Please try again.",
+    "sessionNotFoundTitle": "This game has ended",
+    "sessionNotFoundBody": "We couldn't find this game session anymore, so it can't be resumed. Start a new game to keep playing!",
+    "startAgain": "Start Again"
   },
   "stories": {
     "title": "Planet Stories",
