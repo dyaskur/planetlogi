@@ -1,0 +1,59 @@
+apps/api/internal/modules/dailyorbit/adaptive_test.go
+  s_c44416bdfccaa7::t_a18f498d38138b 5-204
+  s_c44416bdfccaa7::t_f121a2049b1612 1-4
+apps/api/internal/modules/dailyorbit/service.go
+  s_c44416bdfccaa7::t_a18f498d38138b 1224
+  s_c44416bdfccaa7::t_de1a70033f29a2 109,148-149,368,434-436,997,1013-1015,1076-1078,1128,1137,1178,1239
+apps/api/internal/modules/dailyorbit/placement.go
+  s_c44416bdfccaa7::t_a18f498d38138b 9-158,167
+  s_c44416bdfccaa7::t_29285952507ffe 1-8,159-166,168-171
+docs/04-curriculum-and-pedagogy.md
+  s_c44416bdfccaa7::t_a18f498d38138b 109-111
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  s_c44416bdfccaa7::t_a18f498d38138b 125-126
+  s_c44416bdfccaa7::t_8fd1942e5394d8 16,50-51,320-336,366-377,853-904
+apps/api/internal/mathengine/pick.go
+  s_c44416bdfccaa7::t_de1a70033f29a2 34-36,64-65,330-331,345-349,353,363,369
+apps/api/internal/modules/dailyorbit/pgstore.go
+  s_c44416bdfccaa7::t_de1a70033f29a2 129,133,136,157,212-213,219,221
+apps/api/db/migrations/202612290501_daily_orbit_placement.sql
+  s_c44416bdfccaa7::t_435d7a703a29ea 1-6
+apps/api/internal/modules/dailyorbit/adaptive.go
+  s_c44416bdfccaa7::t_0bd1745aea2f96 1-97
+apps/web/src/components/question-player/QuestionPlayer.stagedHints.test.tsx
+  s_c44416bdfccaa7::t_6fab2ef6a859a2 130-146
+apps/web/src/components/question-player/QuestionPlayer.tsx
+  s_c44416bdfccaa7::t_2c6839d208d19e 581,587
+packages/api-client/src/index.ts
+  s_c44416bdfccaa7::t_4fb9176db18042 130-139,141,2062-2072
+packages/i18n/locales/en/daily-orbit.json
+  s_c44416bdfccaa7::t_064bea1200ccad 2-6
+packages/i18n/locales/en/player.json
+  s_c44416bdfccaa7::t_9f65da5de57865 2
+packages/i18n/locales/id/daily-orbit.json
+  s_c44416bdfccaa7::t_1d42034e61b7d8 2-6
+packages/i18n/locales/id/player.json
+  s_c44416bdfccaa7::t_3e9bea7e4f495f 2
+tests/e2e/daily-orbit-placement.spec.ts
+  s_c44416bdfccaa7::t_917bf6fe1d28d5 1-64
+packages/api-client/openapi.json
+  s_c44416bdfccaa7::t_8445f2c92e4553 2823-2851,6196-6249,7831-7833,15804-16039
+packages/api-client/src/schema.d.ts
+  s_c44416bdfccaa7::t_5d3f8dba079f3e 1079-1096,3442-3450,4581-4598,5115,9122-9269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eefc3e08c8084fe0e7e2817520c0dcbbb03f5ff8",
+  "prompts": {},
+  "sessions": {
+    "s_c44416bdfccaa7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c196-e989-7ed0-af45-ed145de0a809",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
