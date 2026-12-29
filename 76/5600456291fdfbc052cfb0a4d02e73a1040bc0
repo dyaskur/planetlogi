@@ -1,0 +1,26 @@
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.test.tsx
+  h_cd75ea2bdd5ed4 1-502
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx
+  h_cd75ea2bdd5ed4 4,22,27-28,83-85,101,132-136,296,298,605-606,608,634,707-715,732-735,742-753,756-759,761-762,842-845,853,855,888-891,893-939,948-951,953-1007,1031-1034,1040,1042-1043,1045,1047,1054-1077,1082,1087-1092,1111-1114,1122,1124-1125,1133,1140-1165,1170,1266-1285,1351-1404,1406-1412,1414-1416,1418-1450
+apps/web/src/routes/$locale/brain-galaxy/brainGalaxyApi.ts
+  h_cd75ea2bdd5ed4 1-6,11-21
+apps/web/src/routes/$locale/brain-galaxy/useRoundFeedback.tsx
+  h_cd75ea2bdd5ed4 1-96
+packages/i18n/locales/en/brain-galaxy.json
+  h_cd75ea2bdd5ed4 25-26,29-36,68-78
+packages/i18n/locales/id/brain-galaxy.json
+  h_cd75ea2bdd5ed4 25-26,29-36,68-78
+packages/ui/src/tokens.css
+  h_cd75ea2bdd5ed4 38-60,62-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "765600456291fdfbc052cfb0a4d02e73a1040bc0",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
