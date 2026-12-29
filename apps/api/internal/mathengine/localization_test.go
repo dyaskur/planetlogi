@@ -96,15 +96,21 @@ func TestIndonesianTemplateTextHasNoEnglishLeakage(t *testing.T) {
 		{"remainder abbreviation R", regexp.MustCompile(`\d R \d`)},
 	}
 
+	combinedForbidden := regexp.MustCompile(`(?i)\bgreater than\b|\barea\b|\bperimeter\b|\bno remainder\b|\bGCF\(|\bunits\b|\bliters\b|\bhours\b|\b\d+ h\b|\bif all\b|\bextra wheels\b|\brovers\b|\bwheels\b|\d R \d`)
+
 	for _, meta := range Registry() {
 		meta := meta
 		t.Run(meta.Code, func(t *testing.T) {
+			t.Parallel()
 			for seed := int64(0); seed < idLocalizationSeedCount; seed++ {
 				prob, ok := GenerateByCode(meta.Code, seed, "id")
 				if !ok {
 					t.Fatalf("GenerateByCode(%s, %d, id) failed", meta.Code, seed)
 				}
 				for _, item := range problemUserTexts(prob) {
+					if !combinedForbidden.MatchString(item.text) {
+						continue
+					}
 					for _, bad := range forbidden {
 						if loc := bad.re.FindStringIndex(item.text); loc != nil {
 							t.Fatalf(
@@ -125,6 +131,7 @@ func TestIndonesianTemplateTextUsesCommaDecimals(t *testing.T) {
 	for _, meta := range Registry() {
 		meta := meta
 		t.Run(meta.Code, func(t *testing.T) {
+			t.Parallel()
 			for seed := int64(0); seed < idLocalizationSeedCount; seed++ {
 				prob, ok := GenerateByCode(meta.Code, seed, "id")
 				if !ok {

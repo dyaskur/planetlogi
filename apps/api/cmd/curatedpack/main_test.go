@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -30,15 +31,35 @@ func copyFile(t *testing.T, src, dst string) {
 	}
 }
 
+var (
+	builtPackOnce sync.Once
+	builtPackVal  CuratedPack
+	builtPackErr  error
+)
+
+func cachedBuiltPack(t *testing.T) CuratedPack {
+	t.Helper()
+	builtPackOnce.Do(func() {
+		repoRoot, err := resolveRoot("")
+		if err != nil {
+			builtPackErr = fmt.Errorf("resolveRoot: %w", err)
+			return
+		}
+		builtPackVal, builtPackErr = buildPack(repoRoot)
+	})
+	if builtPackErr != nil {
+		t.Fatalf("buildPack: %v", builtPackErr)
+	}
+	return builtPackVal
+}
+
 func TestBuildPackInvariantsAndDeterminism(t *testing.T) {
+	t.Parallel()
 	repoRoot, err := resolveRoot("")
 	if err != nil {
 		t.Fatalf("resolveRoot: %v", err)
 	}
-	packA, err := buildPack(repoRoot)
-	if err != nil {
-		t.Fatalf("buildPack A failed: %v", err)
-	}
+	packA := cachedBuiltPack(t)
 	if len(packA.Questions) != TargetTotal {
 		t.Fatalf("expected %d questions, got %d", TargetTotal, len(packA.Questions))
 	}
@@ -72,6 +93,7 @@ func TestBuildPackInvariantsAndDeterminism(t *testing.T) {
 }
 
 func TestGeneratePreservesExistingCommittedPackWithoutForce(t *testing.T) {
+	t.Parallel()
 	repoRoot, err := resolveRoot("")
 	if err != nil {
 		t.Fatalf("resolveRoot: %v", err)
@@ -152,23 +174,8 @@ func TestGeneratePreservesExistingCommittedPackWithoutForce(t *testing.T) {
 }
 
 func TestSyncCSVRoundTripAndValidation(t *testing.T) {
-	repoRoot, err := resolveRoot("")
-	if err != nil {
-		t.Fatalf("resolveRoot: %v", err)
-	}
-	tmp := t.TempDir()
-	copyFile(t,
-		filepath.Join(repoRoot, "content", "curricula", "g1-g6-curricula.json"),
-		filepath.Join(tmp, "content", "curricula", "g1-g6-curricula.json"),
-	)
-
-	pack, err := buildPack(tmp)
-	if err != nil {
-		t.Fatalf("buildPack in tmp: %v", err)
-	}
-	if err := writePackAndCSVs(tmp, pack); err != nil {
-		t.Fatalf("writePackAndCSVs: %v", err)
-	}
+	t.Parallel()
+	tmp, _ := newSyncWorkspace(t)
 
 	// Edit one G1 CSV row to simulate human QA approval.
 	g1CSV := filepath.Join(tmp, "content", "questions", "review", "g1-curated-review.csv")
@@ -242,10 +249,7 @@ func newSyncWorkspace(t *testing.T) (root string, pack CuratedPack) {
 		filepath.Join(repoRoot, "content", "curricula", "g1-g6-curricula.json"),
 		filepath.Join(root, "content", "curricula", "g1-g6-curricula.json"),
 	)
-	pack, err = buildPack(root)
-	if err != nil {
-		t.Fatalf("buildPack: %v", err)
-	}
+	pack = cachedBuiltPack(t)
 	if err := writePackAndCSVs(root, pack); err != nil {
 		t.Fatalf("writePackAndCSVs: %v", err)
 	}
@@ -262,6 +266,7 @@ func mustReadCSV(t *testing.T, path string) []map[string]string {
 }
 
 func TestSyncSingleFileKeepsOtherGradeSheets(t *testing.T) {
+	t.Parallel()
 	root, _ := newSyncWorkspace(t)
 	reviewDir := filepath.Join(root, "content", "questions", "review")
 	g1CSV := filepath.Join(reviewDir, "g1-curated-review.csv")
@@ -325,6 +330,7 @@ func TestSyncSingleFileKeepsOtherGradeSheets(t *testing.T) {
 }
 
 func TestSyncClearsEmptiedAnswerDisplay(t *testing.T) {
+	t.Parallel()
 	root, pack := newSyncWorkspace(t)
 	typed := slices.IndexFunc(pack.Questions, func(q CuratedQuestion) bool {
 		return q.Grade == 1 && q.InputType != string(mathengine.InputMCQ)
@@ -408,14 +414,8 @@ func writeTestCSV(t *testing.T, path string, rows []map[string]string) {
 // fraction answers whose solutions end at the answer, and zero-digit
 // place value.
 func TestG2BlockerGuards(t *testing.T) {
-	repoRoot, err := resolveRoot("")
-	if err != nil {
-		t.Fatalf("resolveRoot: %v", err)
-	}
-	pack, err := buildPack(repoRoot)
-	if err != nil {
-		t.Fatalf("buildPack failed: %v", err)
-	}
+	t.Parallel()
+	pack := cachedBuiltPack(t)
 	mcqLetters := map[string]int{}
 	clockDiagrams := 0
 	zeroPlaceValue := false

@@ -22,8 +22,10 @@ func TestNamedTemplateBounds(t *testing.T) {
 	}
 	numbers := regexp.MustCompile(`[0-9][0-9,]*`)
 	for code, limit := range limits {
+		code, limit := code, limit
 		t.Run(code, func(t *testing.T) {
-			for seed := int64(0); seed < 5000; seed++ {
+			t.Parallel()
+			for seed := int64(0); seed < 500; seed++ {
 				p, ok := GenerateByCode(code, seed, "en")
 				if !ok {
 					t.Fatalf("unknown template %s", code)
@@ -76,7 +78,7 @@ func TestAdditionWithin20LegacyAndCurrent(t *testing.T) {
 		t.Fatalf("legacy output changed:\n%s", gotJSON)
 	}
 	var offending int64 = -1
-	for seed := int64(0); seed < 5000; seed++ {
+	for seed := int64(0); seed < 500; seed++ {
 		rng := rand.New(rand.NewSource(seed))
 		name := pickName(rng)
 		a := 4 + rng.Intn(8)

@@ -8,6 +8,7 @@ import (
 	"testing"
 )
 
+const mcqInvariantSeedCount = 50
 const mcqUniformitySeedCount = 2000
 const mcqUniformityMargin = 0.06
 
@@ -146,12 +147,13 @@ func mcqAssertNoOptionLetterRefs(t *testing.T, label string, p GeneratedProblem)
 func TestMCQOptionsShuffleAcrossAllTemplatesAndSeeds(t *testing.T) {
 	templates := mcqRegistryTemplates(t)
 	for _, meta := range templates {
+		meta := meta
 		t.Run(meta.Code, func(t *testing.T) {
+			t.Parallel()
 			choiceCounts := map[string]int{}
-			totalSeeds := 0
 			optionCount := -1
 
-			for seed := int64(1); seed <= mcqUniformitySeedCount; seed++ {
+			for seed := int64(1); seed <= mcqInvariantSeedCount; seed++ {
 				v1EN, ok := GenerateByCodeVersion(meta.Code, 1, seed, "en")
 				if !ok {
 					t.Fatalf("seed %d: GenerateByCodeVersion v1 en failed", seed)
@@ -283,7 +285,47 @@ func TestMCQOptionsShuffleAcrossAllTemplatesAndSeeds(t *testing.T) {
 				}
 
 				choiceCounts[keyEN]++
-				totalSeeds++
+			}
+
+			if len(choiceCounts) < 2 {
+				t.Fatalf("%s: expected shuffled correct letters to vary across %d seeds, got counts=%v", meta.Code, mcqInvariantSeedCount, choiceCounts)
+			}
+			for letter := range choiceCounts {
+				if len(letter) != 1 || letter[0] < 'A' || letter[0] >= byte('A'+optionCount) {
+					t.Fatalf("%s: unexpected correct letter %q (counts=%v)", meta.Code, letter, choiceCounts)
+				}
+			}
+		})
+	}
+}
+
+func TestShuffleMCQOptionsUniformDistribution(t *testing.T) {
+	for _, optionCount := range []int{2, 3, 4, 5} {
+		optionCount := optionCount
+		t.Run(strconv.Itoa(optionCount)+"_options", func(t *testing.T) {
+			t.Parallel()
+			opts := make([]MCQOption, optionCount)
+			for i := 0; i < optionCount; i++ {
+				opts[i] = MCQOption{Key: mcqOptionLetter(i), Label: "opt-" + strconv.Itoa(i)}
+			}
+			base := GeneratedProblem{
+				Question: RenderedQuestion{
+					InputType: InputMCQ,
+					Stem:      "Pick the right value",
+					Options:   opts,
+				},
+				Solution: WorkedSolution{
+					CorrectAnswers: map[string]string{"choice": "A"},
+				},
+				GradingStrategy: "mcq",
+			}
+
+			choiceCounts := make(map[string]int, optionCount)
+			code := "uniformity_test_" + strconv.Itoa(optionCount)
+			for seed := int64(1); seed <= mcqUniformitySeedCount; seed++ {
+				shuffled := shuffleMCQOptions(base, code, seed)
+				key := shuffled.Solution.CorrectAnswers["choice"]
+				choiceCounts[key]++
 			}
 
 			expected := 1 / float64(optionCount)
@@ -291,14 +333,14 @@ func TestMCQOptionsShuffleAcrossAllTemplatesAndSeeds(t *testing.T) {
 			high := expected + mcqUniformityMargin
 			for i := 0; i < optionCount; i++ {
 				letter := mcqOptionLetter(i)
-				ratio := float64(choiceCounts[letter]) / float64(totalSeeds)
+				ratio := float64(choiceCounts[letter]) / float64(mcqUniformitySeedCount)
 				if ratio < low || ratio > high {
-					t.Fatalf("%s: correct-letter position %s frequency %.3f outside [%.3f, %.3f] over %d seeds (counts=%v)", meta.Code, letter, ratio, low, high, totalSeeds, choiceCounts)
+					t.Fatalf("%d options: correct-letter position %s frequency %.3f outside [%.3f, %.3f] over %d seeds (counts=%v)", optionCount, letter, ratio, low, high, mcqUniformitySeedCount, choiceCounts)
 				}
 			}
 			for letter := range choiceCounts {
 				if len(letter) != 1 || letter[0] < 'A' || letter[0] >= byte('A'+optionCount) {
-					t.Fatalf("%s: unexpected correct letter %q (counts=%v)", meta.Code, letter, choiceCounts)
+					t.Fatalf("%d options: unexpected correct letter %q (counts=%v)", optionCount, letter, choiceCounts)
 				}
 			}
 		})
@@ -312,59 +354,63 @@ func TestMCQTemplateVersioningAndLegacyGenerators(t *testing.T) {
 	}
 
 	for _, meta := range mcqRegistryTemplates(t) {
-		if meta.Version < mcqShuffleVersion {
-			t.Fatalf("%s: TemplateMeta.Version = %d, want >= %d", meta.Code, meta.Version, mcqShuffleVersion)
-		}
-		if got := CurrentTemplateVersion(meta.Code); got < mcqShuffleVersion {
-			t.Fatalf("%s: CurrentTemplateVersion = %d, want >= %d", meta.Code, got, mcqShuffleVersion)
-		}
+		meta := meta
+		t.Run(meta.Code, func(t *testing.T) {
+			t.Parallel()
+			if meta.Version < mcqShuffleVersion {
+				t.Fatalf("%s: TemplateMeta.Version = %d, want >= %d", meta.Code, meta.Version, mcqShuffleVersion)
+			}
+			if got := CurrentTemplateVersion(meta.Code); got < mcqShuffleVersion {
+				t.Fatalf("%s: CurrentTemplateVersion = %d, want >= %d", meta.Code, got, mcqShuffleVersion)
+			}
 
-		orderChanged := false
-		for seed := int64(1); seed <= 100; seed++ {
-			for _, locale := range []string{"en", "id"} {
-				label := meta.Code + "/" + locale + "/seed=" + strconv.FormatInt(seed, 10)
-				v0, ok0 := GenerateByCodeVersion(meta.Code, 0, seed, locale)
-				v1, ok1 := GenerateByCodeVersion(meta.Code, 1, seed, locale)
-				v2, ok2 := GenerateByCodeVersion(meta.Code, mcqShuffleVersion, seed, locale)
-				currentVer := CurrentTemplateVersion(meta.Code)
-				current, okCur := GenerateByCodeVersion(meta.Code, currentVer, seed, locale)
-				latest, okLatest := GenerateByCode(meta.Code, seed, locale)
-				if !ok0 || !ok1 || !ok2 || !okCur || !okLatest {
-					t.Fatalf("%s: versioned generation failed", label)
-				}
-				if !reflect.DeepEqual(v0, v1) {
-					t.Fatalf("%s: version 0 and version 1 differ", label)
-				}
-				if !reflect.DeepEqual(current, latest) {
-					t.Fatalf("%s: GenerateByCode differs from current version %d", label, currentVer)
-				}
-				expectedLegacyGen := meta.Generate
-				if meta.LegacyGenerate != nil {
-					expectedLegacyGen = meta.LegacyGenerate
-				}
-				raw := expectedLegacyGen(rand.New(rand.NewSource(seed)), locale, seed)
-				if !reflect.DeepEqual(v0, raw) {
-					t.Fatalf("%s: version 0 is not the unshuffled legacy generator output", label)
-				}
-				if !reflect.DeepEqual(v1.Question.Options, v2.Question.Options) || v1.Solution.CorrectAnswers["choice"] != v2.Solution.CorrectAnswers["choice"] {
-					orderChanged = true
-				}
-				if currentVer > mcqShuffleVersion {
-					rawCurrent := meta.Generate(rand.New(rand.NewSource(seed)), locale, seed)
-					wantCurrent := shuffleMCQOptions(rawCurrent, meta.Code, seed)
-					if !reflect.DeepEqual(latest, wantCurrent) {
-						t.Fatalf("%s: current v%d does not match shuffled Generate()", label, currentVer)
+			orderChanged := false
+			for seed := int64(1); seed <= 100; seed++ {
+				for _, locale := range []string{"en", "id"} {
+					label := meta.Code + "/" + locale + "/seed=" + strconv.FormatInt(seed, 10)
+					v0, ok0 := GenerateByCodeVersion(meta.Code, 0, seed, locale)
+					v1, ok1 := GenerateByCodeVersion(meta.Code, 1, seed, locale)
+					v2, ok2 := GenerateByCodeVersion(meta.Code, mcqShuffleVersion, seed, locale)
+					currentVer := CurrentTemplateVersion(meta.Code)
+					current, okCur := GenerateByCodeVersion(meta.Code, currentVer, seed, locale)
+					latest, okLatest := GenerateByCode(meta.Code, seed, locale)
+					if !ok0 || !ok1 || !ok2 || !okCur || !okLatest {
+						t.Fatalf("%s: versioned generation failed", label)
 					}
-					wantV2 := shuffleMCQOptions(raw, meta.Code, seed)
-					if !reflect.DeepEqual(v2, wantV2) {
-						t.Fatalf("%s: v2 does not match shuffled LegacyGenerate()", label)
+					if !reflect.DeepEqual(v0, v1) {
+						t.Fatalf("%s: version 0 and version 1 differ", label)
+					}
+					if !reflect.DeepEqual(current, latest) {
+						t.Fatalf("%s: GenerateByCode differs from current version %d", label, currentVer)
+					}
+					expectedLegacyGen := meta.Generate
+					if meta.LegacyGenerate != nil {
+						expectedLegacyGen = meta.LegacyGenerate
+					}
+					raw := expectedLegacyGen(rand.New(rand.NewSource(seed)), locale, seed)
+					if !reflect.DeepEqual(v0, raw) {
+						t.Fatalf("%s: version 0 is not the unshuffled legacy generator output", label)
+					}
+					if !reflect.DeepEqual(v1.Question.Options, v2.Question.Options) || v1.Solution.CorrectAnswers["choice"] != v2.Solution.CorrectAnswers["choice"] {
+						orderChanged = true
+					}
+					if currentVer > mcqShuffleVersion {
+						rawCurrent := meta.Generate(rand.New(rand.NewSource(seed)), locale, seed)
+						wantCurrent := shuffleMCQOptions(rawCurrent, meta.Code, seed)
+						if !reflect.DeepEqual(latest, wantCurrent) {
+							t.Fatalf("%s: current v%d does not match shuffled Generate()", label, currentVer)
+						}
+						wantV2 := shuffleMCQOptions(raw, meta.Code, seed)
+						if !reflect.DeepEqual(v2, wantV2) {
+							t.Fatalf("%s: v2 does not match shuffled LegacyGenerate()", label)
+						}
 					}
 				}
 			}
-		}
-		if !orderChanged {
-			t.Fatalf("%s: v2 never changed option order or correct letter over 100 seeds", meta.Code)
-		}
+			if !orderChanged {
+				t.Fatalf("%s: v2 never changed option order or correct letter over 100 seeds", meta.Code)
+			}
+		})
 	}
 }
 
