@@ -36,12 +36,21 @@ export function validateHttpsOrigin(raw, label) {
 export function validateAdminDeployConfig({
   mode,
   project,
+  webProject = "planetlogi",
   siteOrigin,
   apiUpstreamOrigin,
   previewApiUpstreamOrigin,
 }) {
   if (typeof project !== "string" || !PROJECT_SLUG_RE.test(project)) {
     throw new Error(`Invalid admin Pages project slug: ${String(project)}`);
+  }
+  if (typeof webProject !== "string" || !PROJECT_SLUG_RE.test(webProject)) {
+    throw new Error(`Invalid web Pages project slug: ${String(webProject)}`);
+  }
+  if (project.toLowerCase() === webProject.toLowerCase()) {
+    throw new Error(
+      `Admin Pages project "${project}" must not collide with web Pages project "${webProject}"`
+    );
   }
   if (mode !== "production" && mode !== "preview") {
     throw new Error(`Invalid deploy mode: ${String(mode)}`);
@@ -50,25 +59,23 @@ export function validateAdminDeployConfig({
   const normalizedSiteOrigin = validateHttpsOrigin(siteOrigin, "ADMIN_SITE_ORIGIN");
 
   if (mode === "preview") {
+    const normalizedProdUpstream = validateHttpsOrigin(
+      apiUpstreamOrigin,
+      "ADMIN_API_UPSTREAM_ORIGIN"
+    );
     const normalizedPreviewUpstream = validateHttpsOrigin(
       previewApiUpstreamOrigin,
       "ADMIN_PREVIEW_API_UPSTREAM_ORIGIN"
     );
-    let normalizedProdUpstream = null;
-    if (typeof apiUpstreamOrigin === "string" && apiUpstreamOrigin.trim() !== "") {
-      normalizedProdUpstream = validateHttpsOrigin(
-        apiUpstreamOrigin,
-        "ADMIN_API_UPSTREAM_ORIGIN"
+    if (normalizedPreviewUpstream.toLowerCase() === normalizedProdUpstream.toLowerCase()) {
+      throw new Error(
+        "ADMIN_PREVIEW_API_UPSTREAM_ORIGIN must differ from ADMIN_API_UPSTREAM_ORIGIN"
       );
-      if (normalizedPreviewUpstream.toLowerCase() === normalizedProdUpstream.toLowerCase()) {
-        throw new Error(
-          "ADMIN_PREVIEW_API_UPSTREAM_ORIGIN must differ from ADMIN_API_UPSTREAM_ORIGIN"
-        );
-      }
     }
     return {
       mode,
       project,
+      webProject,
       siteOrigin: normalizedSiteOrigin,
       previewApiUpstreamOrigin: normalizedPreviewUpstream,
       apiUpstreamOrigin: normalizedProdUpstream,
@@ -82,6 +89,7 @@ export function validateAdminDeployConfig({
   return {
     mode,
     project,
+    webProject,
     siteOrigin: normalizedSiteOrigin,
     apiUpstreamOrigin: normalizedProdUpstream,
     previewApiUpstreamOrigin: null,
@@ -143,6 +151,7 @@ function main() {
   const result = validateAdminDeployConfig({
     mode: process.env.DEPLOY_MODE,
     project: process.env.CF_PROJECT,
+    webProject: process.env.CF_WEB_PAGES_PROJECT || "planetlogi",
     siteOrigin: process.env.ADMIN_SITE_ORIGIN,
     apiUpstreamOrigin: process.env.ADMIN_API_UPSTREAM_ORIGIN,
     previewApiUpstreamOrigin: process.env.ADMIN_PREVIEW_API_UPSTREAM_ORIGIN,

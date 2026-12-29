@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  MAX_PROXY_REQUEST_BYTES,
   handleAdminApiProxy,
   isPreviewDeployment,
   parseUpstreamOrigin,
@@ -32,6 +33,27 @@ describe("admin Pages Function /api/* proxy", () => {
     const previewUrl = new URL("https://pr-279.planetlogi-admin.pages.dev/api/v1/auth/me");
     expect(isPreviewDeployment(previewUrl, { ADMIN_EXPECTED_ORIGIN: "https://admin.planetlogi.yaskur.net" })).toBe(true);
     expect(isPreviewDeployment(new URL("https://admin.planetlogi.yaskur.net/api/v1/auth/me"), PROD_ENV)).toBe(false);
+
+    const missingProdOnPreview = resolveUpstreamOrigin(previewUrl, {
+      ADMIN_PREVIEW_API_UPSTREAM_ORIGIN: "https://api-staging.yaskur.net",
+      CF_PAGES_BRANCH: "pr-279",
+    });
+    expect(missingProdOnPreview).toEqual({
+      ok: false,
+      status: 503,
+      detail: "production API upstream origin must be configured for preview isolation verification",
+    });
+
+    const malformedProdOnPreview = resolveUpstreamOrigin(previewUrl, {
+      ADMIN_API_UPSTREAM_ORIGIN: "http://api.yaskur.net",
+      ADMIN_PREVIEW_API_UPSTREAM_ORIGIN: "https://api-staging.yaskur.net",
+      CF_PAGES_BRANCH: "pr-279",
+    });
+    expect(malformedProdOnPreview).toEqual({
+      ok: false,
+      status: 503,
+      detail: "production API upstream origin must be configured for preview isolation verification",
+    });
 
     const missingPreview = resolveUpstreamOrigin(previewUrl, {
       ADMIN_API_UPSTREAM_ORIGIN: "https://api.yaskur.net",
@@ -91,18 +113,132 @@ describe("admin Pages Function /api/* proxy", () => {
     expect(sameOriginOptions.headers.get("access-control-allow-origin")).toBeNull();
   });
 
-  it("blocks cross-site mutations via Sec-Fetch-Site when Origin header is absent", async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    const res = await handleAdminApiProxy(
+  it("requires same-origin Origin or Sec-Fetch-Site on all mutation methods", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ ok: true }), { status: 200 }));
+
+    for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+      const missingBoth = await handleAdminApiProxy(
+        new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/schools", { method }),
+        PROD_ENV,
+        fetchMock
+      );
+      expect(missingBoth.status, `${method} missing both headers`).toBe(403);
+
+      const crossSite = await handleAdminApiProxy(
+        new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/schools", {
+          method,
+          headers: { "Sec-Fetch-Site": "cross-site" },
+        }),
+        PROD_ENV,
+        fetchMock
+      );
+      expect(crossSite.status, `${method} cross-site`).toBe(403);
+
+      const conflicting = await handleAdminApiProxy(
+        new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/schools", {
+          method,
+          headers: {
+            Origin: "https://admin.planetlogi.yaskur.net",
+            "Sec-Fetch-Site": "cross-site",
+          },
+        }),
+        PROD_ENV,
+        fetchMock
+      );
+      expect(conflicting.status, `${method} conflicting Origin and Sec-Fetch-Site`).toBe(403);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    const sameOriginFetchSiteOnly = await handleAdminApiProxy(
       new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/schools", {
         method: "POST",
-        headers: { "Sec-Fetch-Site": "cross-site" },
+        headers: { "Sec-Fetch-Site": "same-origin" },
       }),
       PROD_ENV,
       fetchMock
     );
-    expect(res.status).toBe(403);
+    expect(sameOriginFetchSiteOnly.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("enforces bounded request body reads and handles stream failures", async () => {
+    const fetchMock = vi.fn<typeof fetch>();
+
+    const oversizedHeader = await handleAdminApiProxy(
+      new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/cms/questions", {
+        method: "POST",
+        headers: {
+          Origin: "https://admin.planetlogi.yaskur.net",
+          "Content-Length": String(MAX_PROXY_REQUEST_BYTES + 1),
+        },
+      }),
+      PROD_ENV,
+      fetchMock
+    );
+    expect(oversizedHeader.status).toBe(413);
+
+    const oversizedStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(MAX_PROXY_REQUEST_BYTES));
+        controller.enqueue(new Uint8Array(1));
+        controller.close();
+      },
+    });
+    const oversizedBody = await handleAdminApiProxy(
+      new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/cms/questions", {
+        method: "POST",
+        headers: { Origin: "https://admin.planetlogi.yaskur.net" },
+        body: oversizedStream,
+        duplex: "half",
+      } as RequestInit & { duplex: "half" }),
+      PROD_ENV,
+      fetchMock
+    );
+    expect(oversizedBody.status).toBe(413);
+
+    const failingStream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.error(new Error("boom"));
+      },
+    });
+    const brokenBody = await handleAdminApiProxy(
+      new Request("https://admin.planetlogi.yaskur.net/api/v1/admin/cms/questions", {
+        method: "POST",
+        headers: { Origin: "https://admin.planetlogi.yaskur.net" },
+        body: failingStream,
+        duplex: "half",
+      } as RequestInit & { duplex: "half" }),
+      PROD_ENV,
+      fetchMock
+    );
+    expect(brokenBody.status).toBe(400);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("falls back to getAll('Set-Cookie') when getSetCookie is unavailable", async () => {
+    const legacyCookies = [
+      "pl_access=tokLegacy; Path=/; HttpOnly; Secure; SameSite=Lax",
+      "pl_refresh=refLegacy; Path=/api/v1/auth; HttpOnly; Secure; SameSite=Lax",
+    ];
+    const fakeHeaders = new Headers({ "Content-Type": "application/json" });
+    Object.defineProperty(fakeHeaders, "getSetCookie", { value: undefined });
+    Object.defineProperty(fakeHeaders, "getAll", {
+      value: (name: string) => (name.toLowerCase() === "set-cookie" ? legacyCookies : []),
+    });
+    const fetchMock = vi.fn<typeof fetch>(async () => ({
+      status: 200,
+      statusText: "OK",
+      headers: fakeHeaders,
+      body: null,
+    }) as unknown as Response);
+
+    const res = await handleAdminApiProxy(
+      new Request("https://admin.planetlogi.yaskur.net/api/v1/auth/me"),
+      PROD_ENV,
+      fetchMock
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.getSetCookie()).toEqual(legacyCookies);
   });
 
   it("preserves Origin, Cookie, separate Set-Cookie headers, and strips upstream CORS and cache headers", async () => {

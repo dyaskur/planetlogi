@@ -46,8 +46,9 @@ const STRIPPED_RESPONSE_HEADERS = new Set([
   "x-robots-tag",
 ]);
 
-const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const PREVIEW_HOST_PATTERN = /^(?:pr-\d+|[a-f0-9]{8})\..+\.pages\.dev$/i;
+export const MAX_PROXY_REQUEST_BYTES = 2 * 1024 * 1024;
 
 function isLoopbackHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
@@ -117,6 +118,13 @@ export function resolveUpstreamOrigin(
   const prodOrigin = parseUpstreamOrigin(env.ADMIN_API_UPSTREAM_ORIGIN, allowLoopback);
 
   if (preview) {
+    if (!prodOrigin) {
+      return {
+        ok: false,
+        status: 503,
+        detail: "production API upstream origin must be configured for preview isolation verification",
+      };
+    }
     const previewOrigin = parseUpstreamOrigin(env.ADMIN_PREVIEW_API_UPSTREAM_ORIGIN, allowLoopback);
     if (!previewOrigin) {
       return {
@@ -125,7 +133,7 @@ export function resolveUpstreamOrigin(
         detail: "preview API upstream origin is not configured",
       };
     }
-    if (prodOrigin && previewOrigin.toLowerCase() === prodOrigin.toLowerCase()) {
+    if (previewOrigin.toLowerCase() === prodOrigin.toLowerCase()) {
       return {
         ok: false,
         status: 503,
@@ -185,6 +193,72 @@ function hasUnsafeRawPath(rawUrl: string): boolean {
   );
 }
 
+function extractSetCookies(headers: Headers): string[] {
+  if (typeof headers.getSetCookie === "function") {
+    return headers.getSetCookie();
+  }
+  const legacyHeaders = headers as Headers & { getAll?: (name: string) => string[] };
+  if (typeof legacyHeaders.getAll === "function") {
+    return legacyHeaders.getAll("Set-Cookie");
+  }
+  return [];
+}
+
+async function readBoundedBody(
+  request: Request,
+  maxBytes: number
+): Promise<
+  | { ok: true; body: Uint8Array<ArrayBuffer> | undefined }
+  | { ok: false; status: 400 | 413; detail: string }
+> {
+  const rawLength = request.headers.get("content-length");
+  if (rawLength !== null) {
+    const trimmed = rawLength.trim();
+    if (!/^\d+$/.test(trimmed)) {
+      return { ok: false, status: 400, detail: "invalid content-length header" };
+    }
+    const parsedLength = Number(trimmed);
+    if (!Number.isSafeInteger(parsedLength) || parsedLength > maxBytes) {
+      return { ok: false, status: 413, detail: "request body too large" };
+    }
+  }
+
+  if (request.body === null) {
+    return { ok: true, body: undefined };
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.byteLength === 0) continue;
+      totalBytes += value.byteLength;
+      if (totalBytes > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return { ok: false, status: 413, detail: "request body too large" };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined);
+    return { ok: false, status: 400, detail: "failed to read request body" };
+  }
+
+  if (totalBytes === 0) {
+    return { ok: true, body: undefined };
+  }
+  const merged = new Uint8Array(new ArrayBuffer(totalBytes));
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { ok: true, body: merged };
+}
+
 export async function handleAdminApiProxy(
   request: Request,
   env: AdminProxyEnv,
@@ -207,14 +281,16 @@ export async function handleAdminApiProxy(
 
   const method = request.method.toUpperCase();
   const origin = request.headers.get("origin");
-  if (origin !== null) {
-    if (origin.trim().toLowerCase() !== requestUrl.origin.toLowerCase()) {
-      return jsonError(403, "cross-origin request blocked by admin proxy");
-    }
-  } else if (MUTATING_METHODS.has(method)) {
-    const fetchSite = request.headers.get("sec-fetch-site");
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (origin !== null && origin.trim().toLowerCase() !== requestUrl.origin.toLowerCase()) {
+    return jsonError(403, "cross-origin request blocked by admin proxy");
+  }
+  if (!SAFE_METHODS.has(method)) {
     if (fetchSite !== null && fetchSite.trim().toLowerCase() !== "same-origin") {
       return jsonError(403, "cross-site mutation blocked by admin proxy");
+    }
+    if (origin === null && fetchSite === null) {
+      return jsonError(403, "missing same-origin header on mutation");
     }
   }
 
@@ -244,10 +320,13 @@ export async function handleAdminApiProxy(
     redirect: "manual",
   };
 
-  if (method !== "GET" && method !== "HEAD" && request.body !== null) {
-    const buf = await request.arrayBuffer();
-    if (buf.byteLength > 0) {
-      init.body = buf;
+  if (method !== "GET" && method !== "HEAD") {
+    const bounded = await readBoundedBody(request, MAX_PROXY_REQUEST_BYTES);
+    if (!bounded.ok) {
+      return jsonError(bounded.status, bounded.detail);
+    }
+    if (bounded.body) {
+      init.body = bounded.body;
     }
   }
 
@@ -268,10 +347,7 @@ export async function handleAdminApiProxy(
   });
 
   // Preserve each Set-Cookie header separately so pl_access (/) and pl_refresh (/api/v1/auth) stay intact.
-  const setCookies =
-    typeof upstreamRes.headers.getSetCookie === "function"
-      ? upstreamRes.headers.getSetCookie()
-      : [];
+  const setCookies = extractSetCookies(upstreamRes.headers);
   for (const cookie of setCookies) {
     outHeaders.append("Set-Cookie", cookie);
   }

@@ -329,15 +329,39 @@ func TestAdminProxyTwoHostIsolation(t *testing.T) {
 	assertProdCookies(t, resp)
 	_ = resp.Body.Close()
 
+	assertLogoutCookiesExpired := func(t *testing.T, resp *http.Response, label string) {
+		t.Helper()
+		var accessExpired, refreshExpired bool
+		for _, c := range resp.Cookies() {
+			if c.Name != "pl_access" && c.Name != "pl_refresh" {
+				continue
+			}
+			if !c.HttpOnly || !c.Secure || c.Domain != "" || c.SameSite != http.SameSiteLaxMode || c.MaxAge >= 0 {
+				t.Errorf("%s cookie %s invalid: HttpOnly=%v Secure=%v Domain=%q SameSite=%v MaxAge=%d", label, c.Name, c.HttpOnly, c.Secure, c.Domain, c.SameSite, c.MaxAge)
+			}
+			if c.Name == "pl_access" && c.Path == "/" && c.MaxAge < 0 {
+				accessExpired = true
+			}
+			if c.Name == "pl_refresh" && c.Path == "/api/v1/auth" && c.MaxAge < 0 {
+				refreshExpired = true
+			}
+		}
+		if !accessExpired || !refreshExpired {
+			t.Fatalf("%s expected both expired pl_access (/) and pl_refresh (/api/v1/auth) cookies, got %v", label, resp.Cookies())
+		}
+	}
+
 	// 6. Logout admin leaves web student intact.
 	resp = doJSON(t, adminClient, adminProxy.URL, http.MethodPost, "/api/v1/auth/logout", adminOrigin, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("admin logout = %d, want 200", resp.StatusCode)
 	}
-	for _, c := range resp.Cookies() {
-		if (c.Name == "pl_access" || c.Name == "pl_refresh") && c.MaxAge >= 0 {
-			t.Errorf("admin logout cookie %s MaxAge = %d, want < 0", c.Name, c.MaxAge)
-		}
+	assertLogoutCookiesExpired(t, resp, "admin logout")
+	_ = resp.Body.Close()
+
+	resp = doJSON(t, adminClient, adminProxy.URL, http.MethodGet, "/api/v1/auth/me", adminOrigin, nil)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("admin /auth/me after admin logout = %d, want 401", resp.StatusCode)
 	}
 	_ = resp.Body.Close()
 
@@ -356,6 +380,13 @@ func TestAdminProxyTwoHostIsolation(t *testing.T) {
 	resp = doJSON(t, webClient, webProxy.URL, http.MethodPost, "/api/v1/auth/logout", webOrigin, nil)
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("web logout = %d, want 200", resp.StatusCode)
+	}
+	assertLogoutCookiesExpired(t, resp, "web logout")
+	_ = resp.Body.Close()
+
+	resp = doJSON(t, webClient, webProxy.URL, http.MethodGet, "/api/v1/auth/me", webOrigin, nil)
+	if resp.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("web /auth/me after web logout = %d, want 401", resp.StatusCode)
 	}
 	_ = resp.Body.Close()
 

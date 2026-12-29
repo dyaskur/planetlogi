@@ -30,16 +30,16 @@ Admin browser → https://admin.planetlogi.yaskur.net/api/* (Pages Function) →
 4. Record the known-good deployment ID after the first verified production deploy.
 
 ### 2.2 Cloudflare Pages runtime environment variables (per environment!)
-Configure strictly separate values inside **Cloudflare Pages → `planetlogi-admin` → Settings → Environment variables**:
+Configure strictly separate values inside **Cloudflare Pages → `planetlogi-admin` → Settings → Environment variables** and set the Pages compatibility date to **`2024-01-01` or newer** (minimum `2023-03-01` for `Headers.prototype.getSetCookie()`, with `getAll("Set-Cookie")` fallback built into `proxy.ts`):
 
 | Variable | Production | Preview |
 |---|---|---|
-| `ADMIN_API_UPSTREAM_ORIGIN` | `https://api.yaskur.net` | *(leave unset or prod origin — preview never uses it)* |
-| `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` | *(unset)* | `https://<staging-api-host>` (**must differ from prod**) |
+| `ADMIN_API_UPSTREAM_ORIGIN` | `https://api.yaskur.net` *(required)* | `https://api.yaskur.net` *(required strictly for isolation verification — preview never forwards to it)* |
+| `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` | *(unset)* | `https://<staging-api-host>` (**required; must differ from prod**) |
 | `ADMIN_EXPECTED_ORIGIN` | `https://admin.planetlogi.yaskur.net` | `https://admin.planetlogi.yaskur.net` |
 | `ADMIN_DEPLOY_ENV` | `production` | `preview` |
 
-The Pages Function **fails closed (`503`)** on previews if `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` is missing, malformed, or equal to `ADMIN_API_UPSTREAM_ORIGIN`.
+The Pages Function **fails closed (`503`)** on previews if `ADMIN_API_UPSTREAM_ORIGIN` or `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` is missing, malformed, or equal.
 
 ### 2.3 GitHub Actions repository variables & secrets
 Existing secrets reused by [.github/workflows/deploy-admin.yml](../.github/workflows/deploy-admin.yml):
@@ -63,9 +63,21 @@ COOKIE_DOMAIN=
 COOKIE_SECURE=true
 COOKIE_SAME_SITE=lax
 ```
-Do **not** set `PREVIEW_ALLOWED_ORIGIN_SUFFIX` to bare `pages.dev`. Keep preview origins off production sessions and databases.
+Do **not** set `PREVIEW_ALLOWED_ORIGIN_SUFFIX` to bare `pages.dev` or on production `.env.prod`. Keep preview origins off production sessions and databases.
 
 Coordinate with [#105](https://github.com/dyaskur/planetlogi/issues/105) before changing VPS deploy scripts, PostgreSQL major versions, or observability exporters.
+
+### 2.5 Staging Go API environment for PR previews (separate from prod)
+On the **staging** Go API only (never production), allow PR preview origins for the admin Pages project so cookie-authenticated preview mutations pass CSRF checks:
+```env
+APP_ENV=staging
+ALLOWED_ORIGINS=https://<staging-admin-origin>
+PREVIEW_ALLOWED_ORIGIN_SUFFIX=planetlogi-admin.pages.dev
+COOKIE_DOMAIN=
+COOKIE_SECURE=true
+COOKIE_SAME_SITE=lax
+```
+Note: `ValidatePreviewOriginSuffix` restricts `PREVIEW_ALLOWED_ORIGIN_SUFFIX` to a project-specific subdomain under `pages.dev` (matching `^https://pr-[0-9]+\.planetlogi-admin\.pages\.dev$`).
 
 ---
 

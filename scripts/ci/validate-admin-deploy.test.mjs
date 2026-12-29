@@ -56,6 +56,34 @@ test("enforces explicit production config and preview upstream isolation", () =>
     })
   );
 
+  assert.throws(() =>
+    validateAdminDeployConfig({
+      mode: "preview",
+      project: "planetlogi-admin",
+      siteOrigin: "https://pr-1.planetlogi-admin.pages.dev",
+      apiUpstreamOrigin: "",
+      previewApiUpstreamOrigin: "https://api-staging.yaskur.net",
+    })
+  );
+  assert.throws(() =>
+    validateAdminDeployConfig({
+      mode: "preview",
+      project: "planetlogi-admin",
+      siteOrigin: "https://pr-1.planetlogi-admin.pages.dev",
+      apiUpstreamOrigin: "http://api.yaskur.net",
+      previewApiUpstreamOrigin: "https://api-staging.yaskur.net",
+    })
+  );
+  assert.throws(() =>
+    validateAdminDeployConfig({
+      mode: "production",
+      project: "planetlogi",
+      webProject: "planetlogi",
+      siteOrigin: "https://admin.planetlogi.yaskur.net",
+      apiUpstreamOrigin: "https://api.yaskur.net",
+    })
+  );
+
   const preview = validateAdminDeployConfig({
     mode: "preview",
     project: "planetlogi-admin",

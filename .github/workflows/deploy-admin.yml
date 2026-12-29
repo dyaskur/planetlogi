@@ -62,9 +62,9 @@ jobs:
             exit 0
           fi
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            if [ -z "$ADMIN_PREVIEW_API_UPSTREAM_ORIGIN" ]; then
+            if [ -z "$ADMIN_PREVIEW_API_UPSTREAM_ORIGIN" ] || [ -z "$ADMIN_API_UPSTREAM_ORIGIN" ]; then
               echo "configured=false" >> "$GITHUB_OUTPUT"
-              echo "::notice::ADMIN_PREVIEW_API_UPSTREAM_ORIGIN not configured; skipping isolated admin PR preview deploy."
+              echo "::notice::ADMIN_PREVIEW_API_UPSTREAM_ORIGIN or ADMIN_API_UPSTREAM_ORIGIN not configured; skipping isolated admin PR preview deploy."
               exit 0
             fi
           else
@@ -100,6 +100,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RAW_PROJECT: ${{ vars.CF_ADMIN_PAGES_PROJECT || 'planetlogi-admin' }}
+          WEB_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
           ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
           ADMIN_API_UPSTREAM_ORIGIN: ${{ vars.ADMIN_API_UPSTREAM_ORIGIN }}
           ADMIN_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.ADMIN_PREVIEW_API_UPSTREAM_ORIGIN }}
@@ -133,6 +134,7 @@ jobs:
 
           DEPLOY_MODE="$MODE" \
           CF_PROJECT="$RAW_PROJECT" \
+          CF_WEB_PAGES_PROJECT="$WEB_PROJECT" \
           ADMIN_SITE_ORIGIN="$SITE_ORIGIN" \
           ADMIN_API_UPSTREAM_ORIGIN="$ADMIN_API_UPSTREAM_ORIGIN" \
           ADMIN_PREVIEW_API_UPSTREAM_ORIGIN="$ADMIN_PREVIEW_API_UPSTREAM_ORIGIN" \
