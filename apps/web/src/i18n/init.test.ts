@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import i18n, { setAppLocale } from "./init";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import i18n, { detectInitialLocale, setAppLocale } from "./init";
 
 describe("web i18n initialization", () => {
   it("loads both en and id namespaces and switches cleanly", async () => {
@@ -24,4 +24,25 @@ describe("Phase 3 translations", () => {
     expect(i18n.t("stories:superNova.sightFound", { found: 3 })).toBe(sight);
     expect(i18n.t("social:duels.questionProgress", { current: 2, total: 5 })).toBe(duel);
   });
+});
+
+describe("detectInitialLocale cookie parity", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["PLANETLOGI_LOCALE=", "id-ID", "en"],
+    ["other=1", "id-ID", "id"],
+    ["PLANETLOGI_LOCALE=id; PLANETLOGI_LOCALE=", "en-US", "id"],
+    ["PLANETLOGI_LOCALE=; PLANETLOGI_LOCALE=id", "id-ID", "en"],
+  ] as const)(
+    "resolves cookie %j with browser %s to %s",
+    (cookie, browserLanguage, expected) => {
+      vi.stubGlobal("window", { location: { pathname: "/" } });
+      vi.stubGlobal("document", { cookie, documentElement: { lang: "" } });
+      vi.stubGlobal("navigator", { language: browserLanguage });
+      expect(detectInitialLocale()).toBe(expected);
+    }
+  );
 });

@@ -1,5 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { GRADE_PLANETS, ProficiencyPill, getPlanetForGrade } from "./index";
+import {
+  CurrencyPill,
+  DifficultyMeter,
+  GRADE_PLANETS,
+  GalaxyButton,
+  GalaxyCard,
+  ProficiencyPill,
+  StarRating,
+  getPlanetForGrade,
+} from "./index";
+import { GalaxyButton as DirectGalaxyButton } from "./components/GalaxyButton";
+import { GalaxyCard as DirectGalaxyCard } from "./components/GalaxyCard";
+import { CurrencyPill as DirectCurrencyPill } from "./components/CurrencyPill";
+import { DifficultyMeter as DirectDifficultyMeter } from "./components/DifficultyMeter";
+import { ProficiencyPill as DirectProficiencyPill } from "./components/ProficiencyPill";
+import { StarRating as DirectStarRating } from "./components/StarRating";
+import {
+  GRADE_PLANETS as DirectGradePlanets,
+  getPlanetForGrade as directGetPlanetForGrade,
+} from "./planets";
 
 describe("@planetlogi/ui galaxy themes", () => {
   it("defines 6 elementary grade planets with bilingual names", () => {
@@ -27,5 +46,16 @@ describe("@planetlogi/ui galaxy themes", () => {
     expect(serialized).toContain("Incomplete");
     expect(serialized).toContain("4");
     expect(serialized).toContain("10");
+  });
+
+  it("re-exports identical references between barrel and direct entry points", () => {
+    expect(GalaxyButton).toBe(DirectGalaxyButton);
+    expect(GalaxyCard).toBe(DirectGalaxyCard);
+    expect(CurrencyPill).toBe(DirectCurrencyPill);
+    expect(DifficultyMeter).toBe(DirectDifficultyMeter);
+    expect(ProficiencyPill).toBe(DirectProficiencyPill);
+    expect(StarRating).toBe(DirectStarRating);
+    expect(GRADE_PLANETS).toBe(DirectGradePlanets);
+    expect(getPlanetForGrade).toBe(directGetPlanetForGrade);
   });
 });

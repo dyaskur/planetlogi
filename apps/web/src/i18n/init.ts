@@ -4,18 +4,22 @@ import {
   DEFAULT_LOCALE,
   I18N_NAMESPACES,
   LOCALE_COOKIE_NAME,
-  normalizeLocale,
-  resources,
+  parseLocaleCookie,
+  resolveInitialLocale,
   type Locale,
-} from "@planetlogi/i18n";
+} from "@planetlogi/i18n/config";
+import { resources } from "@planetlogi/i18n";
 
 function readLocaleCookie(): Locale | null {
   if (typeof document === "undefined") return null;
+  const parsed = parseLocaleCookie(document.cookie);
+  if (parsed) return parsed;
+  const prefix = `${LOCALE_COOKIE_NAME}=`;
   const match = document.cookie
-    .split("; ")
-    .find((row) => row.startsWith(`${LOCALE_COOKIE_NAME}=`));
-  if (!match) return null;
-  return normalizeLocale(match.split("=")[1]);
+    .split(";")
+    .map((part) => part.trim())
+    .find((row) => row.startsWith(prefix));
+  return match ? DEFAULT_LOCALE : null;
 }
 
 export function persistLocaleCookie(locale: Locale): void {
@@ -25,16 +29,11 @@ export function persistLocaleCookie(locale: Locale): void {
 }
 
 export function detectInitialLocale(): Locale {
-  if (typeof window !== "undefined") {
-    const firstSeg = window.location.pathname.split("/").filter(Boolean)[0];
-    if (firstSeg === "en" || firstSeg === "id") return firstSeg;
-  }
-  const cookieLocale = readLocaleCookie();
-  if (cookieLocale) return cookieLocale;
-  if (typeof navigator !== "undefined") {
-    return normalizeLocale(navigator.language);
-  }
-  return DEFAULT_LOCALE;
+  return resolveInitialLocale({
+    pathname: typeof window !== "undefined" ? window.location.pathname : null,
+    cookieLocale: readLocaleCookie(),
+    browserLanguage: typeof navigator !== "undefined" ? navigator.language : null,
+  });
 }
 
 if (!i18n.isInitialized) {

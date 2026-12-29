@@ -73,6 +73,25 @@ for (const locale of locales.slice(1)) {
   }
 }
 
+const namespacesDir = path.resolve(__dirname, "../src/namespaces");
+const expectedNamespaceFiles = new Set();
+for (const file of baseFiles) {
+  const ns = file.slice(0, -".json".length);
+  const nsFile = `${ns}.ts`;
+  expectedNamespaceFiles.add(nsFile);
+  const nsModule = path.join(namespacesDir, nsFile);
+  if (!fs.existsSync(nsModule)) {
+    console.error(`Missing namespace export module for "${ns}": ${path.relative(path.resolve(__dirname, ".."), nsModule)}`);
+    errors++;
+  }
+}
+for (const entry of fs.readdirSync(namespacesDir).sort()) {
+  if (!expectedNamespaceFiles.has(entry)) {
+    console.error(`Unexpected file in src/namespaces/: ${entry}`);
+    errors++;
+  }
+}
+
 if (errors > 0) {
   console.error(`i18n check failed with ${errors} error(s).`);
   process.exit(1);
