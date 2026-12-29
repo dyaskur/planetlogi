@@ -9,30 +9,32 @@ const adminPort = process.env.E2E_ADMIN_PORT ?? "5174";
 const configuredAdminOrigin = getAdminBaseUrl();
 const liveApi = process.env.E2E_LIVE_API === "1";
 
-const webServers = externalBaseUrl
-  ? undefined
-  : [
-      {
-        command: `pnpm --filter @planetlogi/web exec vite --port ${port} --strictPort`,
-        url: baseURL,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-        env: {
-          ...process.env,
-          VITE_ADMIN_URL: configuredAdminOrigin,
+const webServers = [
+  ...(!externalBaseUrl
+    ? [
+        {
+          command: `pnpm --filter @planetlogi/web exec vite --port ${port} --strictPort`,
+          url: baseURL,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+          env: {
+            ...process.env,
+            VITE_ADMIN_URL: configuredAdminOrigin,
+          },
         },
-      },
-      ...(liveApi && !process.env.E2E_ADMIN_BASE_URL
-        ? [
-            {
-              command: `pnpm --filter @planetlogi/admin exec vite --host ${adminHost} --port ${adminPort} --strictPort`,
-              url: configuredAdminOrigin,
-              reuseExistingServer: !process.env.CI,
-              timeout: 120_000,
-            },
-          ]
-        : []),
-    ];
+      ]
+    : []),
+  ...(liveApi && !process.env.E2E_ADMIN_BASE_URL
+    ? [
+        {
+          command: `pnpm --filter @planetlogi/admin exec vite --host ${adminHost} --port ${adminPort} --strictPort`,
+          url: configuredAdminOrigin,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+      ]
+    : []),
+];
 
 export default defineConfig({
   testDir: ".",
@@ -43,7 +45,7 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
   },
-  ...(webServers ? { webServer: webServers } : {}),
+  ...(webServers.length > 0 ? { webServer: webServers } : {}),
   projects: [
     { name: "chromium-desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, ...(process.env.E2E_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH } } : {}) } },
     { name: "chromium-tablet", use: { ...devices["iPad (gen 7)"], browserName: "chromium", defaultBrowserType: "chromium", ...(process.env.E2E_CHROMIUM_PATH ? { launchOptions: { executablePath: process.env.E2E_CHROMIUM_PATH } } : {}) } },
