@@ -82,6 +82,7 @@ func main() {
 	reportsH.SetStreakService(streakSvc)
 	stateStore := state.NewPGStore(pool)
 	academySvc := academy.NewServiceWithStore(stateStore, ledger)
+	academySvc.SetPracticeBank(pool)
 	academySvc.MistakeWriter = pool
 	reportsH.SetAcademyService(academySvc)
 	quizSvc := astroquiz.NewServiceWithStore(stateStore, ledger)

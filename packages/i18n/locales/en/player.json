@@ -11,6 +11,7 @@
   "saveAnswer": "Save Answer",
   "checkAnswer": "Check Answer",
   "answerRequired": "Type your answer first!",
+  "answerInputLabel": "Answer {{index}}",
   "tryAgain": "Try Again",
   "saveDraft": "Save",
   "saved": "Saved",

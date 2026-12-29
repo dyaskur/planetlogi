@@ -2016,10 +2016,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       locale: string,
       difficulty?: DifficultyFilter,
       curriculum?: string,
-      resumeEligible?: boolean
+      resumeEligible?: boolean,
+      heuristicCode?: string
     ) {
-      const body: { skillCode: string; difficulty?: string; curriculum?: string; resumeEligible?: boolean } = {
+      const body: { skillCode: string; difficulty?: string; curriculum?: string; heuristicCode?: string; resumeEligible?: boolean } = {
         skillCode,
+        heuristicCode,
         resumeEligible,
       };
       if (difficulty && difficulty !== "all") {

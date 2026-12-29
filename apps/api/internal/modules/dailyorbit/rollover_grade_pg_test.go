@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -132,17 +133,27 @@ func TestRolloverAuthoritativeGradeBeatsStaleDailyOrbitPrincipalPG(t *testing.T)
 	dailySvc.nowClock = func() time.Time { return now }
 	dailySvc.SetAttemptRecorder(training.NewServiceWithPG(pool, economy.NewPGLedger(pool)))
 	today := getToday(t, dailySvc, studentID)
-	grade4Codes := make(map[string]bool)
+	grade4Codes := map[string]bool{}
 	for _, tpl := range mathengine.TemplatesForGrade(4) {
 		grade4Codes[tpl.Code] = true
 	}
+	curated := 0
 	for _, slot := range today.Slots {
-		if !grade4Codes[slot.Question.TemplateCode] {
-			t.Fatalf("stale grade 3 request generated non-grade-4 template %q", slot.Question.TemplateCode)
+		q := slot.Question
+		if strings.HasPrefix(q.TemplateCode, "PL-CUR-") {
+			curated++
+		} else if !grade4Codes[q.TemplateCode] {
+			t.Fatalf("unexpected grade 4 template %q", q.TemplateCode)
+		}
+		if q.Grade != 4 {
+			t.Fatalf("stale grade 3 request generated grade %d", q.Grade)
 		}
 	}
+	if curated == 0 || curated == len(today.Slots) {
+		t.Fatalf("expected mixed Daily Orbit, got %d static slots", curated)
+	}
 	slot := today.Slots[0]
-	prob, _ := mathengine.GenerateByCode(slot.Question.TemplateCode, slot.Question.Seed, "en")
+	prob := persistedProblem(t, dailySvc, studentID, today)
 	if _, _, err := dailySvc.SubmitAnswer(ctx, studentID, 3, "Asia/Jakarta", "en", slot.Index, prob.Solution.CorrectAnswers, slot.Question.TemplateCode, slot.Question.Seed); err != nil {
 		t.Fatalf("submit with stale grade principal: %v", err)
 	}
@@ -193,7 +204,7 @@ func TestRolloverAndDailyOrbitConcurrentGradeStabilityPG(t *testing.T) {
 			t.Fatalf("seed today %d: %v", i, err)
 		}
 		slot := today.Slots[0]
-		prob, _ := mathengine.GenerateByCode(slot.Question.TemplateCode, slot.Question.Seed, "en")
+		prob := persistedProblem(t, svc, sid, today)
 		submissions[i] = pendingSubmit{
 			slot:  slot,
 			prob:  prob,
@@ -262,4 +273,18 @@ func TestRolloverAndDailyOrbitConcurrentGradeStabilityPG(t *testing.T) {
 			t.Fatalf("student %s grade drifted after concurrent rollover: profile=%d prefs=%d", sid, profileGrade, prefGrade)
 		}
 	}
+}
+
+func persistedProblem(t *testing.T, svc *Service, student string, view SessionView) mathengine.GeneratedProblem {
+	t.Helper()
+	sess, err := svc.loadSessionPG(context.Background(), student, view.LocalDate)
+	if err != nil || sess == nil {
+		t.Fatalf("load persisted session: %v", err)
+	}
+	slot := sess.slots[0]
+	prob, ok := slot.curated.Problem(slot.templateCode, slot.generatorVersion, slot.seed, "en")
+	if !ok || prob.Question.TemplateCode != view.Slots[0].Question.TemplateCode {
+		t.Fatal("persisted question changed")
+	}
+	return prob
 }
