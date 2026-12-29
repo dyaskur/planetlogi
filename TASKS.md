@@ -10,6 +10,9 @@
 - [x] **ISSUE-128** `[ENGINE/FE/CONTENT]` Grade 4 tables and line-graph bilingual lessons and practice (#128) *(Owner: agent-issue-128 | Done: 2026-12-29T09:01Z)*
   - **Depends On**: P1-BE-03. **Scope**: `DiagramRenderer.tsx`, `templates_g4.go`, `content/curricula/`, `content/academy/`, `content/questions/` (8 `PENDING_HUMAN_QA` items), worked examples, tests, `TASKS.md`. **Spec**: `docs/02-features-student-portal.md` §§6–7, `docs/04-curriculum-and-pedagogy.md` §2, issue #128.
   - **Handoff**: Added `data_table` and `line_graph` renderers (plotted values exposed in `aria-label` matching `bar_chart`, visual value labels hidden when `showValues` is `false`), 4 G4 templates/skills/lessons (`g4-dh-l5`..`l8`), regenerated worked examples, and 8 `PENDING_HUMAN_QA` curated items (`PL-CUR-G4-261..268`).
+- [x] **CI-VISUAL** `[INFRA]` Stabilize training and movie screenshots *(Owner: agent-ci-visual | Done: 2026-12-29T09:34Z)*
+  - **Depends On**: None. **Scope**: scripts/ci screenshot capture and tests. **Acceptance Criteria**: Repeat same-build captures without hover or playback drift and preserve diff thresholds.
+
 - [!] **ISSUE-212** `[BE/FE/SHARED]` Fix Astro Buddy and Galaxy Showcase (#212) *(Owner: agent-buddy-212 | Blocked: repository-wide golangci-lint reports 27 pre-existing findings outside changed lines)*
   - **Depends On**: P3-BE-03, P3-FE-03. **Spec**: docs/02-features-student-portal.md, docs/05-gamification-social-and-safety.md, docs/07-i18n-multilanguage-architecture.md.
   - **Scope**: customization API and generated contract, Astro Buddy and Showcase routes, stories locale files, tests, TASKS.md. Shared contract coordination: #212 adds a saved-Buddy flag; avoid shell shared with PR #236.
@@ -706,6 +709,7 @@
 
 
 ## Section 7 — Handoff & Activity Log
+- 2026-12-29T09:34Z · `agent-ci-visual` · `CI-VISUAL` [x] Cleared pointer hover and stepped movie frames in `scripts/ci/{capture-and-compare-shots,movie-shots}.mjs`. Same-build comparisons passed for 23/23 training feedback and movie shots and a 5/5 two-worker repeat. Passed `node --test scripts/ci/visual-size-diff.test.mjs`, `pnpm lint`, `pnpm typecheck` and `pnpm --dir apps/web build`. No threshold, environment, migration or API changes.
 - 2026-12-29T01:43Z · `agent-practice-95` · `ISSUE-95-CONFLICT` [x] Merged current main, connected curated sessions to resume and Mistake Bank, and preserved updated Daily Orbit selection and hints. Added migration `202612290201_curated_mistake_snapshot.sql` for bilingual retry snapshots. Verified PostgreSQL Training, Daily Orbit, Academy and seed tests, curated resume and retries, Go vet/build/lint, typecheck and 250 frontend tests.
 - 2026-12-28T11:53Z · `agent-practice-95` · `ISSUE-95-MERGE` [x] Matched renumbered questions by content, recorded owner approval for 15 new Grade 3 bar graphs and synchronized CSVs. PostgreSQL seeded 1,560 published. Updated Training concurrency test for mixed sessions. Passed three runs, seed and pack tests, targeted Go vet/build/lint and OpenAPI parity.
 - 2026-12-28T10:06Z · `agent-practice-95` · `ISSUE-95-QA` [x] Recorded owner approval for the 24 replacement pictographs in `content/questions` and synchronized review CSVs. Committed pack and PostgreSQL practice tests passed. Local seed published all 1,560 questions. No schema or configuration changes.
