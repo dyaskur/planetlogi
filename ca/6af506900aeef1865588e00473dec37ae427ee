@@ -1,0 +1,21 @@
+apps/api/internal/modules/dailyorbit/service.go
+  s_21f3a213666038::t_143ed5c462f8d9 341-343
+apps/api/internal/modules/dailyorbit/variety_test.go
+  s_21f3a213666038::t_62977407d19808 625-668
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ca6af506900aeef1865588e00473dec37ae427ee",
+  "prompts": {},
+  "sessions": {
+    "s_21f3a213666038": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d4077b5f6ffeSVh0xu3s4T9JY0",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
