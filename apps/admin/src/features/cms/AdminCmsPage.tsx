@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import {
@@ -92,7 +92,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   const scope = useAccountScope();
   const isAdmin = canManageSchools(user);
 
-  const [provisionedCred, setProvisionedCred] = useState<CredentialModalData | null>(null);
+  const [provisionedCredQueue, setProvisionedCredQueue] = useState<CredentialModalData[]>([]);
   const [trackedCredState, setTrackedCredState] = useState({
     scope,
     sessionExpired,
@@ -105,9 +105,19 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   ) {
     setTrackedCredState({ scope, sessionExpired, isAdmin });
     if (trackedCredState.scope !== scope || sessionExpired || !isAdmin) {
-      setProvisionedCred(null);
+      setProvisionedCredQueue([]);
     }
   }
+
+  const enqueueProvisionedCredential = useCallback((data: CredentialModalData) => {
+    const state = useAuthStore.getState();
+    if (state.sessionExpired || !canManageSchools(state.user)) return;
+    setProvisionedCredQueue((prev) => [...prev, data]);
+  }, []);
+
+  const handleCloseCredentialModal = useCallback(() => {
+    setProvisionedCredQueue((prev) => prev.slice(1));
+  }, []);
 
   const [tab, setTab] = useState<"editor" | "generator" | "tts" | "feedback" | "audit" | "schools">("editor");
   const [draft, setDraft] = useState<AdminCMSQuestion>(initialDraft);
@@ -1620,13 +1630,15 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
       ) : null}
 
       {tab === "schools" && isAdmin ? (
-        <AdminSchoolsOnboarding onProvisionedCredential={setProvisionedCred} />
+        <AdminSchoolsOnboarding onProvisionedCredential={enqueueProvisionedCredential} />
       ) : null}
 
-      <StaffCredentialModal
-        credModal={provisionedCred}
-        onClose={() => setProvisionedCred(null)}
-      />
+      {isAdmin && !sessionExpired ? (
+        <StaffCredentialModal
+          credModal={provisionedCredQueue[0] ?? null}
+          onClose={handleCloseCredentialModal}
+        />
+      ) : null}
     </div>
   );
 }

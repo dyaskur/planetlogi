@@ -362,4 +362,62 @@ describe("apps/admin router, login, role gate, and credential isolation", () => 
     });
     expect(meSpy).toHaveBeenCalledTimes(2);
   });
+
+  it("hides late staff credentials after a same-account ADMIN to CONTENT_EDITOR downgrade", async () => {
+    const pendingMember = deferred<Awaited<ReturnType<typeof apiClient.addAdminSchoolMember>>>();
+    vi.spyOn(apiClient, "me").mockResolvedValue({ user: adminPrincipal });
+    vi.spyOn(apiClient, "addAdminSchoolMember").mockReturnValueOnce(pendingMember.promise);
+
+    await renderAt("/en");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain("Schools Onboarding");
+    });
+
+    const schoolsTab = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes("Schools Onboarding")
+    )!;
+    await act(async () => schoolsTab.click());
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain("SDN Orbit 01");
+    });
+
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']")!;
+    const nameInput = [...container.querySelectorAll<HTMLInputElement>("input[type='text']")].find(
+      (el) => el.closest("label")?.textContent?.includes("Display Name")
+    )!;
+    await act(async () => {
+      setInputValue(emailInput, "kepsek@orbit.sch.id");
+      setInputValue(nameInput, "Pak Downgrade");
+    });
+    const addBtn = [...container.querySelectorAll<HTMLButtonElement>("button[type='submit']")].find(
+      (b) => b.textContent?.includes("Add Staff Member")
+    )!;
+    await act(async () => addBtn.click());
+    await vi.waitFor(() => {
+      expect(apiClient.addAdminSchoolMember).toHaveBeenCalledTimes(1);
+    });
+
+    // Same-account role downgrade preserves id/scope and sessionGeneration.
+    await act(async () => {
+      useAuthStore.getState().syncRefreshedUser({ ...adminPrincipal, role: "CONTENT_EDITOR" });
+    });
+    expect(container.textContent).not.toContain("Schools Onboarding");
+
+    await act(async () => {
+      pendingMember.resolve({
+        schoolId: "sch-1",
+        userId: "usr-down",
+        email: "kepsek@orbit.sch.id",
+        displayName: "Pak Downgrade",
+        role: "SCHOOL_ADMIN",
+        createdNew: true,
+        tempPassword: "pl-DowngradedSecret88",
+        createdAt: "2026-12-29T00:00:00Z",
+      });
+      await new Promise((r) => setTimeout(r, 0));
+    });
+
+    expect(container.querySelector("[role='dialog']")).toBeNull();
+    expect(container.textContent).not.toContain("pl-DowngradedSecret88");
+  });
 });

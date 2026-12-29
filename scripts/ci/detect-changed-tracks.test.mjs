@@ -85,4 +85,10 @@ test("selects go/contract (plus web for academy worked examples) for backend/con
     web: true,
     admin: false,
   });
+  assert.deepEqual(classifyChangedPaths([".env.example"]), {
+    go: true,
+    contract: false,
+    web: false,
+    admin: false,
+  });
 });

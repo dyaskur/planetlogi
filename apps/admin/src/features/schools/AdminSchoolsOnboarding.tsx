@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Building2, Trash2, UserPlus } from "lucide-react";
@@ -8,7 +8,7 @@ import { GalaxyCard } from "@planetlogi/ui/GalaxyCard";
 import {
   apiClient,
   currentSessionGeneration,
-  isSessionCurrent,
+  isSchoolAdminSessionCurrent,
   useAccountScope,
   useAuthStore,
 } from "../../auth/authStore";
@@ -51,8 +51,18 @@ export function AdminSchoolsOnboarding({
   const [staffRole, setStaffRole] = useState<"SCHOOL_ADMIN" | "TEACHER">("SCHOOL_ADMIN");
   const [staffMsg, setStaffMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
-  // Standalone fallback modal state when rendered outside AdminCmsPage.
-  const [localCredModal, setLocalCredModal] = useState<CredentialModalData | null>(null);
+  // Standalone fallback modal queue when rendered outside AdminCmsPage.
+  const [localCredQueue, setLocalCredQueue] = useState<CredentialModalData[]>([]);
+  const handleCloseLocalCred = useCallback(() => {
+    setLocalCredQueue((prev) => prev.slice(1));
+  }, []);
+
+  const createInFlightRef = useRef(false);
+  const addInFlightRef = useRef(false);
+  const revokeInFlightRef = useRef(false);
+  const createTokenRef = useRef(0);
+  const addTokenRef = useRef(0);
+  const revokeTokenRef = useRef(0);
 
   const schoolsQuery = useQuery({
     queryKey: ["admin-schools", scope],
@@ -72,7 +82,7 @@ export function AdminSchoolsOnboarding({
     setTrackedScope(scope);
     setTrackedExpired(sessionExpired);
     if (scopeChanged || sessionExpired) {
-      setLocalCredModal(null);
+      setLocalCredQueue([]);
       setSchoolMsg(null);
       setStaffMsg(null);
     }
@@ -88,6 +98,7 @@ export function AdminSchoolsOnboarding({
     gcTime: 0,
     retry: false,
     mutationFn: async (vars: {
+      token: number;
       gen: number;
       startScope: string;
       name: string;
@@ -97,7 +108,7 @@ export function AdminSchoolsOnboarding({
       rolloverDay: number;
       licenseSeats: number;
     }) => {
-      if (!isSessionCurrent(vars.gen, vars.startScope)) {
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) {
         return { stale: true as const };
       }
       const created = await apiClient.createAdminSchool({
@@ -108,16 +119,16 @@ export function AdminSchoolsOnboarding({
         rolloverDay: vars.rolloverDay,
         licenseSeats: vars.licenseSeats,
       });
-      if (!isSessionCurrent(vars.gen, vars.startScope)) {
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) {
         return { stale: true as const };
       }
       return { stale: false as const, created };
     },
     onMutate: (vars) => {
-      if (isSessionCurrent(vars.gen, vars.startScope)) setSchoolMsg(null);
+      if (isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) setSchoolMsg(null);
     },
     onSuccess: (result, vars) => {
-      if (result.stale || !isSessionCurrent(vars.gen, vars.startScope)) return;
+      if (result.stale || !isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
       const { created } = result;
       setName("");
       qc.setQueryData<{ schools: AdminSchoolSummary[] }>(["admin-schools", vars.startScope], (prev) => {
@@ -133,12 +144,19 @@ export function AdminSchoolsOnboarding({
       void qc.invalidateQueries({ queryKey: ["admin-schools", vars.startScope] });
     },
     onError: (err, vars) => {
-      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
       setSchoolMsg({ kind: "err", text: t(schoolCreateErrorKey(err)) });
     },
-    onSettled: () => {
-      // Clear settled mutation variables and result from the observer cache immediately.
-      queueMicrotask(() => createSchoolMut.reset());
+    onSettled: (_data, _err, vars) => {
+      if (createTokenRef.current === vars.token) {
+        createInFlightRef.current = false;
+        // Clear settled mutation variables and result from the observer cache immediately.
+        queueMicrotask(() => {
+          if (createTokenRef.current === vars.token) {
+            createSchoolMut.reset();
+          }
+        });
+      }
     },
   });
 
@@ -146,6 +164,7 @@ export function AdminSchoolsOnboarding({
     gcTime: 0,
     retry: false,
     mutationFn: async (vars: {
+      token: number;
       gen: number;
       startScope: string;
       schoolId: string;
@@ -154,7 +173,7 @@ export function AdminSchoolsOnboarding({
       displayName: string;
       role: "SCHOOL_ADMIN" | "TEACHER";
     }) => {
-      if (!isSessionCurrent(vars.gen, vars.startScope)) {
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) {
         return { stale: true as const };
       }
       const res = await apiClient.addAdminSchoolMember(vars.schoolId, {
@@ -162,7 +181,7 @@ export function AdminSchoolsOnboarding({
         displayName: vars.displayName,
         role: vars.role,
       });
-      if (!isSessionCurrent(vars.gen, vars.startScope)) {
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) {
         return { stale: true as const };
       }
       // Strip one-time password before returning so it never enters React Query's MutationCache.
@@ -178,16 +197,16 @@ export function AdminSchoolsOnboarding({
         if (onProvisionedCredential) {
           onProvisionedCredential(modalData);
         } else {
-          setLocalCredModal(modalData);
+          setLocalCredQueue((prev) => [...prev, modalData]);
         }
       }
       return { stale: false as const, member: sanitizedMember, hasTempPassword };
     },
     onMutate: (vars) => {
-      if (isSessionCurrent(vars.gen, vars.startScope)) setStaffMsg(null);
+      if (isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) setStaffMsg(null);
     },
     onSuccess: (result, vars) => {
-      if (result.stale || !isSessionCurrent(vars.gen, vars.startScope)) return;
+      if (result.stale || !isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
       const { member, hasTempPassword } = result;
       setStaffEmail("");
       setStaffDisplayName("");
@@ -204,11 +223,18 @@ export function AdminSchoolsOnboarding({
       void qc.invalidateQueries({ queryKey: ["admin-schools", vars.startScope] });
     },
     onError: (err, vars) => {
-      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
       setStaffMsg({ kind: "err", text: t(staffAddErrorKey(err)) });
     },
-    onSettled: () => {
-      queueMicrotask(() => addMemberMut.reset());
+    onSettled: (_data, _err, vars) => {
+      if (addTokenRef.current === vars.token) {
+        addInFlightRef.current = false;
+        queueMicrotask(() => {
+          if (addTokenRef.current === vars.token) {
+            addMemberMut.reset();
+          }
+        });
+      }
     },
   });
 
@@ -216,34 +242,42 @@ export function AdminSchoolsOnboarding({
     gcTime: 0,
     retry: false,
     mutationFn: async (vars: {
+      token: number;
       gen: number;
       startScope: string;
       schoolId: string;
       userId: string;
     }) => {
-      if (!isSessionCurrent(vars.gen, vars.startScope)) {
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) {
         return { stale: true as const };
       }
       await apiClient.revokeAdminSchoolMember(vars.schoolId, vars.userId);
-      if (!isSessionCurrent(vars.gen, vars.startScope)) {
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) {
         return { stale: true as const };
       }
       return { stale: false as const };
     },
     onMutate: (vars) => {
-      if (isSessionCurrent(vars.gen, vars.startScope)) setStaffMsg(null);
+      if (isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) setStaffMsg(null);
     },
     onSuccess: (result, vars) => {
-      if (result.stale || !isSessionCurrent(vars.gen, vars.startScope)) return;
+      if (result.stale || !isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
       setStaffMsg({ kind: "ok", text: t("admin.revokeStaffSuccess") });
       void qc.invalidateQueries({ queryKey: ["admin-schools", vars.startScope] });
     },
     onError: (err, vars) => {
-      if (!isSessionCurrent(vars.gen, vars.startScope)) return;
+      if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
       setStaffMsg({ kind: "err", text: t(staffRevokeErrorKey(err)) });
     },
-    onSettled: () => {
-      queueMicrotask(() => revokeMemberMut.reset());
+    onSettled: (_data, _err, vars) => {
+      if (revokeTokenRef.current === vars.token) {
+        revokeInFlightRef.current = false;
+        queueMicrotask(() => {
+          if (revokeTokenRef.current === vars.token) {
+            revokeMemberMut.reset();
+          }
+        });
+      }
     },
   });
 
@@ -283,7 +317,11 @@ export function AdminSchoolsOnboarding({
             className="space-y-3"
             onSubmit={(e) => {
               e.preventDefault();
+              if (createInFlightRef.current) return;
+              createInFlightRef.current = true;
+              const token = ++createTokenRef.current;
               createSchoolMut.mutate({
+                token,
                 gen: currentSessionGeneration(),
                 startScope: scope,
                 name: name.trim(),
@@ -482,8 +520,11 @@ export function AdminSchoolsOnboarding({
             className="grid gap-3 md:grid-cols-4 md:items-end"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!activeSchool) return;
+              if (!activeSchool || addInFlightRef.current) return;
+              addInFlightRef.current = true;
+              const token = ++addTokenRef.current;
               addMemberMut.mutate({
+                token,
                 gen: currentSessionGeneration(),
                 startScope: scope,
                 schoolId: activeSchool.id,
@@ -592,14 +633,18 @@ export function AdminSchoolsOnboarding({
                         <button
                           type="button"
                           disabled={revokeMemberMut.isPending}
-                          onClick={() =>
+                          onClick={() => {
+                            if (revokeInFlightRef.current) return;
+                            revokeInFlightRef.current = true;
+                            const token = ++revokeTokenRef.current;
                             revokeMemberMut.mutate({
+                              token,
                               gen: currentSessionGeneration(),
                               startScope: scope,
                               schoolId: activeSchool.id,
                               userId: m.userId,
-                            })
-                          }
+                            });
+                          }}
                           className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-bold text-rose-300 hover:bg-rose-950/60 cursor-pointer"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -617,8 +662,8 @@ export function AdminSchoolsOnboarding({
 
       {!onProvisionedCredential ? (
         <StaffCredentialModal
-          credModal={localCredModal}
-          onClose={() => setLocalCredModal(null)}
+          credModal={localCredQueue[0] ?? null}
+          onClose={handleCloseLocalCred}
         />
       ) : null}
     </div>

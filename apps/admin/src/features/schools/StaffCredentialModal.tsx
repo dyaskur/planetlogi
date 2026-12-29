@@ -18,13 +18,20 @@ export function StaffCredentialModal({
   onClose: () => void;
 }) {
   const { t } = useTranslation("teacher-admin");
-  const [copied, setCopied] = useState(false);
+  const [copiedFor, setCopiedFor] = useState<CredentialModalData | null>(null);
   const credDialogRef = useRef<HTMLDivElement | null>(null);
-  const [trackedModal, setTrackedModal] = useState(credModal);
-  if (trackedModal !== credModal) {
-    setTrackedModal(credModal);
-    setCopied(false);
-  }
+  const onCloseRef = useRef(onClose);
+  const activeCredRef = useRef<CredentialModalData | null>(credModal);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    activeCredRef.current = credModal;
+  }, [credModal]);
+
+  const copied = credModal !== null && copiedFor === credModal;
 
   useEffect(() => {
     if (!credModal) return;
@@ -32,7 +39,7 @@ export function StaffCredentialModal({
     credDialogRef.current?.focus();
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === "Tab" && credDialogRef.current) {
@@ -56,16 +63,21 @@ export function StaffCredentialModal({
       window.removeEventListener("keydown", onKeyDown);
       prevFocus?.focus?.();
     };
-  }, [credModal, onClose]);
+  }, [credModal]);
 
   async function handleCopyPassword() {
-    const pw = credModal?.member.tempPassword;
-    if (!pw) return;
+    const target = credModal;
+    const pw = target?.member.tempPassword;
+    if (!target || !pw) return;
     try {
       await navigator.clipboard.writeText(pw);
-      setCopied(true);
+      if (activeCredRef.current === target) {
+        setCopiedFor(target);
+      }
     } catch {
-      setCopied(false);
+      if (activeCredRef.current === target) {
+        setCopiedFor(null);
+      }
     }
   }
 
@@ -146,7 +158,7 @@ export function StaffCredentialModal({
           </button>
           <GalaxyButton
             type="button"
-            onClick={onClose}
+            onClick={() => onCloseRef.current()}
             className="ml-auto min-h-11"
           >
             {t("admin.closeModalBtn")}

@@ -30,6 +30,10 @@ vi.mock("../../auth/authStore", () => ({
     expectedGen === authState.gen &&
     !authState.sessionExpired &&
     authState.scope === expectedScope,
+  isSchoolAdminSessionCurrent: (expectedGen: number, expectedScope: string) =>
+    expectedGen === authState.gen &&
+    !authState.sessionExpired &&
+    authState.scope === expectedScope,
   useAccountScope: () => authState.scope,
   useAuthStore: (selector: (s: { sessionExpired: boolean }) => unknown) =>
     selector({ sessionExpired: authState.sessionExpired }),
@@ -439,5 +443,40 @@ describe("AdminSchoolsOnboarding", () => {
     await act(async () => revokeBtn.click());
     await flush();
     expect(container.textContent).toContain(adminAppId.schoolErrors.schoolNotFound);
+  });
+
+  it("blocks rapid duplicate staff submissions synchronously while a request is pending", async () => {
+    let resolveAdd!: (val: Record<string, unknown>) => void;
+    mocks.addAdminSchoolMember.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveAdd = resolve;
+      })
+    );
+    await i18n.changeLanguage("en");
+    await render();
+
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']")!;
+    await act(async () => setInputValue(emailInput, "rapid@galaksi.sch.id"));
+    const form = emailInput.closest("form")!;
+
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(mocks.addAdminSchoolMember).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveAdd({
+        schoolId: "sch-1",
+        userId: "usr-rapid",
+        email: "rapid@galaksi.sch.id",
+        displayName: "Rapid Staff",
+        role: "TEACHER",
+        createdNew: false,
+        createdAt: "2026-12-29T00:00:00Z",
+      });
+    });
+    await flush();
+    expect(container.textContent).toContain("rapid@galaksi.sch.id");
   });
 });

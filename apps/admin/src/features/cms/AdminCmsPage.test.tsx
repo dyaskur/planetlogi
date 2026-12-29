@@ -23,16 +23,25 @@ const mocks = vi.hoisted(() => ({
 const authState = vi.hoisted(() => ({
   user: { id: "admin-1", role: "ADMIN" as "ADMIN" | "CONTENT_EDITOR", displayName: "Admin" },
 }));
-vi.mock("../../auth/authStore", () => ({
-  apiClient: mocks,
-  canManageSchools: (u: { role?: string } | null | undefined) => u?.role === "ADMIN",
-  currentSessionGeneration: () => 1,
-  isSessionCurrent: () => true,
-  useAccountScope: () => authState.user.id,
-  resolveApiUrl: (path: string) => path,
-  useAuthStore: (selector: (s: { user: typeof authState.user; sessionExpired: boolean }) => unknown) =>
-    selector({ user: authState.user, sessionExpired: false }),
-}));
+vi.mock("../../auth/authStore", () => {
+  const useAuthStore = Object.assign(
+    (selector: (s: { user: typeof authState.user; sessionExpired: boolean }) => unknown) =>
+      selector({ user: authState.user, sessionExpired: false }),
+    {
+      getState: () => ({ user: authState.user, sessionExpired: false }),
+    }
+  );
+  return {
+    apiClient: mocks,
+    canManageSchools: (u: { role?: string } | null | undefined) => u?.role === "ADMIN",
+    currentSessionGeneration: () => 1,
+    isSessionCurrent: () => true,
+    isSchoolAdminSessionCurrent: () => authState.user.role === "ADMIN",
+    useAccountScope: () => authState.user.id,
+    resolveApiUrl: (path: string) => path,
+    useAuthStore,
+  };
+});
 
 const overview: AdminCmsOverviewDTO = {
   questions: [],
@@ -516,5 +525,120 @@ describe("AdminCmsPage question reports", () => {
         );
       });
     });
+  });
+
+  it("queues concurrent one-time credentials across tab switches without overwriting either", async () => {
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    const pendingA = deferred<Record<string, unknown>>();
+    const pendingB = deferred<Record<string, unknown>>();
+    mocks.getAdminSchools.mockResolvedValue({
+      schools: [
+        {
+          id: "sch-q",
+          name: "SDN Antrean",
+          countryCode: "ID",
+          timezone: "Asia/Jakarta",
+          rolloverMonth: 7,
+          rolloverDay: 1,
+          licenseSeats: 50,
+          classroomCount: 0,
+          studentCount: 0,
+          staffCount: 0,
+          staff: [],
+          createdAt: "2026-12-01T00:00:00Z",
+        },
+      ],
+    });
+    mocks.addAdminSchoolMember
+      .mockReturnValueOnce(pendingA.promise)
+      .mockReturnValueOnce(pendingB.promise);
+
+    await i18n.changeLanguage("en");
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <AdminCmsPage locale="en" />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+
+    const clickTab = async (label: string) => {
+      const btn = [...container.querySelectorAll("button")].find((b) =>
+        b.textContent?.includes(label)
+      )!;
+      await act(async () => btn.click());
+    };
+    const fillAndSubmitStaff = async (email: string, name: string) => {
+      await act(async () => {
+        await vi.waitFor(() => expect(container.textContent).toContain("SDN Antrean"));
+      });
+      const emailInput = container.querySelector<HTMLInputElement>("input[type='email']")!;
+      const nameInput = [...container.querySelectorAll<HTMLInputElement>("input[type='text']")].find(
+        (el) => el.closest("label")?.textContent?.includes(i18n.t("teacher-admin:admin.staffDisplayNameLabel"))
+      )!;
+      await act(async () => {
+        setInputValue(emailInput, email);
+        setInputValue(nameInput, name);
+      });
+      const submitBtn = [...container.querySelectorAll<HTMLButtonElement>("button[type='submit']")].find((b) =>
+        b.textContent?.includes(i18n.t("teacher-admin:admin.addStaffBtn"))
+      )!;
+      await act(async () => submitBtn.click());
+    };
+
+    await clickTab(i18n.t("teacher-admin:admin.schoolsTab"));
+    await fillAndSubmitStaff("a@antrean.sch.id", "Staff A");
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.addAdminSchoolMember).toHaveBeenCalledTimes(1));
+    });
+
+    await clickTab(i18n.t("teacher-admin:admin.editorTab"));
+    await clickTab(i18n.t("teacher-admin:admin.schoolsTab"));
+    await fillAndSubmitStaff("b@antrean.sch.id", "Staff B");
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.addAdminSchoolMember).toHaveBeenCalledTimes(2));
+    });
+
+    await act(async () => {
+      pendingA.resolve({
+        schoolId: "sch-q",
+        userId: "usr-a",
+        email: "a@antrean.sch.id",
+        displayName: "Staff A",
+        role: "SCHOOL_ADMIN",
+        createdNew: true,
+        tempPassword: "pl-FirstCred11",
+        createdAt: "2026-12-29T00:00:00Z",
+      });
+    });
+    await act(async () => {
+      pendingB.resolve({
+        schoolId: "sch-q",
+        userId: "usr-b",
+        email: "b@antrean.sch.id",
+        displayName: "Staff B",
+        role: "TEACHER",
+        createdNew: true,
+        tempPassword: "pl-SecondCred22",
+        createdAt: "2026-12-29T00:00:00Z",
+      });
+    });
+
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container.querySelector("[role='dialog']")?.textContent).toContain("pl-FirstCred11")
+      );
+    });
+    await click(i18n.t("teacher-admin:admin.closeModalBtn"));
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(container.querySelector("[role='dialog']")?.textContent).toContain("pl-SecondCred22")
+      );
+    });
+    await click(i18n.t("teacher-admin:admin.closeModalBtn"));
+    expect(container.querySelector("[role='dialog']")).toBeNull();
   });
 });

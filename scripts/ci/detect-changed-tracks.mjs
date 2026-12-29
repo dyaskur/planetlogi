@@ -18,6 +18,11 @@ export function classifyChangedPaths(files) {
       continue;
     }
 
+    if (file === ".env.example") {
+      tracks.go = true;
+      continue;
+    }
+
     if (
       file.startsWith("content/academy/") ||
       file === "apps/api/internal/modules/academy/media.json" ||

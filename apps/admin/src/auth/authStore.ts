@@ -48,6 +48,13 @@ export function isSessionCurrent(expectedGen: number, expectedScope: string): bo
   );
 }
 
+export function isSchoolAdminSessionCurrent(expectedGen: number, expectedScope: string): boolean {
+  return (
+    isSessionCurrent(expectedGen, expectedScope) &&
+    canManageSchools(useAuthStore.getState().user)
+  );
+}
+
 export {
   accountScope,
   canAccessAdminCms,
