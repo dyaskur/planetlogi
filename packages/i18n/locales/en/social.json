@@ -66,6 +66,7 @@
   },
   "crew": {
     "title": "Star Crew (BFF)",
+    "defaultName": "Star Crew #{{code}}",
     "subtitle": "Team up with best friends using a safe 9-digit Crew Code and climb the weekly Crew leaderboard!",
     "yourCode": "Your 9-Digit Crew Code",
     "copyCode": "Copy Code",

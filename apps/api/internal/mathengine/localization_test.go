@@ -93,6 +93,7 @@ func TestIndonesianTemplateTextHasNoEnglishLeakage(t *testing.T) {
 		{"Extra wheels", regexp.MustCompile(`(?i)\bextra wheels\b`)},
 		{"rovers (plural)", regexp.MustCompile(`(?i)\brovers\b`)},
 		{"wheels", regexp.MustCompile(`(?i)\bwheels\b`)},
+		{"remainder abbreviation R", regexp.MustCompile(`\d R \d`)},
 	}
 
 	for _, meta := range Registry() {
@@ -327,7 +328,7 @@ func TestAffectedTemplatesKeepEnglishTextAndUseIndonesianText(t *testing.T) {
 			divPow10ID := generate("g5_dec_div_pow10", "id")
 			divPow10StepEN := divPow10EN.Solution.Steps[0].Text
 			divPow10StepID := divPow10ID.Solution.Steps[0].Text
-			if !strings.Contains(divPow10StepEN, ".") || strings.Contains(divPow10StepID, ".") {
+			if strings.Contains(divPow10StepEN, ",") || strings.Contains(divPow10StepID, ".") {
 				t.Fatalf("g5_dec_div_pow10 decimal separators wrong: EN=%q ID=%q", divPow10StepEN, divPow10StepID)
 			}
 			divPow10ENResult := strings.Split(divPow10StepEN, " = ")[1]

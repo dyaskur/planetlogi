@@ -127,9 +127,10 @@ const LESSON = {
         curriculumCode: "SINGAPORE_MOE",
         grade: 3,
         difficulty: 3,
-        inputType: "single_numeric",
+        inputType: "multi_numeric",
+        parts: [{ key: "quotient" }, { key: "remainder" }],
         locale: "en",
-        stem: "9 ÷ 4 = ?",
+        stem: "9 = 4 × ___ + ___",
         ttsText: "9 divided by 4",
         hints: [],
       },
@@ -220,6 +221,17 @@ for (const locale of ["en", "id"] as const) {
       await expect(page).toHaveURL(
         new RegExp(`/${locale}/academy\\?.*lesson=g3-md-l1.*question=2`)
       );
+      const blanks = page.locator("form p input");
+      await expect(blanks).toHaveCount(2);
+      for (const [i, value] of ["2", "1"].entries()) {
+        const input = blanks.nth(i);
+        await input.fill(value);
+        await expect(input).toHaveValue(value);
+        const bounds = await input.boundingBox();
+        expect(bounds?.height).toBeGreaterThanOrEqual(44);
+        expect(bounds?.width).toBeGreaterThanOrEqual(44);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(page.getByRole("button", { name: "Q2" })).toHaveClass(/bg-\[#6366F1\]/);
     });
   }

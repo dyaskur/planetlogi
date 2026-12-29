@@ -21,13 +21,13 @@ func TestSuperSightScoringPracticeAndPackValidation(t *testing.T) {
 	ctx := context.Background()
 
 	// Practice mode does NOT increment weekly diamond S score
-	pSess, err := svc.StartSuperSight("stu-1", "Asia/Jakarta", "en", true)
+	pSess, err := svc.StartSuperSight(ctx, "stu-1", "Asia/Jakarta", "en", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	coords := [][2]float64{{0.18, 0.25}, {0.50, 0.22}, {0.82, 0.28}, {0.30, 0.72}, {0.74, 0.75}}
-	for _, pt := range coords {
-		hit, next, err := svc.TapSuperSight(context.Background(), "stu-1", pSess.SessionID, pt[0], pt[1], "en")
+	pTargets := append([]DiffTarget(nil), svc.sightSess[pSess.SessionID].targets...)
+	for _, pt := range pTargets {
+		hit, next, err := svc.TapSuperSight(context.Background(), "stu-1", pSess.SessionID, pt.X, pt.Y, "en")
 		if err != nil || !hit {
 			t.Fatalf("expected hit at %v: hit=%v err=%v", pt, hit, err)
 		}
@@ -41,9 +41,10 @@ func TestSuperSightScoringPracticeAndPackValidation(t *testing.T) {
 	}
 
 	// Ranked mode increments weekly diamond S score
-	rSess, _ := svc.StartSuperSight("stu-1", "Asia/Jakarta", "en", false)
-	for _, pt := range coords {
-		_, rSess, _ = svc.TapSuperSight(context.Background(), "stu-1", rSess.SessionID, pt[0], pt[1], "en")
+	rSess, _ := svc.StartSuperSight(ctx, "stu-1", "Asia/Jakarta", "en", false)
+	rTargets := append([]DiffTarget(nil), svc.sightSess[rSess.SessionID].targets...)
+	for _, pt := range rTargets {
+		_, rSess, _ = svc.TapSuperSight(context.Background(), "stu-1", rSess.SessionID, pt.X, pt.Y, "en")
 	}
 	if hub := svc.GetHub(ctx, "stu-1", "Asia/Jakarta", 1); hub.WeeklyDiamondScore != 50 {
 		t.Fatalf("expected weekly S score 50, got %d", hub.WeeklyDiamondScore)
@@ -92,19 +93,20 @@ func TestSuperNovaWindowEnforcedByDefault(t *testing.T) {
 	svc.SetClockForTest(func() time.Time {
 		return time.Date(2026, 11, 29, 10, 0, 0, 0, time.FixedZone("WIB", 7*3600))
 	})
-	if _, err := svc.StartSuperSight("stu-1", "Asia/Jakarta", "en", false); err != ErrSuperNovaClosed {
+	ctx := context.Background()
+	if _, err := svc.StartSuperSight(ctx, "stu-1", "Asia/Jakarta", "en", false); err != ErrSuperNovaClosed {
 		t.Fatalf("expected ErrSuperNovaClosed outside ranked window, got %v", err)
 	}
-	if _, err := svc.StartSuperWarp("stu-1", "Asia/Jakarta", "en", 3, false); err != ErrSuperNovaClosed {
+	if _, err := svc.StartSuperWarp(ctx, "stu-1", "Asia/Jakarta", "en", 3, false); err != ErrSuperNovaClosed {
 		t.Fatalf("expected ErrSuperNovaClosed outside ranked window, got %v", err)
 	}
 	// Practice mode stays open regardless of the window.
-	if _, err := svc.StartSuperSight("stu-1", "Asia/Jakarta", "en", true); err != nil {
+	if _, err := svc.StartSuperSight(ctx, "stu-1", "Asia/Jakarta", "en", true); err != nil {
 		t.Fatalf("practice must stay open outside the window, got %v", err)
 	}
 	// Demo deployments can relax the window via config.
 	svc.SetEnforceWindow(false)
-	if _, err := svc.StartSuperSight("stu-1", "Asia/Jakarta", "en", false); err != nil {
+	if _, err := svc.StartSuperSight(ctx, "stu-1", "Asia/Jakarta", "en", false); err != nil {
 		t.Fatalf("expected ranked start with enforceOpen=false, got %v", err)
 	}
 }
@@ -115,7 +117,7 @@ func TestSuperWarpDeadlineExpiresScore(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return base })
 	ctx := context.Background()
 
-	start, err := svc.StartSuperWarp("stu-1", "Asia/Jakarta", "en", 3, false)
+	start, err := svc.StartSuperWarp(ctx, "stu-1", "Asia/Jakarta", "en", 3, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,17 +141,18 @@ func TestSuperSightDeadlineEndsSession(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return base })
 	ctx := context.Background()
 
-	sess, err := svc.StartSuperSight("stu-1", "Asia/Jakarta", "en", true)
+	sess, err := svc.StartSuperSight(ctx, "stu-1", "Asia/Jakarta", "en", true)
 	if err != nil {
 		t.Fatal(err)
 	}
+	targets := append([]DiffTarget(nil), svc.sightSess[sess.SessionID].targets...)
 	// One correct tap, then cross the 5-minute deadline.
-	_, next, err := svc.TapSuperSight(ctx, "stu-1", sess.SessionID, 0.18, 0.25, "en")
+	_, next, err := svc.TapSuperSight(ctx, "stu-1", sess.SessionID, targets[0].X, targets[0].Y, "en")
 	if err != nil {
 		t.Fatal(err)
 	}
 	svc.SetClockForTest(func() time.Time { return base.Add((SuperSightTimeLimitS + 5) * time.Second) })
-	_, next, err = svc.TapSuperSight(ctx, "stu-1", next.SessionID, 0.50, 0.22, "en")
+	_, next, err = svc.TapSuperSight(ctx, "stu-1", next.SessionID, targets[1].X, targets[1].Y, "en")
 	if err == nil || !errors.Is(err, ErrSessionEnded) {
 		t.Fatalf("expected ErrSessionEnded after deadline, got %v", err)
 	}

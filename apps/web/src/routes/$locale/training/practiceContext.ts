@@ -15,6 +15,30 @@ export const DIFFICULTY_FILTERS: readonly DifficultyFilter[] = [
   "challenge",
 ];
 export const DIFFICULTY_STORAGE_KEY = "pl_training_difficulty";
+export const CURRICULUM_STORAGE_PREFIX = "pl_training_curriculum:";
+
+export function loadSavedCurriculum(userId?: string | null): string | null {
+  if (!userId || typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(`${CURRICULUM_STORAGE_PREFIX}${userId}`);
+    const trimmed = raw?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCurriculumPreference(
+  userId: string | null | undefined,
+  curCode: string
+): void {
+  if (!userId || typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(`${CURRICULUM_STORAGE_PREFIX}${userId}`, curCode);
+  } catch {
+    // ignore storage errors in restricted/private mode
+  }
+}
 
 export function normalizeDifficultyFilter(raw: unknown): DifficultyFilter {
   if (typeof raw !== "string") return "all";

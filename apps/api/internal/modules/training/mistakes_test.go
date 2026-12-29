@@ -54,7 +54,22 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 		t.Fatal(err)
 	}
 	q := session.Questions[0]
-	prob, _ := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved, err := s.loadSessionPG(ctx, tx, session.SessionID)
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	prob, ok := saved.curated[0].Problem(saved.templateCode, saved.generatorVersion, saved.seeds[0], "en")
+	if !ok || prob.Question.ID != q.ID {
+		t.Fatal("question snapshot changed")
+	}
 	correct := prob.Solution.CorrectAnswers
 	wrong := map[string]string{}
 	for k := range correct {
@@ -71,6 +86,9 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 		t.Fatalf("%+v %v", page, err)
 	}
 	m := page.Items[0]
+	if m.Question.ID != q.ID {
+		t.Fatalf("mistake question %s differs from %s", m.Question.ID, q.ID)
+	}
 	authSvc := auth.NewService(config.Load(), auth.NewPGStore(pool), nil, nil)
 	_, pair, err := authSvc.Login(ctx, login, password)
 	if err != nil {
@@ -139,7 +157,7 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 		bad[key] = "9999"
 	}
 	tasks := assignments.NewServiceWithDeps(pool, state.NewPGStore(pool), nil)
-	task, err := tasks.CreateParentCustomAssignment(ctx, parent, "Parent", student, "Practice", "2099-01-01", []string{q.TemplateCode}, uuid.NewString())
+	task, err := tasks.CreateParentCustomAssignment(ctx, parent, "Parent", student, "Practice", "2099-01-01", []string{saved.templateCode}, uuid.NewString())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +178,7 @@ SELECT parent_account_id,'test-'||gen_random_uuid(),$1,'Test','Test',1,left(repl
 	// Removing a question between pages must not skip the next UUID.
 	for i := 0; i < 51; i++ {
 		_, err := pool.Exec(ctx, `INSERT INTO practice_mistakes (student_id,source,instance,template_code,generator_version,seed,grade,topic,skill_code)
-VALUES ($1,'academy',$2,$3,1,$4,1,'test-pagination','num-add-within-20')`, student, fmt.Sprintf("pagination-%d", i), q.TemplateCode, q.Seed)
+VALUES ($1,'academy',$2,$3,1,$4,1,'test-pagination','num-add-within-20')`, student, fmt.Sprintf("pagination-%d", i), saved.templateCode, q.Seed)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -180,7 +198,7 @@ VALUES ($1,'academy',$2,$3,1,$4,1,'test-pagination','num-add-within-20')`, stude
 
 	// Concurrent retries at the same revision: exactly one wins, the other gets 409.
 	raceItem := next.Items[0]
-	raceProb, _ := mathengine.GenerateByCode(q.TemplateCode, q.Seed, "en")
+	raceProb, _ := mathengine.GenerateByCode(saved.templateCode, q.Seed, "en")
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
 	for i := range 2 {

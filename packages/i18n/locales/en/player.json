@@ -11,6 +11,7 @@
   "saveAnswer": "Save Answer",
   "checkAnswer": "Check Answer",
   "answerRequired": "Type your answer first!",
+  "answerInputLabel": "Answer {{index}}",
   "tryAgain": "Try Again",
   "saveDraft": "Save",
   "saved": "Saved",
@@ -101,6 +102,11 @@
     "compositeCircle": "Composite circle figure with side {{side}}",
     "cubeNet": "Unfolded 2D net diagram",
     "quadAngle": "Quadrilateral angle diagram: {{angles}}",
-    "coordGrid": "Coordinate grid showing points {{points}}"
+    "coordGrid": "Coordinate grid showing points {{points}}",
+    "dataTable": "Data table with columns {{columns}}",
+    "dataTableTitled": "Data table {{title}} with columns {{columns}}",
+    "lineGraph": "Line graph with axis in steps of {{step}}. Points: {{points}}",
+    "lineGraphTitled": "Line graph {{title}} with axis in steps of {{step}}. Points: {{points}}",
+    "lineGraphLegend": "Series: {{label}}"
   }
 }

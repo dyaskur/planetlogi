@@ -1,6 +1,7 @@
 package supernova
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -50,7 +51,7 @@ func TestSuperWarpEveryQuestionCanBeAnsweredFromTheScreen(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC) })
 	for grade := 1; grade <= 6; grade++ {
 		for _, locale := range []string{"en", "id"} {
-			start, err := svc.StartSuperWarp("pilot", warpTZ, locale, grade, true)
+			start, err := svc.StartSuperWarp(t.Context(), "pilot", warpTZ, locale, grade, true)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -68,30 +69,30 @@ func TestSuperWarpPauseKeepsTimeAndAnswers(t *testing.T) {
 		svc := NewService(nil)
 		now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
 		svc.SetClockForTest(func() time.Time { return now })
-		start, err := svc.StartSuperWarp("pilot", warpTZ, "en", 1, practice)
+		start, err := svc.StartSuperWarp(t.Context(), "pilot", warpTZ, "en", 1, practice)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if start.PausesLeft != WarpMaxPauses {
 			t.Fatalf("pausesLeft=%d; want %d", start.PausesLeft, WarpMaxPauses)
 		}
-		if _, err := svc.PauseSuperWarp("other-pilot", start.SessionID, 1); !errors.Is(err, ErrWarpNotFound) {
+		if _, err := svc.PauseSuperWarp(t.Context(), "other-pilot", start.SessionID, 1); !errors.Is(err, ErrWarpNotFound) {
 			t.Fatalf("another pilot paused the sprint: %v", err)
 		}
 
 		now = now.Add(10 * time.Second)
-		clock, err := svc.PauseSuperWarp("pilot", start.SessionID, 1)
+		clock, err := svc.PauseSuperWarp(t.Context(), "pilot", start.SessionID, 1)
 		if err != nil || !clock.Paused || clock.RemainingS != 110 || clock.PausesLeft != WarpMaxPauses-1 {
 			t.Fatalf("pause: %+v err=%v", clock, err)
 		}
 		// A repeated request (lost reply) neither costs a pause nor moves the clock.
 		now = now.Add(5 * time.Minute)
-		clock, err = svc.PauseSuperWarp("pilot", start.SessionID, 1)
+		clock, err = svc.PauseSuperWarp(t.Context(), "pilot", start.SessionID, 1)
 		if err != nil || clock.RemainingS != 110 || clock.PausesLeft != WarpMaxPauses-1 {
 			t.Fatalf("repeated pause: %+v err=%v", clock, err)
 		}
 		for range 2 {
-			clock, err = svc.ResumeSuperWarp("pilot", start.SessionID, 1)
+			clock, err = svc.ResumeSuperWarp(t.Context(), "pilot", start.SessionID, 1)
 			if err != nil || clock.Paused || clock.RemainingS != 110 {
 				t.Fatalf("resume: %+v err=%v", clock, err)
 			}
@@ -110,7 +111,7 @@ func TestSuperWarpPauseKeepsTimeAndAnswers(t *testing.T) {
 		if hub.WeeklyDiamondScore != wantWeekly {
 			t.Fatalf("practice=%t: weekly score=%d; want %d", practice, hub.WeeklyDiamondScore, wantWeekly)
 		}
-		if _, err := svc.PauseSuperWarp("pilot", start.SessionID, 1); !errors.Is(err, ErrWarpFinished) {
+		if _, err := svc.PauseSuperWarp(t.Context(), "pilot", start.SessionID, 1); !errors.Is(err, ErrWarpFinished) {
 			t.Fatalf("pause after finish: %v; want ErrWarpFinished", err)
 		}
 	}
@@ -122,11 +123,11 @@ func TestSuperWarpFinishWhilePausedCounts(t *testing.T) {
 	svc := NewService(nil)
 	now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
 	svc.SetClockForTest(func() time.Time { return now })
-	start, err := svc.StartSuperWarp("pilot", warpTZ, "en", 1, true)
+	start, err := svc.StartSuperWarp(t.Context(), "pilot", warpTZ, "en", 1, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.PauseSuperWarp("pilot", start.SessionID, 1); err != nil {
+	if _, err := svc.PauseSuperWarp(t.Context(), "pilot", start.SessionID, 1); err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add(10 * time.Minute)
@@ -142,21 +143,21 @@ func TestSuperWarpRefusesRequestsOutOfOrder(t *testing.T) {
 	svc := NewService(nil)
 	now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
 	svc.SetClockForTest(func() time.Time { return now })
-	start, err := svc.StartSuperWarp("pilot", warpTZ, "en", 1, true)
+	start, err := svc.StartSuperWarp(t.Context(), "pilot", warpTZ, "en", 1, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	type change func(studentID, sessionID string, pause int) (WarpClock, error)
+	type change func(ctx context.Context, studentID, sessionID string, pause int) (WarpClock, error)
 	step := func(name string, change change, pause int, want WarpClock) {
 		t.Helper()
 		want.SessionID = start.SessionID
-		if got, err := change("pilot", start.SessionID, pause); err != nil || got != want {
+		if got, err := change(t.Context(), "pilot", start.SessionID, pause); err != nil || got != want {
 			t.Fatalf("%s: %+v err=%v; want %+v", name, got, err, want)
 		}
 	}
 	refused := func(name string, change change, pause int) {
 		t.Helper()
-		if got, err := change("pilot", start.SessionID, pause); !errors.Is(err, ErrWarpPauseOrder) {
+		if got, err := change(t.Context(), "pilot", start.SessionID, pause); !errors.Is(err, ErrWarpPauseOrder) {
 			t.Fatalf("%s: %+v err=%v; want ErrWarpPauseOrder", name, got, err)
 		}
 	}
@@ -188,20 +189,20 @@ func TestSuperWarpPauseLimitAndDeadline(t *testing.T) {
 	svc := NewService(nil)
 	now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
 	svc.SetClockForTest(func() time.Time { return now })
-	start, err := svc.StartSuperWarp("pilot", warpTZ, "en", 1, true)
+	start, err := svc.StartSuperWarp(t.Context(), "pilot", warpTZ, "en", 1, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for pause := 1; pause <= WarpMaxPauses; pause++ {
-		if _, err := svc.PauseSuperWarp("pilot", start.SessionID, pause); err != nil {
+		if _, err := svc.PauseSuperWarp(t.Context(), "pilot", start.SessionID, pause); err != nil {
 			t.Fatalf("pause %d: %v", pause, err)
 		}
 		now = now.Add(time.Minute)
-		if _, err := svc.ResumeSuperWarp("pilot", start.SessionID, pause); err != nil {
+		if _, err := svc.ResumeSuperWarp(t.Context(), "pilot", start.SessionID, pause); err != nil {
 			t.Fatalf("resume %d: %v", pause, err)
 		}
 	}
-	if _, err := svc.PauseSuperWarp("pilot", start.SessionID, WarpMaxPauses+1); !errors.Is(err, ErrWarpPauseLimit) {
+	if _, err := svc.PauseSuperWarp(t.Context(), "pilot", start.SessionID, WarpMaxPauses+1); !errors.Is(err, ErrWarpPauseLimit) {
 		t.Fatalf("pause %d: %v; want ErrWarpPauseLimit", WarpMaxPauses+1, err)
 	}
 	// The refused pause did not stop the clock.
@@ -210,12 +211,12 @@ func TestSuperWarpPauseLimitAndDeadline(t *testing.T) {
 		t.Fatalf("finish after the deadline: %v; want ErrWarpExpired", err)
 	}
 
-	late, err := svc.StartSuperWarp("pilot", warpTZ, "en", 1, true)
+	late, err := svc.StartSuperWarp(t.Context(), "pilot", warpTZ, "en", 1, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	now = now.Add((WarpDurationS + WarpFinishGraceS + 1) * time.Second)
-	if _, err := svc.PauseSuperWarp("pilot", late.SessionID, 1); !errors.Is(err, ErrWarpExpired) {
+	if _, err := svc.PauseSuperWarp(t.Context(), "pilot", late.SessionID, 1); !errors.Is(err, ErrWarpExpired) {
 		t.Fatalf("pause after the deadline: %v; want ErrWarpExpired", err)
 	}
 }

@@ -23,6 +23,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
+	"github.com/dyaskur/planetlogi/apps/api/internal/practicebank"
 )
 
 var (
@@ -282,6 +283,7 @@ const (
 )
 
 type practiceQuestion struct {
+	curated          *practicebank.Item
 	templateCode     string
 	seed             int64
 	generatorVersion int
@@ -294,9 +296,10 @@ type practiceSet struct {
 }
 
 type practiceQuestionDTO struct {
-	TemplateCode     string `json:"templateCode"`
-	Seed             int64  `json:"seed"`
-	GeneratorVersion int    `json:"generatorVersion"`
+	Curated          *practicebank.Item `json:"curated,omitempty"`
+	TemplateCode     string             `json:"templateCode"`
+	Seed             int64              `json:"seed"`
+	GeneratorVersion int                `json:"generatorVersion"`
 }
 
 type lessonProgress struct {
@@ -315,10 +318,12 @@ type lessonProgress struct {
 	setID              string
 	setVersion         int
 	setQuestions       []practiceQuestion
+	setUnsaved         bool
 	seenFingerprints   []string
 }
 
 type Service struct {
+	bank                  practicebank.Reader
 	MistakeWriter         mistakes.Writer
 	mu                    sync.Mutex
 	ledger                economy.Ledger
@@ -411,6 +416,8 @@ func NewService(ledger economy.Ledger) *Service {
 		progress:              make(map[string]map[string]*lessonProgress),
 	}
 }
+
+func (s *Service) SetPracticeBank(db practicebank.Reader) { s.bank = db }
 
 func NewServiceWithStore(store state.Store, ledger economy.Ledger) *Service {
 	svc := NewService(ledger)
@@ -505,6 +512,7 @@ func practiceQuestionsToDTO(questions []practiceQuestion) []practiceQuestionDTO 
 	for i, q := range questions {
 		out[i] = practiceQuestionDTO{
 			TemplateCode:     q.templateCode,
+			Curated:          q.curated,
 			Seed:             q.seed,
 			GeneratorVersion: q.generatorVersion,
 		}
@@ -520,6 +528,7 @@ func practiceQuestionsFromDTO(questions []practiceQuestionDTO) []practiceQuestio
 	for i, q := range questions {
 		out[i] = practiceQuestion{
 			templateCode:     q.TemplateCode,
+			curated:          q.Curated,
 			seed:             q.Seed,
 			generatorVersion: q.GeneratorVersion,
 		}
@@ -1406,7 +1415,7 @@ func storeActiveSetLocked(p *lessonProgress, set practiceSet) {
 }
 
 func fingerprintForChoice(choice practiceQuestion) (string, bool) {
-	prob, ok := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, "en")
+	prob, ok := choice.curated.Problem(choice.templateCode, choice.generatorVersion, choice.seed, "en")
 	if !ok {
 		return "", false
 	}
@@ -1484,18 +1493,77 @@ func selectFreshSetQuestions(l lessonDef, version int, seen map[string]bool) [4]
 	return result
 }
 
+func mixCurated(items []practicebank.Item, questions *[4]practiceQuestion, seen map[string]bool) {
+	for j := range questions {
+		choice := &questions[j]
+		used := map[string]bool{}
+		for {
+			item := practicebank.Pick(items, choice.templateCode, choice.seed, used)
+			if item == nil {
+				break
+			}
+			choice.curated = item
+			fp, ok := fingerprintForChoice(*choice)
+			if ok && !seen[fp] {
+				return
+			}
+			choice.curated = nil
+			used[item.Code] = true
+		}
+	}
+}
+
 func (s *Service) GetLesson(ctx context.Context, studentID, lessonCode, locale string) (LessonDetail, error) {
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return LessonDetail{}, err
 	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
 	l, ok := s.findLesson(lessonCode)
 	if !ok {
 		return LessonDetail{}, fmt.Errorf("%w: %q", ErrLessonNotFound, lessonCode)
 	}
+	s.mu.Lock()
 	p := s.getProgLocked(studentID, l)
-	return s.buildLessonDetailLocked(l, p, locale), nil
+	if p.setUnsaved {
+		detail := s.buildLessonDetailLocked(l, p, locale)
+		s.mu.Unlock()
+		if err := s.persistStudent(ctx, studentID); err != nil {
+			return LessonDetail{}, err
+		}
+		s.mu.Lock()
+		p.setUnsaved = false
+		s.mu.Unlock()
+		return detail, nil
+	}
+	if s.bank == nil || len(p.setQuestions) > 0 || p.hasMeaningfulProgress() {
+		defer s.mu.Unlock()
+		return s.buildLessonDetailLocked(l, p, locale), nil
+	}
+	s.mu.Unlock()
+	items, err := practicebank.Load(ctx, s.bank, l.grade, []string{l.skillCode})
+	if err != nil {
+		return LessonDetail{}, err
+	}
+	s.mu.Lock()
+	p = s.getProgLocked(studentID, l)
+	created := len(p.setQuestions) == 0 && !p.hasMeaningfulProgress()
+	if created {
+		set := activeSetLocked(l, p)
+		mixCurated(items, &set.questions, nil)
+		storeActiveSetLocked(p, set)
+		p.setUnsaved = true
+	}
+	needPersist := created || p.setUnsaved
+	detail := s.buildLessonDetailLocked(l, p, locale)
+	s.mu.Unlock()
+	if needPersist {
+		if err := s.persistStudent(ctx, studentID); err != nil {
+			return LessonDetail{}, err
+		}
+		s.mu.Lock()
+		p.setUnsaved = false
+		s.mu.Unlock()
+	}
+	return detail, nil
 }
 
 func (s *Service) SaveDraft(ctx context.Context, studentID, lessonCode, locale string, questionIndex int, answers map[string]string) (LessonDetail, error) {
@@ -1589,7 +1657,7 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 		}
 		storeActiveSetLocked(candidate, active)
 		choice := active.questions[questionIndex-1]
-		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
+		prob, _ := choice.curated.Problem(choice.templateCode, choice.generatorVersion, choice.seed, locale)
 		if err := mathengine.ValidateSubmission(prob, answers); err != nil {
 			return mathengine.GradeResult{}, LessonDetail{}, err
 		}
@@ -1640,7 +1708,7 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 					return nil
 				}
 			}
-			return mistakes.Capture(ctx, tx, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed)
+			return mistakes.CaptureCurated(ctx, tx, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed, attempt.curated)
 		}
 	}
 	applyCandidate := func(dto lessonProgressDTO) LessonDetail {
@@ -1674,7 +1742,7 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 			return res, detail, err
 		}
 		if nonTxCapture {
-			if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {
+			if err := mistakes.CaptureCurated(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed, attempt.curated); err != nil {
 				return res, detail, err
 			}
 		}
@@ -1710,7 +1778,7 @@ func (s *Service) CheckAnswerWithSetID(ctx context.Context, studentID, lessonCod
 			return res, detail, err
 		}
 		if nonTxCapture {
-			if err := mistakes.Capture(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed); err != nil {
+			if err := mistakes.CaptureCurated(ctx, s.MistakeWriter, studentID, "academy", lessonCode+":"+attemptSet, questionIndex, attempt.templateCode, attempt.generatorVersion, attempt.seed, attempt.curated); err != nil {
 				return res, detail, err
 			}
 		}
@@ -1758,7 +1826,7 @@ func (s *Service) RevealHint(ctx context.Context, studentID, lessonCode, locale,
 			return HintRevealResult{}, fmt.Errorf("%w: supplied %q, active %q", ErrStaleSubmission, setID, active.id)
 		}
 		choice := active.questions[questionIndex-1]
-		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
+		prob, _ := choice.curated.Problem(choice.templateCode, choice.generatorVersion, choice.seed, locale)
 		stages := prob.Question.StagedHints
 		if len(stages) == 0 {
 			return HintRevealResult{}, fmt.Errorf("%w: staged hints are unavailable for this question", ErrInvalidInput)
@@ -1836,6 +1904,14 @@ func (s *Service) FreshSet(ctx context.Context, studentID, lessonCode, locale, f
 	if err := s.ensureStudentLoaded(ctx, studentID); err != nil {
 		return LessonDetail{}, err
 	}
+	var items []practicebank.Item
+	if l, ok := s.findLesson(lessonCode); ok && s.bank != nil {
+		loaded, err := practicebank.Load(ctx, s.bank, l.grade, []string{l.skillCode})
+		if err != nil {
+			return LessonDetail{}, err
+		}
+		items = loaded
+	}
 	s.mu.Lock()
 	mutated := false
 	detail, err := func() (LessonDetail, error) {
@@ -1866,6 +1942,7 @@ func (s *Service) FreshSet(ctx context.Context, studentID, lessonCode, locale, f
 		}
 		newVersion := active.version + 1
 		newQuestions := selectFreshSetQuestions(l, newVersion, seen)
+		mixCurated(items, &newQuestions, seen)
 		for _, choice := range newQuestions {
 			if fp, ok := fingerprintForChoice(choice); ok {
 				toRecord = append(toRecord, fp)
@@ -2015,7 +2092,7 @@ func (s *Service) buildLessonDetailLocked(l lessonDef, p *lessonProgress, locale
 	for i := 0; i < 4; i++ {
 		idx := i + 1
 		choice := set.questions[i]
-		prob, _ := mathengine.GenerateByCodeVersion(choice.templateCode, choice.generatorVersion, choice.seed, locale)
+		prob, _ := choice.curated.Problem(choice.templateCode, choice.generatorVersion, choice.seed, locale)
 		item := DoLearnQuestion{
 			Index:       idx,
 			Question:    prob.Question,

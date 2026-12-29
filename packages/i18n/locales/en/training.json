@@ -24,6 +24,7 @@
     "academy": "Space Academy"
   },
   "title": "Galaxy Training",
+  "hotsWheelAria": "HOTS 4-Quadrant Wheel",
   "subtitle": "Choose from 6 elementary curricula, master HOTS heuristics, and track your skill stars.",
   "gradeSelector": "Grade {{grade}}",
   "modeHighScore": "High Score Mode",
@@ -105,6 +106,8 @@
   "weeklyGoal": {
     "title": "Weekly Practice Goal",
     "editBtn": "Edit Goal",
+    "showBtn": "Show",
+    "hideBtn": "Hide",
     "progressQuestions": "{{current}} / {{target}} questions this week",
     "progressDays": "{{current}} / {{target}} active days this week",
     "completedBadge": "Goal Reached!",

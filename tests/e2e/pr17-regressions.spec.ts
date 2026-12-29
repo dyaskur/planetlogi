@@ -146,7 +146,7 @@ test("timer expiry preserves the unsaved score for retry", async ({ page }) => {
     return route.fulfill({ json: { gameId: "rule-switcher", score: 15, bestScore: 15, isNewRecord: true, remainingSec: 0 } });
   });
   await page.goto("/en/brain-galaxy");
-  await page.getByRole("button", { name: "Launch Mini-Game" }).click();
+  await page.getByRole("button", { name: "Play" }).click();
   await page.getByRole("button", { name: "YES (Match)" }).click();
   await expect(page.getByText("25-Minute Healthy Play Complete!")).toBeVisible();
   await page.getByRole("button", { name: "Back to Galaxy Island" }).click();
@@ -196,10 +196,10 @@ for (const staleStatus of [200, 403]) {
       return route.fulfill({ json: { usedSec: 0, remainingSec: 1500, isLockedByTimer: false } });
     });
     await page.goto("/en/brain-galaxy");
-    await page.getByRole("button", { name: "Launch Mini-Game" }).click();
+    await page.getByRole("button", { name: "Play" }).click();
     await expect.poll(() => observed).toBe(true);
     await page.getByRole("button", { name: "Back to Galaxy Island" }).click();
-    await page.getByRole("button", { name: "Launch Mini-Game" }).click();
+    await page.getByRole("button", { name: "Play" }).click();
     await expect(page.getByRole("button", { name: "YES (Match)" })).toBeVisible();
     release();
     await page.waitForTimeout(500);

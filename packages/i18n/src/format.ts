@@ -30,6 +30,46 @@ export function formatCurrency(amount: number, locale: Locale): string {
   }).format(amount);
 }
 
+/**
+ * Formats an ISO date ("YYYY-MM-DD") or Date instance as a short localized date
+ * such as "Dec 28, 2026" (en) or "28 Des 2026" (id) in UTC so calendar dates do
+ * not shift across timezones.
+ */
+export function formatShortDate(value: string | Date, locale: Locale): string {
+  const date =
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())
+      ? new Date(`${value.trim()}T00:00:00Z`)
+      : typeof value === "string"
+        ? new Date(value)
+        : value;
+  if (Number.isNaN(date.getTime())) {
+    return typeof value === "string" ? value : "";
+  }
+  return new Intl.DateTimeFormat(INTL_LOCALE_MAP[locale], {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/**
+ * Formats a "YYYY-MM" month key as a localized month and year label
+ * such as "December 2026" (en) or "Desember 2026" (id).
+ */
+export function formatMonthYear(monthKey: string, locale: Locale): string {
+  const match = /^(\d{4})-(\d{2})$/.exec(monthKey.trim());
+  if (!match) return monthKey;
+  const year = Number(match[1]);
+  const monthIndex = Number(match[2]) - 1;
+  if (monthIndex < 0 || monthIndex > 11) return monthKey;
+  return new Intl.DateTimeFormat(INTL_LOCALE_MAP[locale], {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, monthIndex, 1)));
+}
+
 export interface StudentNumberParseOptions {
   mode?: "decimal" | "integer";
   locale?: Locale;

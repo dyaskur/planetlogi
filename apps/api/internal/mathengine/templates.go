@@ -168,7 +168,20 @@ func buildBaseTemplates() []TemplateMeta {
 					Solution: WorkedSolution{
 						CorrectAnswers: map[string]string{"tens": fmt.Sprintf("%d", tens), "ones": fmt.Sprintf("%d", ones)},
 						Steps: []SolutionStep{
-							{Text: LocaleText{EN: fmt.Sprintf("%d = %d tens and %d ones (%d + %d).", num, tens, ones, tens*10, ones), ID: fmt.Sprintf("%d = %d puluhan dan %d satuan (%d + %d).", num, tens, ones, tens*10, ones)}.For(locale)},
+							{Text: func() string {
+								tensWord := "tens"
+								if tens == 1 {
+									tensWord = "ten"
+								}
+								onesWord := "ones"
+								if ones == 1 {
+									onesWord = "one"
+								}
+								return LocaleText{
+									EN: fmt.Sprintf("%d = %d %s and %d %s (%d + %d).", num, tens, tensWord, ones, onesWord, tens*10, ones),
+									ID: fmt.Sprintf("%d = %d puluhan dan %d satuan (%d + %d).", num, tens, ones, tens*10, ones),
+								}.For(locale)
+							}()},
 						},
 					},
 					GradingStrategy: "exact_numeric",
@@ -427,7 +440,10 @@ func buildBaseTemplates() []TemplateMeta {
 					Solution: WorkedSolution{
 						CorrectAnswers: map[string]string{"quotient": fmt.Sprintf("%d", quotient), "remainder": fmt.Sprintf("%d", rem)},
 						Steps: []SolutionStep{
-							{Text: fmt.Sprintf("%d ÷ %d = %d R %d (%d × %d + %d = %d)", dividend, divisor, quotient, rem, divisor, quotient, rem, dividend)},
+							{Text: LocaleText{
+								EN: fmt.Sprintf("%d ÷ %d = %d R %d (%d × %d + %d = %d)", dividend, divisor, quotient, rem, divisor, quotient, rem, dividend),
+								ID: fmt.Sprintf("%d ÷ %d = %d sisa %d (%d × %d + %d = %d)", dividend, divisor, quotient, rem, divisor, quotient, rem, dividend),
+							}.For(locale)},
 						},
 					},
 					GradingStrategy: "exact_numeric",
@@ -570,7 +586,7 @@ func buildBaseTemplates() []TemplateMeta {
 				sumInt := aInt + bInt
 				aStr := fmt.Sprintf("%d.%d", aInt/10, aInt%10)
 				bStr := fmt.Sprintf("%d.%d", bInt/10, bInt%10)
-				ansStr := fmt.Sprintf("%d.%d", sumInt/10, sumInt%10)
+				ansStr := trimTrailingDecimalZeros(fmt.Sprintf("%d.%d", sumInt/10, sumInt%10))
 				stem := LocaleText{
 					EN: fmt.Sprintf("A rover drove %s km in the morning and %s km in the afternoon. What is the total distance driven?", aStr, bStr),
 					ID: fmt.Sprintf("Sebuah rover melaju %d,%d km di pagi hari dan %d,%d km di sore hari. Berapa total jarak yang ditempuh?", aInt/10, aInt%10, bInt/10, bInt%10),
