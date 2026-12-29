@@ -1,0 +1,60 @@
+AGENTS.md
+  h_cd75ea2bdd5ed4 7,9,11,14-17,21-24,27,32,86-87,94,100-102
+PLAN.md
+  h_cd75ea2bdd5ed4 57,61-62,91-92,94
+TASKS.md
+  h_cd75ea2bdd5ed4 1-12,20-22,723,728-730
+apps/api/cmd/curatedpack/main_test.go
+  h_cd75ea2bdd5ed4 622-623,638-639,1354,1358-1360
+apps/api/internal/mathengine/templates_g5.go
+  h_cd75ea2bdd5ed4 10-40
+apps/api/internal/mathengine/templates_g5_issue129_test.go
+  h_cd75ea2bdd5ed4 1-76
+apps/api/internal/modules/academy/catalog_gen.go
+  h_cd75ea2bdd5ed4 2234-2261,3202-3203
+apps/api/internal/modules/academy/service_test.go
+  h_cd75ea2bdd5ed4 847-848
+apps/api/internal/modules/academy/teaching_bodies.json
+  h_cd75ea2bdd5ed4 934-1332
+apps/api/internal/modules/academy/teaching_test.go
+  h_cd75ea2bdd5ed4 50
+apps/api/internal/modules/training/issue129_test.go
+  h_cd75ea2bdd5ed4 1-64
+apps/api/internal/modules/training/service_test.go
+  h_cd75ea2bdd5ed4 422-423
+apps/web/src/routes/$locale/academy/examples/data/en/g5.json
+  h_cd75ea2bdd5ed4 164-205
+apps/web/src/routes/$locale/academy/examples/data/id/g5.json
+  h_cd75ea2bdd5ed4 164-205
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  h_cd75ea2bdd5ed4 3,9,13,2064-2093
+content/academy/g1-g6-lessons.json
+  h_cd75ea2bdd5ed4 4551,4705-5154
+content/curricula/g1-g6-curricula.json
+  h_cd75ea2bdd5ed4 2775-2806
+content/questions/g1-g6-curated-pack.json
+  h_cd75ea2bdd5ed4 7,13,18,20-21,25,30,38,40,74321-74400
+content/questions/review/all-g1-g6-curated-review.csv
+  h_cd75ea2bdd5ed4 1573-1574
+content/questions/review/g5-curated-review.csv
+  h_cd75ea2bdd5ed4 262-263
+docs/09-business-roadmap-and-operations.md
+  h_cd75ea2bdd5ed4 99,129,157
+scripts/ci/capture-and-compare-shots.mjs
+  h_cd75ea2bdd5ed4 554-555,558
+scripts/ci/movie-shots.mjs
+  h_cd75ea2bdd5ed4 77-102,106-109,122-123,141,185,278,283,288,293,296,302
+scripts/ci/visual-size-diff.test.mjs
+  h_cd75ea2bdd5ed4 2,33,1028-1060
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ade5f954e88aba9ec5d7279cafcc670d373d35c8",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
