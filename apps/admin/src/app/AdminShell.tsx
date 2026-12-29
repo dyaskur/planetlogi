@@ -42,7 +42,7 @@ export function AdminShell({ locale, children }: { locale: Locale; children: Rea
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       <header className="border-b border-indigo-400/20 bg-[#0B1026]/90 backdrop-blur">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex min-w-0 max-w-full items-center gap-2.5">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] shadow">
               <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
             </span>

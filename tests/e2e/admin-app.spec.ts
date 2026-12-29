@@ -21,7 +21,7 @@ async function mockAdminApi(
   page: Page,
   initialUser: {
     id: string;
-    role: "ADMIN" | "CONTENT_EDITOR" | "STUDENT";
+    role: "ADMIN" | "CONTENT_EDITOR" | "SCHOOL_ADMIN" | "STUDENT";
     displayName: string;
     preferredLocale: "en" | "id";
   } | null
@@ -165,8 +165,8 @@ async function mockAdminApi(
               licenseSeats: 200,
               classroomCount: 0,
               studentCount: 0,
-              staffCount: 0,
-              staff: [],
+              staffCount: syntheticStaff.length,
+              staff: syntheticStaff,
               createdAt: "2026-12-02T00:00:00Z",
             },
           ],
@@ -248,10 +248,12 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
   });
 
   test("non-staff account sees localized Access Denied in EN and ID across all viewports and can sign out", async ({ page }) => {
+    const longDeniedName = "KepalaSekolahNusantaraBintangGalaksiPendidikanDasar".repeat(2).slice(0, 100);
+    expect(longDeniedName.length).toBe(100);
     await mockAdminApi(page, {
-      id: "stu-1",
-      role: "STUDENT",
-      displayName: "Raka",
+      id: "sch-adm-1",
+      role: "SCHOOL_ADMIN",
+      displayName: longDeniedName,
       preferredLocale: "id",
     });
 
@@ -260,6 +262,7 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
       await expect(
         page.getByRole("heading", { name: locale === "en" ? "Access Denied" : "Akses Ditolak" })
       ).toBeVisible();
+      await expect(page.getByText(longDeniedName)).toBeVisible();
       for (const vp of VIEWPORTS) {
         await page.setViewportSize({ width: vp.width, height: vp.height });
         await assertNoHorizontalOverflow(page, `denied-${locale}-${vp.name}`);
@@ -308,10 +311,11 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     }
 
     const longSchoolName = "SDNBintangGalaksiNusantaraPendidikanNasionalIndonesiaTerpadu".repeat(2);
-    const longDisplayName = "KepalaSekolahNusantara".repeat(4) + "BintangGalaksi"; // 100 chars max? Check: 22*4=88 + 12
+    const longDisplayName = "KepalaSekolahNusantara".repeat(4) + "BintangGalaksi";
     const trimmedLongDisplayName = longDisplayName.slice(0, 100);
     const longEmail =
-      "kepala.sekolah.sdn.bintang.galaksi.nusantara.b2b.admin.012345678@unit-pendidikan-dasar-galaksi-nusantara-wilayah-barat-0123456.cabang-administrasi-sekolah-bintang-planetlogi-pusat-01234567.sistem-manajemen-portal-guru-dan-kepala-sekolah-terpadu-0123.id";
+      "kepala.sekolah.sdn.bintang.galaksi.nusantara.b2b.admin.012345678@unit-pendidikan-dasar-galaksi-nusantara-wilayah-barat-0123456.cabang-administrasi-sekolah-bintang-planetlogi-pusat-01234567.sistem-manajemen-portal-guru-dan-kepala-sekolah-terpadu-012345.id";
+    expect(longEmail.length).toBe(254);
 
     // Select the 120-character unbroken school name and verify zero horizontal overflow on mobile.
     await page.setViewportSize({ width: 375, height: 812 });
@@ -319,7 +323,7 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await expect(page.getByRole("heading", { level: 3, name: new RegExp(longSchoolName) })).toBeVisible();
     await assertNoHorizontalOverflow(page, "schools-long-name-mobile");
 
-    // Provision a staff member with API-valid long school name, display name, and 253-char email.
+    // Provision a staff member with API-valid long school name, display name, and 254-char email.
     await page.locator("input[type='email']").fill(longEmail);
     await page.getByLabel("Nama Tampilan").fill(trimmedLongDisplayName);
     await page.getByRole("button", { name: "Tambah Staf" }).click();

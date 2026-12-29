@@ -260,7 +260,7 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
       <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 px-4 py-6 sm:px-6">
         <div className="mx-auto max-w-lg space-y-4">
           <AuthLocaleToggle locale={locale} />
-          <GalaxyCard className="space-y-4 p-6">
+          <GalaxyCard className="min-w-0 space-y-4 p-6">
             <div className="flex items-start gap-3">
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-rose-500/20 text-rose-300">
                 <ShieldAlert className="h-5 w-5" aria-hidden="true" />
@@ -273,11 +273,11 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
               </div>
             </div>
 
-            <div className="space-y-1 rounded-xl border border-indigo-400/20 bg-[#131B3A]/70 px-3.5 py-3 text-sm">
-              <p className="font-semibold text-white">
+            <div className="min-w-0 space-y-1 rounded-xl border border-indigo-400/20 bg-[#131B3A]/70 px-3.5 py-3 text-sm">
+              <p className="min-w-0 font-semibold text-white [overflow-wrap:anywhere]">
                 {t("admin-app:accessDeniedSignedInAs", { name: user.displayName, role: roleLabel })}
               </p>
-              <p className="text-xs text-slate-300">
+              <p className="min-w-0 text-xs text-slate-300 [overflow-wrap:anywhere]">
                 {t("admin-app:accessDeniedRequiredRoles", { roles: requiredRoles })}
               </p>
             </div>
