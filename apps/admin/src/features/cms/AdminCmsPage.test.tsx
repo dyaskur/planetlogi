@@ -764,4 +764,76 @@ describe("AdminCmsPage question reports", () => {
     });
     expect(container.querySelector("[role='dialog']")).toBeNull();
   });
+
+  it("localizes saved question status badges in Indonesian and loads bilingual sample draft prose from i18n", async () => {
+    await act(async () => root.unmount());
+    root = createRoot(container);
+    mocks.getAdminCmsOverview.mockResolvedValue({
+      ...overview,
+      questions: [
+        {
+          id: "q-pub-1",
+          code: "G3-PUB-1",
+          grade: 3,
+          skillCode: "frac-add-like",
+          difficulty: 2,
+          status: "PUBLISHED",
+          stemEn: "1/5 + 1/5?",
+          stemId: "1/5 + 1/5 berapa?",
+          hintEn: "Add.",
+          hintId: "Jumlahkan.",
+          correctAnswer: "2/5",
+          solutionStepEn: "2/5",
+          solutionStepId: "2/5",
+        },
+        {
+          id: "q-rev-1",
+          code: "G3-REV-1",
+          grade: 3,
+          skillCode: "frac-add-like",
+          difficulty: 2,
+          status: "REVIEW",
+          stemEn: "2/5 + 1/5?",
+          stemId: "2/5 + 1/5 berapa?",
+          hintEn: "Add.",
+          hintId: "Jumlahkan.",
+          correctAnswer: "3/5",
+          solutionStepEn: "3/5",
+          solutionStepId: "3/5",
+        },
+      ],
+    });
+    await i18n.changeLanguage("id");
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+            <AdminCmsPage locale="id" />
+          </QueryClientProvider>
+        </I18nextProvider>
+      );
+    });
+
+    await act(async () => {
+      await vi.waitFor(() => expect(container.textContent).toContain("G3-PUB-1"));
+    });
+
+    // Both bilingual sample draft values load from cmsEn.sampleDraft / cmsId.sampleDraft.
+    const fieldValues = [...container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].map(
+      (el) => el.value
+    );
+    expect(fieldValues).toContain(cmsEn.sampleDraft.stem);
+    expect(fieldValues).toContain(cmsId.sampleDraft.stem);
+    expect(fieldValues).toContain(cmsEn.sampleDraft.hint);
+    expect(fieldValues).toContain(cmsId.sampleDraft.hint);
+    expect(fieldValues).toContain(cmsEn.sampleDraft.solutionStep);
+    expect(fieldValues).toContain(cmsId.sampleDraft.solutionStep);
+
+    // Status badges show localized Indonesian labels instead of raw API enums.
+    expect(container.textContent).toContain(cmsId.statusPublished);
+    expect(container.textContent).toContain(cmsId.statusReview);
+    const badgeTexts = [...container.querySelectorAll("span")].map((s) => s.textContent?.trim());
+    expect(badgeTexts).not.toContain("PUBLISHED");
+    expect(badgeTexts).not.toContain("REVIEW");
+  });
 });

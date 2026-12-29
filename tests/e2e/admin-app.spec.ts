@@ -253,7 +253,7 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await expect(page).toHaveURL(/\/id\/login$/);
   });
 
-  test("CONTENT_EDITOR sees CMS without schools tab; ADMIN verifies EN/ID viewports and clears open temp password on gated 401", async ({ page }) => {
+  test("CONTENT_EDITOR sees CMS without schools tab; ADMIN verifies EN/ID viewports and clears open temp password on gated 401", async ({ page, browserName }) => {
     const api = await mockAdminApi(page, {
       id: "edt-1",
       role: "CONTENT_EDITOR",
@@ -290,16 +290,33 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
       }
     }
 
+    const longEmail =
+      "kepala.sekolah.sdn.bintang.galaksi.nusantara.b2b.admin.0123456789@galaksi-pendidikan.sch.id";
     const gated = api.gateNextSchoolsGet();
-    await page.locator("input[type='email']").fill("kepsek@galaksi.sch.id");
+    await page.locator("input[type='email']").fill(longEmail);
     await page.getByLabel("Nama Tampilan").fill("Pak Budi");
     await page.getByRole("button", { name: "Tambah Staf" }).click();
     await expect(page.getByRole("dialog")).toContainText("pl-E2ETempPassword99");
+    await expect(page.getByRole("dialog")).toContainText(longEmail);
+
+    // Verify long recipient email wraps cleanly inside the modal at 375px mobile width.
+    await page.setViewportSize({ width: 375, height: 812 });
+    await assertNoHorizontalOverflow(page, "credential-modal-mobile");
+    const mobileContained = await page.evaluate((email) => {
+      const root = document.querySelector('[data-credential-print-root="true"]');
+      const card = root?.firstElementChild;
+      const emailDd = [...(root?.querySelectorAll("dd") ?? [])].find((el) =>
+        el.textContent?.includes(email)
+      );
+      if (!card || !emailDd) return false;
+      return emailDd.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1;
+    }, longEmail);
+    expect(mobileContained).toBe(true);
 
     // Verify print output isolates only the credential slip without unrelated staff rows.
     await page.emulateMedia({ media: "print" });
     const printText = await page.evaluate(() => document.body.innerText);
-    expect(printText.split("kepsek@galaksi.sch.id").length - 1).toBe(1);
+    expect(printText.split(longEmail).length - 1).toBe(1);
     expect(printText.split("pl-E2ETempPassword99").length - 1).toBe(1);
     for (let i = 1; i <= 12; i++) {
       const num = String(i).padStart(2, "0");
@@ -316,8 +333,20 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     for (const label of ["Cetak Slip", "Salin Sandi", "Selesai"]) {
       expect(printText).not.toContain(label);
     }
-    const pdfBytes = await page.pdf();
-    expect(pdfBytes.byteLength).toBeGreaterThan(0);
+    const printContained = await page.evaluate((email) => {
+      const root = document.querySelector('[data-credential-print-root="true"]');
+      const card = root?.firstElementChild;
+      const emailDd = [...(root?.querySelectorAll("dd") ?? [])].find((el) =>
+        el.textContent?.includes(email)
+      );
+      if (!card || !emailDd) return false;
+      return emailDd.getBoundingClientRect().right <= card.getBoundingClientRect().right + 1;
+    }, longEmail);
+    expect(printContained).toBe(true);
+    if (browserName === "chromium") {
+      const pdfBytes = await page.pdf();
+      expect(pdfBytes.byteLength).toBeGreaterThan(0);
+    }
     await page.emulateMedia({ media: "screen" });
 
     // Explicitly wait for the post-POST schools GET to arrive before expiring and releasing it.

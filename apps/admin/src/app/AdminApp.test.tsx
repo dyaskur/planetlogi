@@ -420,4 +420,39 @@ describe("apps/admin router, login, role gate, and credential isolation", () => 
     expect(container.querySelector("[role='dialog']")).toBeNull();
     expect(container.textContent).not.toContain("pl-DowngradedSecret88");
   });
+
+  it("re-translates login error banner when switching locale after a failed login", async () => {
+    vi.spyOn(apiClient, "me").mockRejectedValue(new ApiError(401, "unauthenticated"));
+    vi.spyOn(apiClient, "login").mockRejectedValueOnce(new ApiError(401, "invalid credentials"));
+
+    await renderAt("/en/login");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(adminAppEn.loginTitle);
+    });
+
+    const idInput = container.querySelector<HTMLInputElement>("#admin-identifier")!;
+    const pwInput = container.querySelector<HTMLInputElement>("#admin-password")!;
+    await act(async () => {
+      setInputValue(idInput, "admin@planetlogi.local");
+      setInputValue(pwInput, "wrong");
+    });
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    });
+
+    const enError = adminI18n.getFixedT("en")("auth:errorInvalidCredentials");
+    const idError = adminI18n.getFixedT("id")("auth:errorInvalidCredentials");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(enError);
+    });
+
+    const toggleBtn = [...container.querySelectorAll("button")].find((b) =>
+      b.textContent?.includes(adminI18n.getFixedT("en")("common:language.id"))
+    )!;
+    await act(async () => toggleBtn.click());
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(idError);
+    });
+    expect(container.textContent).not.toContain(enError);
+  });
 });

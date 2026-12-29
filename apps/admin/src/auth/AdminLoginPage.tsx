@@ -24,7 +24,9 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<
+    "auth:errorInvalidCredentials" | "auth:errorGeneric" | null
+  >(null);
   const [submitting, setSubmitting] = useState(false);
 
   if (hydrated && user && !sessionExpired && !submitting) {
@@ -39,7 +41,7 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    setErrorMsg(null);
+    setErrorKey(null);
     setSubmitting(true);
     try {
       const res = await apiClient.login(identifier.trim(), password);
@@ -50,9 +52,9 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
     } catch (err) {
       setPassword("");
       if (err instanceof ApiError && err.status === 401) {
-        setErrorMsg(t("auth:errorInvalidCredentials"));
+        setErrorKey("auth:errorInvalidCredentials");
       } else {
-        setErrorMsg(t("auth:errorGeneric"));
+        setErrorKey("auth:errorGeneric");
       }
     } finally {
       setSubmitting(false);
@@ -161,12 +163,12 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
               </div>
             </div>
 
-            {errorMsg ? (
+            {errorKey ? (
               <p
                 role="alert"
                 className="rounded-xl border border-rose-400/40 bg-rose-500/15 px-3.5 py-2.5 text-sm font-semibold text-rose-200"
               >
-                {errorMsg}
+                {t(errorKey)}
               </p>
             ) : null}
 

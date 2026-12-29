@@ -216,4 +216,30 @@ describe("StaffCredentialModal focus and clipboard isolation", () => {
     expect(container.textContent).toContain("Copy Password");
     expect(container.textContent).not.toContain("Copied");
   });
+
+  it("applies wrapping classes to credential values and shrink-0 to row labels", async () => {
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <StaffCredentialModal credModal={credA} onClose={() => {}} />
+        </I18nextProvider>
+      );
+    });
+
+    const card = container.querySelector('[data-credential-print-root="true"]')?.firstElementChild;
+    expect(card?.className).toContain("min-w-0");
+
+    const rows = [...container.querySelectorAll("dl > div")];
+    expect(rows).toHaveLength(5);
+    for (const row of rows.slice(0, 4)) {
+      const dt = row.querySelector("dt")!;
+      const dd = row.querySelector("dd")!;
+      expect(dt.className).toContain("shrink-0");
+      expect(dd.className).toContain("min-w-0");
+      expect(dd.className).toContain("[overflow-wrap:anywhere]");
+    }
+    const tempPasswordDd = container.querySelector('[data-testid="staff-temp-password"]')!;
+    expect(tempPasswordDd.className).toContain("min-w-0");
+    expect(tempPasswordDd.className).toContain("[overflow-wrap:anywhere]");
+  });
 });

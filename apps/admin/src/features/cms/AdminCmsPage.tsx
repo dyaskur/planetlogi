@@ -31,6 +31,7 @@ import {
   type AdminCMSQuestion,
   type EditorialReviewChecklistDTO,
 } from "./cmsApi";
+import i18n from "../../i18n/init";
 import { CMS_NAMESPACE, cmsErrorKey, ensureAdminCmsI18n } from "./cmsI18n";
 import { AdminSchoolsOnboarding } from "../schools/AdminSchoolsOnboarding";
 import {
@@ -40,19 +41,23 @@ import {
 
 ensureAdminCmsI18n();
 
-const initialDraft: AdminCMSQuestion = {
-  code: "",
-  grade: 3,
-  skillCode: "frac-add-like",
-  difficulty: 2,
-  stemEn: "Captain Raka collects 2/5 kg of moon crystals and 1/5 kg more. How much in total?",
-  stemId: "Kapten Raka mengumpulkan 2/5 kg kristal bulan lalu tambah 1/5 kg lagi. Berapa totalnya?",
-  hintEn: "Add the numerators with denominator 5.",
-  hintId: "Jumlahkan pembilang dengan penyebut 5.",
-  correctAnswer: "3/5",
-  solutionStepEn: "2/5 + 1/5 = 3/5 kg",
-  solutionStepId: "2/5 + 1/5 = 3/5 kg",
-};
+function createInitialDraft(): AdminCMSQuestion {
+  const tEn = i18n.getFixedT("en", CMS_NAMESPACE);
+  const tId = i18n.getFixedT("id", CMS_NAMESPACE);
+  return {
+    code: "",
+    grade: 3,
+    skillCode: "frac-add-like",
+    difficulty: 2,
+    stemEn: tEn("sampleDraft.stem"),
+    stemId: tId("sampleDraft.stem"),
+    hintEn: tEn("sampleDraft.hint"),
+    hintId: tId("sampleDraft.hint"),
+    correctAnswer: "3/5",
+    solutionStepEn: tEn("sampleDraft.solutionStep"),
+    solutionStepId: tId("sampleDraft.solutionStep"),
+  };
+}
 
 const emptyChecklist: EditorialReviewChecklistDTO = {
   mathCorrectnessVerified: false,
@@ -120,7 +125,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
   }, []);
 
   const [tab, setTab] = useState<"editor" | "generator" | "tts" | "feedback" | "audit" | "schools">("editor");
-  const [draft, setDraft] = useState<AdminCMSQuestion>(initialDraft);
+  const [draft, setDraft] = useState<AdminCMSQuestion>(() => createInitialDraft());
   const [savedSnapshot, setSavedSnapshot] = useState<AdminCMSQuestion | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
 
@@ -659,7 +664,7 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                 variant="secondary"
                 onClick={() => {
                   if (window.confirm(t("admin.discardDraft"))) {
-                    setDraft({ ...initialDraft });
+                    setDraft(createInitialDraft());
                     setSavedSnapshot(null);
                     setChecklist(emptyChecklist);
                     setReviewNotes("");
@@ -988,7 +993,13 @@ export function AdminCmsPage({ locale }: { locale: Locale }) {
                         </span>
                       ) : null}
                       <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-bold text-emerald-300">
-                        {q.status}
+                        {q.status === "PUBLISHED"
+                          ? tc("statusPublished")
+                          : q.status === "REVIEW"
+                            ? tc("statusReview")
+                            : q.status === "DRAFT"
+                              ? tc("statusDraft")
+                              : q.status}
                       </span>
                       <button
                         type="button"

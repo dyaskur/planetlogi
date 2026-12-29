@@ -479,4 +479,58 @@ describe("AdminSchoolsOnboarding", () => {
     await flush();
     expect(container.textContent).toContain("rapid@galaksi.sch.id");
   });
+
+  it("re-translates school and staff banners when switching locale without dropping interpolated values", async () => {
+    const createdSchool: AdminSchoolSummary = {
+      id: "sch-new",
+      name: "SDN Merdeka 09",
+      countryCode: "ID",
+      timezone: "Asia/Jakarta",
+      rolloverMonth: 7,
+      rolloverDay: 1,
+      licenseSeats: 100,
+      classroomCount: 0,
+      studentCount: 0,
+      staffCount: 0,
+      staff: [],
+      createdAt: "2026-12-29T00:00:00Z",
+    };
+    mocks.getAdminSchools
+      .mockResolvedValueOnce({ schools: [initialSchool] })
+      .mockResolvedValue({ schools: [initialSchool, createdSchool] });
+    mocks.createAdminSchool.mockResolvedValueOnce(createdSchool);
+    mocks.addAdminSchoolMember.mockResolvedValueOnce({
+      schoolId: "sch-new",
+      userId: "usr-2",
+      email: "budi@galaksi.sch.id",
+      displayName: "Pak Budi",
+      role: "SCHOOL_ADMIN",
+      createdNew: false,
+      createdAt: "2026-12-29T00:00:00Z",
+    });
+
+    await i18n.changeLanguage("en");
+    await render();
+
+    const schoolNameInput = container.querySelector<HTMLInputElement>(
+      `input[placeholder="${i18n.t("teacher-admin:admin.schoolNamePlaceholder")}"]`
+    )!;
+    await act(async () => setInputValue(schoolNameInput, "SDN Merdeka 09"));
+    await submitFormContaining(i18n.t("teacher-admin:admin.createSchoolBtn"));
+    await flush();
+    expect(container.textContent).toContain('School "SDN Merdeka 09" created.');
+
+    const emailInput = container.querySelector<HTMLInputElement>("input[type='email']")!;
+    await act(async () => setInputValue(emailInput, "budi@galaksi.sch.id"));
+    await submitFormContaining(i18n.t("teacher-admin:admin.addStaffBtn"));
+    await flush();
+    expect(container.textContent).toContain("budi@galaksi.sch.id");
+    expect(container.textContent).toContain("Existing School Admin account");
+
+    await act(async () => {
+      await i18n.changeLanguage("id");
+    });
+    expect(container.textContent).toContain('Sekolah "SDN Merdeka 09" berhasil dibuat.');
+    expect(container.textContent).toContain("Akun Admin Sekolah yang sudah ada (budi@galaksi.sch.id) ditautkan ke sekolah ini.");
+  });
 });

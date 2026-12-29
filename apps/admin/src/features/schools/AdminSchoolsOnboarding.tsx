@@ -25,6 +25,20 @@ const COMMON_TIMEZONES = [
   "UTC",
 ];
 
+type SchoolBanner =
+  | { kind: "ok"; key: "admin.schoolCreatedSuccess"; name: string }
+  | { kind: "err"; key: string };
+
+type StaffBanner =
+  | {
+      kind: "ok";
+      key: "admin.staffAddedNew" | "admin.staffAttachedExisting";
+      role: "SCHOOL_ADMIN" | "TEACHER";
+      email: string;
+    }
+  | { kind: "ok"; key: "admin.revokeStaffSuccess" }
+  | { kind: "err"; key: string };
+
 export function AdminSchoolsOnboarding({
   onProvisionedCredential,
 }: {
@@ -42,14 +56,14 @@ export function AdminSchoolsOnboarding({
   const [rolloverMonth, setRolloverMonth] = useState(7);
   const [rolloverDay, setRolloverDay] = useState(1);
   const [licenseSeats, setLicenseSeats] = useState(100);
-  const [schoolMsg, setSchoolMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [schoolMsg, setSchoolMsg] = useState<SchoolBanner | null>(null);
 
   // Add staff form state
   const [selectedSchoolId, setSelectedSchoolId] = useState("");
   const [staffEmail, setStaffEmail] = useState("");
   const [staffDisplayName, setStaffDisplayName] = useState("");
   const [staffRole, setStaffRole] = useState<"SCHOOL_ADMIN" | "TEACHER">("SCHOOL_ADMIN");
-  const [staffMsg, setStaffMsg] = useState<{ kind: "ok" | "err"; text: string } | null>(null);
+  const [staffMsg, setStaffMsg] = useState<StaffBanner | null>(null);
 
   // Standalone fallback modal queue when rendered outside AdminCmsPage.
   const [localCredQueue, setLocalCredQueue] = useState<CredentialModalData[]>([]);
@@ -139,13 +153,14 @@ export function AdminSchoolsOnboarding({
       setSelectedSchoolId(created.id);
       setSchoolMsg({
         kind: "ok",
-        text: t("admin.schoolCreatedSuccess", { name: created.name }),
+        key: "admin.schoolCreatedSuccess",
+        name: created.name,
       });
       void qc.invalidateQueries({ queryKey: ["admin-schools", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
-      setSchoolMsg({ kind: "err", text: t(schoolCreateErrorKey(err)) });
+      setSchoolMsg({ kind: "err", key: schoolCreateErrorKey(err) });
     },
     onSettled: (_data, _err, vars) => {
       if (createTokenRef.current === vars.token) {
@@ -210,21 +225,17 @@ export function AdminSchoolsOnboarding({
       const { member, hasTempPassword } = result;
       setStaffEmail("");
       setStaffDisplayName("");
-      const roleLabel =
-        member.role === "SCHOOL_ADMIN"
-          ? t("admin.roleSchoolAdmin")
-          : t("admin.roleTeacher");
       setStaffMsg({
         kind: "ok",
-        text: hasTempPassword
-          ? t("admin.staffAddedNew", { role: roleLabel, email: member.email })
-          : t("admin.staffAttachedExisting", { role: roleLabel, email: member.email }),
+        key: hasTempPassword ? "admin.staffAddedNew" : "admin.staffAttachedExisting",
+        role: member.role,
+        email: member.email,
       });
       void qc.invalidateQueries({ queryKey: ["admin-schools", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
-      setStaffMsg({ kind: "err", text: t(staffAddErrorKey(err)) });
+      setStaffMsg({ kind: "err", key: staffAddErrorKey(err) });
     },
     onSettled: (_data, _err, vars) => {
       if (addTokenRef.current === vars.token) {
@@ -262,12 +273,12 @@ export function AdminSchoolsOnboarding({
     },
     onSuccess: (result, vars) => {
       if (result.stale || !isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
-      setStaffMsg({ kind: "ok", text: t("admin.revokeStaffSuccess") });
+      setStaffMsg({ kind: "ok", key: "admin.revokeStaffSuccess" });
       void qc.invalidateQueries({ queryKey: ["admin-schools", vars.startScope] });
     },
     onError: (err, vars) => {
       if (!isSchoolAdminSessionCurrent(vars.gen, vars.startScope)) return;
-      setStaffMsg({ kind: "err", text: t(staffRevokeErrorKey(err)) });
+      setStaffMsg({ kind: "err", key: staffRevokeErrorKey(err) });
     },
     onSettled: (_data, _err, vars) => {
       if (revokeTokenRef.current === vars.token) {
@@ -430,13 +441,15 @@ export function AdminSchoolsOnboarding({
             {schoolMsg ? (
               <p
                 role={schoolMsg.kind === "err" ? "alert" : "status"}
-                className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                className={`min-w-0 rounded-lg px-3 py-2 text-xs font-semibold [overflow-wrap:anywhere] ${
                   schoolMsg.kind === "ok"
                     ? "bg-emerald-950/60 text-emerald-200"
                     : "bg-rose-950/60 text-rose-200"
                 }`}
               >
-                {schoolMsg.text}
+                {schoolMsg.kind === "ok"
+                  ? t(schoolMsg.key, { name: schoolMsg.name })
+                  : t(schoolMsg.key)}
               </p>
             ) : null}
 
@@ -592,13 +605,23 @@ export function AdminSchoolsOnboarding({
           {staffMsg ? (
             <p
               role={staffMsg.kind === "err" ? "alert" : "status"}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+              className={`min-w-0 rounded-lg px-3 py-2 text-xs font-semibold [overflow-wrap:anywhere] ${
                 staffMsg.kind === "ok"
                   ? "bg-emerald-950/60 text-emerald-200"
                   : "bg-rose-950/60 text-rose-200"
               }`}
             >
-              {staffMsg.text}
+              {staffMsg.kind === "err"
+                ? t(staffMsg.key)
+                : staffMsg.key === "admin.revokeStaffSuccess"
+                  ? t(staffMsg.key)
+                  : t(staffMsg.key, {
+                      role:
+                        staffMsg.role === "SCHOOL_ADMIN"
+                          ? t("admin.roleSchoolAdmin")
+                          : t("admin.roleTeacher"),
+                      email: staffMsg.email,
+                    })}
             </p>
           ) : null}
 

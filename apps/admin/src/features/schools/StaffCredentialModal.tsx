@@ -104,10 +104,10 @@ export function StaffCredentialModal({
       data-credential-print-root="true"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 outline-none"
     >
-      <GalaxyCard className="w-full max-w-md space-y-4 border border-amber-400/40 bg-[#131C3E]">
+      <GalaxyCard className="w-full max-w-md min-w-0 space-y-4 border border-amber-400/40 bg-[#131C3E]">
         <div className="flex items-start gap-3">
           <KeyRound className="mt-0.5 h-6 w-6 shrink-0 text-amber-300" />
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <h3 id="staff-cred-title" className="text-lg font-extrabold text-white">
               {t("admin.credentialModalTitle")}
             </h3>
@@ -117,34 +117,40 @@ export function StaffCredentialModal({
           </div>
         </div>
 
-        <dl className="space-y-2 rounded-xl border border-white/10 bg-[#0B1229] p-4 text-sm">
-          <div className="flex justify-between gap-2">
-            <dt className="text-slate-400">{t("admin.credentialLabelSchool")}</dt>
-            <dd className="font-semibold text-white">{credModal.schoolName}</dd>
+        <dl className="min-w-0 space-y-2 rounded-xl border border-white/10 bg-[#0B1229] p-4 text-sm">
+          <div className="flex min-w-0 justify-between gap-2">
+            <dt className="shrink-0 text-slate-400">{t("admin.credentialLabelSchool")}</dt>
+            <dd className="min-w-0 text-right font-semibold text-white [overflow-wrap:anywhere]">
+              {credModal.schoolName}
+            </dd>
           </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-slate-400">{t("admin.credentialLabelName")}</dt>
-            <dd className="font-semibold text-white">{credModal.member.displayName}</dd>
+          <div className="flex min-w-0 justify-between gap-2">
+            <dt className="shrink-0 text-slate-400">{t("admin.credentialLabelName")}</dt>
+            <dd className="min-w-0 text-right font-semibold text-white [overflow-wrap:anywhere]">
+              {credModal.member.displayName}
+            </dd>
           </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-slate-400">{t("admin.credentialLabelEmail")}</dt>
-            <dd className="font-semibold text-white">{credModal.member.email}</dd>
+          <div className="flex min-w-0 justify-between gap-2">
+            <dt className="shrink-0 text-slate-400">{t("admin.credentialLabelEmail")}</dt>
+            <dd className="min-w-0 text-right font-semibold text-white [overflow-wrap:anywhere]">
+              {credModal.member.email}
+            </dd>
           </div>
-          <div className="flex justify-between gap-2">
-            <dt className="text-slate-400">{t("admin.credentialLabelRole")}</dt>
-            <dd className="font-semibold text-indigo-200">
+          <div className="flex min-w-0 justify-between gap-2">
+            <dt className="shrink-0 text-slate-400">{t("admin.credentialLabelRole")}</dt>
+            <dd className="min-w-0 text-right font-semibold text-indigo-200 [overflow-wrap:anywhere]">
               {credModal.member.role === "SCHOOL_ADMIN"
                 ? t("admin.roleSchoolAdmin")
                 : t("admin.roleTeacher")}
             </dd>
           </div>
-          <div className="flex flex-col gap-1 border-t border-white/10 pt-2">
+          <div className="flex min-w-0 flex-col gap-1 border-t border-white/10 pt-2">
             <dt className="text-xs uppercase text-slate-400">
               {t("admin.credentialLabelTempPassword")}
             </dt>
             <dd
               data-testid="staff-temp-password"
-              className="select-all rounded-lg bg-[#162044] px-3 py-2 font-mono text-base font-bold tracking-wider text-amber-200"
+              className="min-w-0 select-all rounded-lg bg-[#162044] px-3 py-2 font-mono text-base font-bold tracking-wider text-amber-200 [overflow-wrap:anywhere]"
             >
               {credModal.member.tempPassword}
             </dd>
