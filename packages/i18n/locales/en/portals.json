@@ -63,7 +63,7 @@
     "reminderOff": "Off",
     "reminderTimeUnavailable": "Time unavailable",
     "reminderLoadError": "Couldn't load reminder settings.",
-    "readOnlyNotice": "These values are read-only on this page. Only a parent can change the language and Brain Galaxy limits.",
+    "readOnlyNotice": "These values are read-only on this page. Only a parent can change the saved language preference and Brain Galaxy limits.",
     "parentPortalGuidance": "Ask your parent to sign in with their own account to open the Parent Portal.",
     "otpCodeLabel": "6-digit OTP code",
     "otpCodePlaceholder": "000000",
