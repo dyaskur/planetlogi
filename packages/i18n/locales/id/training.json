@@ -105,6 +105,8 @@
   "weeklyGoal": {
     "title": "Target Latihan Mingguan",
     "editBtn": "Ubah Target",
+    "showBtn": "Tampilkan",
+    "hideBtn": "Sembunyikan",
     "progressQuestions": "{{current}} / {{target}} soal minggu ini",
     "progressDays": "{{current}} / {{target}} hari aktif minggu ini",
     "completedBadge": "Target Tercapai!",
