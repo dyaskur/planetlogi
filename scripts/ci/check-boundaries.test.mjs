@@ -120,7 +120,9 @@ test("resolves workspace directory and extensionless file symlinks", (t) => {
 });
 
 test("validates TypeScript path aliases including shadowing, hash prefixes and fallback priority", (t) => {
-  const { root, put } = fixture(t);
+  const { root, put, link } = fixture(t);
+  link("../../../../packages/ui", "apps/web/node_modules/@planetlogi/ui", "dir");
+  put("packages/ui/index.ts", "export const ui = {};");
   put("packages/games/package.json", '{"name":"@planetlogi/games"}');
   put("packages/games/tsconfig.json", JSON.stringify({
     compilerOptions: {
@@ -137,7 +139,11 @@ test("validates TypeScript path aliases including shadowing, hash prefixes and f
 
   put("apps/web/package.json", JSON.stringify({
     name: "@planetlogi/web",
-    imports: { "#secret/*": "../../packages/ui/src/*" },
+    imports: {
+      "#secret/*": "../../packages/ui/src/*",
+      "#ui": "@planetlogi/ui",
+      "#ui-private": "@planetlogi/ui/src/button",
+    },
   }));
   put("apps/web/tsconfig.json", JSON.stringify({
     compilerOptions: {
@@ -155,12 +161,15 @@ test("validates TypeScript path aliases including shadowing, hash prefixes and f
     'import "#secret/button.ts";',
     'import "@alias/local";',
     'import "@alias/only-admin";',
+    'import "#ui";',
+    'import "#ui-private";',
   ].join("\n"));
 
   assert.deepEqual(checkBoundaries(root), [
     "apps/web/src/aliases.ts:1 #admin/only-admin — cannot import another app",
     "apps/web/src/aliases.ts:2 #secret/button.ts — use the public package export",
     "apps/web/src/aliases.ts:4 @alias/only-admin — cannot import another app",
+    "apps/web/src/aliases.ts:6 #ui-private — private package path",
     "packages/games/src/index.ts:1 @planetlogi/ui — cannot import another app",
     "packages/games/src/index.ts:2 @planetlogi/ui/button — use the public package export",
   ]);
@@ -174,7 +183,7 @@ test("checks literal Vite import.meta.glob and globEager patterns, base option a
   link("../../../packages/ui/src", "apps/web/src/linked", "dir");
   put("apps/web/src/main.ts", [
     'const okLocal = import.meta.glob("./local/*.ts");',
-    'const okRoot = import.meta.glob(["/src/*.ts", "!./linked/**", "!../../../packages/ui/src/button.ts"]);',
+    'const okExcluded = import.meta.glob(["/src/**/*.ts", "!./linked/**", "!../../../packages/ui/src/button.ts"]);',
     'const badDirect = import.meta.glob("../../../packages/ui/src/button.ts", { eager: true });',
     'const badArray = import.meta.glob(["./ok.ts", "../../../packages/ui/src/**/*.ts"]);',
     'const badApp = import.meta.glob("../../admin/**/*.ts");',
@@ -185,6 +194,7 @@ test("checks literal Vite import.meta.glob and globEager patterns, base option a
     'const badBase = import.meta.glob("./*.ts", { base: "../../admin/src", eager: true });',
     'const badQuestion = import.meta.glob("../../?dmin/src/*.ts");',
     'const badLocalLink = import.meta.glob("./**/private.ts");',
+    'const badRootWithBase = import.meta.glob("/../../packages/ui/src/*.ts", { base: "./routes", eager: true });',
   ].join("\n"));
   assert.deepEqual(checkBoundaries(root), [
     "apps/web/src/main.ts:3 ../../../packages/ui/src/button.ts — use the public package export",
@@ -197,6 +207,7 @@ test("checks literal Vite import.meta.glob and globEager patterns, base option a
     "apps/web/src/main.ts:10 ./*.ts — cannot import another app",
     "apps/web/src/main.ts:11 ../../?dmin/src/*.ts — cannot import another app",
     "apps/web/src/main.ts:12 ./**/private.ts — use the public package export",
+    "apps/web/src/main.ts:13 /../../packages/ui/src/*.ts — use the public package export",
   ]);
 });
 
