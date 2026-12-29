@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { extname, join, resolve } from "node:path";
+import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { AddressInfo } from "node:net";
 import { expect, test } from "@playwright/test";
 import { handleAdminApiProxy } from "../../apps/admin/functions/_lib/proxy";
@@ -31,6 +31,16 @@ const MIME_TYPES: Record<string, string> = {
   ".json": "application/json; charset=utf-8",
   ".ico": "image/x-icon",
 };
+
+function isContainedInDir(baseDir: string, targetPath: string): boolean {
+  const relPath = relative(baseDir, targetPath);
+  return (
+    relPath !== "" &&
+    relPath !== ".." &&
+    !relPath.startsWith(`..${sep}`) &&
+    !isAbsolute(relPath)
+  );
+}
 
 function parseCookies(cookieHeader: string | undefined): Map<string, string> {
   const map = new Map<string, string>();
@@ -364,7 +374,8 @@ test.describe("Two-host session isolation (web localhost vs admin 127.0.0.1 via 
 
       const rel = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
       const candidate = resolve(adminDistDir, rel);
-      const isSafe = candidate.startsWith(`${adminDistDir}/`) && existsSync(candidate) && statSync(candidate).isFile();
+      const isSafe =
+        isContainedInDir(adminDistDir, candidate) && existsSync(candidate) && statSync(candidate).isFile();
       const targetFile = isSafe ? candidate : join(adminDistDir, "index.html");
       const ext = extname(targetFile);
       res.statusCode = 200;

@@ -25,6 +25,15 @@ test("validates exact HTTPS origins and rejects insecure or malformed values", (
     "https://api.example.test//",
     "https://api.example.test:",
     "https://api%2eexample.test",
+    " https://api.example.test",
+    "https://api.example.test\r\n",
+    "\thttps://api.example.test",
+    "https://192.0.2.1.:443",
+    "https://192.0.2.1.",
+    "https://api..example.test",
+    "https://.api.example.test",
+    "https://api.example.test:0443",
+    "https://api.example.test:0",
   ]) {
     assert.throws(() => validateHttpsOrigin(bad, "ADMIN_API_UPSTREAM_ORIGIN"), bad);
     assert.throws(
