@@ -312,7 +312,10 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 
 	// A path as the version before this one stored it: the first templates of
 	// the grade, no "replaced" field.
-	old := NewService(nil, nil).newSessionLocked(studentID, &studentPrefs{grade: 1, tier: TierElementary}, "2099-03-01", nil)
+	old, err := NewService(nil, nil).newSessionLocked(studentID, &studentPrefs{grade: 1, tier: TierElementary}, "2099-03-01", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for i, sl := range old.slots {
 		sl.templateCode = mathengine.TemplatesForGrade(1)[i].Code
 		sl.generatorVersion = mathengine.CurrentTemplateVersion(sl.templateCode)
@@ -575,6 +578,47 @@ func TestRepickExcludesReplacedTemplates(t *testing.T) {
 				t.Fatalf("%s restored %s", action, old)
 			}
 		}
+	}
+}
+
+func TestSetCurriculaAndSetTierRejectEmptyEligiblePool(t *testing.T) {
+	ctx := context.Background()
+	id := "empty-pool"
+	start := []string{"SINGAPORE_MOE", "HOTS_WHEEL"}
+	svc, _ := varietyService(id, studentPrefs{grade: 2, tier: TierElementary, totalSP: 100, activeCurricula: start})
+	before, err := svc.GetToday(ctx, id, 2, "Asia/Jakarta", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sess := svc.sessions[id+":"+before.LocalDate]
+	hots := &studentPrefs{grade: 2, tier: TierElementary, activeCurricula: []string{"HOTS_WHEEL"}}
+	for _, tmpl := range templatesForPrefs(hots) {
+		sess.replaced = append(sess.replaced, tmpl.Code)
+	}
+	questions := slotTemplates(sess.slots)
+	if _, err := svc.SetCurricula(ctx, id, 2, "Asia/Jakarta", "en", []string{"HOTS_WHEEL"}); err != ErrNoEligibleQuestions {
+		t.Fatalf("SetCurricula error = %v, want %v", err, ErrNoEligibleQuestions)
+	}
+	if !sameCurricula(svc.prefs[id].activeCurricula, start) {
+		t.Fatalf("active curricula changed to %v", svc.prefs[id].activeCurricula)
+	}
+	if after := slotTemplates(sess.slots); !slices.Equal(after, questions) {
+		t.Fatalf("questions changed from %v to %v", questions, after)
+	}
+	for _, tmpl := range templatesForPrefs(&studentPrefs{grade: 2, tier: TierElementary, activeCurricula: start}) {
+		if !slices.Contains(sess.replaced, tmpl.Code) {
+			sess.replaced = append(sess.replaced, tmpl.Code)
+		}
+	}
+	questions = slotTemplates(sess.slots)
+	if _, err := svc.SetTier(ctx, id, 2, "Asia/Jakarta", "en", TierAdvanced); err != ErrNoEligibleQuestions {
+		t.Fatalf("SetTier error = %v, want %v", err, ErrNoEligibleQuestions)
+	}
+	if svc.prefs[id].tier != TierElementary || sess.tier != TierElementary {
+		t.Fatalf("tier changed to %s/%s", svc.prefs[id].tier, sess.tier)
+	}
+	if after := slotTemplates(sess.slots); !slices.Equal(after, questions) {
+		t.Fatalf("questions changed after SetTier from %v to %v", questions, after)
 	}
 }
 

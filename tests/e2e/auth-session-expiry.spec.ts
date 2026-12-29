@@ -559,12 +559,16 @@ for (const locale of ["en", "id"] as const) {
     test(`Daily Orbit replacement availability and reward ${locale} ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       const session = makeDailyOrbitSession(locale);
-      const slots = session.slots.map((slot, i) => ({ ...slot, replacementOptions: i === 0 ? { easier: 1 } : {} }));
+      const slots = session.slots.map((slot, i) => ({
+        ...slot,
+        replacementOptions: i === 0 ? { easier: 1 } : {},
+        replacementTokens: i === 0 ? { easier: "preview-token-easier" } : {},
+      }));
       await page.route("**/api/v1/auth/me", (route) => route.fulfill({ json: { user: { ...MOCK_STUDENT, preferredLocale: locale } } }));
       await page.route("**/api/v1/notifications**", (route) => route.fulfill({ json: { items: [] } }));
       await page.route("**/api/v1/bonus-gift", (route) => route.fulfill({ json: { claimed: true, rewardAc: 2 } }));
       let unavailable = false;
-      await page.route("**/api/v1/daily-orbit/today**", (route) => route.fulfill({ json: { ...session, slots: unavailable ? slots.map((slot) => ({ ...slot, replacementOptions: {} })) : slots } }));
+      await page.route("**/api/v1/daily-orbit/today**", (route) => route.fulfill({ json: { ...session, slots: unavailable ? slots.map((slot) => ({ ...slot, replacementOptions: {}, replacementTokens: {} })) : slots } }));
       await page.goto(`/${locale}/daily-orbit`);
       await page.getByRole("button", { name: locale === "en" ? /Change Question/ : /Ganti Soal/ }).click();
       await expect(page.getByRole("button", { name: locale === "en" ? /Make it easier.*1 SP if correct/ : /Buat lebih mudah.*1 SP jika benar/ })).toBeVisible();

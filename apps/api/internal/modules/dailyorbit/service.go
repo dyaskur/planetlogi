@@ -46,6 +46,7 @@ var (
 	ErrQuestionReplaced       = errors.New("question was replaced; please refresh")
 	ErrNoReplacementAvailable = errors.New("no replacement question available for this grade")
 	ErrInvalidCurricula       = errors.New("at least one valid curriculum code is required")
+	ErrNoEligibleQuestions    = errors.New("no eligible question available for the selected curricula")
 )
 
 var validCurriculaSet = map[string]bool{
@@ -330,7 +331,7 @@ func derivePickSeed(studentID, localDate string, prefs *studentPrefs) int64 {
 // pickForPendingSlots chooses a template for every pending slot from the
 // student's current tier and curricula. Answered slots stay as they are and
 // count as used, so their skills do not come up again that day.
-func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSession, recent [][]string) {
+func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSession, recent [][]string) error {
 	fixed := make(map[int]string)
 	for i, sl := range sess.slots {
 		if sl.status != SlotPending {
@@ -340,7 +341,7 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 	minLevel, maxLevel := tierLevels(prefs.tier)
 	pool := slices.DeleteFunc(templatesForPrefs(prefs), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
 	if len(pool) == 0 {
-		return
+		return ErrNoEligibleQuestions
 	}
 	picked := mathengine.PickTemplates(pool, mathengine.PickRules{
 		Count:    len(sess.slots),
@@ -362,6 +363,7 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 		}
 	}
 	avoidRepeatedQuestions(sess, changed)
+	return nil
 }
 
 // avoidRepeatedQuestions gives a changed slot new numbers while it shows the
@@ -412,7 +414,10 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 		if err != nil {
 			return nil, err
 		}
-		sess := s.newSessionLocked(studentID, prefs, localDate, recent)
+		sess, err := s.newSessionLocked(studentID, prefs, localDate, recent)
+		if err != nil {
+			return nil, err
+		}
 		sess.recent = recent
 		if err := s.saveSessionPG(ctx, studentID, sess); err != nil {
 			return nil, err
@@ -424,7 +429,10 @@ func (s *Service) getOrCreateSessionLocked(ctx context.Context, studentID string
 		return sess, nil
 	}
 	recent := s.recentTemplatesMemory(studentID, localDate)
-	sess := s.newSessionLocked(studentID, prefs, localDate, recent)
+	sess, err := s.newSessionLocked(studentID, prefs, localDate, recent)
+	if err != nil {
+		return nil, err
+	}
 	sess.recent = recent
 	s.sessions[key] = sess
 	return sess, nil
@@ -463,7 +471,7 @@ func slotTemplates(slots []*internalSlot) []string {
 	return codes
 }
 
-func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localDate string, recent [][]string) *internalSession {
+func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localDate string, recent [][]string) (*internalSession, error) {
 	sess := &internalSession{
 		localDate: localDate,
 		tier:      prefs.tier,
@@ -481,8 +489,10 @@ func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localD
 			status:    SlotPending,
 		}
 	}
-	pickForPendingSlots(studentID, prefs, sess, recent)
-	return sess
+	if err := pickForPendingSlots(studentID, prefs, sess, recent); err != nil {
+		return nil, err
+	}
+	return sess, nil
 }
 
 func (s *Service) GetToday(ctx context.Context, studentID string, grade int, tz, locale string) (SessionView, error) {
@@ -933,15 +943,19 @@ func (s *Service) SetTier(ctx context.Context, studentID string, grade int, tz, 
 		}
 		// Choosing the tier that is already active leaves today's path alone.
 		changed := sess.tier != tier || prefs.tier != tier
-		prefs.tier = tier
-		sess.tier = tier
 		if changed {
 			recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
 			if err != nil {
 				return err
 			}
-			pickForPendingSlots(studentID, prefs, sess, recent)
+			updated := *prefs
+			updated.tier = tier
+			if err := pickForPendingSlots(studentID, &updated, sess, recent); err != nil {
+				return err
+			}
 		}
+		prefs.tier = tier
+		sess.tier = tier
 		if err := s.savePrefsPG(ctx, studentID, prefs); err != nil {
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
 		}
@@ -985,14 +999,18 @@ func (s *Service) SetCurricula(ctx context.Context, studentID string, grade int,
 			return err
 		}
 		changed := !sameCurricula(prefs.activeCurricula, valid)
-		prefs.activeCurricula = valid
 		if changed {
 			recent, err := s.recentTemplates(ctx, studentID, sess.localDate)
 			if err != nil {
 				return err
 			}
-			pickForPendingSlots(studentID, prefs, sess, recent)
+			updated := *prefs
+			updated.activeCurricula = valid
+			if err := pickForPendingSlots(studentID, &updated, sess, recent); err != nil {
+				return err
+			}
 		}
+		prefs.activeCurricula = valid
 		if err := s.savePrefsPG(ctx, studentID, prefs); err != nil {
 			return fmt.Errorf("persist daily orbit prefs: %w", err)
 		}
@@ -1298,6 +1316,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if errors.Is(err, ErrTierLocked) {
 				return nil, huma.Error403Forbidden(err.Error())
 			}
+			if errors.Is(err, ErrNoEligibleQuestions) {
+				return nil, huma.Error400BadRequest(err.Error())
+			}
 			return nil, huma.Error503ServiceUnavailable("daily orbit unavailable")
 		}
 		return &struct{ Body SessionView }{Body: sess}, nil
@@ -1322,7 +1343,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		sess, err := h.svc.SetCurricula(ctx, id, grade, tz, locale, in.Body.Curricula)
 		if err != nil {
-			if errors.Is(err, ErrInvalidCurricula) {
+			if errors.Is(err, ErrInvalidCurricula) || errors.Is(err, ErrNoEligibleQuestions) {
 				return nil, huma.Error400BadRequest(err.Error())
 			}
 			return nil, huma.Error503ServiceUnavailable("daily orbit unavailable")
