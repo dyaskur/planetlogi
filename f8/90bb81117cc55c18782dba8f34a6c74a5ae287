@@ -1,0 +1,14 @@
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx
+  h_cd75ea2bdd5ed4 57,119-121,129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f890bb81117cc55c18782dba8f34a6c74a5ae287",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
