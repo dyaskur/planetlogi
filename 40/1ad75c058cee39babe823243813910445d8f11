@@ -1,0 +1,16 @@
+apps/web/src/routes/$locale/super-nova/CosmicScene.tsx
+  h_cd75ea2bdd5ed4 269-272
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.tsx
+  h_cd75ea2bdd5ed4 142,184,282,307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "401ad75c058cee39babe823243813910445d8f11",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
