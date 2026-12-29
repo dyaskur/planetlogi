@@ -96,7 +96,7 @@ When enabled in Phase 5, PlanetLogi introduces a generous, child-friendly **Free
 
 ## 3. Phased Implementation Roadmap (A–Z)
 
-All tasks below map 1-to-1 to Task IDs in [`TASKS.md`](./TASKS.md).
+Historical Phase 0–5 task IDs are archived in [`TASKS.md`](../TASKS.md) (frozen / read-only); active work is tracked in GitHub Issues and Pull Requests.
 
 ### Phase 0 — Foundation & Architecture (Weeks 1–2)
 - **Objective**: Stand up monorepo, PostgreSQL/Redis infrastructure, full DB schema v1, `en`/`id` i18n framework, PlanetLogi Galaxy Design System, Auth/RBAC, Persistent App Shell, PWA manifest, and Economy Ledger core.
@@ -126,7 +126,7 @@ All tasks below map 1-to-1 to Task IDs in [`TASKS.md`](./TASKS.md).
 
 ## 4. Parallel Multi-Agent Staffing Matrix
 
-Up to **6–8 specialized agents** can operate concurrently by following [`AGENTS.md`](./AGENTS.md) and claiming independent tracks in [`TASKS.md`](./TASKS.md):
+Up to **6–8 specialized agents** can operate concurrently by following [`AGENTS.md`](../AGENTS.md) and coordinating independent tracks via GitHub Issues and Pull Requests:
 
 | Agent Slot | Primary Track(s) | Parallel Focus Across Phases |
 |---|---|---|
@@ -154,7 +154,7 @@ Up to **6–8 specialized agents** can operate concurrently by following [`AGENT
 
 | Risk | Severity | Mitigation |
 |---|---|---|
-| **Parallel agent merge conflicts** on shared schema/i18n files | High | Enforce `TASKS.md` `[~]` claim locks, namespaced per-feature locale JSONs, and directory ownership rules in `AGENTS.md` |
+| **Parallel agent merge conflicts** on shared schema/i18n files | High | Track active work in GitHub Issues/PRs (keep `TASKS.md` frozen/read-only), use namespaced per-feature locale JSONs, and follow directory ownership rules in `AGENTS.md` |
 | **Question bank running dry or low quality** | High | Build deterministic Procedural Generator in Phase 1 + CMS dual-locale QA gate before publishing |
 | **Screen-time / game addiction pushback from parents** | Medium | Server-enforced 25-min Brain Galaxy cap, operating hours, earn-to-play Astro Coins, and transparent Parent Portal controls |
 | **Child privacy / UU PDP & COPPA non-compliance** | Critical | Zero ad trackers, zero free-text child chat, masked leaderboard names, Parent OTP gate, automated data deletion & Phase 5 security audit |
