@@ -41,6 +41,7 @@
   "sessionProgress": "Soal {{current}} dari {{total}} — Selesaikan 10 soal untuk membuka hadiah!",
   "backToSkills": "Kembali ke Daftar Materi",
   "modeSkills": "Jalur Materi",
+  "alreadyAnswered": "Soal ini sudah pernah kamu jawab. Ini jawaban pertamamu, dan itulah yang dihitung.",
   "modeSpeedDrill": "Latihan Cepat",
   "difficulty": {
     "label": "Tingkat Kesulitan",

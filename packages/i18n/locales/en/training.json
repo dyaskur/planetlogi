@@ -41,6 +41,7 @@
   "sessionProgress": "Question {{current}} of {{total}} — Complete 10 questions to unlock rewards!",
   "backToSkills": "Back to Skill List",
   "modeSkills": "Skill Tracks",
+  "alreadyAnswered": "You already answered this question. This is your first answer, and it is the one that counts.",
   "modeSpeedDrill": "Speed Drill",
   "difficulty": {
     "label": "Difficulty",

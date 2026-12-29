@@ -234,7 +234,7 @@ export interface PracticeSession {
 
 export type PracticeSessionProgress = Pick<
   PracticeSession,
-  "sessionId" | "skillCode" | "answered" | "correct" | "starsEarned" | "bookmarkedIndexes"
+  "sessionId" | "skillCode" | "answered" | "answeredIndexes" | "correct" | "starsEarned" | "bookmarkedIndexes"
 >;
 
 export interface BookmarkResponse {
@@ -2031,7 +2031,13 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       answers: Record<string, string>,
       locale: string
     ) {
-      return request<{ result: GradeResult; session: PracticeSessionProgress }>(
+      return request<{
+        result: GradeResult;
+        session: PracticeSessionProgress;
+        /** The question was answered before; `result` belongs to `submittedAnswer`, the first answer. */
+        alreadyAnswered?: boolean;
+        submittedAnswer?: Record<string, string>;
+      }>(
         `/api/v1/training/sessions/submit?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ sessionId, questionIndex, answers }) }
       );

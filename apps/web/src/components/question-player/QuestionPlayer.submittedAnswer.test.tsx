@@ -199,6 +199,32 @@ describe("QuestionPlayer submitted answer visibility", () => {
     }
   );
 
+  it.each([
+    ["en", "Tens", "Ones"],
+    ["id", "Puluhan", "Satuan"],
+  ] as const)("names the parts in the order of the boxes in both answers (%s)", async (locale, tens, ones) => {
+    await renderPlayer(locale, {
+      mode: "DAILY_ORBIT",
+      question: {
+        ...numericQuestion,
+        inputType: "multi_numeric",
+        parts: [
+          { key: "tens", label: tens },
+          { key: "ones", label: ones },
+        ],
+      },
+      locked: true,
+      isCorrect: false,
+      // As the server sends them: in alphabetical order.
+      submittedAnswer: { ones: "3", tens: "8" },
+      workedSolution: { correctAnswers: { ones: "8", tens: "3" }, steps: [] },
+    });
+
+    const copy = resources[locale].player;
+    expect(container.textContent).toContain(`${copy.yourAnswer}: ${tens}: 8, ${ones}: 3`);
+    expect(container.textContent).toContain(`${copy.correctAnswer}: ${tens}: 3, ${ones}: 8`);
+  });
+
   it.each(["en", "id"] as const)(
     "marks both the chosen and correct MCQ options after submission (%s)",
     async (locale) => {

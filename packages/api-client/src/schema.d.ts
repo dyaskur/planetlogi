@@ -5550,8 +5550,14 @@ export interface components {
              * @example https://example.com/schemas/Training-submit-answerResponse.json
              */
             readonly $schema?: string;
+            /** @description The question was answered before; result is that first answer's, and nothing was changed */
+            alreadyAnswered: boolean;
             result: components["schemas"]["GradeResult"];
             session: components["schemas"]["PracticeSession"];
+            /** @description The first answer, when alreadyAnswered is true */
+            submittedAnswer?: {
+                [key: string]: string;
+            };
         };
         "Training-weekly-goal-updateRequest": {
             /**
