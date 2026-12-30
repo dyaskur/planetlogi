@@ -1,6 +1,7 @@
 import { Outlet, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
+import { SessionExpiredModal } from "../../components/auth/SessionExpiredModal";
 import { PortalShell, type PortalNavItem } from "../shared/PortalShell";
 
 export function ParentShell() {
@@ -25,13 +26,12 @@ export function ParentShell() {
   return (
     <PortalShell
       locale={locale}
-      portalMode="parent"
       badgeLabel={t("portalShell.parentBadge")}
       brandTitle={t("portalShell.parentTitle")}
       homeTo="/$locale/parent"
       navItems={navItems}
       showAuthControls={true}
-      showSessionExpiredModal={true}
+      sessionExpiredModal={<SessionExpiredModal locale={locale} portalMode="parent" />}
     >
       <Outlet />
     </PortalShell>

@@ -5,7 +5,7 @@ import {
   redirect,
   useParams,
 } from "@tanstack/react-router";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
 import { detectInitialLocale } from "../../i18n/init";
 import { LoginPage } from "../../routes/$locale/(auth)/login/LoginPage";
 import { ForgotPasswordPage } from "../../routes/$locale/(auth)/forgot-password/ForgotPasswordPage";
@@ -218,7 +218,7 @@ const astroQuizRoute = createRoute({
 const assignmentsRoute = createRoute({
   getParentRoute: () => studentShellRoute,
   path: "/assignments",
-  component: withStudentGate((locale) => <AssignmentsPage locale={locale} />),
+  component: withStudentGate((locale) => <AssignmentsPage locale={locale} portalMode="student" />),
 });
 const profileSettingsRoute = createRoute({
   getParentRoute: () => studentShellRoute,
@@ -290,7 +290,7 @@ const whatsNewRoute = createRoute({
   path: "/whats-new",
   component: function StudentWhatsNewView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <WhatsNewPage locale={normalizeLocale(locale)} />;
+    return <WhatsNewPage locale={normalizeLocale(locale)} portalMode="student" />;
   },
 });
 const leaderboardRoute = createRoute({
@@ -298,7 +298,7 @@ const leaderboardRoute = createRoute({
   path: "/leaderboard",
   component: function StudentLeaderboardView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LeaderboardPage locale={normalizeLocale(locale)} />;
+    return <LeaderboardPage locale={normalizeLocale(locale)} portalMode="student" />;
   },
 });
 const pricingRoute = createRoute({
@@ -306,7 +306,7 @@ const pricingRoute = createRoute({
   path: "/pricing",
   component: function StudentPricingView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <PricingPage locale={normalizeLocale(locale)} />;
+    return <PricingPage locale={normalizeLocale(locale)} portalMode="student" />;
   },
 });
 const notFoundSplatRoute = createRoute({

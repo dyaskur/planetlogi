@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { GraduationCap, Rocket, ShieldCheck, Users } from "lucide-react";
-import type { Locale } from "@planetlogi/i18n";
+import type { Locale } from "@planetlogi/i18n/config";
 import { GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { buildPortalUrl, type PortalKey } from "../../config/portalUrls";
 

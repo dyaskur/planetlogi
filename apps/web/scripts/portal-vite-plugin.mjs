@@ -2,6 +2,10 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolvePortalBuildConfig } from "./portal-build-config.mjs";
+import {
+  buildPortalEdgeWorkerSource,
+  buildPortalRoutesJson,
+} from "./portal-edge-worker.mjs";
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
 
@@ -67,16 +71,35 @@ export function createPortalBuildPlugin(config) {
       });
     },
     writeBundle(options) {
-      if (!config.noindex) return;
       const outDir = options?.dir || resolve(webDir, config.outDir);
-      const headersPath = resolve(outDir, "_headers");
-      if (!existsSync(headersPath)) return;
-      const existing = readFileSync(headersPath, "utf8");
-      if (!/x-robots-tag:\s*noindex/i.test(existing)) {
-        const next = /^\/\*\s*$/m.test(existing)
-          ? existing.replace(/^(\/\*\s*)$/m, "$1\n  X-Robots-Tag: noindex, nofollow")
-          : `${existing.trimEnd()}\n  X-Robots-Tag: noindex, nofollow\n`;
-        writeFileSync(headersPath, next, "utf8");
+      if (config.noindex) {
+        const headersPath = resolve(outDir, "_headers");
+        if (existsSync(headersPath)) {
+          const existing = readFileSync(headersPath, "utf8");
+          if (!/x-robots-tag:\s*noindex/i.test(existing)) {
+            const next = /^\/\*\s*$/m.test(existing)
+              ? existing.replace(/^(\/\*\s*)$/m, "$1\n  X-Robots-Tag: noindex, nofollow")
+              : `${existing.trimEnd()}\n  X-Robots-Tag: noindex, nofollow\n`;
+            writeFileSync(headersPath, next, "utf8");
+          }
+        }
+      }
+      if (config.portal !== "all" && config.portal !== "public") {
+        writeFileSync(
+          resolve(outDir, "_worker.js"),
+          buildPortalEdgeWorkerSource({
+            portal: config.portal,
+            prodApiUpstreamOrigin: process.env.PORTAL_API_UPSTREAM_ORIGIN ?? "",
+            previewApiUpstreamOrigin: process.env.PORTAL_PREVIEW_API_UPSTREAM_ORIGIN ?? "",
+            expectedOrigin: process.env.PORTAL_SITE_ORIGIN ?? "",
+          }),
+          "utf8"
+        );
+        writeFileSync(
+          resolve(outDir, "_routes.json"),
+          `${JSON.stringify(buildPortalRoutesJson({ portal: config.portal }), null, 2)}\n`,
+          "utf8"
+        );
       }
     },
   };

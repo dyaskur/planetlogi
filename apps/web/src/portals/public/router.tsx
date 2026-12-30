@@ -5,7 +5,7 @@ import {
   redirect,
   useParams,
 } from "@tanstack/react-router";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
 import { detectInitialLocale } from "../../i18n/init";
 import { LandingPage } from "../../routes/$locale/(marketing)/LandingPage";
 import { PricingPage } from "../../routes/$locale/pricing/PricingPage";
@@ -102,7 +102,7 @@ const pricingRoute = createRoute({
   path: "/pricing",
   component: function PublicPricingView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <PricingPage locale={normalizeLocale(locale)} />;
+    return <PricingPage locale={normalizeLocale(locale)} portalMode="public" />;
   },
 });
 
@@ -120,7 +120,7 @@ const whatsNewRoute = createRoute({
   path: "/whats-new",
   component: function PublicWhatsNewView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <WhatsNewPage locale={normalizeLocale(locale)} />;
+    return <WhatsNewPage locale={normalizeLocale(locale)} portalMode="public" />;
   },
 });
 
@@ -129,7 +129,7 @@ const leaderboardRoute = createRoute({
   path: "/leaderboard",
   component: function PublicLeaderboardView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LeaderboardPage locale={normalizeLocale(locale)} />;
+    return <LeaderboardPage locale={normalizeLocale(locale)} portalMode="public" />;
   },
 });
 

@@ -22,6 +22,7 @@ vi.mock("../../i18n/init", () => ({
 vi.mock("../../store/authStore", () => ({
   apiClient: {
     getLiveFeed: vi.fn(async () => ({ items: [] })),
+    getBillingPlans: vi.fn(async () => ({ plans: [] })),
     getNotifications: vi.fn(async () => ({ items: [] })),
     getBonusGift: vi.fn(async () => ({ available: false, rewardAc: 0 })),
     getDashboard: vi.fn(async () => null),
@@ -115,5 +116,13 @@ describe("student portal router", () => {
 
     await renderAt("/en/astro-quiz/print/PAPER-1", "en");
     expect(container.textContent).toContain(resources.en.portals.portalShell.wrongPortalTitle);
+  });
+
+  it("avoids broken cross-portal local links on student shared pages", async () => {
+    await renderAt("/en/pricing", "en");
+    expect(container.querySelector('a[href="/en/profile-settings/subscription"]')).toBeNull();
+
+    await renderAt("/en/whats-new", "en");
+    expect(container.querySelector('a[href^="/en/teacher"]')).toBeNull();
   });
 });

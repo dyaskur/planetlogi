@@ -11,7 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const authMock = vi.hoisted(() => ({
   user: null as null | { id: string; role: string; displayName: string; preferredLocale: "en" | "id" },
   sessionExpired: false,
+  logoutError: false,
   logout: vi.fn(async () => true),
+  clearLogoutError: vi.fn(),
 }));
 
 vi.mock("../../i18n/init", () => ({
@@ -22,6 +24,7 @@ vi.mock("../../i18n/init", () => ({
 vi.mock("../../store/authStore", () => ({
   apiClient: {
     getLiveFeed: vi.fn(async () => ({ items: [] })),
+    getAssignments: vi.fn(async () => ({ assignments: [] })),
     getProfileChildren: vi.fn(async () => ({ children: [] })),
     getParentOverview: vi.fn(async () => null),
     getParentSkillInsights: vi.fn(async () => null),
@@ -33,11 +36,11 @@ vi.mock("../../store/authStore", () => ({
       hydrated: true,
       hydrationError: false,
       sessionExpired: authMock.sessionExpired,
-      logoutError: false,
+      logoutError: authMock.logoutError,
       hydrate: vi.fn(async () => {}),
       setUser: vi.fn(),
       logout: authMock.logout,
-      clearLogoutError: vi.fn(),
+      clearLogoutError: authMock.clearLogoutError,
     };
     return selector ? selector(state) : state;
   },
@@ -56,6 +59,7 @@ describe("parent portal router", () => {
     (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     authMock.user = null;
     authMock.sessionExpired = false;
+    authMock.logoutError = false;
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -111,5 +115,29 @@ describe("parent portal router", () => {
   it("does not render broken local /en/landing link on register page", async () => {
     await renderAt("/en/register", "en");
     expect(container.querySelector('a[href="/en/landing"]')).toBeNull();
+  });
+
+  it("recovers expired print views, surfaces logout failure, and adapts parent shared-page links", async () => {
+    authMock.user = { id: "par-1", role: "PARENT", displayName: "Parent", preferredLocale: "id" };
+    authMock.sessionExpired = true;
+    await renderAt("/id/report/print", "id");
+    expect(container.querySelector('a[href="/id/login"]')).toBeTruthy();
+
+    authMock.sessionExpired = false;
+    authMock.logoutError = true;
+    await renderAt("/en/parent", "en");
+    expect(container.textContent).toContain(resources.en.auth.errorLogoutFailed);
+
+    authMock.logoutError = false;
+    await renderAt("/en/assignments", "en");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(resources.en.portals.assignments.emptyTitle);
+    });
+    expect(container.querySelector('a[href="/en/training"]')).toBeNull();
+    expect(container.querySelector('a[href="/en/daily-orbit"]')).toBeNull();
+
+    await renderAt("/en/whats-new", "en");
+    expect(container.querySelector('a[href^="/en/academy"]')).toBeNull();
+    expect(container.querySelector('a[href^="/en/teacher"]')).toBeNull();
   });
 });

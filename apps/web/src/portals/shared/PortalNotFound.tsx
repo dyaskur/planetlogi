@@ -1,6 +1,6 @@
 import { Link, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
 import { GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 
 export function PortalNotFound({

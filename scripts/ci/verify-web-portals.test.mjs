@@ -18,6 +18,9 @@ const GOOD_HEADERS = `/*
   Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
 `;
 
+const GOOD_WORKER = `// worker\nif (!requestUrl.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);\n// preview API upstream must be isolated from production\n`;
+const GOOD_ROUTES = JSON.stringify({ version: 1, include: ["/api/*"], exclude: [] });
+
 function createTempDir(t) {
   const dir = mkdtempSync(join(tmpdir(), "planetlogi-portal-verify-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -36,17 +39,25 @@ function landingHtml(locale) {
   return `<!doctype html><html lang="${locale}"><head><link rel="canonical" href="https://planetlogi.example/${locale}/landing" /><link rel="alternate" hreflang="en" href="https://planetlogi.example/en/landing" /><link rel="alternate" hreflang="id" href="https://planetlogi.example/id/landing" /><link rel="alternate" hreflang="x-default" href="https://planetlogi.example/en/landing" /></head><body><h1>PlanetLogi</h1><div id="root"></div></body></html>`;
 }
 
-test("verifies valid public dist and rejects leaked PWA or missing prerender", (t) => {
+test("verifies valid public dist and rejects leaked PWA, missing worker, or scoped noindex", (t) => {
   const dir = createTempDir(t);
   writeFiles(dir, {
     "index.html": '<!doctype html><html><head><meta name="theme-color" content="#0B1026" /></head><body><div id="root"></div></body></html>',
     "_headers": GOOD_HEADERS,
+    "_worker.js": GOOD_WORKER,
+    "_routes.json": GOOD_ROUTES,
     "en.html": landingHtml("en"),
     "id.html": landingHtml("id"),
     "en/landing.html": landingHtml("en"),
     "id/landing.html": landingHtml("id"),
   });
   assert.equal(verifyPortalDist("public", dir).ok, true);
+  assert.equal(verifyPortalDist("public", dir, { allowPreviewNoindex: true }).ok, false);
+
+  writeFiles(dir, {
+    "_headers": `${GOOD_HEADERS}\n/private/*\n  X-Robots-Tag: noindex, nofollow\n`,
+  });
+  assert.equal(verifyPortalDist("public", dir, { allowPreviewNoindex: true }).ok, false);
 
   writeFiles(dir, {
     "_headers": `${GOOD_HEADERS}  X-Robots-Tag: noindex, nofollow\n`,
@@ -60,7 +71,7 @@ test("verifies valid public dist and rejects leaked PWA or missing prerender", (
   assert.ok(leaked.errors.some((e) => e.includes("omits sw.js")));
 });
 
-test("verifies valid student/parent PWA dist and rejects cross-portal icons, wrong cacheId, and prerender leaks", (t) => {
+test("verifies valid student/parent PWA dist and rejects null/array manifests, cross-portal icons, and prerender leaks", (t) => {
   for (const [portal, name, id, cacheId, icon, siblingIcon] of [
     ["student", "PlanetLogi Learn", "/?portal=student", "planetlogi-student", "icons/planetlogi-student-icon.svg", "icons/planetlogi-parent-icon.svg"],
     ["parent", "PlanetLogi Parent", "/?portal=parent", "planetlogi-parent", "icons/planetlogi-parent-icon.svg", "icons/planetlogi-student-icon.svg"],
@@ -69,6 +80,8 @@ test("verifies valid student/parent PWA dist and rejects cross-portal icons, wro
     writeFiles(dir, {
       "index.html": '<!doctype html><html><head><meta name="theme-color" content="#0B1026" /><link rel="manifest" href="/manifest.webmanifest" /></head><body><div id="root"></div></body></html>',
       "_headers": `${GOOD_HEADERS}  X-Robots-Tag: noindex, nofollow\n`,
+      "_worker.js": GOOD_WORKER,
+      "_routes.json": GOOD_ROUTES,
       "manifest.webmanifest": JSON.stringify({
         id,
         name,
@@ -83,30 +96,53 @@ test("verifies valid student/parent PWA dist and rejects cross-portal icons, wro
     });
     assert.equal(verifyPortalDist(portal, dir).ok, true, portal);
 
+    for (const badManifest of ["null", "[]"]) {
+      writeFiles(dir, { "manifest.webmanifest": badManifest });
+      const badRes = verifyPortalDist(portal, dir);
+      assert.equal(badRes.ok, false, `${portal} should reject manifest ${badManifest}`);
+      assert.ok(badRes.errors.some((e) => e.includes("JSON object")));
+    }
+
     writeFiles(dir, {
+      "manifest.webmanifest": JSON.stringify({
+        id,
+        name,
+        short_name: name,
+        start_url: "/",
+        scope: "/",
+        display: "standalone",
+        icons: [{ src: `/${icon}`, sizes: "any", type: "image/svg+xml" }],
+      }),
       [siblingIcon]: "<svg></svg>",
       "en/landing.html": landingHtml("en"),
+      "sw.js": `const cacheId="${cacheId}"; precacheAndRoute([{url:"_worker.js"}]); new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\\/api\\//] });`,
     });
     const invalid = verifyPortalDist(portal, dir);
     assert.equal(invalid.ok, false);
     assert.ok(invalid.errors.some((e) => e.includes(siblingIcon)));
     assert.ok(invalid.errors.some((e) => e.includes("en/landing.html")));
+    assert.ok(invalid.errors.some((e) => e.includes("_worker.js")));
   }
 });
 
-test("verifies valid teacher dist without PWA and rejects missing noindex", (t) => {
+test("verifies valid teacher dist without PWA and rejects missing or scoped noindex", (t) => {
   const dir = createTempDir(t);
   writeFiles(dir, {
     "index.html": '<!doctype html><html><head><meta name="theme-color" content="#0B1026" /></head><body><div id="root"></div></body></html>',
     "_headers": `${GOOD_HEADERS}  X-Robots-Tag: noindex, nofollow\n`,
+    "_worker.js": GOOD_WORKER,
+    "_routes.json": GOOD_ROUTES,
   });
   assert.equal(verifyPortalDist("teacher", dir).ok, true);
 
   writeFiles(dir, { "_headers": GOOD_HEADERS });
   assert.equal(verifyPortalDist("teacher", dir).ok, false);
+
+  writeFiles(dir, { "_headers": `${GOOD_HEADERS}\n/private/*\n  X-Robots-Tag: noindex, nofollow\n` });
+  assert.equal(verifyPortalDist("teacher", dir).ok, false);
 });
 
-test("detects forbidden modules in portal chunk graph and builds SHA-256 rollback manifest", (t) => {
+test("detects forbidden modules in portal chunk graph and recursively hashes rollback manifest", (t) => {
   const hits = findForbiddenModules(
     [{ fileName: "assets/index.js", modules: { "/repo/apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx": {} } }],
     "parent"
@@ -117,11 +153,17 @@ test("detects forbidden modules in portal chunk graph and builds SHA-256 rollbac
   writeFiles(dir, {
     "index.html": "<html></html>",
     "_headers": GOOD_HEADERS,
+    "registerSW.js": "// sw",
+    "workbox-abc123.js": "// wb",
+    "icons/planetlogi-parent-icon.svg": "<svg/>",
   });
   const manifest = buildRollbackManifest("public", dir, { allJs: { raw: 100, gzip: 50 } }, { commitSha: "abc1234", generatedAt: "2026-12-30T00:00:00.000Z" });
   assert.equal(manifest.portal, "public");
   assert.equal(manifest.commitSha, "abc1234");
   assert.match(manifest.files["index.html"].sha256, /^[0-9a-f]{64}$/);
+  assert.match(manifest.files["registerSW.js"].sha256, /^[0-9a-f]{64}$/);
+  assert.match(manifest.files["workbox-abc123.js"].sha256, /^[0-9a-f]{64}$/);
+  assert.match(manifest.files["icons/planetlogi-parent-icon.svg"].sha256, /^[0-9a-f]{64}$/);
 });
 
 test("prerender-marketing refuses private portals", () => {

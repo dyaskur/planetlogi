@@ -89,7 +89,7 @@ On `public` (`planetlogi.yaskur.net` after future cutover), these URLs cannot in
 
 ## 5. Browser Origin-Scoped Storage & Cookie Inventory
 
-Because `localStorage` and host-only cookies are **origin-specific**, moving users to `learn.planetlogi.yaskur.net`, `parent.planetlogi.yaskur.net`, and `teacher.planetlogi.yaskur.net` in Phases 8–10 starts each host with fresh client storage. Server-backed progress persists in PostgreSQL.
+Because `localStorage` is **origin-specific** (scheme + hostname + port) and host-only cookies are **hostname-scoped** (shared across ports on the same hostname, isolated across distinct hostnames like `learn.planetlogi.yaskur.net`, `parent.planetlogi.yaskur.net`, and `teacher.planetlogi.yaskur.net`), local dev uses distinct `*.localhost` hostnames (`public.localhost:5175`, `learn.localhost:5176`, `parent.localhost:5177`, `teacher.localhost:5178`) and production uses distinct subdomains. Server-backed progress persists in PostgreSQL.
 
 | Key / Cookie | Mechanism | Owner file | Purpose | Migration impact |
 |---|---|---|---|---|
@@ -99,6 +99,6 @@ Because `localStorage` and host-only cookies are **origin-specific**, moving use
 | `planetlogi:academy-curriculum:<accountId>` | `localStorage` | `routes/$locale/academy/curriculumPreference.ts` | Optional Space Academy curriculum preference | Re-selected cleanly on Learn host |
 | `planetlogi:onboarding:v1:<accountId>` | `localStorage` | `routes/$locale/dashboard/OnboardingTourModal.tsx` | Dashboard onboarding tour dismissed flag | May show tour once on Learn host |
 | `planetlogi:profile-check:v1:<accountId>` | `localStorage` | `routes/$locale/dashboard/QuickProfileCheckModal.tsx` | Quick profile check dismissed flag | Checks server state; dismissible once |
-| `pl_locale` | Cookie (`Path=/`, `SameSite=Lax`, 1 yr) | `apps/web/src/i18n/init.ts` | Host-local preferred locale (`en`/`id`) | URL prefix `/en` or `/id` always takes precedence |
+| `PLANETLOGI_LOCALE` | Cookie (`Path=/`, `SameSite=Lax`, 1 yr) | `packages/i18n/src/config.ts` | Host-local preferred locale (`en`/`id`) | URL prefix `/en` or `/id` always takes precedence |
 | `pl_access` | `HttpOnly; Secure; SameSite=Lax` (host-only, `Path=/`) | Go API (`COOKIE_DOMAIN=` empty) | Access token cookie | Isolated per portal hostname via `/api/*` proxy |
 | `pl_refresh` | `HttpOnly; Secure; SameSite=Lax` (host-only, `Path=/api/v1/auth`) | Go API (`COOKIE_DOMAIN=` empty) | Refresh token cookie | Isolated per portal hostname via `/api/*` proxy |

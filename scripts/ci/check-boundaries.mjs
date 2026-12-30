@@ -343,6 +343,9 @@ function webPortalViolation(fromFile, targetRealPath, owner, canonicalRoot) {
       }
     }
     if (SPECIFIC_WEB_PORTALS.has(fromZone)) {
+      if (fromZone === "public" && targetRelInWeb.startsWith("src/components/auth/")) {
+        return "portal cannot import auth component outside its ownership";
+      }
       const routeMatch = /^src\/routes\/\$locale\/(.+)$/.exec(targetRelInWeb);
       if (routeMatch) {
         const routeRel = routeMatch[1];

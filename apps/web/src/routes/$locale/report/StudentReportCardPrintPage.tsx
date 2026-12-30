@@ -65,7 +65,7 @@ export function StudentReportCardPrintPage({
   search: StudentReportPrintSearch;
   portalMode?: "all" | "student" | "parent";
 }) {
-  const { t } = useTranslation(["reports", "common", "training"]);
+  const { t } = useTranslation(["reports", "common", "training", "portals"]);
   const account = useAccountScope();
   const user = useAuthStore((s) => s.user);
   const hydrated = useAuthStore((s) => s.hydrated);
@@ -483,17 +483,19 @@ export function StudentReportCardPrintPage({
                     </div>
                     {portalMode === "parent" ? (
                       studentPortalUrl ? (
-                        <>
-                          <a
-                            href={studentPortalUrl}
-                            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-indigo-700 bg-white px-3 text-xs font-bold text-indigo-900 hover:bg-indigo-50 print:hidden"
-                          >
-                            {t("reports:studentCard.openLesson")}
-                          </a>
-                          <span className="hidden font-mono text-[10px] text-slate-600 print:inline">
+                        <div className="flex flex-wrap items-center gap-2 print:hidden">
+                          <span className="font-mono text-[10px] text-slate-600">
                             {lesson.lessonCode}
                           </span>
-                        </>
+                          <a
+                            href={studentPortalUrl}
+                            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-indigo-700 bg-white px-3 text-xs font-bold text-indigo-900 hover:bg-indigo-50"
+                          >
+                            {t("portals:portalShell.openExpectedPortal", {
+                              portal: t("portals:portalShell.learnTitle"),
+                            })}
+                          </a>
+                        </div>
                       ) : (
                         <span className="font-mono text-[10px] text-slate-600">
                           {lesson.lessonCode}
@@ -514,6 +516,11 @@ export function StudentReportCardPrintPage({
                         </span>
                       </>
                     )}
+                    {portalMode === "parent" && studentPortalUrl ? (
+                      <span className="hidden font-mono text-[10px] text-slate-600 print:inline">
+                        {lesson.lessonCode}
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ol>

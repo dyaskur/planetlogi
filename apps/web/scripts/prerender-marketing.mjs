@@ -12,6 +12,10 @@ import {
   buildAdminRedirectWorkerSource,
 } from "./admin-redirect-worker.mjs";
 import { resolvePortalBuildConfig } from "./portal-build-config.mjs";
+import {
+  buildPortalEdgeWorkerSource,
+  buildPortalRoutesJson,
+} from "./portal-edge-worker.mjs";
 
 const portalConfig = resolvePortalBuildConfig(process.env.VITE_PORTAL);
 if (!portalConfig.prerender) {
@@ -42,7 +46,39 @@ const routesPath = resolve(distDir, "_routes.json");
 // RFC 9110 §10.2.2 fragment inheritance; always remove it and use _worker.js instead.
 rmSync(redirectsPath, { force: true });
 
-if (rawAdminUrl !== "") {
+if (portalConfig.portal === "public") {
+  let adminRedirectOrigin = "";
+  if (rawAdminUrl !== "") {
+    adminRedirectOrigin = validateWebAdminRedirectConfig({
+      mode: "production",
+      siteOrigin: rawSiteOrigin,
+      adminUrl: rawAdminUrl,
+    }).adminUrl;
+  }
+  writeFileSync(
+    workerPath,
+    buildPortalEdgeWorkerSource({
+      portal: "public",
+      prodApiUpstreamOrigin: process.env.PORTAL_API_UPSTREAM_ORIGIN ?? "",
+      previewApiUpstreamOrigin: process.env.PORTAL_PREVIEW_API_UPSTREAM_ORIGIN ?? "",
+      adminRedirectOrigin,
+      expectedOrigin: process.env.PORTAL_SITE_ORIGIN || rawSiteOrigin,
+    }),
+    "utf8"
+  );
+  writeFileSync(
+    routesPath,
+    `${JSON.stringify(
+      buildPortalRoutesJson({
+        portal: "public",
+        includeAdminRedirects: Boolean(adminRedirectOrigin),
+      }),
+      null,
+      2
+    )}\n`,
+    "utf8"
+  );
+} else if (rawAdminUrl !== "") {
   const { adminUrl } = validateWebAdminRedirectConfig({
     mode: "production",
     siteOrigin: rawSiteOrigin,

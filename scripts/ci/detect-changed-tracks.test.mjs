@@ -108,6 +108,7 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
   for (const path of [
     "apps/web/src/routes/$locale/assignments/AssignmentsPage.tsx",
     "apps/web/src/components/question-player/QuestionPlayer.tsx",
+    "apps/web/src/components/ttsAudio.ts",
     "apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx",
   ]) {
     assert.deepEqual(
@@ -116,6 +117,11 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
       path
     );
   }
+
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/components/auth/SessionExpiredModal.tsx"]),
+    { ...NONE, web: true, portalStudent: true, portalParent: true, portalTeacher: true }
+  );
 
   assert.deepEqual(
     classifyChangedPaths(["apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx"]),
@@ -146,7 +152,11 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
     ALL_PORTALS
   );
   assert.deepEqual(
-    classifyChangedPaths(["tests/e2e/family-global-setup.ts"]),
+    classifyChangedPaths(["tests/e2e/run-family-e2e.mjs"]),
+    ALL_PORTALS
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/scripts/portal-edge-worker.mjs"]),
     ALL_PORTALS
   );
 });

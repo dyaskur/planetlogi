@@ -42,21 +42,6 @@ export function validatePortalDeployConfig({
   }
 
   const normalizedSiteOrigin = validateHttpsOrigin(siteOrigin, `${portal.toUpperCase()}_SITE_ORIGIN`);
-  if (portal === "public") {
-    const normalizedProdApi = apiUpstreamOrigin
-      ? validateHttpsOrigin(apiUpstreamOrigin, "PUBLIC_API_UPSTREAM_ORIGIN")
-      : null;
-    return {
-      portal,
-      mode,
-      project,
-      webProject,
-      siteOrigin: normalizedSiteOrigin,
-      apiUpstreamOrigin: normalizedProdApi,
-      previewApiUpstreamOrigin: null,
-    };
-  }
-
   const normalizedProdUpstream = validateHttpsOrigin(
     apiUpstreamOrigin,
     `${portal.toUpperCase()}_API_UPSTREAM_ORIGIN`

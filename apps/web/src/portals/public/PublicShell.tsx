@@ -1,6 +1,6 @@
 import { Outlet, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
 import { PortalShell, type PortalNavItem } from "../shared/PortalShell";
 
 export function PublicShell() {
@@ -19,13 +19,11 @@ export function PublicShell() {
   return (
     <PortalShell
       locale={locale}
-      portalMode="public"
       badgeLabel={t("portalShell.publicBadge")}
       brandTitle={t("portalShell.publicTitle")}
       homeTo="/$locale/landing"
       navItems={navItems}
       showAuthControls={false}
-      showSessionExpiredModal={false}
     >
       <Outlet />
     </PortalShell>

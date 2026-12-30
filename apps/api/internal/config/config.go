@@ -53,10 +53,25 @@ func Load() Config {
 	webOrigin := getEnv("WEB_ORIGIN", "http://localhost:5173")
 	defaultOrigins := webOrigin
 	if !isProd {
-		adminOrigin := getEnv("ADMIN_ORIGIN", "http://127.0.0.1:5174")
-		if adminOrigin != "" && !strings.EqualFold(adminOrigin, webOrigin) {
-			defaultOrigins = webOrigin + "," + adminOrigin
+		devOriginList := []string{webOrigin}
+		addDevOrigin := func(origin string) {
+			trimmed := strings.TrimSpace(origin)
+			if trimmed == "" {
+				return
+			}
+			for _, existing := range devOriginList {
+				if strings.EqualFold(existing, trimmed) {
+					return
+				}
+			}
+			devOriginList = append(devOriginList, trimmed)
 		}
+		addDevOrigin(getEnv("ADMIN_ORIGIN", "http://127.0.0.1:5174"))
+		addDevOrigin(getEnv("PUBLIC_ORIGIN", "http://public.localhost:5175"))
+		addDevOrigin(getEnv("STUDENT_ORIGIN", "http://learn.localhost:5176"))
+		addDevOrigin(getEnv("PARENT_ORIGIN", "http://parent.localhost:5177"))
+		addDevOrigin(getEnv("TEACHER_ORIGIN", "http://teacher.localhost:5178"))
+		defaultOrigins = strings.Join(devOriginList, ",")
 	}
 	originsRaw := getEnv("ALLOWED_ORIGINS", defaultOrigins)
 	origins := make([]string, 0)

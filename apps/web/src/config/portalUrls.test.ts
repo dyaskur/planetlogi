@@ -4,20 +4,25 @@ import { buildPortalUrl, resolvePortalOrigin } from "./portalUrls";
 describe("portalUrls", () => {
   it("resolves distinct loopback dev defaults when unset in dev", () => {
     expect(resolvePortalOrigin("public", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
-      "http://localhost:5175"
+      "http://public.localhost:5175"
     );
     expect(resolvePortalOrigin("student", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
-      "http://localhost:5176"
+      "http://learn.localhost:5176"
     );
     expect(resolvePortalOrigin("parent", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
-      "http://localhost:5177"
+      "http://parent.localhost:5177"
     );
     expect(resolvePortalOrigin("teacher", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
-      "http://localhost:5178"
+      "http://teacher.localhost:5178"
     );
     expect(resolvePortalOrigin("admin", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
       "http://127.0.0.1:5174"
     );
+    expect(resolvePortalOrigin("student", { isDev: true, rawEnv: "http://learn.localhost:5176" })).toBe(
+      "http://learn.localhost:5176"
+    );
+    expect(resolvePortalOrigin("student", { isDev: true, rawEnv: "http://evil-localhost:5176" })).toBeNull();
+    expect(resolvePortalOrigin("student", { isDev: false, rawEnv: "http://learn.localhost:5176" })).toBeNull();
   });
 
   it("fails closed in production when missing or malformed", () => {

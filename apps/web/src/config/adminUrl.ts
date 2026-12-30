@@ -4,7 +4,12 @@ export const DEV_DEFAULT_ADMIN_ORIGIN = "http://127.0.0.1:5174";
 
 function isLoopbackHost(hostname: string): boolean {
   const lower = hostname.toLowerCase();
-  return lower === "127.0.0.1" || lower === "localhost" || lower === "[::1]";
+  return (
+    lower === "127.0.0.1" ||
+    lower === "localhost" ||
+    lower === "[::1]" ||
+    /^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.localhost$/.test(lower)
+  );
 }
 
 function hasWhitespaceOrControlChar(value: string): boolean {

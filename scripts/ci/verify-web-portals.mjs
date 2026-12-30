@@ -30,9 +30,34 @@ function sha256File(path) {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-function listIfExists(distDir, rel) {
-  const full = join(distDir, rel);
-  return existsSync(full) && statSync(full).isFile() ? rel : null;
+function extractGlobalHeadersBlock(headersText) {
+  const lines = headersText.replace(/\r\n/g, "\n").split("\n");
+  const collected = [];
+  let inGlobal = false;
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    if (/^\//.test(line)) {
+      inGlobal = trimmed === "/*";
+      continue;
+    }
+    if (inGlobal) {
+      collected.push(line);
+    }
+  }
+  return collected.join("\n");
+}
+
+function collectFilesRecursive(dir, baseDir = dir, out = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectFilesRecursive(full, baseDir, out);
+    } else if (entry.isFile()) {
+      out.push(relative(baseDir, full).replaceAll("\\", "/"));
+    }
+  }
+  return out;
 }
 
 export function verifyPortalDist(portal, distDir, options = {}) {
@@ -74,23 +99,55 @@ export function verifyPortalDist(portal, distDir, options = {}) {
     }
   }
 
-  // Static headers check
+  // Static headers check (strictly inside the global /* rule block)
   const headers = readRequired("_headers");
   if (headers) {
+    const globalHeaders = extractGlobalHeadersBlock(headers);
+    record("_headers defines a global /* block", globalHeaders.length > 0);
     for (const [label, regex] of [
-      ["X-Content-Type-Options: nosniff", /X-Content-Type-Options:\s*nosniff/i],
-      ["X-Frame-Options: DENY", /X-Frame-Options:\s*DENY/i],
-      ["Referrer-Policy", /Referrer-Policy:\s*strict-origin-when-cross-origin/i],
-      ["Strict-Transport-Security", /Strict-Transport-Security:\s*max-age=/i],
-      ["CSP frame-ancestors 'none'", /Content-Security-Policy:.*frame-ancestors\s+'none'/i],
+      ["X-Content-Type-Options: nosniff", /^\s*X-Content-Type-Options:\s*nosniff\s*$/im],
+      ["X-Frame-Options: DENY", /^\s*X-Frame-Options:\s*DENY\s*$/im],
+      ["Referrer-Policy", /^\s*Referrer-Policy:\s*strict-origin-when-cross-origin\s*$/im],
+      ["Strict-Transport-Security", /^\s*Strict-Transport-Security:\s*max-age=/im],
+      ["CSP frame-ancestors 'none'", /^\s*Content-Security-Policy:.*frame-ancestors\s+'none'/im],
     ]) {
-      record(`_headers ${label}`, regex.test(headers));
+      record(`_headers /* ${label}`, regex.test(globalHeaders));
     }
+    const hasGlobalNoindex = /^\s*X-Robots-Tag:\s*noindex,\s*nofollow\s*$/im.test(globalHeaders);
     if (config.noindex) {
-      record("_headers sets X-Robots-Tag: noindex, nofollow", /X-Robots-Tag:\s*noindex,\s*nofollow/i.test(headers));
-    } else if (!options.allowPreviewNoindex) {
-      record("_headers does not set noindex for public portal", !/X-Robots-Tag:\s*noindex/i.test(headers));
+      record("_headers /* sets X-Robots-Tag: noindex, nofollow", hasGlobalNoindex);
+    } else if (options.allowPreviewNoindex) {
+      record("_headers /* sets X-Robots-Tag: noindex, nofollow for public preview", hasGlobalNoindex);
+    } else {
+      record("_headers does not set noindex for public portal", !/^\s*X-Robots-Tag:\s*noindex/im.test(headers));
     }
+  }
+
+  // First-party /api/* edge proxy worker & route scoping checks (all 4 portals)
+  const workerSource = readRequired("_worker.js");
+  if (workerSource) {
+    record("_worker.js proxies /api/ requests", workerSource.includes('startsWith("/api/")'));
+    record(
+      "_worker.js enforces preview upstream isolation",
+      workerSource.includes("preview API upstream must be isolated from production")
+    );
+  }
+  const routesRaw = readRequired("_routes.json");
+  if (routesRaw) {
+    let routesJson = null;
+    try {
+      routesJson = JSON.parse(routesRaw);
+    } catch (err) {
+      record("_routes.json parses as JSON", false, String(err));
+    }
+    const hasApiRoute =
+      routesJson &&
+      typeof routesJson === "object" &&
+      !Array.isArray(routesJson) &&
+      routesJson.version === 1 &&
+      Array.isArray(routesJson.include) &&
+      routesJson.include.includes("/api/*");
+    record('_routes.json version 1 includes "/api/*"', Boolean(hasApiRoute));
   }
 
   // Prerendering check (public only)
@@ -122,7 +179,9 @@ export function verifyPortalDist(portal, distDir, options = {}) {
       } catch (err) {
         record("manifest.webmanifest parses as JSON", false, String(err));
       }
-      if (isManifestObject(manifest)) {
+      const validManifestObject = isManifestObject(manifest);
+      record("manifest.webmanifest is a JSON object", validManifestObject, `got ${JSON.stringify(manifest)}`);
+      if (validManifestObject) {
         record("manifest.id matches portal identity", manifest.id === config.manifest.id, `got ${JSON.stringify(manifest.id)}`);
         record("manifest.name matches portal name", manifest.name === config.manifest.name, `got ${JSON.stringify(manifest.name)}`);
         record("manifest.short_name matches portal short_name", manifest.short_name === config.manifest.short_name, `got ${JSON.stringify(manifest.short_name)}`);
@@ -157,6 +216,7 @@ export function verifyPortalDist(portal, distDir, options = {}) {
       record("sw.js denylist excludes /api/", swJs.includes("\\/api\\/") || swJs.includes("/api/"));
       record("sw.js does not runtime-cache /api/", !/registerRoute\([^)]*\/api\//.test(swJs));
       record("sw.js excludes sibling default icon", !swJs.includes("planetlogi-icon.svg"));
+      record("sw.js excludes _worker.js", !swJs.includes("_worker.js"));
     }
   } else {
     for (const forbidden of ["sw.js", "manifest.webmanifest", "registerSW.js"]) {
@@ -219,6 +279,11 @@ export async function auditPortalBundle(portal) {
     const { site } = measurePageSizes(outDir);
     const entry = chunks.find((item) => item.isEntry && item.facadeModuleId?.endsWith("/index.html"));
     const entrySize = site.allChunks.find((item) => item.path === entry?.fileName) ?? null;
+    const clientJsChunks = site.allChunks.filter((item) => item.type === "js" && item.path !== "_worker.js");
+    const allJs = {
+      raw: clientJsChunks.reduce((sum, item) => sum + item.raw, 0),
+      gzip: clientJsChunks.reduce((sum, item) => sum + item.gzip, 0),
+    };
 
     let precache = null;
     if (config.pwa) {
@@ -232,7 +297,7 @@ export async function auditPortalBundle(portal) {
     return {
       portal,
       entry: entrySize,
-      allJs: { raw: site.raw.js, gzip: site.gzip.js },
+      allJs,
       allCss: { raw: site.raw.css, gzip: site.gzip.css },
       precache,
       forbiddenModules,
@@ -249,38 +314,14 @@ export async function auditPortalBundle(portal) {
 
 export function buildRollbackManifest(portal, distDir, metrics = null, options = {}) {
   const config = resolvePortalBuildConfig(portal);
-  const candidates = [
-    "index.html",
-    "_headers",
-    "_routes.json",
-    "_worker.js",
-    "manifest.webmanifest",
-    "sw.js",
-    "en.html",
-    "id.html",
-    "en/landing.html",
-    "id/landing.html",
-  ];
   const files = {};
-  for (const rel of candidates) {
-    if (listIfExists(distDir, rel)) {
+  if (existsSync(distDir) && statSync(distDir).isDirectory()) {
+    for (const rel of collectFilesRecursive(distDir).sort()) {
+      const full = join(distDir, rel);
       files[rel] = {
-        bytes: statSync(join(distDir, rel)).size,
-        sha256: sha256File(join(distDir, rel)),
+        bytes: statSync(full).size,
+        sha256: sha256File(full),
       };
-    }
-  }
-  const assetsDir = join(distDir, "assets");
-  if (existsSync(assetsDir) && statSync(assetsDir).isDirectory()) {
-    for (const name of readdirSync(assetsDir).sort()) {
-      if (!/\.(?:js|css)$/.test(name)) continue;
-      const rel = `assets/${name}`;
-      if (listIfExists(distDir, rel)) {
-        files[rel] = {
-          bytes: statSync(join(distDir, rel)).size,
-          sha256: sha256File(join(distDir, rel)),
-        };
-      }
     }
   }
 

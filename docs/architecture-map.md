@@ -27,7 +27,7 @@ Start at [apps/web/src/main.tsx](../apps/web/src/main.tsx) and [apps/web/src/rou
 
 ## Root commands and local hosts
 
-Start the shared Go API on `http://localhost:8080` with host-only cookies (`COOKIE_DOMAIN=` empty, matching `.env.example`), then run one or both frontends on distinct hostnames so cookies stay isolated per RFC 6265. In non-production environments (`APP_ENV != production`), Go's default `ALLOWED_ORIGINS` allows both `WEB_ORIGIN` (`http://localhost:5173`) and `ADMIN_ORIGIN` (`http://127.0.0.1:5174`); production keeps only `WEB_ORIGIN` unless `ALLOWED_ORIGINS` is explicitly configured. Keep `VITE_API_BASE_URL` empty locally so Vite's `/api` proxy stays first-party (`apps/admin` always uses same-origin `/api` in the browser):
+Start the shared Go API on `http://localhost:8080` with host-only cookies (`COOKIE_DOMAIN=` empty, matching `.env.example`), then run one or both frontends on distinct hostnames so cookies stay isolated per RFC 6265. In non-production environments (`APP_ENV != production`), Go's default `ALLOWED_ORIGINS` allows `WEB_ORIGIN` (`http://localhost:5173`), `ADMIN_ORIGIN` (`http://127.0.0.1:5174`), and the 4 distinct local portal origins (`PUBLIC_ORIGIN` `http://public.localhost:5175`, `STUDENT_ORIGIN` `http://learn.localhost:5176`, `PARENT_ORIGIN` `http://parent.localhost:5177`, `TEACHER_ORIGIN` `http://teacher.localhost:5178`); production keeps only `WEB_ORIGIN` unless `ALLOWED_ORIGINS` is explicitly configured. Keep `VITE_API_BASE_URL` empty locally so Vite's `/api` proxy stays first-party (`apps/admin` always uses same-origin `/api` in the browser):
 
 - `apps/web`: `http://localhost:5173` (`pnpm dev:web`)
 - `apps/admin`: `http://127.0.0.1:5174` (`pnpm dev:admin`)
@@ -45,11 +45,11 @@ Start the shared Go API on `http://localhost:8080` with host-only cookies (`COOK
 | `pnpm measure:admin` | Build `apps/admin` in a temp dir, assert no PWA/web/game modules, and report JS/CSS/`@planetlogi/api-client` sizes |
 | `pnpm test:e2e:admin` | Run `tests/e2e/admin-app.spec.ts`, `tests/e2e/admin-cms-durable.spec.ts`, and `tests/e2e/admin-session-isolation.spec.ts` via `tests/e2e/playwright.admin.config.ts` (set `E2E_LIVE_API=1` with a seeded API to auto-start both web & admin Vite servers for cross-portal report tests; set `E2E_TTS_CONFIGURED=1` to assert live audio playback; override hosts via `E2E_WEB_BASE_URL` / `E2E_ADMIN_BASE_URL`) |
 | `pnpm test:e2e:isolation` | Run two-host web (`localhost`) vs admin (`127.0.0.1` + real Pages Function proxy) session isolation E2E test |
-| `pnpm dev:public` / `dev:student` / `dev:parent` / `dev:teacher` | Start one isolated web portal dev server (`5175`–`5178`) against the Go API proxy on port `8080` |
-| `pnpm dev:portals` | Start combined web (`5173`), admin (`5174`), and all 4 web portals (`5175`–`5178`) in parallel |
+| `pnpm dev:public` / `dev:student` / `dev:parent` / `dev:teacher` | Start one isolated web portal dev server on distinct `*.localhost` hostnames (`public.localhost:5175`, `learn.localhost:5176`, `parent.localhost:5177`, `teacher.localhost:5178`) against the Go API proxy on port `8080` |
+| `pnpm dev:portals` | Start combined web (`localhost:5173`), admin (`127.0.0.1:5174`), and all 4 web portals (`public.localhost:5175`, `learn.localhost:5176`, `parent.localhost:5177`, `teacher.localhost:5178`) in parallel |
 | `pnpm build:portals` / `pnpm verify:portals` | Build all 4 isolated portals (`dist-portals/*`, sequentially for Vite 8 build lock) and verify dist isolation, forbidden-module exclusion, manifests, SW caches, and prerender rules |
 | `pnpm check:public` / `check:student` / `check:parent` / `check:teacher` | Run boundaries, i18n, typecheck, lint, isolated portal build, portal router tests, and `verify-web-portals.mjs --audit-modules` for one portal |
-| `pnpm test:e2e:family` | Run `tests/e2e/portal-entries.spec.ts` across all 4 isolated portals (`5175`–`5178`) plus legacy combined web (`5173`) |
+| `pnpm test:e2e:family` | Build `dist-portals/*` + combined `dist` via `tests/e2e/run-family-e2e.mjs` before launching Playwright, verify all 4 isolated portals (`public.localhost:5175`, `learn.localhost:5176`, `parent.localhost:5177`, `teacher.localhost:5178`) plus legacy combined web (`localhost:5173`), and verify two-host session isolation through emitted `_worker.js` |
 
 CI track selection lives in [detect-changed-tracks.mjs](../scripts/ci/detect-changed-tracks.mjs) (`detect-changed-tracks.test.mjs`): `apps/admin/**` and `scripts/ci/verify-admin-independent.*` select only `admin-app`; portal-specific files (`apps/web/src/portals/{public,student,parent,teacher}/**` and owning route folders) select `web` plus only the owning `portal_<name>` job (`deploy-portals.yml` and `ci.yml`); multi-portal shared web files fan out only to consuming portals; combined-only files (`apps/web/src/router.tsx`, `deploy-web.yml`, `verify-pwa-dist.mjs`) select only `web`; shared frontend packages (incl. `packages/auth/**`) and root config select `admin` and all 4 web portals; and `packages/api-client/**` selects all 8 tracks.
 
@@ -93,13 +93,13 @@ Zero PWA artifacts (`sw.js`, `manifest.webmanifest`), zero `apps/web` or `@plane
 
 ### Phase 7 isolated web portal measurements (`pnpm verify:portals`)
 
-| Portal | Out dir | Entry JS raw (gzip) | All JS raw (gzip) | CSS raw (gzip) | PWA / Prerender | Forbidden modules |
+| Portal | Out dir | Entry JS raw (gzip) | All JS raw (gzip) | CSS raw (gzip) | PWA / Prerender / Edge worker | Forbidden modules |
 |---|---|---:|---:|---:|---|---|
-| `public` | `dist-portals/public` | 744,218 (235,343) | 744,218 (235,343) | 106,088 (16,787) | No PWA · EN/ID prerender | `[]` |
-| `student` | `dist-portals/student` | 1,307,468 (350,265) | 1,745,225 (471,479) | 106,088 (16,787) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,843,304 B · No prerender | `[]` |
-| `parent` | `dist-portals/parent` | 919,521 (264,123) | 936,324 (270,349) | 106,088 (16,787) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,034,860 B · No prerender | `[]` |
-| `teacher` | `dist-portals/teacher` | 804,680 (238,926) | 804,680 (238,926) | 106,088 (16,787) | No PWA · No prerender | `[]` |
-| Combined (`all`) | `dist` | 1,389,271 (362,576) | 1,826,962 (483,725) | — | Existing root PWA, 20 URLs / 1,925,273 B · EN/ID prerender | `cms: []` |
+| `public` | `dist-portals/public` | 739,614 (233,827) | 739,614 (233,827) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
+| `student` | `dist-portals/student` | 1,310,566 (351,075) | 1,748,323 (472,285) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,846,449 B · No prerender · `/api/*` worker | `[]` |
+| `parent` | `dist-portals/parent` | 923,075 (264,827) | 939,878 (271,051) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,038,461 B · No prerender · `/api/*` worker | `[]` |
+| `teacher` | `dist-portals/teacher` | 807,005 (239,405) | 807,005 (239,405) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
+| Combined (`all`) | `dist` | 1,392,028 (363,389) | 1,829,719 (484,540) | — | Existing root PWA, 20 URLs / 1,928,077 B · EN/ID prerender | `cms: []` |
 
 ## Phase 6 Audit, Plan C Deferral & Release 2 Handoff
 

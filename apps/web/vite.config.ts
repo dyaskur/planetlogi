@@ -86,7 +86,7 @@ function createPwaPlugin(config: PortalBuildConfig) {
       cacheId: config.cacheId,
       cleanupOutdatedCaches: true,
       globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-      globIgnores: ["icons/planetlogi-icon.svg"],
+      globIgnores: ["icons/planetlogi-icon.svg", "_worker.js"],
       navigateFallback: "/index.html",
       navigateFallbackDenylist: [/^\/api\//, /^\/audio\//],
     },
@@ -110,6 +110,7 @@ export default defineConfig({
     outDir: portalConfig.outDir,
   },
   server: {
+    host: portalConfig.devHost,
     port: portalConfig.devPort,
     proxy: {
       "/api": {

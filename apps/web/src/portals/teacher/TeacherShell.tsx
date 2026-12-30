@@ -1,6 +1,7 @@
 import { Outlet, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
+import { SessionExpiredModal } from "../../components/auth/SessionExpiredModal";
 import { buildAdminPortalUrl } from "../../config/adminUrl";
 import { useAuthStore } from "../../store/authStore";
 import {
@@ -30,14 +31,13 @@ export function TeacherShell() {
   return (
     <PortalShell
       locale={locale}
-      portalMode="teacher"
       badgeLabel={t("portalShell.teacherBadge")}
       brandTitle={t("portalShell.teacherTitle")}
       homeTo="/$locale/teacher"
       navItems={navItems}
       externalLinks={externalLinks}
       showAuthControls={true}
-      showSessionExpiredModal={true}
+      sessionExpiredModal={<SessionExpiredModal locale={locale} portalMode="teacher" />}
     >
       <Outlet />
     </PortalShell>

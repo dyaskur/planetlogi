@@ -141,7 +141,6 @@ export function classifyChangedPaths(files) {
       file.startsWith("apps/web/src/portals/student/") ||
       file.startsWith("packages/brain-games/") ||
       file.startsWith("apps/web/src/components/shell/") ||
-      file.startsWith("apps/web/src/components/ttsAudio") ||
       STUDENT_ONLY_ROUTE_PREFIXES.some((prefix) => file.startsWith(prefix))
     ) {
       tracks.web = true;
@@ -153,6 +152,7 @@ export function classifyChangedPaths(files) {
     if (
       file.startsWith("apps/web/src/routes/$locale/assignments/") ||
       file.startsWith("apps/web/src/components/question-player/") ||
+      file.startsWith("apps/web/src/components/ttsAudio") ||
       file.startsWith("apps/web/src/routes/$locale/report/StudentReportCardPrintPage") ||
       file.startsWith("apps/web/src/routes/$locale/report/bestScore")
     ) {
@@ -214,7 +214,7 @@ export function classifyChangedPaths(files) {
       file === ".github/workflows/deploy-portals.yml" ||
       file === "tests/e2e/portal-entries.spec.ts" ||
       file === "tests/e2e/playwright.family.config.ts" ||
-      file === "tests/e2e/family-global-setup.ts"
+      file === "tests/e2e/run-family-e2e.mjs"
     ) {
       enableAllPortals(tracks);
       continue;

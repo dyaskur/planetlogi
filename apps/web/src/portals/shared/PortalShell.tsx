@@ -2,11 +2,10 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Globe, Menu, Rocket, WifiOff, X } from "lucide-react";
-import type { Locale } from "@planetlogi/i18n";
+import type { Locale } from "@planetlogi/i18n/config";
 import { GalaxyButton, galaxyButtonClass } from "@planetlogi/ui";
 import { setAppLocale } from "../../i18n/init";
 import { useAuthStore } from "../../store/authStore";
-import { SessionExpiredModal } from "../../components/auth/SessionExpiredModal";
 
 export interface PortalNavItem {
   key: string;
@@ -34,39 +33,29 @@ export interface PortalExternalLink {
 
 export function PortalShell({
   locale,
-  portalMode,
   badgeLabel,
   brandTitle,
   homeTo,
   navItems,
   externalLinks = [],
   showAuthControls = true,
-  showSessionExpiredModal = false,
+  sessionExpiredModal = null,
   children,
 }: {
   locale: Locale;
-  portalMode?: "public" | "parent" | "teacher";
   badgeLabel: string;
   brandTitle: string;
   homeTo: "/$locale/landing" | "/$locale/parent" | "/$locale/teacher";
   navItems: readonly PortalNavItem[];
   externalLinks?: readonly PortalExternalLink[];
   showAuthControls?: boolean;
-  showSessionExpiredModal?: boolean;
+  sessionExpiredModal?: ReactNode;
   children: ReactNode;
 }) {
-  const modalPortalMode: "all" | "parent" | "teacher" =
-    portalMode === "parent" || portalMode === "teacher"
-      ? portalMode
-      : homeTo === "/$locale/parent"
-        ? "parent"
-        : homeTo === "/$locale/teacher"
-          ? "teacher"
-          : "all";
   const { t } = useTranslation(["portals", "common", "auth"]);
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { user, hydrated, hydrationError, logout, clearLogoutError } = useAuthStore();
+  const { user, hydrated, hydrationError, sessionExpired, logoutError, logout, clearLogoutError } = useAuthStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [isOffline, setIsOffline] = useState(
@@ -284,6 +273,35 @@ export function PortalShell({
         ) : null}
       </header>
 
+      {logoutError && !sessionExpired ? (
+        <div
+          role="alert"
+          className="border-b border-rose-400/40 bg-rose-500/15 px-4 py-2.5 text-sm text-rose-100"
+        >
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-3">
+            <span className="font-semibold">{t("auth:errorLogoutFailed")}</span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={() => void handleLogout()}
+                className="min-h-11 rounded-xl border border-rose-300/40 bg-rose-500/30 px-3.5 text-xs font-bold text-white hover:bg-rose-500/45 disabled:opacity-60 cursor-pointer"
+              >
+                {loggingOut ? t("auth:loggingOut") : t("auth:retryLogout")}
+              </button>
+              <button
+                type="button"
+                disabled={loggingOut}
+                onClick={clearLogoutError}
+                className="min-h-11 rounded-xl px-3 text-xs font-semibold text-rose-200 hover:bg-white/10 disabled:opacity-60 cursor-pointer"
+              >
+                {t("common:common.close")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {isOffline ? (
         <div
           role="status"
@@ -297,9 +315,7 @@ export function PortalShell({
       ) : null}
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-4">{children}</main>
-      {showSessionExpiredModal ? (
-        <SessionExpiredModal locale={locale} portalMode={modalPortalMode} />
-      ) : null}
+      {sessionExpiredModal}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
-import { Navigate, useNavigate } from "@tanstack/react-router";
+import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import type { Locale } from "@planetlogi/i18n";
+import type { Locale } from "@planetlogi/i18n/config";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { buildPortalUrl, type PortalKey } from "../../config/portalUrls";
 import { useAuthStore } from "../../store/authStore";
@@ -82,10 +82,20 @@ export function PortalRoleGate({
   if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
   if (hideOnExpiry && sessionExpired) {
     return (
-      <GalaxyCard className="mx-auto max-w-xl space-y-2 text-center">
-        <p className="text-sm font-semibold text-amber-200">
+      <GalaxyCard className="mx-auto max-w-xl space-y-4 py-8 text-center">
+        <p className="text-base font-extrabold text-amber-200">
           {t("portals:portalShell.sessionExpiredTitle")}
         </p>
+        <p className="text-sm text-slate-300">{t("auth:sessionExpiredBody")}</p>
+        <div>
+          <Link
+            to="/$locale/login"
+            params={{ locale }}
+            className={galaxyButtonClass("primary", "md", "min-h-11")}
+          >
+            {t("portals:portalShell.signIn")}
+          </Link>
+        </div>
       </GalaxyCard>
     );
   }

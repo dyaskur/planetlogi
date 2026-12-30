@@ -280,6 +280,7 @@ test("enforces web portal import boundaries across portals, shared code, routes,
   put("apps/web/src/routes/$locale/pricing/PricingPage.tsx", "export const Pr = () => null;");
   put("apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx", "export const Lb = () => null;");
   put("apps/web/src/routes/$locale/report/ReportPage.tsx", "export const R = () => null;");
+  put("apps/web/src/components/auth/SessionExpiredModal.tsx", "export const M = () => null;");
   put("apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx", "export const SRP = () => null;");
 
   put("apps/web/src/portals/parent/bad.ts", [
@@ -300,6 +301,7 @@ test("enforces web portal import boundaries across portals, shared code, routes,
     'import "../../routes/$locale/(marketing)/LandingPage";',
     'import "../../routes/$locale/pricing/PricingPage";',
     'import "../../routes/$locale/assignments/AssignmentsPage";',
+    'import "../../components/auth/SessionExpiredModal";',
     'import "@planetlogi/brain-games";',
   ].join("\n"));
 
@@ -331,7 +333,8 @@ test("enforces web portal import boundaries across portals, shared code, routes,
     "apps/web/src/portals/parent/bad.ts:10 @planetlogi/brain-games — portal cannot import @planetlogi/brain-games",
     "apps/web/src/portals/parent/bad.ts:11 ../teacher/*.ts — cannot import another web portal",
     "apps/web/src/portals/public/bad.ts:3 ../../routes/$locale/assignments/AssignmentsPage — portal cannot import private route outside its ownership",
-    "apps/web/src/portals/public/bad.ts:4 @planetlogi/brain-games — portal cannot import @planetlogi/brain-games",
+    "apps/web/src/portals/public/bad.ts:4 ../../components/auth/SessionExpiredModal — portal cannot import auth component outside its ownership",
+    "apps/web/src/portals/public/bad.ts:5 @planetlogi/brain-games — portal cannot import @planetlogi/brain-games",
     "apps/web/src/portals/shared/bad.ts:1 ../parent/entry — shared portal code cannot import a specific portal",
     "apps/web/src/portals/student/ok-and-bad.ts:3 ../../routes/$locale/parent/ParentPortalPage — portal cannot import route owned by another portal",
     "apps/web/src/portals/student/ok-and-bad.ts:4 ../parent/entry — cannot import another web portal",

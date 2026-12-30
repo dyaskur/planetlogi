@@ -81,7 +81,30 @@ test("rejects project collisions, malformed origins, and shared prod preview API
         mode: "production",
         project: "planetlogi-public",
         siteOrigin: " https://planetlogi.example",
+        apiUpstreamOrigin: "https://api.planetlogi.example",
       }),
     /whitespace/
+  );
+  assert.throws(
+    () =>
+      validatePortalDeployConfig({
+        portal: "public",
+        mode: "production",
+        project: "planetlogi-public",
+        siteOrigin: "https://planetlogi.example",
+      }),
+    /PUBLIC_API_UPSTREAM_ORIGIN/
+  );
+  assert.throws(
+    () =>
+      validatePortalDeployConfig({
+        portal: "public",
+        mode: "preview",
+        project: "planetlogi-public",
+        siteOrigin: "https://pr-2.planetlogi-public.pages.dev",
+        apiUpstreamOrigin: "https://api.planetlogi.example",
+        previewApiUpstreamOrigin: "https://api.planetlogi.example",
+      }),
+    /must differ/
   );
 });

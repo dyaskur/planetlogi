@@ -90,10 +90,18 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CF_PROJECT: ${{ vars.CF_PUBLIC_PAGES_PROJECT }}
           SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+          API_UPSTREAM: ${{ vars.PUBLIC_API_UPSTREAM_ORIGIN }}
+          PREVIEW_API_UPSTREAM: ${{ vars.PUBLIC_PREVIEW_API_UPSTREAM_ORIGIN }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_PROJECT" ] || [ -z "$SITE_ORIGIN" ]; then
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_PROJECT" ] || [ -z "$SITE_ORIGIN" ] || [ -z "$API_UPSTREAM" ]; then
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Public portal target (CF_PUBLIC_PAGES_PROJECT / PUBLIC_SITE_ORIGIN) not provisioned yet; skipping deploy."
+            echo "::notice::Public portal target (CF_PUBLIC_PAGES_PROJECT / PUBLIC_SITE_ORIGIN / PUBLIC_API_UPSTREAM_ORIGIN) not provisioned yet; skipping deploy."
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -z "$PREVIEW_API_UPSTREAM" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PUBLIC_PREVIEW_API_UPSTREAM_ORIGIN not configured; skipping isolated public preview deploy."
             exit 0
           fi
           echo "configured=true" >> "$GITHUB_OUTPUT"
@@ -117,6 +125,8 @@ jobs:
           CF_PROJECT: ${{ vars.CF_PUBLIC_PAGES_PROJECT }}
           CF_WEB_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
           CF_SIBLING_PROJECTS: ${{ vars.CF_STUDENT_PAGES_PROJECT }},${{ vars.CF_PARENT_PAGES_PROJECT }},${{ vars.CF_TEACHER_PAGES_PROJECT }},${{ vars.CF_ADMIN_PAGES_PROJECT || 'planetlogi-admin' }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.PUBLIC_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.PUBLIC_PREVIEW_API_UPSTREAM_ORIGIN }}
           PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
         run: |
           set -euo pipefail
@@ -125,6 +135,10 @@ jobs:
             BRANCH="pr-${PR_NUMBER}"
             SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
           else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "Production public portal deploys require refs/heads/main; got ${GITHUB_REF}" >&2
+              exit 1
+            fi
             MODE="production"
             BRANCH="main"
             SITE_ORIGIN="$PUBLIC_SITE_ORIGIN"
@@ -140,6 +154,9 @@ jobs:
         env:
           DEPLOY_MODE: ${{ steps.target.outputs.mode }}
           SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          PORTAL_SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.PUBLIC_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.PUBLIC_PREVIEW_API_UPSTREAM_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
           VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
@@ -240,6 +257,10 @@ jobs:
             BRANCH="pr-${PR_NUMBER}"
             SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
           else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "Production student portal deploys require refs/heads/main; got ${GITHUB_REF}" >&2
+              exit 1
+            fi
             MODE="production"
             BRANCH="main"
             SITE_ORIGIN="$STUDENT_SITE_ORIGIN"
@@ -253,6 +274,9 @@ jobs:
       - name: Install, build, verify, and archive rollback bundle
         if: steps.check.outputs.configured == 'true'
         env:
+          PORTAL_SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_PREVIEW_API_UPSTREAM_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
           VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
@@ -348,6 +372,10 @@ jobs:
             BRANCH="pr-${PR_NUMBER}"
             SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
           else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "Production parent portal deploys require refs/heads/main; got ${GITHUB_REF}" >&2
+              exit 1
+            fi
             MODE="production"
             BRANCH="main"
             SITE_ORIGIN="$PARENT_SITE_ORIGIN"
@@ -361,6 +389,9 @@ jobs:
       - name: Install, build, verify, and archive rollback bundle
         if: steps.check.outputs.configured == 'true'
         env:
+          PORTAL_SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.PARENT_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.PARENT_PREVIEW_API_UPSTREAM_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
           VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
@@ -456,6 +487,10 @@ jobs:
             BRANCH="pr-${PR_NUMBER}"
             SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
           else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "Production teacher portal deploys require refs/heads/main; got ${GITHUB_REF}" >&2
+              exit 1
+            fi
             MODE="production"
             BRANCH="main"
             SITE_ORIGIN="$TEACHER_SITE_ORIGIN"
@@ -469,6 +504,9 @@ jobs:
       - name: Install, build, verify, and archive rollback bundle
         if: steps.check.outputs.configured == 'true'
         env:
+          PORTAL_SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_PREVIEW_API_UPSTREAM_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
           VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}

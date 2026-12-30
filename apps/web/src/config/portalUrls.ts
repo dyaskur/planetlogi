@@ -1,4 +1,4 @@
-import { normalizeLocale, type Locale } from "@planetlogi/i18n";
+import { normalizeLocale, type Locale } from "@planetlogi/i18n/config";
 import { DEV_DEFAULT_ADMIN_ORIGIN, parseAdminOrigin } from "./adminUrl";
 
 export type PortalKey = "public" | "student" | "parent" | "teacher" | "admin";
@@ -23,10 +23,10 @@ const PORTAL_ROUTE_SUFFIX: Record<PortalRouteKey, string> = {
 };
 
 const DEV_DEFAULT_PORTAL_ORIGINS: Record<PortalKey, string> = {
-  public: "http://localhost:5175",
-  student: "http://localhost:5176",
-  parent: "http://localhost:5177",
-  teacher: "http://localhost:5178",
+  public: "http://public.localhost:5175",
+  student: "http://learn.localhost:5176",
+  parent: "http://parent.localhost:5177",
+  teacher: "http://teacher.localhost:5178",
   admin: DEV_DEFAULT_ADMIN_ORIGIN,
 };
 

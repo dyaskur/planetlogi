@@ -5,7 +5,7 @@ import {
   redirect,
   useParams,
 } from "@tanstack/react-router";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
 import { detectInitialLocale } from "../../i18n/init";
 import { LoginPage } from "../../routes/$locale/(auth)/login/LoginPage";
 import { RegisterPage } from "../../routes/$locale/(auth)/register/RegisterPage";
@@ -150,7 +150,7 @@ const parentRoute = createRoute({
 const assignmentsRoute = createRoute({
   getParentRoute: () => parentShellRoute,
   path: "/assignments",
-  component: withParentGate((locale) => <AssignmentsPage locale={locale} />),
+  component: withParentGate((locale) => <AssignmentsPage locale={locale} portalMode="parent" />),
 });
 const profileSettingsRoute = createRoute({
   getParentRoute: () => parentShellRoute,
@@ -180,7 +180,7 @@ const pricingRoute = createRoute({
   path: "/pricing",
   component: function ParentPricingView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <PricingPage locale={normalizeLocale(locale)} />;
+    return <PricingPage locale={normalizeLocale(locale)} portalMode="parent" />;
   },
 });
 const whatsNewRoute = createRoute({
@@ -188,7 +188,7 @@ const whatsNewRoute = createRoute({
   path: "/whats-new",
   component: function ParentWhatsNewView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <WhatsNewPage locale={normalizeLocale(locale)} />;
+    return <WhatsNewPage locale={normalizeLocale(locale)} portalMode="parent" />;
   },
 });
 const notFoundSplatRoute = createRoute({

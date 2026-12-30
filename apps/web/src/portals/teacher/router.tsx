@@ -5,7 +5,7 @@ import {
   redirect,
   useParams,
 } from "@tanstack/react-router";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
 import { detectInitialLocale } from "../../i18n/init";
 import { LoginPage } from "../../routes/$locale/(auth)/login/LoginPage";
 import { ForgotPasswordPage } from "../../routes/$locale/(auth)/forgot-password/ForgotPasswordPage";
@@ -157,7 +157,7 @@ const whatsNewRoute = createRoute({
   path: "/whats-new",
   component: function TeacherWhatsNewView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <WhatsNewPage locale={normalizeLocale(locale)} />;
+    return <WhatsNewPage locale={normalizeLocale(locale)} portalMode="teacher" />;
   },
 });
 const notFoundSplatRoute = createRoute({

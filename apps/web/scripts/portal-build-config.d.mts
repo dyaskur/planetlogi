@@ -19,6 +19,7 @@ export interface PortalBuildConfig {
   portal: PortalBuildTarget;
   outDir: string;
   entryScript: string;
+  devHost: string;
   devPort: number;
   pwa: boolean;
   prerender: boolean;

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Outlet, useParams } from "@tanstack/react-router";
-import { normalizeLocale, type Locale } from "@planetlogi/i18n";
+import { normalizeLocale, type Locale } from "@planetlogi/i18n/config";
 import { setAppLocale } from "../../i18n/init";
 import { useAuthStore } from "../../store/authStore";
 

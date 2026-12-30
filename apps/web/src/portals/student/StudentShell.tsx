@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { normalizeLocale } from "@planetlogi/i18n";
+import { normalizeLocale } from "@planetlogi/i18n/config";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { TopNavShell } from "../../components/shell/TopNavShell";
 import { useAuthStore } from "../../store/authStore";
