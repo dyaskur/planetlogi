@@ -231,7 +231,7 @@ test.describe("two people sharing a device", () => {
     test(`${name} never opens the first person's page for the second`, async ({ page }) => {
       await mockSession(page, null);
       await page.addInitScript(() => {
-        for (const id of ["first", "second", "third", "fourth"]) {
+        for (const id of ["first", "second", "third", "fourth", "fifth", "sixth"]) {
           localStorage.setItem(`planetlogi:onboarding:v1:${id}`, "done");
           localStorage.setItem(`planetlogi:profile-check:v1:${id}`, "dismissed");
         }
@@ -246,12 +246,14 @@ test.describe("two people sharing a device", () => {
           ? route.fulfill({ json: { user, ok: true } })
           : route.fulfill({ status: 401, json: {} });
       });
-      const signIn = async (id: string) => {
-        await page.locator("#loginId").fill(id);
-        await page.locator("#password").fill("not-a-real-password");
-        await page.locator("#password").press("Enter");
+      const signIn = async (id: string, tab = page) => {
+        await tab.locator("#loginId").fill(id);
+        await tab.locator("#password").fill("not-a-real-password");
+        await tab.locator("#password").press("Enter");
       };
       const signOut = async (tab: Page) => {
+        // Print pages have no menu.
+        if (tab.url().includes("/print")) await tab.goto(`${origin}/en/help/tickets`);
         const logout = tab
           .getByRole("button", { name: /^(Logout|Sign Out)$/ })
           .or(tab.getByRole("menuitem", { name: "Logout" }))
@@ -299,10 +301,44 @@ test.describe("two people sharing a device", () => {
       await signOut(page);
       await page.goto(`${origin}/en${path}`);
       await expect(page).toHaveURL(/login\?next=/);
+      await page.reload();
       await signIn("fourth");
       await expect(page).toHaveURL(`${origin}/en${path}`);
+
+      // The login form was already open when someone else signed in and out in another tab.
+      await signOut(page);
+      await other.goto(`${origin}/en${path}`);
+      await expect(other).toHaveURL(/login\?next=/);
+      await signIn("fifth");
+      await expect(page).toHaveURL(`${origin}/en${home}`);
+      await signOut(page);
+      await signIn("sixth", other);
+      await expect(other).toHaveURL(`${origin}/en${home}`);
     });
   }
+
+  test("Back does not restore a page as it was before signing out", async ({ page, context }) => {
+    await mockSession(page, "TEACHER");
+    // Playwright's browsers never restore pages from memory, so this replays what happens then:
+    // the page misses the sign-out, and only learns that it is shown again.
+    await page.addInitScript(() =>
+      window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true)
+    );
+    await page.goto(`${TEACHER_PORTAL}/en/help/tickets`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const other = await context.newPage();
+    await other.goto(`${TEACHER_PORTAL}/en/login`);
+    await other.evaluate(async () => {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+      localStorage.setItem("planetlogi:signed-out-at", String(Date.now()));
+    });
+    await expect(page).toHaveURL(`${TEACHER_PORTAL}/en/help/tickets`);
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await expect(page).toHaveURL(`${TEACHER_PORTAL}/en/login`);
+    await expect(page.locator("#loginId")).toBeVisible();
+  });
 });
 
 const TYPES: Record<string, string> = {

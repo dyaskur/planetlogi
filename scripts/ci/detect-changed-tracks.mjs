@@ -28,6 +28,8 @@ const STUDENT_ONLY_ROUTE_PREFIXES = [
 const FAMILY_E2E_FILES = new Set([
   "apps/web/src/main.tsx",
   "apps/web/src/router.tsx",
+  "tests/e2e/parent-pilot.spec.ts",
+  "tests/e2e/portal-entries.spec.ts",
   "tests/e2e/portal-move.spec.ts",
   "tests/e2e/school-teacher.spec.ts",
   "tests/e2e/teacher-portal.spec.ts",
@@ -225,8 +227,6 @@ export function classifyChangedPaths(files) {
       file.startsWith("scripts/ci/verify-web-portals") ||
       file.startsWith("scripts/ci/validate-portal-deploy") ||
       file === ".github/workflows/deploy-portals.yml" ||
-      file === "tests/e2e/portal-entries.spec.ts" ||
-      file === "tests/e2e/parent-pilot.spec.ts" ||
       file === "tests/e2e/playwright.family.config.ts" ||
       file === "tests/e2e/run-family-e2e.mjs"
     ) {

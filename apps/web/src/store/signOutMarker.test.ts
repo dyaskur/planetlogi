@@ -1,36 +1,56 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from "vitest";
-import { useAuthStore } from "./authStore";
-import { openedBeforeSignOut } from "./signOutMarker";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const KEY = "planetlogi:signed-out-at";
 const user = { id: "u1", role: "STUDENT", displayName: "Bima" } as never;
-const loadedBy = (type: string) =>
-  vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type }] as never);
 
+/** Loads the page again, as the browser would. */
+async function load(type: string, at: number) {
+  vi.resetModules();
+  vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type }] as never);
+  vi.spyOn(performance, "timeOrigin", "get").mockReturnValue(at);
+  vi.setSystemTime(at);
+  const { useAuthStore } = await import("./authStore");
+  return { useAuthStore, ...(await import("./signOutMarker")) };
+}
+
+beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
-it("treats a page as left over only if it was opened before the last sign-out", () => {
-  loadedBy("navigate");
+it("drops a page once its visitor signs out, until someone signs in", async () => {
+  const { useAuthStore, openedBeforeSignOut, startVisit } = await load("navigate", 1000);
   expect(openedBeforeSignOut()).toBe(false);
   useAuthStore.setState({ user });
+  vi.setSystemTime(2000);
   useAuthStore.setState({ user: null });
   expect(openedBeforeSignOut()).toBe(true);
+  expect((await load("reload", 2500)).openedBeforeSignOut()).toBe(true);
+
+  vi.setSystemTime(3000);
+  startVisit();
+  expect((await load("reload", 4000)).openedBeforeSignOut()).toBe(false);
+});
+
+it("notices a sign-out in another tab, even if a session answer arrives later", async () => {
+  const { useAuthStore, openedBeforeSignOut } = await load("navigate", 1000);
+  const hydrate = vi.fn(async () => {});
+  useAuthStore.setState({ hydrate });
+  localStorage.setItem(KEY, "2000");
+  window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: "2000" }));
+  expect(hydrate).toHaveBeenCalledTimes(1);
   useAuthStore.setState({ user });
-  expect(openedBeforeSignOut()).toBe(false);
-
-  // Signed out in another tab, after this one was loaded.
-  localStorage.setItem(KEY, String(Date.now() + 1000));
   expect(openedBeforeSignOut()).toBe(true);
+});
 
-  // Signed out earlier: a new visit is fine, a reload or Back is not.
-  localStorage.setItem(KEY, String(performance.timeOrigin - 1000));
-  expect(openedBeforeSignOut()).toBe(false);
-  for (const type of ["reload", "back_forward"]) {
-    loadedBy(type);
-    expect(openedBeforeSignOut()).toBe(true);
-  }
+it("keeps a bookmark opened after the sign-out, also when reloaded, but not after Back", async () => {
+  localStorage.setItem(KEY, "1000");
+  expect((await load("navigate", 2000)).openedBeforeSignOut()).toBe(false);
+  expect((await load("reload", 3000)).openedBeforeSignOut()).toBe(false);
+  expect((await load("back_forward", 4000)).openedBeforeSignOut()).toBe(true);
+  expect((await load("reload", 5000)).openedBeforeSignOut()).toBe(true);
 });

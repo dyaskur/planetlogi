@@ -18,7 +18,7 @@ import {
 } from "../../../../config/returnPath";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
-import { openedBeforeSignOut } from "../../../../store/signOutMarker";
+import { openedBeforeSignOut, startVisit } from "../../../../store/signOutMarker";
 
 export type LoginPortalMode = "all" | "student" | "parent" | "teacher";
 
@@ -148,13 +148,16 @@ export function LoginPage({
     try {
       const res = await apiClient.login(identifier.trim(), password);
       clearPasswordField(true);
+      // Someone may have signed out in another tab while this form was open.
+      const returnPath = openedBeforeSignOut() ? undefined : nextPath;
+      startVisit();
       setUser(res.user);
       const targetLocale = res.user.preferredLocale ?? locale;
       await setAppLocale(targetLocale);
       const destination =
         portalMode !== "all" ? portalMode : res.user.role === "PARENT" ? "parent" : null;
       const safeNext =
-        destination && resolveReturnPath(nextPath, targetLocale, RETURN_ROUTES[destination]);
+        destination && resolveReturnPath(returnPath, targetLocale, RETURN_ROUTES[destination]);
       if (safeNext) {
         void navigate({ href: safeNext, replace: true });
       } else if (destination === "student") {

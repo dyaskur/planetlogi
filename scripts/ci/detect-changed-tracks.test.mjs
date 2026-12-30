@@ -130,7 +130,7 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
     { ...NONE, web: true, portalStudent: true, portalParent: true, portalTeacher: true }
   );
   assert.deepEqual(
-    classifyChangedPaths(["tests/e2e/parent-pilot.spec.ts"]),
+    classifyChangedPaths(["tests/e2e/playwright.family.config.ts"]),
     ALL_PORTALS
   );
 
@@ -180,8 +180,7 @@ test("runs the family browser tests for the old site's entry files and for the s
     .match(/testMatch: \/\(([^)]+)\)/)[1]
     .split("|");
   for (const spec of specs) {
-    const tracks = classifyChangedPaths([`tests/e2e/${spec}.spec.ts`]);
-    assert.ok(tracks.familyE2e || tracks.portalStudent, spec);
+    assert.deepEqual(classifyChangedPaths([`tests/e2e/${spec}.spec.ts`]), { ...NONE, familyE2e: true }, spec);
   }
 });
 

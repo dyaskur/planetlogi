@@ -8,7 +8,7 @@ Each behaviour below starts when that portal's URL variable is set for `deploy-w
 
 | Visitor | Result |
 |---|---|
-| Signed out, opens a student, parent or teacher bookmark | Redirected to the same page on the new host. Only known parameters are kept. If they are signed out there too, that page opens after signing in. A page left open from before the last sign-out on the device is not reopened, so the next person starts at their own home. |
+| Signed out, opens a student, parent or teacher bookmark | Redirected to the same page on the new host. Only known parameters are kept. If they are signed out there too, that page opens after signing in. A page left open from before the last sign-out on the device is not reopened, so the next person starts at their own home. This needs browser storage; with storage blocked, only the same tab is covered. |
 | Signed out, device holds unsent Star Duel answers | Stays here, because those answers exist only in this browser. |
 | Signed in | Stays here. Their home page shows a notice with a link and install steps. Activity pages never show it. |
 | Session check fails offline | Stays here. The check runs again on reconnecting. Someone who has gone to login by then is not moved. |
