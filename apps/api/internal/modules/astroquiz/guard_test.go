@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
+	"golang.org/x/crypto/bcrypt"
 
+	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
@@ -120,5 +122,85 @@ func TestSubmitPaperAllowsBlankAnswers(t *testing.T) {
 	}
 	if sub.Status != "SUBMITTED" {
 		t.Fatalf("expected submitted blank paper, got status %q", sub.Status)
+	}
+}
+
+type lockedParentStore struct {
+	rec auth.CredentialRecord
+}
+
+func (s *lockedParentStore) FindByIdentifier(_ context.Context, identifier string) (*auth.CredentialRecord, error) {
+	if strings.EqualFold(strings.TrimSpace(identifier), "par-lock@example.com") {
+		cp := s.rec
+		return &cp, nil
+	}
+	return nil, auth.ErrNotFound
+}
+
+func (s *lockedParentStore) FindByIDAndRole(_ context.Context, id string, role auth.Role) (*auth.Principal, error) {
+	if id == s.rec.Principal.ID && role == s.rec.Principal.Role {
+		p := s.rec.Principal
+		return &p, nil
+	}
+	return nil, auth.ErrNotFound
+}
+
+func (s *lockedParentStore) FindPasswordHashByID(_ context.Context, id string, role auth.Role) (string, error) {
+	if id == s.rec.Principal.ID && role == s.rec.Principal.Role {
+		return s.rec.PasswordHash, nil
+	}
+	return "", auth.ErrNotFound
+}
+
+func (s *lockedParentStore) RecentStarPointsFeed(context.Context, int) ([]auth.LiveFeedItem, error) {
+	return nil, nil
+}
+
+func TestLockedParentCannotPrintAstroQuizAnswerKey(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("parentpw"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &lockedParentStore{
+		rec: auth.CredentialRecord{
+			Principal:    auth.Principal{ID: "par-lock", Role: auth.RoleParent, Timezone: DefaultTimezone},
+			PasswordHash: string(hash),
+		},
+	}
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	authSvc := auth.NewService(cfg, store, nil, nil)
+	ctx := context.Background()
+	_, pair, err := authSvc.Login(ctx, "par-lock@example.com", "parentpw")
+	if err != nil {
+		t.Fatalf("login: %v", err)
+	}
+	authHeader := "Authorization: Bearer " + pair.AccessToken
+
+	_, api := humatest.New(t)
+	NewHandler(NewService(nil), authSvc).RegisterRoutes(nil, api)
+
+	if resp := api.Get("/api/v1/astro-quiz/papers/G1-ESS-01/print?includeKey=true", authHeader); resp.Code != http.StatusOK {
+		t.Fatalf("unlocked parent print with key: expected 200, got %d", resp.Code)
+	}
+	p, err := authSvc.ResolvePrincipal(ctx, pair.AccessToken)
+	if err != nil {
+		t.Fatalf("resolve principal: %v", err)
+	}
+	if err := authSvc.LockParentSession(ctx, *p); err != nil {
+		t.Fatalf("lock session: %v", err)
+	}
+	if resp := api.Get("/api/v1/astro-quiz/papers/G1-ESS-01/print?includeKey=true", authHeader); resp.Code != http.StatusForbidden {
+		t.Fatalf("locked parent print with key: expected 403, got %d", resp.Code)
+	}
+	lockedP, err := authSvc.ResolvePrincipal(ctx, pair.AccessToken)
+	if err != nil {
+		t.Fatalf("resolve locked principal: %v", err)
+	}
+	if _, err := authSvc.ReauthenticateParent(ctx, *lockedP, "parentpw"); err != nil {
+		t.Fatalf("reauthenticate: %v", err)
+	}
+	if resp := api.Get("/api/v1/astro-quiz/papers/G1-ESS-01/print?includeKey=true", authHeader); resp.Code != http.StatusOK {
+		t.Fatalf("reauthenticated parent print with key: expected 200, got %d", resp.Code)
 	}
 }

@@ -14,9 +14,14 @@ import { apiClient, useAuthStore } from "../../store/authStore";
 interface SessionExpiredModalProps {
   locale: Locale;
   portalMode?: "all" | "student" | "parent" | "teacher";
+  onSignedOut?: (previousUserId: string | null) => void;
 }
 
-export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpiredModalProps) {
+export function SessionExpiredModal({
+  locale,
+  portalMode = "all",
+  onSignedOut,
+}: SessionExpiredModalProps) {
   const { t } = useTranslation(["auth", "common"]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -196,6 +201,7 @@ export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpir
       setUser(res.user);
 
       if (isDifferentAccount) {
+        onSignedOut?.(previousUserId);
         // Different account signed in on a shared device: switch to the new user's home portal
         // when running combined web, or stay on this isolated portal's home so PortalRoleGate
         // handles mismatched roles cleanly without 404ing or leaving the teacher host.
@@ -242,9 +248,11 @@ export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpir
     clearPasswordField(true);
     setLoggingOut(true);
     shouldRestoreFocusRef.current = false;
+    const previousUserId = useAuthStore.getState().user?.id ?? null;
     try {
       const ok = await logout();
       if (ok) {
+        onSignedOut?.(previousUserId);
         void navigate({ to: "/$locale/login", params: { locale } });
       } else {
         setErrorMsg(t("auth:errorLogoutFailed"));

@@ -44,7 +44,14 @@ vi.mock("../../store/authStore", () => {
       logoutError: false,
       hydrate: authMock.hydrate,
       logout: authMock.logout,
-      setUser: vi.fn(),
+      setUser: (user: Record<string, unknown> | null) => {
+        authMock.user = user;
+        authMock.hydrated = true;
+        authMock.hydrationError = false;
+        authMock.hydrateVerified = true;
+        authMock.sessionExpired = false;
+        for (const cb of listeners) cb();
+      },
       clearLogoutError: vi.fn(),
     };
     if (
@@ -73,6 +80,10 @@ vi.mock("../../store/authStore", () => {
     },
     {
       getState: storeState,
+      subscribe: (listener: () => void) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
       setState: (partial: Record<string, unknown>) => {
         if ("user" in partial) {
           authMock.user = partial.user as Record<string, unknown> | null;
@@ -435,6 +446,140 @@ describe("ParentLockGate and ParentLockScreen", () => {
       );
     });
     expect(queryClient.getQueryData(["parent-overview", "par-1"])).toBeUndefined();
+    expect(authMock.user).toBeNull();
     expect(container.textContent).not.toContain("Private Child Data");
+  });
+
+  it("ignores a delayed cross-tab unlock hydrate when a newer lock arrives", async () => {
+    authMock.user = { ...authMock.user!, sessionLocked: true };
+    let resolveHydrate!: () => void;
+    authMock.hydrate.mockImplementationOnce(
+      () =>
+        new Promise<void>((res) => {
+          resolveHydrate = res;
+        })
+    );
+    await renderGate(60_000, "en");
+    expect(container.textContent).not.toContain("Private Child Data");
+
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "unlocked", userId: "par-1", ts: Date.now() }),
+        })
+      );
+    });
+    // Newer lock arrives while the unlock verification hydrate is still pending.
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "locked", userId: "par-1", reason: "manual", ts: Date.now() }),
+        })
+      );
+    });
+
+    authMock.user = { ...authMock.user!, sessionLocked: false };
+    authMock.hydrateVerified = true;
+    authMock.hydrationError = false;
+    await act(async () => {
+      resolveHydrate();
+    });
+    expect(useParentLockStore.getState().locked).toBe(true);
+    expect(container.textContent).not.toContain("Private Child Data");
+  });
+
+  it("keeps failed bfcache restore verification closed across newly mounted route gates", async () => {
+    authMock.hydrate.mockImplementationOnce(async () => {
+      authMock.hydrateVerified = false;
+      authMock.hydrationError = false;
+    });
+    await renderGate(60_000, "en");
+    expect(container.textContent).toContain("Private Child Data");
+
+    await act(async () => {
+      const ev = new Event("pageshow") as PageTransitionEvent;
+      Object.defineProperty(ev, "persisted", { value: true });
+      window.dispatchEvent(ev);
+    });
+    expect(container.textContent).not.toContain("Private Child Data");
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+
+    // Simulate navigating to another protected route that mounts a fresh ParentLockGate.
+    await act(async () => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    await renderGate(60_000, "en");
+    expect(container.textContent).not.toContain("Private Child Data");
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+
+    // Retry succeeds and reopens protected content.
+    authMock.hydrate.mockImplementationOnce(async () => {
+      authMock.hydrated = true;
+      authMock.hydrateVerified = true;
+      authMock.hydrationError = false;
+    });
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.common.sessionRetry)
+    );
+    await act(async () => {
+      retryBtn!.click();
+    });
+    expect(container.textContent).toContain("Private Child Data");
+  });
+
+  it("invokes onSignedOut callback from SessionExpiredModal on logout and different-account login only when successful", async () => {
+    const { SessionExpiredModal } = await import("../../components/auth/SessionExpiredModal");
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({
+      resources: structuredClone(resources),
+      lng: "en",
+      fallbackLng: "en",
+      defaultNS: "common",
+    });
+    const onSignedOut = vi.fn();
+    authMock.sessionExpired = true;
+    authMock.logout.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    const rootRoute = createRootRoute({
+      component: () => (
+        <SessionExpiredModal locale="en" portalMode="parent" onSignedOut={onSignedOut} />
+      ),
+    });
+    const loginRoute = createRoute({
+      getParentRoute: () => rootRoute,
+      path: "/$locale/login",
+      component: () => <div>Login Target</div>,
+    });
+    const router = createRouter({
+      routeTree: rootRoute.addChildren([loginRoute]),
+      history: createMemoryHistory({ initialEntries: ["/en"] }),
+    });
+    await router.load();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <I18nextProvider i18n={i18n}>
+            <RouterProvider router={router} />
+          </I18nextProvider>
+        </QueryClientProvider>
+      );
+    });
+
+    const loginInsteadBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.auth.sessionExpiredGoToLogin)
+    )!;
+    await act(async () => {
+      loginInsteadBtn.click();
+    });
+    expect(onSignedOut).not.toHaveBeenCalled();
+
+    await act(async () => {
+      loginInsteadBtn.click();
+    });
+    expect(onSignedOut).toHaveBeenCalledWith("par-1");
   });
 });

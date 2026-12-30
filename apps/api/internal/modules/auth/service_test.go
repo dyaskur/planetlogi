@@ -832,6 +832,7 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 
 	cfg := config.Load()
 	cfg.AppEnv = "development"
+	cfg.OTPDevEcho = true
 	cfg.AllowedOrigins = []string{"http://localhost:5173"}
 	svc := NewService(cfg, store, nil, nil)
 	now := time.Now().UTC().Truncate(time.Second)
@@ -898,8 +899,35 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 	}
 
 	// 3. Parent locks session; /me reports sessionLocked=true and /refresh preserves lock.
+	// Issue an active OTP while unlocked first so we can verify locked OTP calls leave state intact.
+	otpInit := doJSON(http.MethodPost, "/api/v1/auth/otp/request", nil, pAccess)
+	if otpInit.Code != http.StatusOK {
+		t.Fatalf("initial otp request expected 200, got %d %s", otpInit.Code, otpInit.Body.String())
+	}
+	var otpInitBody struct {
+		DevCode string `json:"devCode"`
+	}
+	_ = json.Unmarshal(otpInit.Body.Bytes(), &otpInitBody)
+	if otpInitBody.DevCode == "" {
+		t.Fatalf("expected devCode from initial otp request")
+	}
+
 	if rec := doJSON(http.MethodPost, "/api/v1/auth/lock", nil, pAccess); rec.Code != http.StatusOK {
 		t.Fatalf("parent /lock failed: %d %s", rec.Code, rec.Body.String())
+	}
+	// Locked parent cannot request or verify OTPs, nor mutate existing OTP code/attempts.
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/otp/request", nil, pAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("locked parent otp/request expected 403, got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/otp/verify", map[string]string{"code": "000000"}, pAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("locked parent otp/verify expected 403, got %d %s", rec.Code, rec.Body.String())
+	}
+	svc.mu.Lock()
+	otpEntry := svc.memOTPs["par-lock"]
+	gotCode, gotAttempts := otpEntry.code, otpEntry.attempts
+	svc.mu.Unlock()
+	if gotCode != otpInitBody.DevCode || gotAttempts != 0 {
+		t.Fatalf("locked otp calls mutated state: code=%q (want %q), attempts=%d", gotCode, otpInitBody.DevCode, gotAttempts)
 	}
 	meLocked := doJSON(http.MethodGet, "/api/v1/auth/me", nil, pAccess)
 	var meBody struct {
@@ -953,6 +981,21 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 	}
 	if err := svc.RequireParentReauth(context.Background(), *p); err != nil {
 		t.Fatalf("expected RequireParentReauth nil, got %v", err)
+	}
+	// Re-issuing and verifying OTP succeeds again once unlocked (the earlier OTP expired during the rate-limit window advance).
+	otpAfter := doJSON(http.MethodPost, "/api/v1/auth/otp/request", nil, pAccess)
+	if otpAfter.Code != http.StatusOK {
+		t.Fatalf("otp/request after reauth expected 200, got %d %s", otpAfter.Code, otpAfter.Body.String())
+	}
+	var otpAfterBody struct {
+		DevCode string `json:"devCode"`
+	}
+	_ = json.Unmarshal(otpAfter.Body.Bytes(), &otpAfterBody)
+	if otpAfterBody.DevCode == "" {
+		t.Fatalf("expected devCode from otp/request after reauth")
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/otp/verify", map[string]string{"code": otpAfterBody.DevCode}, pAccess); rec.Code != http.StatusOK {
+		t.Fatalf("otp/verify after reauth expected 200, got %d %s", rec.Code, rec.Body.String())
 	}
 
 	// 6. Advancing past ParentReauthTTL (16m) requires reauthentication without unlocking via refresh.

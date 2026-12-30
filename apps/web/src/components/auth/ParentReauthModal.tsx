@@ -9,15 +9,37 @@ import { apiClient, useAuthStore } from "../../store/authStore";
 
 interface ParentReauthModalState {
   open: boolean;
-  openModal: () => void;
+  userId: string | null;
+  openModal: (userId?: string | null) => void;
   closeModal: () => void;
 }
 
 export const useParentReauthModalStore = create<ParentReauthModalState>((set) => ({
   open: false,
-  openModal: () => set({ open: true }),
-  closeModal: () => set({ open: false }),
+  userId: null,
+  openModal: (userId) =>
+    set({
+      open: true,
+      userId: userId ?? useAuthStore.getState().user?.id ?? null,
+    }),
+  closeModal: () => set({ open: false, userId: null }),
 }));
+
+if (typeof useAuthStore.subscribe === "function") {
+  useAuthStore.subscribe((state, prevState) => {
+    const modal = useParentReauthModalStore.getState();
+    if (!modal.open) return;
+    if (
+      state.sessionExpired ||
+      !state.user ||
+      state.user.role !== "PARENT" ||
+      state.user.id !== prevState.user?.id ||
+      (modal.userId !== null && state.user.id !== modal.userId)
+    ) {
+      modal.closeModal();
+    }
+  });
+}
 
 export function openParentReauthModal(): void {
   useParentReauthModalStore.getState().openModal();
@@ -28,11 +50,28 @@ export function closeParentReauthModal(): void {
 }
 
 export function ParentReauthModal() {
-  const { t } = useTranslation(["portals", "auth", "common"]);
   const open = useParentReauthModalStore((s) => s.open);
+  const modalUserId = useParentReauthModalStore((s) => s.userId);
   const closeModal = useParentReauthModalStore((s) => s.closeModal);
   const user = useAuthStore((s) => s.user);
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
+
+  const isVisible =
+    open &&
+    !sessionExpired &&
+    user !== null &&
+    user.role === "PARENT" &&
+    (modalUserId === null || modalUserId === user.id);
+
+  if (!isVisible || !user) {
+    return null;
+  }
+
+  return <ParentReauthModalDialog key={user.id} closeModal={closeModal} />;
+}
+
+function ParentReauthModalDialog({ closeModal }: { closeModal: () => void }) {
+  const { t } = useTranslation(["portals", "auth", "common"]);
 
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -57,7 +96,7 @@ export function ParentReauthModal() {
   }, []);
 
   useEffect(() => {
-    if (!open) return;
+    const input = passwordInputRef.current;
     const onPageHide = () => clearPasswordField();
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) clearPasswordField();
@@ -65,14 +104,14 @@ export function ParentReauthModal() {
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      if (input) {
+        input.value = "";
+        input.type = "password";
+      }
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [open, clearPasswordField]);
-
-  if (!open || !user || user.role !== "PARENT" || sessionExpired) {
-    return null;
-  }
+  }, [clearPasswordField]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

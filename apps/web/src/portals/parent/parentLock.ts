@@ -4,6 +4,7 @@ import { apiClient, useAuthStore } from "../../store/authStore";
 import { queryClient } from "../../store/queryClient";
 
 export type ParentLockReason = "manual" | "inactivity" | "reauth" | "server";
+export type ParentRestoreState = "idle" | "checking" | "failed";
 
 export const PARENT_INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
 export const PARENT_LOCK_CHANNEL_NAME = "planetlogi-parent-lock";
@@ -27,19 +28,53 @@ interface ParentLockState {
   locked: boolean;
   lockReason: ParentLockReason | null;
   lockedUserId: string | null;
+  lockVersion: number;
+  restoreState: ParentRestoreState;
+  restoreToken: number;
+  restoreUserId: string | null;
   lock: (reason: ParentLockReason, userId?: string | null) => void;
   unlock: () => void;
+  setRestoreState: (state: ParentRestoreState, userId?: string | null) => void;
+  nextRestoreToken: () => number;
   reset: () => void;
 }
 
-export const useParentLockStore = create<ParentLockState>((set) => ({
+export const useParentLockStore = create<ParentLockState>((set, get) => ({
   locked: false,
   lockReason: null,
   lockedUserId: null,
+  lockVersion: 0,
+  restoreState: "idle",
+  restoreToken: 0,
+  restoreUserId: null,
   lock: (reason, userId = null) =>
-    set({ locked: true, lockReason: reason, lockedUserId: userId }),
+    set((s) => ({
+      locked: true,
+      lockReason: reason,
+      lockedUserId: userId,
+      lockVersion: s.lockVersion + 1,
+    })),
   unlock: () => set({ locked: false, lockReason: null, lockedUserId: null }),
-  reset: () => set({ locked: false, lockReason: null, lockedUserId: null }),
+  setRestoreState: (restoreState, userId = null) =>
+    set({
+      restoreState,
+      restoreUserId: restoreState === "idle" ? null : userId,
+    }),
+  nextRestoreToken: () => {
+    const next = get().restoreToken + 1;
+    set({ restoreToken: next });
+    return next;
+  },
+  reset: () =>
+    set((s) => ({
+      locked: false,
+      lockReason: null,
+      lockedUserId: null,
+      lockVersion: s.lockVersion + 1,
+      restoreState: "idle",
+      restoreToken: s.restoreToken + 1,
+      restoreUserId: null,
+    })),
 }));
 
 export function clearParentSensitiveDomAndCaches(): void {
@@ -172,13 +207,7 @@ export function applyParentSignedOutLocally(userId: string | null): void {
   clearParentSensitiveDomAndCaches();
   clearPendingParentLock(userId ?? undefined);
   useParentLockStore.getState().reset();
-  useAuthStore.setState({
-    user: null,
-    hydrated: true,
-    hydrationError: false,
-    hydrateVerified: true,
-    sessionExpired: false,
-  });
+  useAuthStore.getState().setUser(null);
 }
 
 export function parseParentLockBroadcast(raw: string | null): LockBroadcastMessage | null {
@@ -251,9 +280,13 @@ export async function unlockParentWithPassword(password: string): Promise<{
   reauthExpiresAt: string;
 }> {
   const requestUserId = useAuthStore.getState().user?.id ?? null;
+  const startLockVersion = useParentLockStore.getState().lockVersion;
   const res = await apiClient.reauthenticateParent(password);
   const currentUser = useAuthStore.getState().user;
-  if ((currentUser?.id ?? null) !== requestUserId) {
+  if (
+    (currentUser?.id ?? null) !== requestUserId ||
+    useParentLockStore.getState().lockVersion !== startLockVersion
+  ) {
     return res;
   }
   clearPendingParentLock(requestUserId);

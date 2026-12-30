@@ -93,4 +93,96 @@ describe("ParentReauthModal", () => {
     expect(useAuthStore.getState().user?.sessionLocked).toBe(false);
     expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
+
+  it("closes and clears password and visibility state on session expiry and account switch", async () => {
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({
+      resources: structuredClone(resources),
+      lng: "en",
+      fallbackLng: "en",
+    });
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <ParentReauthModal />
+        </I18nextProvider>
+      );
+    });
+
+    const setVal = (input: HTMLInputElement, value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+
+    // Parent A opens modal, types password, and reveals it.
+    await act(async () => {
+      openParentReauthModal();
+    });
+    const inputA = container.querySelector("#parent-reauth-password") as HTMLInputElement;
+    const toggleBtnA = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.auth.showPassword)
+    )!;
+    await act(async () => {
+      setVal(inputA, "ParentASecret!");
+      toggleBtnA.click();
+    });
+    expect(inputA.value).toBe("ParentASecret!");
+    expect(inputA.type).toBe("text");
+
+    // Session expires -> modal closes and unmounts.
+    await act(async () => {
+      useAuthStore.setState({ sessionExpired: true });
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+    // Parent B signs in -> modal stays closed; reopening shows empty masked password.
+    await act(async () => {
+      useAuthStore.getState().setUser({
+        id: "par-2",
+        role: "PARENT",
+        displayName: "Parent Two",
+        preferredLocale: "en",
+        timezone: "Asia/Jakarta",
+        sessionLocked: true,
+      });
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+    await act(async () => {
+      openParentReauthModal();
+    });
+    const inputB = container.querySelector("#parent-reauth-password") as HTMLInputElement;
+    expect(inputB.value).toBe("");
+    expect(inputB.type).toBe("password");
+
+    // Direct account switch while open (without sessionExpired) also closes and clears state.
+    const toggleBtnB = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.auth.showPassword)
+    )!;
+    await act(async () => {
+      setVal(inputB, "ParentBSecret!");
+      toggleBtnB.click();
+    });
+    expect(inputB.type).toBe("text");
+
+    await act(async () => {
+      useAuthStore.getState().setUser({
+        id: "par-3",
+        role: "PARENT",
+        displayName: "Parent Three",
+        preferredLocale: "en",
+        timezone: "Asia/Jakarta",
+        sessionLocked: true,
+      });
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+
+    await act(async () => {
+      openParentReauthModal();
+    });
+    const inputC = container.querySelector("#parent-reauth-password") as HTMLInputElement;
+    expect(inputC.value).toBe("");
+    expect(inputC.type).toBe("password");
+  });
 });

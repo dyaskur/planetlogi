@@ -81,7 +81,15 @@ export function ParentShell() {
       onSignedOut={(previousUserId) => {
         broadcastParentSignedOut(previousUserId);
       }}
-      sessionExpiredModal={<SessionExpiredModal locale={locale} portalMode="parent" />}
+      sessionExpiredModal={
+        <SessionExpiredModal
+          locale={locale}
+          portalMode="parent"
+          onSignedOut={(previousUserId) => {
+            broadcastParentSignedOut(previousUserId);
+          }}
+        />
+      }
     >
       <Outlet />
     </PortalShell>

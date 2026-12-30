@@ -1144,4 +1144,28 @@ describe("reauthenticateParent expired-access recovery", () => {
     await store.useAuthStore.getState().hydrate();
     expect(store.useAuthStore.getState().hydrateVerified).toBe(true);
   });
+
+  it("does not restore user when setUser(null) invalidates an in-flight hydrate /me request", async () => {
+    const { createAuthStore } = await import("@planetlogi/auth");
+    let resolveMe!: (res: Response) => void;
+    const store = createAuthStore({
+      apiBaseUrl: "",
+      createClient: () =>
+        createApiClient("", {
+          captureSessionToken: () => 0,
+        }),
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((res) => { resolveMe = res; }))
+    );
+
+    store.useAuthStore.getState().setUser({ ...demoStudent, id: "par-1", role: "PARENT" });
+    const pendingHydrate = store.useAuthStore.getState().hydrate();
+    // Simulate sibling signed_out calling setUser(null) while /me is still in flight.
+    store.useAuthStore.getState().setUser(null);
+    resolveMe(makeJsonRes(200, { user: { ...demoStudent, id: "par-1", role: "PARENT" } }));
+    await pendingHydrate;
+    expect(store.useAuthStore.getState().user).toBeNull();
+  });
 });

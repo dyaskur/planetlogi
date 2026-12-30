@@ -952,6 +952,9 @@ func (s *Service) RequestParentOTP(ctx context.Context, p Principal) (string, er
 	if !HasAllowedRole(p.Role, RoleParent, RoleTeacher, RoleSchoolAdmin, RoleAdmin) {
 		return "", ErrForbidden
 	}
+	if p.Role == RoleParent && p.SessionLocked {
+		return "", ErrSessionLocked
+	}
 
 	s.mu.Lock()
 	deliverer := s.deliverer
@@ -998,6 +1001,9 @@ func (s *Service) RequestParentOTP(ctx context.Context, p Principal) (string, er
 func (s *Service) VerifyParentOTP(ctx context.Context, p Principal, submittedCode string) error {
 	if !HasAllowedRole(p.Role, RoleParent, RoleTeacher, RoleSchoolAdmin, RoleAdmin) {
 		return ErrForbidden
+	}
+	if p.Role == RoleParent && p.SessionLocked {
+		return ErrSessionLocked
 	}
 
 	if s.rdb != nil {

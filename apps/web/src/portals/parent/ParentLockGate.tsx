@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n/config";
@@ -36,24 +36,28 @@ export function ParentLockGate({
   const hydrate = useAuthStore((s) => s.hydrate);
   const locked = useParentLockStore((s) => s.locked);
   const lockReason = useParentLockStore((s) => s.lockReason);
+  const restoreState = useParentLockStore((s) => s.restoreState);
+  const restoreUserId = useParentLockStore((s) => s.restoreUserId);
   const timerRef = useRef<number | null>(null);
-  const restoreTokenRef = useRef(0);
-  const [restoreState, setRestoreState] = useState<"idle" | "checking" | "failed">("idle");
 
   const isParent = user?.role === "PARENT";
   const serverLocked = Boolean(user?.sessionLocked);
   const pendingLock = isParent && user?.id ? readPendingParentLock(user.id) : null;
-  const effectiveLocked = isParent && !sessionExpired && (locked || serverLocked || Boolean(pendingLock));
+  const pendingLockReason = pendingLock?.reason ?? null;
+  const effectiveLocked = isParent && !sessionExpired && (locked || serverLocked || pendingLockReason !== null);
 
   useEffect(() => {
     if (!isParent) {
       useParentLockStore.getState().reset();
       return;
     }
-    if (pendingLock) {
+    if (restoreUserId && user?.id && restoreUserId !== user.id) {
+      useParentLockStore.getState().setRestoreState("idle", null);
+    }
+    if (pendingLockReason !== null) {
       clearParentSensitiveDomAndCaches();
       if (!locked) {
-        useParentLockStore.getState().lock(pendingLock.reason, user?.id ?? null);
+        useParentLockStore.getState().lock(pendingLockReason, user?.id ?? null);
       }
       if (user?.id) {
         void flushPendingParentLock(user.id);
@@ -64,7 +68,7 @@ export function ParentLockGate({
       clearParentSensitiveDomAndCaches();
       useParentLockStore.getState().lock("server", user?.id ?? null);
     }
-  }, [isParent, serverLocked, locked, pendingLock, user?.id]);
+  }, [isParent, serverLocked, locked, pendingLockReason, restoreUserId, user?.id]);
 
   // Retry pending offline lock when connectivity returns (standalone gate routes).
   useEffect(() => {
@@ -82,7 +86,8 @@ export function ParentLockGate({
   }, [trackInactivity, isParent, user?.id]);
 
   // Cross-tab lock/unlock sync so stale tabs on shared devices lock immediately.
-  // Unlock events keep protected content closed until hydrate() confirms the server snapshot.
+  // Unlock events keep protected content closed until hydrate() confirms the server snapshot
+  // and no newer lock or logout superseded the unlock request.
   useEffect(() => {
     if (!isParent) return;
 
@@ -96,7 +101,9 @@ export function ParentLockGate({
         applyParentSignedOutLocally(msg.userId ?? user?.id ?? null);
       } else if (msg.type === "unlocked") {
         const expectedUserId = msg.userId ?? user?.id ?? null;
+        const startLockVersion = useParentLockStore.getState().lockVersion;
         void Promise.resolve(hydrate()).then(() => {
+          if (useParentLockStore.getState().lockVersion !== startLockVersion) return;
           const st = useAuthStore.getState();
           if (
             st.hydrateVerified &&
@@ -168,23 +175,24 @@ export function ParentLockGate({
 
   const revalidateAfterRestore = () => {
     clearParentSensitiveDomAndCaches();
+    const restoreUid = useAuthStore.getState().user?.id ?? null;
     flushSync(() => {
-      setRestoreState("checking");
+      useParentLockStore.getState().setRestoreState("checking", restoreUid);
     });
-    const token = ++restoreTokenRef.current;
+    const token = useParentLockStore.getState().nextRestoreToken();
     void Promise.resolve(hydrate())
       .then(() => {
-        if (restoreTokenRef.current !== token) return;
+        if (useParentLockStore.getState().restoreToken !== token) return;
         const st = useAuthStore.getState();
         if (!st.hydrateVerified || st.hydrationError || !st.hydrated) {
-          setRestoreState("failed");
+          useParentLockStore.getState().setRestoreState("failed", restoreUid);
         } else {
-          setRestoreState("idle");
+          useParentLockStore.getState().setRestoreState("idle", null);
         }
       })
       .catch(() => {
-        if (restoreTokenRef.current !== token) return;
-        setRestoreState("failed");
+        if (useParentLockStore.getState().restoreToken !== token) return;
+        useParentLockStore.getState().setRestoreState("failed", restoreUid);
       });
   };
 
@@ -193,11 +201,13 @@ export function ParentLockGate({
     const onPageHide = () => {
       clearParentSensitiveDomAndCaches();
       flushSync(() => {
-        setRestoreState("checking");
+        useParentLockStore
+          .getState()
+          .setRestoreState("checking", useAuthStore.getState().user?.id ?? null);
       });
     };
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
+      if (event.persisted || useParentLockStore.getState().restoreState !== "idle") {
         revalidateAfterRestore();
       }
     };
@@ -226,8 +236,8 @@ export function ParentLockGate({
         <ParentLockScreen
           locale={locale}
           reason={
-            pendingLock
-              ? pendingLock.reason
+            pendingLockReason !== null
+              ? pendingLockReason
               : serverLocked
                 ? lockReason ?? "server"
                 : lockReason

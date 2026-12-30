@@ -68,12 +68,12 @@ export function AssignmentsPage({
   const hasMissingInitialChild =
     Boolean(initialChildId) &&
     selectedChildId === null &&
-    childrenQuery.isSuccess &&
+    (children.length > 0 || childrenQuery.isSuccess) &&
     !children.some((child) => child.studentId === initialChildId);
-  const linkedChild = hasMissingInitialChild
-    ? undefined
-    : children.find((child) => child.studentId === (selectedChildId ?? initialChildId)) ??
-      children[0];
+  const linkedChild =
+    initialChildId && selectedChildId === null
+      ? children.find((child) => child.studentId === initialChildId)
+      : children.find((child) => child.studentId === selectedChildId) ?? children[0];
   const grade = linkedChild?.grade ?? user?.grade ?? 1;
   const isParent = user?.role === "PARENT";
 

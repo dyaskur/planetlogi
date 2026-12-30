@@ -28,7 +28,10 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-async function renderPage(props?: Partial<Parameters<typeof AssignmentsPage>[0]>): Promise<HTMLElement> {
+async function renderPage(
+  props?: Partial<Parameters<typeof AssignmentsPage>[0]>,
+  queryClient?: QueryClient
+): Promise<HTMLElement> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
@@ -45,11 +48,11 @@ async function renderPage(props?: Partial<Parameters<typeof AssignmentsPage>[0]>
   const container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const qc = queryClient ?? new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => {
     root!.render(
       <I18nextProvider i18n={i18n}>
-        <QueryClientProvider client={queryClient}>
+        <QueryClientProvider client={qc}>
           <RouterProvider router={router as never} />
         </QueryClientProvider>
       </I18nextProvider>
@@ -140,4 +143,46 @@ it("requires explicit child selection when initialChildId is no longer linked", 
   await vi.waitFor(() =>
     expect(container.textContent).toContain("Assigning to Alya (Grade 3)")
   );
+});
+
+it("does not fall back to a cached first child when initialChildId is missing and refetch fails", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT", grade: 0 } as User);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  qc.setQueryData(["profile-children", "parent-1"], {
+    children: [
+      {
+        studentId: "child-alya",
+        firstName: "Alya",
+        displayName: "Alya",
+        grade: 3,
+        loginId: "alya3",
+        curriculum: "KURIKULUM_MERDEKA",
+        schoolName: "SD Bintang",
+        isSchoolManaged: false,
+      },
+    ],
+  });
+  vi.spyOn(apiClient, "getProfileChildren").mockRejectedValue(new Error("network error"));
+  vi.spyOn(apiClient, "getAssignments").mockResolvedValue({
+    assignments: [],
+  } as Awaited<ReturnType<typeof apiClient.getAssignments>>);
+
+  const container = await renderPage(
+    {
+      portalMode: "parent",
+      initialOpenBuilder: true,
+      initialSkillCode: "frac-compare",
+      initialChildId: "child-unlinked",
+    },
+    qc
+  );
+
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.portals.assignments.requestedChildUnavailable)
+  );
+  const assignBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+    b.textContent?.includes(resources.en.portals.assignments.assignNow)
+  );
+  expect(assignBtn?.hasAttribute("disabled")).toBe(true);
 });

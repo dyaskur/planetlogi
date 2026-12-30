@@ -343,6 +343,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			switch {
 			case errors.Is(err, ErrForbidden):
 				return nil, huma.Error403Forbidden("parent or staff role required")
+			case errors.Is(err, ErrSessionLocked):
+				return nil, huma.Error403Forbidden("parent session locked; reauthentication required")
 			case errors.Is(err, ErrOTPDeliveryUnavailable):
 				return nil, huma.Error503ServiceUnavailable("otp delivery service is not configured")
 			default:
@@ -376,6 +378,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			switch {
 			case errors.Is(err, ErrForbidden):
 				return nil, huma.Error403Forbidden("parent or staff role required")
+			case errors.Is(err, ErrSessionLocked):
+				return nil, huma.Error403Forbidden("parent session locked; reauthentication required")
 			case errors.Is(err, ErrOTPRateLimited):
 				return nil, huma.Error429TooManyRequests("too many otp attempts; try again in 15 minutes")
 			case errors.Is(err, ErrOTPInvalid):
