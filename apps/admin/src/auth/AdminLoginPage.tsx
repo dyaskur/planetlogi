@@ -8,7 +8,7 @@ import { GalaxyButton } from "@planetlogi/ui/GalaxyButton";
 import { GalaxyCard } from "@planetlogi/ui/GalaxyCard";
 import { ADMIN_APP_NAMESPACE } from "../i18n/adminAppI18n";
 import { setAppLocale } from "../i18n/init";
-import { apiClient, useAuthStore } from "./authStore";
+import { apiClient, signIn, useAuthStore } from "./authStore";
 
 export function AdminLoginPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation([ADMIN_APP_NAMESPACE, "auth", "common"]);
@@ -19,7 +19,6 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
   const hydrationError = useAuthStore((s) => s.hydrationError);
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const hydrate = useAuthStore((s) => s.hydrate);
-  const setUser = useAuthStore((s) => s.setUser);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -47,7 +46,7 @@ export function AdminLoginPage({ locale }: { locale: Locale }) {
       const res = await apiClient.login(identifier.trim(), password);
       setPassword("");
       setShowPassword(false);
-      setUser(res.user);
+      signIn(res.user);
       void navigate({ to: "/$locale", params: { locale }, replace: true });
     } catch (err) {
       setPassword("");

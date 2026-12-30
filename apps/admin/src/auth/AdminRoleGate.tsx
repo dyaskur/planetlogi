@@ -9,7 +9,7 @@ import { GalaxyCard } from "@planetlogi/ui/GalaxyCard";
 import { AdminShell } from "../app/AdminShell";
 import { ADMIN_APP_NAMESPACE } from "../i18n/adminAppI18n";
 import { setAppLocale } from "../i18n/init";
-import { accountScope, apiClient, canAccessAdminCms, useAuthStore } from "./authStore";
+import { accountScope, apiClient, canAccessAdminCms, signIn, useAuthStore } from "./authStore";
 
 function AuthLocaleToggle({ locale }: { locale: Locale }) {
   const { t } = useTranslation("common");
@@ -45,7 +45,6 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const logoutError = useAuthStore((s) => s.logoutError);
   const hydrate = useAuthStore((s) => s.hydrate);
-  const setUser = useAuthStore((s) => s.setUser);
   const logout = useAuthStore((s) => s.logout);
 
   const [identifier, setIdentifier] = useState("");
@@ -83,7 +82,7 @@ export function AdminRoleGate({ locale, children }: { locale: Locale; children: 
       setIdentifier("");
       setPassword("");
       setShowPassword(false);
-      setUser(res.user);
+      signIn(res.user);
     } catch (err) {
       setPassword("");
       if (err instanceof ApiError && err.status === 401) {

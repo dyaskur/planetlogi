@@ -415,4 +415,98 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await page.reload();
     await expect(page).toHaveURL(/\/id\/login$/);
   });
+
+  test("signing out or switching accounts reaches other tabs and pages restored by Back", async ({ page, context }) => {
+    let account: string | null = "adm-1";
+    await context.route("**/api/v1/**", (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/auth/logout")) account = null;
+      if (url.endsWith("/auth/login")) account = route.request().postDataJSON().identifier;
+      if (url.endsWith("/auth/logout")) return route.fulfill({ json: { ok: true } });
+      if (!account) return route.fulfill({ status: 401, json: {} });
+      const user = { id: account, role: "ADMIN", displayName: `Staff ${account}`, preferredLocale: "en", grade: 0, timezone: "Asia/Jakarta" };
+      return route.fulfill({
+        json: url.includes("/auth/") ? { user } : { questions: [], templates: [], feedback: [], auditLogs: [] },
+      });
+    });
+    const signIn = async (tab: Page, id: string) => {
+      await tab.locator("#admin-identifier").fill(id);
+      await tab.locator("#admin-password").fill("not-a-real-password");
+      await tab.locator("#admin-password").press("Enter");
+    };
+    const signOut = (tab: Page) => tab.getByRole("button", { name: "Sign Out", exact: true });
+    const other = await context.newPage();
+    // Playwright turns off restoring pages from memory. This tab misses the storage event, as a
+    // page kept in memory does, and only learns that it is shown again.
+    const kept = await context.newPage();
+    await kept.addInitScript(() =>
+      window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true)
+    );
+    const showAgain = () =>
+      kept.evaluate(() => {
+        document.documentElement.dataset.kept = "yes";
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+    for (const tab of [page, other, kept]) {
+      await tab.goto("/en");
+      await expect(signOut(tab)).toBeVisible();
+      // A request that is answered after the sign-out would lock the tab by itself.
+      await tab.waitForLoadState("networkidle");
+    }
+
+    // Nothing changed, so the page stays as it was.
+    await showAgain();
+    await kept.waitForTimeout(300);
+    await expect(kept.locator("html")).toHaveAttribute("data-kept", "yes");
+    await expect(signOut(kept)).toBeVisible();
+
+    // This tab's first session check is answered only after the sign-out, and before the tab has
+    // loaded again. The old answer must not undo the sign-out for the other tabs.
+    const slow = await context.newPage();
+    let answer = () => {};
+    let reload = () => {};
+    let late = true;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await slow.route("**/api/v1/auth/me", async (route) => {
+      if (!late) return route.fallback();
+      await answered;
+      await route.fulfill({ json: { user: { id: "adm-1", role: "ADMIN", displayName: "Late", preferredLocale: "en", grade: 0, timezone: "Asia/Jakarta" } } }).catch(() => {});
+    });
+    const checking = slow.waitForRequest("**/api/v1/auth/me");
+    await slow.goto("/en");
+    await checking;
+    const reloading = slow.waitForRequest((request) => request.isNavigationRequest());
+    await slow.route("**/en", async (route) => {
+      await new Promise<void>((resolve) => (reload = resolve));
+      await route.continue();
+    });
+
+    await signOut(page).click();
+    await expect(page).toHaveURL(/\/en\/login$/);
+    await reloading;
+    answer();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => localStorage.getItem("planetlogi-admin:account"))).toMatch(/^ \d+$/);
+    late = false;
+    reload();
+    await expect(slow).toHaveURL(/\/en\/login$/);
+    await expect(other).toHaveURL(/\/en\/login$/);
+    await expect(signOut(kept)).toBeVisible();
+    // The server decides, even if a sign-in that was answered late has changed the record.
+    await page.evaluate(() => localStorage.setItem("planetlogi-admin:account", `adm-1 ${Date.now()}`));
+    await showAgain();
+    await expect(kept).toHaveURL(/\/en\/login$/);
+    await expect(kept.locator("#admin-identifier")).toBeVisible();
+
+    // A session ends, and someone else signs in where the first person was.
+    await signIn(page, "adm-1");
+    await expect(signOut(page)).toBeVisible();
+    await other.goto("/en");
+    await expect(other.getByText("Staff adm-1").first()).toBeVisible();
+    account = null;
+    await page.reload();
+    await signIn(page, "adm-2");
+    await expect(page.getByText("Staff adm-2").first()).toBeVisible();
+    await expect(other.getByText("Staff adm-2").first()).toBeVisible();
+  });
 });
