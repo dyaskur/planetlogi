@@ -1055,3 +1055,56 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 		t.Fatalf("expected RevokeSession to return error when Redis is unreachable")
 	}
 }
+
+// lockStoreDownHook answers Redis commands in-process, failing only parent lock lookups.
+type lockStoreDownHook struct{ rotated bool }
+
+func (h *lockStoreDownHook) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (h *lockStoreDownHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return next
+}
+func (h *lockStoreDownHook) ProcessHook(redis.ProcessHook) redis.ProcessHook {
+	return func(_ context.Context, cmd redis.Cmder) error {
+		switch c := cmd.(type) {
+		case *redis.IntCmd: // EXISTS
+			key := fmt.Sprint(c.Args()[1])
+			if strings.HasPrefix(key, "auth:locked:") {
+				err := errors.New("redis blip")
+				c.SetErr(err)
+				return err
+			}
+			if strings.HasPrefix(key, "auth:rt:") {
+				c.SetVal(1)
+			}
+		case *redis.StringCmd: // GET
+			c.SetErr(redis.Nil)
+			return redis.Nil
+		case *redis.Cmd: // rotation script
+			h.rotated = true
+			c.SetVal(int64(1))
+		}
+		return nil
+	}
+}
+
+func TestRefreshKeepsTokenWhenParentLockRenewalFails(t *testing.T) {
+	parent := Principal{ID: "par-blip", Role: RoleParent}
+	store := &memoryStore{records: map[string]*CredentialRecord{"p@example.com": {Principal: parent}}}
+	hook := &lockStoreDownHook{}
+	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1"})
+	defer rdb.Close()
+	rdb.AddHook(hook)
+	svc := NewService(config.Load(), store, rdb, nil)
+
+	pair, _, _, err := svc.mintTokenPairWithSession(parent, "sid-blip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = svc.Refresh(context.Background(), pair.RefreshToken)
+	if err == nil || !strings.Contains(err.Error(), "redis blip") {
+		t.Fatalf("expected lock store error, got %v", err)
+	}
+	if hook.rotated {
+		t.Fatal("refresh token was consumed although lock renewal failed")
+	}
+}

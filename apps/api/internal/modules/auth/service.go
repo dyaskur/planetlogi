@@ -287,15 +287,16 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 	if err != nil {
 		return nil, TokenPair{}, err
 	}
-	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, refreshExp); err != nil {
-		return nil, TokenPair{}, err
-	}
 	// Refresh must NEVER unlock a locked parent session or extend reauthentication.
 	// If already locked, extend the lock TTL so the session cannot outlive its lock.
+	// Runs before rotation: a store error here must not consume the client's refresh token.
 	if p.Role == RoleParent {
 		if err := s.renewParentLockIfLocked(ctx, p.ID, sid); err != nil {
 			return nil, TokenPair{}, err
 		}
+	}
+	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, refreshExp); err != nil {
+		return nil, TokenPair{}, err
 	}
 	s.attachParentSessionState(ctx, p, sid)
 	return p, pair, nil
