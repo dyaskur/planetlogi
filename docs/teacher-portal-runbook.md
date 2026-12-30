@@ -54,8 +54,33 @@ Before extracting, the portal must pass the same browser tests on the same hostn
 The combined build on `planetlogi.yaskur.net` still serves signed-in visitors, old installed apps, pages shared by several roles, and unsent duel answers. Remove its routes one portal at a time, when all of these hold for that portal:
 
 - Its new host has been the public link for at least 30 days.
-- Signed-in use of its old routes is near zero for 14 days. The old site calls the API directly, so its `Origin` header identifies it. The API does not log `Origin` today. Add that before starting the count.
+- Signed-in use of its old routes is near zero for 14 days. The old site calls the API directly, so its `Origin` header identifies all of its requests. Count them as shown below.
 - Login failures and errors on the new host are no higher than on the old one.
 - A rollback of the new host has been rehearsed, and the last combined build is kept.
+
+Run this on the API server. Raise `--since` to 14 days once the logs go back that far:
+
+```bash
+journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR 'fromjson? | select(.origin)
+  | (.route // .path | ltrimstr("/api/v1")) as $r
+  | (if .method == "GET" and .status < 400 then
+       (if $r == "/auth/me" then "session check"
+        elif $r | test("^/teacher/|^/reports/classes/") then "teacher read"
+        elif $r == "/parent/digest/unsubscribe" then "other read"
+        elif $r | test("^/parent/|^/reports/parent-insights") then "parent read"
+        else "other read" end)
+     elif .method | IN("POST", "PUT", "PATCH", "DELETE") then
+       (if $r == "/auth/login" or $r == "/auth/refresh" then $r else "change" end)
+     else empty end) as $kind
+  | [.origin, $kind, .status] | @tsv' | sort | uniq -c
+```
+
+These are numbers of requests, not of people.
+
+- **Use of the old site:** `session check` and `/auth/refresh` with status `200` mean that someone of any role was signed in. A renewed session shows only as a refresh. `teacher read` and `parent read` load data that belongs to those portals. `other read` is shared by several roles or public, for example the activity feed on the login page, so do not count it as signed-in use.
+- **Login failures:** for `/auth/login` and `/auth/refresh`, compare the share of each status between sites, not the totals. A `401` on refresh is normal for a signed-out visitor.
+- **Errors:** compare the share of `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. Redirects happen in the browser and are not in these logs either.
+
+The journal keeps API logs across deploys, but it is shared with the rest of the server, drops the oldest entries at its size limit, and can skip entries during a flood. Before relying on 14 days, check the date of the oldest entry (`journalctl CONTAINER_NAME=planetlogi-api-prod -o short | head -1`) and that `journalctl -u systemd-journald --grep Suppressed` lists nothing for that time.
 
 Keep redirects for old bookmarks after the routes go. Then `planetlogi.yaskur.net` can switch to the `public` build. Retirement is not part of #275.

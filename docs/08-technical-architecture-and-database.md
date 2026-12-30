@@ -237,7 +237,7 @@ Alert rules in `docker/monitoring/alerts.yml` (`planetlogi-api-alerts`) monitor:
 `observability.ScrubPII` and `observability.ScrubbingHandler` apply **best-effort defense-in-depth scrubbing** for common credentials, tokens, cookies, emails (plain and URL-encoded `%40`), and Indonesian/international phone numbers (local `08xx`, `+62`, `(+62)`, `62`, `0062`, `%2B62`, `(021)`, `021-`, and international `+1`/`+44`/`+65`/`+61` formats) while excluding ISO dates/timestamps, UUIDs, and IPv4 addresses.
 
 **Audited & Scrubbed Surfaces**:
-- HTTP access logs (`observability.RequestLogger`) — emits `request_id`, `method`, scrubbed `r.URL.Path`, `route`, `status`, `duration_ms`, and `bytes`; never logs query strings (`r.URL.RawQuery`/`RequestURI`), `Cookie`, `Authorization`, or request bodies.
+- HTTP access logs (`observability.RequestLogger`) — emits `request_id`, `method`, scrubbed `r.URL.Path`, `route`, `status`, `duration_ms`, `bytes`, and `origin` (only the exact `ALLOWED_ORIGINS`; PR previews are logged as `preview` and anything else as `other`); never logs query strings (`r.URL.RawQuery`/`RequestURI`), `Cookie`, `Authorization`, or request bodies.
 - Panic recovery logs (`observability.Recoverer` and late post-timeout panics in `observability.TimeoutMiddleware`) — scrubs panic message and stack trace; writes generic `{"detail":"internal server error"}` to clients.
 - Timeout warnings (`observability.TimeoutMiddleware`) and `/readyz` dependency failure warnings (`server.go`).
 - Production `slog.Default()` — when `APP_ENV=production`, `server.New` wraps the default logger with `observability.ScrubbingHandler`, covering module-level `slog.ErrorContext`/`slog.WarnContext` calls in `academy`, `profile`, `astroquiz`, and `assignments`.

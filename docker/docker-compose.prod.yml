@@ -40,6 +40,9 @@ services:
       - ../.env.prod
     ports:
       - "127.0.0.1:18080:8080"
+    # Each deploy replaces the container and its own log files. The journal keeps them.
+    logging:
+      driver: journald
     depends_on:
       postgres:
         condition: service_healthy

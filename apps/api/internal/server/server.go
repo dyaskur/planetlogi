@@ -79,7 +79,7 @@ func New(deps Dependencies) *App {
 
 	r.Use(middleware.RequestID)
 	r.Use(metrics.Middleware)
-	r.Use(observability.RequestLogger(logger))
+	r.Use(observability.RequestLogger(logger, originMatcher.label))
 	r.Use(securityHeadersMiddleware(deps.Config))
 	r.Use(observability.TimeoutMiddleware(timeout, isStreamingRequest, logger, metrics))
 	r.Use(observability.Recoverer(logger, metrics))
@@ -216,6 +216,19 @@ func (m originMatcher) allows(origin string) bool {
 		return true
 	}
 	return false
+}
+
+// label names an origin for the logs, using only values from our own configuration.
+func (m originMatcher) label(origin string) string {
+	normalized := strings.ToLower(strings.TrimSpace(origin))
+	switch {
+	case m.exact[normalized]:
+		return normalized
+	case m.allows(normalized):
+		return "preview"
+	default:
+		return "other"
+	}
 }
 
 func csrfOriginMiddleware(matcher originMatcher) func(http.Handler) http.Handler {
