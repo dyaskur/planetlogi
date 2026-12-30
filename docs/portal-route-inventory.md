@@ -4,9 +4,9 @@
 
 This document inventories every route currently served by `apps/web`, its owning portal (`public`, `student`, `parent`, `teacher`, or retired `admin`), allowed path/query parameters, recovery/notification links, print views, ambiguous legacy URLs, and origin-scoped browser storage keys.
 
-**Phase 9 (#274):** students and parents have their own hosts and apps. The combined build stays live on `planetlogi.yaskur.net` as the compatible old launcher. See [learn-portal-runbook.md](./learn-portal-runbook.md) for how each old URL moves.
+**Phases 9–10 (#274, #275):** students, parents and teachers have their own hosts. Students and parents also have their own apps. The combined build stays live on `planetlogi.yaskur.net` as the compatible old launcher. See [learn-portal-runbook.md](./learn-portal-runbook.md) for how each old URL moves, and [teacher-portal-runbook.md](./teacher-portal-runbook.md) for when the old site can be retired.
 
-During Phase 7, the existing combined build (`apps/web/dist/`) remains live on `https://planetlogi.yaskur.net` and **no users are moved**. All four independent entry points live under `apps/web/src/portals/{public,student,parent,teacher}/` and build to isolated directories (`apps/web/dist-portals/{public,student,parent,teacher}/`).
+All four independent entry points live under `apps/web/src/portals/{public,student,parent,teacher}/` and build to isolated directories (`apps/web/dist-portals/{public,student,parent,teacher}/`).
 
 ---
 

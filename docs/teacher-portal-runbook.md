@@ -1,0 +1,58 @@
+# Teacher portal runbook (Phase 10 / #275)
+
+`https://teacher.planetlogi.yaskur.net` serves `dist-portals/teacher` from the `planetlogi-teacher` Pages project. It proxies `/api/*` to the shared Go API, keeps its own host-only session and has no installable app. The old site stays live. [learn-portal-runbook.md](./learn-portal-runbook.md) describes how old links move.
+
+## Access
+
+| Role | Teacher pages and class reports | School onboarding |
+|---|---|---|
+| `TEACHER` | Own classes | No |
+| `SCHOOL_ADMIN` | Classes in their schools | No |
+| `ADMIN` | All classes | Yes, in the admin app only |
+| `STUDENT`, `PARENT`, `CONTENT_EDITOR` | No | No |
+
+The API enforces these rules. The portal's role gate only decides what to show.
+
+## Release order
+
+1. (Done 2026-12-30.) Create the Pages project, custom domain and DNS record. Set `TEACHER_API_UPSTREAM_ORIGIN`, `TEACHER_EXPECTED_ORIGIN` and `TEACHER_DEPLOY_ENV=production` on it.
+2. (Done 2026-12-30.) Add the host to `ALLOWED_ORIGINS` on the VPS and recreate the API container.
+3. (Done 2026-12-30.) Set the GitHub variables `CF_TEACHER_PAGES_PROJECT`, `TEACHER_SITE_ORIGIN` and `TEACHER_API_UPSTREAM_ORIGIN`. Run `deploy-portals.yml` for `teacher`.
+4. (Done 2026-12-30.) Test the new host with a throwaway school.
+5. Set `VITE_TEACHER_URL`. Run `deploy-web.yml`, then `deploy-portals.yml` for `student` and `parent`. This moves the public links.
+
+## Rollback
+
+- **Stop moving teachers:** delete `VITE_TEACHER_URL` and rerun the deploys in step 5. Classes and reports work on both hosts throughout.
+- **Bad teacher release:** promote the previous deployment of `planetlogi-teacher` in Cloudflare Pages, or redeploy the `portal-teacher-bundle-<sha>` artifact. Other portals are unaffected.
+- **Isolation failure:** delete `VITE_TEACHER_URL`, then restrict the Pages project. Keep host-only cookies in place.
+
+## Live check, 2026-12-30
+
+Run against `f8944e6` with a throwaway school, deleted afterwards. Row counts matched before and after.
+
+- A teacher created a class, imported two students, opened the heatmap and assigned work. The student saw the assignment on Learn in the same browser, and each session survived the other.
+- The home and report pages fit at 375, 820 and 1440 px in both languages. The report printed to A4.
+- A teacher and a school admin each got 403 from school onboarding. A teacher without membership was refused the class. A student saw no class report and got 403 from class data.
+- Cookies are host-only, `HttpOnly` and `Secure`. Foreign and sibling origins get 403.
+
+## When to split a portal into its own app
+
+Keep all portals in `apps/web`, with one repository, one Go API and the current hostnames. Extract a single portal to `apps/<portal>` only when one of these keeps happening:
+
+- Its releases are blocked by unrelated work in `apps/web`.
+- It needs a dependency or framework version the others cannot take.
+- A separate team owns it and its changes regularly conflict with others.
+
+Before extracting, the portal must pass the same browser tests on the same hostname. Changing the API, repository or hostnames needs its own decision.
+
+## When to retire the old site
+
+The combined build on `planetlogi.yaskur.net` still serves signed-in visitors, old installed apps, pages shared by several roles, and unsent duel answers. Remove its routes one portal at a time, when all of these hold for that portal:
+
+- Its new host has been the public link for at least 30 days.
+- Signed-in use of its old routes is near zero for 14 days. The old site calls the API directly, so its `Origin` header identifies it. The API does not log `Origin` today. Add that before starting the count.
+- Login failures and errors on the new host are no higher than on the old one.
+- A rollback of the new host has been rehearsed, and the last combined build is kept.
+
+Keep redirects for old bookmarks after the routes go. Then `planetlogi.yaskur.net` can switch to the `public` build. Retirement is not part of #275.
