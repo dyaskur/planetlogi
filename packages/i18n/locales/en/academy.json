@@ -106,7 +106,8 @@
     "trainingMasteryUnassessed": "Training mastery: Not assessed yet",
     "trainingMasteryUnavailable": "Training mastery: Unavailable right now",
     "trainingMasteryValue": "Training mastery: {{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
-    "independentCheckAction": "Independent check →"
+    "independentCheckAction": "Independent check →",
+    "independentCheckFor": "Independent check: {{skill}}"
   },
   "media": {
     "realVideoBadge": "Lesson Video",
@@ -389,5 +390,6 @@
     "action": "Start independent mastery check",
     "actionHint": "10 fresh questions • Existing score thresholds and stars apply.",
     "unavailable": "Independent mastery check for this skill isn't available in Galaxy Training yet."
-  }
+  },
+  "questionTab": "Question {{index}}"
 }

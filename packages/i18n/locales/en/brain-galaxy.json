@@ -84,5 +84,8 @@
     "cometBlitz": "Comet Blitz",
     "balanceScale": "Balance Scale",
     "starPathfinder": "Star Pathfinder"
-  }
+  },
+  "closedToday": "Closed. Opens again today at {{time}}.",
+  "closedTomorrow": "Closed. Opens again tomorrow at {{time}}.",
+  "closedNow": "Closed right now."
 }

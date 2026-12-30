@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Target } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { Locale } from "@planetlogi/i18n";
+import { formatDateRange, formatDayMonth, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient, useAccountScope } from "../../../store/authStore";
 
@@ -203,7 +203,7 @@ export function WeeklyGoalCard({
                 {goal.days.map((day, idx) => (
                   <div
                     key={day.date}
-                    title={`${day.date}: ${day.questionsSolved}`}
+                    title={`${formatDayMonth(day.date, locale)}: ${day.questionsSolved}`}
                     className={`flex h-9 flex-col items-center justify-center rounded-lg border text-[10px] font-bold planetlogi-tabular ${
                       day.active
                         ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-100"
@@ -222,11 +222,9 @@ export function WeeklyGoalCard({
                 <span>{t("weeklyGoal.sourceSpeedDrill", { count: goal.speedDrillQuestions })}</span>
               </div>
 
+              <p className="text-[11px] text-slate-400">{t("weeklyGoal.countsNote")}</p>
               <p className="text-[11px] text-slate-400">
-                {t("weeklyGoal.weekRange", {
-                  start: goal.weekStartDate,
-                  end: goal.weekEndDate,
-                })}
+                {formatDateRange(goal.weekStartDate, goal.weekEndDate, locale)}
               </p>
 
               <Link

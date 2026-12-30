@@ -403,7 +403,13 @@ export function ProfileSettingsPage({
         </> : bundle ? <div className="space-y-2 text-sm text-slate-200">
           <p>{t("common:language.label")}: {t(`common:language.${bundle?.settings.language ?? locale}`)}</p>
           <p>{t("portals:profile.brainCapLabel")}: {t("portals:profile.minutesShort", { count: bundle?.settings.brainGalaxyDailyCapMin ?? 25 })}</p>
-          <p>{t("portals:profile.brainWindowLabel")}: {bundle.settings.brainGalaxyWindowStart} – {bundle.settings.brainGalaxyWindowEnd}</p>
+          <p>
+            {t("portals:profile.brainOpenLabel")}:{" "}
+            {bundle.settings.brainGalaxyAlwaysClosed
+              ? t("portals:profile.brainAlwaysClosed")
+              : `${bundle.settings.brainGalaxyOpenStart ?? bundle.settings.brainGalaxyWindowStart} – ${bundle.settings.brainGalaxyOpenEnd ?? bundle.settings.brainGalaxyWindowEnd}`}
+            {bundle.settings.brainGalaxyLimitedBySchool ? ` (${t("portals:profile.brainLimitedBySchool")})` : null}
+          </p>
           <p>{t("portals:profile.readOnlyNotice")}</p>
           {role === "STUDENT" ? (
             reminderQuery.isPending ? <p role="status">{t("common:common.loading")}</p> :

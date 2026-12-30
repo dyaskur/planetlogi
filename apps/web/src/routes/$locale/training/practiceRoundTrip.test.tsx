@@ -572,6 +572,25 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     expect(mocks.apiClient.startPracticeSession).not.toHaveBeenCalled();
   });
 
+  it("explains an empty level and leads back to all levels", async () => {
+    mocks.apiClient.getSkills.mockImplementation(
+      async (_curriculum: string, _grade: number, _locale: string, _ageBand?: string, level?: string) => ({
+        skills: level === "hard" ? [] : SKILLS.slice(0, 1),
+      })
+    );
+    await mountAt("/id/training", "id");
+    const press = async (label: string) => {
+      const button = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === label);
+      await act(async () => button!.click());
+      await flush();
+    };
+    await press("Sulit");
+    expect(container.textContent).toContain('Belum ada materi untuk level "Sulit" di sini.');
+    await press("Tampilkan semua level");
+    expect(container.textContent).not.toContain("Belum ada materi untuk level");
+    expect(container.textContent).toContain("Addition within 20");
+  });
+
   it("explains how many questions remain before a mastery tier is awarded", async () => {
     const almost = {
       ...SKILLS[0]!,
@@ -1316,7 +1335,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
 
     // Select Q2 and trigger a slow failing save
     const q2Btn = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent?.trim() === "Q2"
+      (b) => b.textContent?.trim() === "Question 2"
     )!;
     await act(async () => {
       q2Btn.click();
@@ -1356,7 +1375,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     await flush();
     expect(container.querySelector('[role="alert"]')).toBeNull();
     const q1Btn = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent?.trim() === "Q1"
+      (b) => b.textContent?.trim() === "Question 1"
     )!;
     expect(q1Btn.className).toContain("bg-[#6366F1]");
 

@@ -8,8 +8,9 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AnswerFields, answerParts } from "../../../components/question-player/AnswerFields";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
-import { apiClient } from "../../../store/authStore";
+import { apiClient, useAuthStore } from "../../../store/authStore";
 import { CosmicScene } from "./CosmicScene";
+import { formatNextOpenTime } from "./nextOpen";
 import {
   WARP_PAUSE_TIMEOUT_MS,
   createFrozenWarpSubmission,
@@ -33,6 +34,7 @@ function isSessionNotFoundError(err: unknown): boolean {
 export function SuperNovaPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["stories", "social"]);
   const qc = useQueryClient();
+  const timezone = useAuthStore((s) => s.user?.timezone);
 
   const [isPractice, setIsPractice] = useState(false);
   const [sightSess, setSightSess] = useState<SuperSightSession | null>(null);
@@ -71,15 +73,10 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   }
 
   function formatNextOpen(nextOpenAt?: string): string {
-    if (!nextOpenAt) return t("superNova.opensScheduleFallback");
-    const dt = new Date(nextOpenAt);
-    if (Number.isNaN(dt.getTime())) return t("superNova.opensScheduleFallback");
-    const formatted = new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", {
-      weekday: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(dt);
-    return t("superNova.opensAtLabel", { time: formatted });
+    const time = formatNextOpenTime(nextOpenAt, locale, timezone);
+    return time
+      ? t("superNova.opensAtLabel", { time })
+      : t("superNova.opensScheduleFallback");
   }
 
   // Ref mirrors keep event handlers and timers synchronous so answers are

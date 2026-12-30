@@ -224,12 +224,11 @@
   },
   "showcase": {
     "title": "Etalase Galaksi",
-    "subtitle": "Pilot terbaik dan Astro Buddy kustom mereka berdasarkan Star Points (minimal 1 SP)!",
+    "subtitle": "Pilot terbaik dan Astro Buddy kustom mereka, diurutkan dari semua Star Points yang pernah dikumpulkan!",
     "gradeFilter": "Kelas {{grade}}",
     "rankLabel": "Peringkat #{{rank}}",
-    "spLabel": "{{sp}} SP",
+    "spLabel": "Total {{sp}} SP",
     "empty": "Belum ada Astro Buddy tersimpan yang tampil di kelas ini.",
-    "joinHint": "Simpan Astro Buddy-mu dan kumpulkan minimal 1 SP untuk tampil di etalase.",
     "buddyLink": "Buat Astro Buddy-mu",
     "loading": "Memuat etalase…",
     "error": "Etalase belum bisa dimuat.",
@@ -266,6 +265,7 @@
     },
     "loading": "Memuat lencana bintangmu…",
     "loadError": "Lencana bintangmu belum bisa dimuat. Periksa koneksimu dan coba lagi.",
-    "retry": "Coba lagi"
+    "retry": "Coba lagi",
+    "notStarted": "Sebelum kamu bergabung"
   }
 }

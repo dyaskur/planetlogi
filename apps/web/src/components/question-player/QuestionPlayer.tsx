@@ -298,7 +298,6 @@ function QuestionPlayerInner({
             <span className="rounded-lg bg-indigo-100 px-2.5 py-1 text-xs font-bold text-indigo-800">
               {question.skillName}
             </span>
-            <span className="font-mono text-xs text-slate-500">{question.id}</span>
             <DifficultyMeter
               level={(Math.min(5, Math.max(1, question.difficulty)) as 1 | 2 | 3 | 4 | 5)}
               label={t("common:a11y.difficulty", {

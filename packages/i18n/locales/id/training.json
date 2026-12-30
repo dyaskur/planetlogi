@@ -193,5 +193,7 @@
     "result": "Hasil cek mandiri: {{correct}} dari {{answered}} benar"
   },
   "continuePractice": "Lanjutkan: {{skill}}, soal {{step}}",
-  "continueAction": "Lanjutkan"
+  "continueAction": "Lanjutkan",
+  "emptyDifficulty": "Belum ada materi untuk level \"{{level}}\" di sini. Coba level lain.",
+  "showAllLevels": "Tampilkan semua level"
 }

@@ -31,7 +31,12 @@ const sampleStudentCard = (locale: "en" | "id") => ({
   incompleteCount: 1,
   totalSkills: 3,
   attemptedSkills: 2,
-  overallProficiencyPct: 65,
+  overallProficiencyPct: 0,
+  hasOverall: false,
+  answeredQuestions: 20,
+  correctAnswers: 13,
+  skillsUntilOverall: 3,
+  answersUntilOverall: 10,
   weeklyConsistency: {
     windowDays: 7,
     activeDays: 3,

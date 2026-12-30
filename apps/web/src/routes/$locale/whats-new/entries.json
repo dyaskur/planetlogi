@@ -70,13 +70,13 @@
         },
         "summary": {
           "en": "Reloading the page won’t reset your daily play timer in Brain Galaxy. Games you’ve already unlocked for the day stay open too, so your Astro Coins are never spent twice.",
-          "id": "Walaupun halaman dimuat ulang, sisa waktu bermain di Brain Galaxy tetap tercatat sesuai batas harian. Permainan yang sudah dibuka hari ini juga tetap aktif, jadi Astro Coins tidak akan terpotong dua kali."
+          "id": "Walaupun halaman dimuat ulang, sisa waktu bermain di Galaksi Otak tetap tercatat sesuai batas harian. Permainan yang sudah dibuka hari ini juga tetap aktif, jadi Astro Coins tidak akan terpotong dua kali."
         },
         "media": {
           "src": "games",
           "alt": {
             "en": "Brain Galaxy games and daily time remaining",
-            "id": "Pilihan permainan dan sisa waktu harian di Brain Galaxy"
+            "id": "Pilihan permainan dan sisa waktu harian di Galaksi Otak"
           }
         },
         "helpLink": "help#brainGalaxyCap"

@@ -6,6 +6,7 @@ import { CalendarDays, Flame } from "lucide-react";
 import { formatNumber, type Locale } from "@planetlogi/i18n";
 import {
   CurrencyPill,
+  GalaxyButton,
   GalaxyCard,
   galaxyButtonClass,
   getPlanetForGrade,
@@ -41,13 +42,20 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const [pillar, setPillar] = useState<PillarKey>("challenges");
   const [manualTourOpen, setManualTourOpen] = useState(false);
   const [dismissedAccounts, setDismissedAccounts] = useState<Record<string, boolean>>({});
+  const [quickCheckRequested, setQuickCheckRequested] = useState(false);
   const [dismissedQuickChecks, setDismissedQuickChecks] = useState<Record<string, boolean>>({});
   const quickCheckDismissed =
     sessionDismissedQuickCheckAccounts.has(account) ||
     Boolean(dismissedQuickChecks[account]) ||
     isQuickCheckDismissed(account);
-  const quickCheckOpen =
-    user?.role === "STUDENT" && !user.profileCheckedAt && !quickCheckDismissed;
+  const needsQuickCheck =
+    user?.role === "STUDENT" &&
+    !user.profileCheckedAt &&
+    !user.profileCheckLaterUntil &&
+    !quickCheckDismissed;
+  // Only a new student is welcomed with a window. The others get a card on this page.
+  const isNewStudent = (user?.totalSp ?? 0) === 0 && (user?.currentStreak ?? 0) === 0;
+  const quickCheckOpen = needsQuickCheck && (isNewStudent || quickCheckRequested);
   const tourDismissed =
     sessionDismissedAccounts.has(account) ||
     Boolean(dismissedAccounts[account]) ||
@@ -55,8 +63,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const shouldAutoOpenTour =
     !quickCheckOpen &&
     user?.role === "STUDENT" &&
-    (user.totalSp ?? 0) === 0 &&
-    (user.currentStreak ?? 0) === 0 &&
+    isNewStudent &&
     !tourDismissed;
   const tourOpen = manualTourOpen || shouldAutoOpenTour;
 
@@ -71,7 +78,18 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
     sessionDismissedQuickCheckAccounts.add(account);
     setDismissedQuickChecks((prev) => ({ ...prev, [account]: true }));
     markQuickCheckDismissed(account);
-  }, [account]);
+    setQuickCheckRequested(false);
+    const studentId = user?.id;
+    apiClient
+      .postponeProfileCheck()
+      .then(({ profileCheckLaterUntil }) => {
+        const current = useAuthStore.getState().user;
+        if (current && current.id === studentId) setUser({ ...current, profileCheckLaterUntil });
+      })
+      .catch(() => {
+        // Offline: this device remembers it, other devices ask once more.
+      });
+  }, [account, setUser, user?.id]);
 
   const handleConfirmQuickCheck = useCallback(
     (res: ProfileCheckResponse) => {
@@ -199,7 +217,9 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               ) : (
                 <CalendarDays className="h-4 w-4 text-slate-300" aria-hidden="true" />
               )}
-              <span>{t("dashboard:streakDays", { count: streakCount })}</span>
+              <span>
+                {t("dashboard:orbitStreak")}: {t("dashboard:streakDays", { count: streakCount })}
+              </span>
             </Link>
             <Link
               to="/$locale/report"
@@ -221,6 +241,24 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
 
       {/* Center 4-Pillar Hub */}
       <section className="lg:col-span-6 space-y-4">
+        {user && needsQuickCheck && !isNewStudent ? (
+          <GalaxyCard data-testid="quick-check-card" className="space-y-3">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                {t("dashboard:quickCheck.returningTitle", { name })}
+              </h2>
+              <p className="text-sm text-slate-300">{t("dashboard:quickCheck.returningSubtitle")}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <GalaxyButton className="min-h-12" onClick={() => setQuickCheckRequested(true)}>
+                {t("dashboard:quickCheck.cardAction")}
+              </GalaxyButton>
+              <GalaxyButton className="min-h-12" variant="secondary" onClick={handleDismissQuickCheck}>
+                {t("dashboard:quickCheck.dismiss")}
+              </GalaxyButton>
+            </div>
+          </GalaxyCard>
+        ) : null}
         <div
           role="tablist"
           aria-label={t("dashboard:pillarsLabel")}
@@ -373,6 +411,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
                 label={t("common:currencies.sp")}
               />
             </div>
+            <p className="text-[11px] text-slate-400">{t("dashboard:wallet.todaySpHint")}</p>
             <div className="flex items-center justify-between text-xs text-slate-300">
               <span>{t("dashboard:wallet.totalSp")}</span>
               <CurrencyPill
@@ -408,6 +447,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
           open={quickCheckOpen}
           locale={locale}
           user={user}
+          returning={!isNewStudent}
           onDismiss={handleDismissQuickCheck}
           onConfirmed={handleConfirmQuickCheck}
         />

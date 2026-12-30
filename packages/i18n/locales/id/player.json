@@ -66,7 +66,8 @@
       "forbidden": "Akun ini belum bisa mengirim laporan.",
       "tooMany": "Kamu sudah mengirim beberapa laporan. Tunggu beberapa menit, lalu coba lagi. Pesanmu masih ada di sini.",
       "generic": "Laporanmu belum terkirim. Coba lagi, ya. Pesanmu masih ada di sini."
-    }
+    },
+    "codeLabel": "Kode soal (ikut terkirim bersama laporanmu)"
   },
   "diagram": {
     "numberLine": "Garis bilangan dari {{start}} melompat {{jump}} ke {{end}}",

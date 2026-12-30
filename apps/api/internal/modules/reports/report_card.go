@@ -66,21 +66,28 @@ type RecommendedLesson struct {
 }
 
 type StudentReportCard struct {
-	GeneratedAt           string               `json:"generatedAt"`
-	Locale                string               `json:"locale"`
-	Curriculum            string               `json:"curriculum"`
-	Grade                 int                  `json:"grade"`
-	StudentName           string               `json:"studentName"`
-	SchoolName            string               `json:"schoolName,omitempty"`
-	Timezone              string               `json:"timezone"`
-	LocalDate             string               `json:"localDate"`
-	MasteryCount          int                  `json:"masteryCount"`
-	CompetentCount        int                  `json:"competentCount"`
-	BeginningCount        int                  `json:"beginningCount"`
-	IncompleteCount       int                  `json:"incompleteCount"`
-	TotalSkills           int                  `json:"totalSkills"`
-	AttemptedSkills       int                  `json:"attemptedSkills"`
+	GeneratedAt     string `json:"generatedAt"`
+	Locale          string `json:"locale"`
+	Curriculum      string `json:"curriculum"`
+	Grade           int    `json:"grade"`
+	StudentName     string `json:"studentName"`
+	SchoolName      string `json:"schoolName,omitempty"`
+	Timezone        string `json:"timezone"`
+	LocalDate       string `json:"localDate"`
+	MasteryCount    int    `json:"masteryCount"`
+	CompetentCount  int    `json:"competentCount"`
+	BeginningCount  int    `json:"beginningCount"`
+	IncompleteCount int    `json:"incompleteCount"`
+	TotalSkills     int    `json:"totalSkills"`
+	AttemptedSkills int    `json:"attemptedSkills"`
+	// OverallProficiencyPct is CorrectAnswers out of AnsweredQuestions, so a skill
+	// with one answer counts for one answer. It is 0 while HasOverall is false.
 	OverallProficiencyPct int                  `json:"overallProficiencyPct"`
+	HasOverall            bool                 `json:"hasOverall" doc:"False until there is enough practice for one overall figure"`
+	AnsweredQuestions     int                  `json:"answeredQuestions" doc:"Latest answers counted over all practiced skills"`
+	CorrectAnswers        int                  `json:"correctAnswers"`
+	SkillsUntilOverall    int                  `json:"skillsUntilOverall"`
+	AnswersUntilOverall   int                  `json:"answersUntilOverall"`
 	WeeklyConsistency     WeeklyConsistency    `json:"weeklyConsistency"`
 	Streak                StreakSnapshot       `json:"streak"`
 	Strengths             []training.SkillView `json:"strengths"`
@@ -491,6 +498,16 @@ func (h *Handler) loadAcademyLookup(ctx context.Context, studentID, locale strin
 	return lookup, nil
 }
 
+// A report needs this much practice before it shows one figure for everything.
+const (
+	overallMinSkills  = 5
+	overallMinAnswers = 30
+)
+
+// EarlyDataAnswers is the number of answers below which a skill is early data:
+// too little to call it a strength or a focus area.
+const EarlyDataAnswers = 5
+
 // Order in which skills need advice.
 const (
 	adviceBeginning  = iota // 10+ answers, below 60%
@@ -680,11 +697,15 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 	strengths := make([]training.SkillView, 0, 5)
 	focusCandidates := make([]training.SkillView, 0)
 	attemptedSkills := 0
-	sumPct := 0
+	answered, correct := 0, 0
 	for _, sk := range prof.Skills {
 		if sk.AttemptsCount > 0 {
 			attemptedSkills++
-			sumPct += sk.ProficiencyPct
+			answered += sk.AttemptsCount
+			correct += sk.CorrectCount
+		}
+		if sk.AttemptsCount < EarlyDataAnswers {
+			continue
 		}
 		if sk.ProficiencyTier == training.TierMastery {
 			strengths = append(strengths, sk)
@@ -707,8 +728,11 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 	}
 
 	overallPct := 0
-	if attemptedSkills > 0 {
-		overallPct = (sumPct + attemptedSkills/2) / attemptedSkills
+	skillsUntilOverall := max(0, overallMinSkills-attemptedSkills)
+	answersUntilOverall := max(0, overallMinAnswers-answered)
+	hasOverall := skillsUntilOverall == 0 && answersUntilOverall == 0
+	if hasOverall {
+		overallPct = (correct*100 + answered/2) / answered
 	}
 
 	recSkills := prof.Skills
@@ -753,6 +777,11 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 		TotalSkills:           len(prof.Skills),
 		AttemptedSkills:       attemptedSkills,
 		OverallProficiencyPct: overallPct,
+		HasOverall:            hasOverall,
+		AnsweredQuestions:     answered,
+		CorrectAnswers:        correct,
+		SkillsUntilOverall:    skillsUntilOverall,
+		AnswersUntilOverall:   answersUntilOverall,
 		WeeklyConsistency:     weekly,
 		Streak:                st,
 		Strengths:             strengths,
@@ -883,6 +912,22 @@ func tierLabel(tier, locale string) string {
 	}
 }
 
+// skillStatus names the level of a skill. A skill without answers, or with only a
+// few, gets its own words instead of a level.
+func skillStatus(sk training.SkillView, locale string) string {
+	switch {
+	case sk.AttemptsCount == 0 && locale == "id":
+		return "Belum dilatih"
+	case sk.AttemptsCount == 0:
+		return "Not practiced yet"
+	case sk.AttemptsCount < EarlyDataAnswers && locale == "id":
+		return "Data awal"
+	case sk.AttemptsCount < EarlyDataAnswers:
+		return "Early data"
+	}
+	return tierLabel(string(sk.ProficiencyTier), locale)
+}
+
 // noScoreCell stands in for the best score of a skill without a finished session.
 const noScoreCell = "–"
 
@@ -911,6 +956,10 @@ func RenderStudentProgressCSV(card StudentReportCard) ([]byte, error) {
 		if hasSessionScore(sk) {
 			bestScore, bestStars = strconv.Itoa(sk.BestSessionScore), strconv.Itoa(sk.BestStars)
 		}
+		proficiency := noScoreCell
+		if sk.AttemptsCount > 0 {
+			proficiency = strconv.Itoa(sk.ProficiencyPct)
+		}
 		rows = append(rows, []string{
 			card.LocalDate,
 			card.StudentName,
@@ -919,8 +968,8 @@ func RenderStudentProgressCSV(card StudentReportCard) ([]byte, error) {
 			sk.TopicName,
 			sk.Name,
 			sk.Code,
-			tierLabel(string(sk.ProficiencyTier), card.Locale),
-			strconv.Itoa(sk.ProficiencyPct),
+			skillStatus(sk, card.Locale),
+			proficiency,
 			strconv.Itoa(sk.AttemptsCount),
 			strconv.Itoa(sk.CorrectCount),
 			bestScore,

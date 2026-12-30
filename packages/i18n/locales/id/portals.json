@@ -60,7 +60,6 @@
     "subscriptionCard": "Langganan Saya",
     "featureFirstNotice": "Seluruh fitur PlanetLogi terbuka 100% selama Open Beta.",
     "openParentPortal": "Buka Portal Orang Tua",
-    "brainWindowLabel": "Jam Galaksi Otak yang diatur orang tua",
     "reminderLabel": "Pengingat harian",
     "reminderOff": "Nonaktif",
     "reminderTimeUnavailable": "Waktu tidak tersedia",
@@ -100,7 +99,10 @@
     "resetChildPwSubmitting": "Menyimpan...",
     "resetChildPwSuccess": "Kata sandi anak berhasil diperbarui!",
     "resetChildPwError": "Gagal memperbarui kata sandi anak. Periksa kode OTP (jika aktif) lalu coba lagi.",
-    "noChildrenYet": "Anda belum menambahkan profil anak. Tambahkan anak pertama di bawah untuk mulai memantau perkembangan belajar."
+    "noChildrenYet": "Anda belum menambahkan profil anak. Tambahkan anak pertama di bawah untuk mulai memantau perkembangan belajar.",
+    "brainOpenLabel": "Jam buka Galaksi Otak",
+    "brainLimitedBySchool": "dibatasi oleh sekolah",
+    "brainAlwaysClosed": "tutup sepanjang hari dengan jam ini"
   },
   "parentPortal": {
     "title": "Pusat Pantau Orang Tua",
@@ -144,7 +146,8 @@
       "saving": "Menyimpan...",
       "saved": "Sekolah dan kelas berhasil diperbarui!",
       "saveError": "Gagal memperbarui sekolah dan kelas. Periksa kode OTP (jika aktif) lalu coba lagi."
-    }
+    },
+    "noFocus": "Belum ada keterampilan yang perlu dukungan tambahan. Diperlukan minimal 5 jawaban pada satu keterampilan."
   },
   "help": {
     "title": "Pusat Bantuan PlanetLogi",
@@ -364,7 +367,7 @@
       },
       "replyErrors": {
         "tooMany": "Anda telah mengirim beberapa balasan belakangan ini. Tunggu beberapa menit lalu coba lagi. Teks Anda tetap tersimpan.",
-                "unauthorized": "Sesi Anda berakhir. Silakan masuk lalu coba lagi. Teks Anda tetap tersimpan.",
+        "unauthorized": "Sesi Anda berakhir. Silakan masuk lalu coba lagi. Teks Anda tetap tersimpan.",
         "forbidden": "Akun ini tidak memiliki izin untuk membalas. Teks Anda tetap tersimpan.",
         "notFound": "Tiket ini sudah tidak tersedia di akun Anda.",
         "badRequest": "Harap tulis balasan 1–1000 karakter lalu coba lagi.",

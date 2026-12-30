@@ -8,6 +8,7 @@ import { ApiError, type SkillView } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, StarRating, galaxyButtonClass } from "@planetlogi/ui";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "./downloadCsv";
+import { skillStatusKey } from "./skillStatus";
 import { HOTS_CURRICULUM_CODE, buildTrainingSearch } from "../training/practiceContext";
 
 export function ReportPage({ locale }: { locale: Locale }) {
@@ -117,6 +118,7 @@ export function ReportPage({ locale }: { locale: Locale }) {
   const prof = childReady ? profQuery.data : undefined;
   const hs = childReady ? hsQuery.data : undefined;
   const profSkills = prof?.skills;
+  const notPracticedCount = (profSkills ?? []).filter((sk) => sk.attemptsCount === 0).length;
 
   const groupedProf = useMemo(() => {
     const map = new Map<string, { code: string; name: string; mastered: number; skills: SkillView[] }>();
@@ -277,7 +279,7 @@ export function ReportPage({ locale }: { locale: Locale }) {
 
       {tab === "PROFICIENCY" && prof ? (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <GalaxyCard className="border-emerald-400/40 text-center">
               <p className="text-3xl font-extrabold text-emerald-300 planetlogi-tabular">
                 {prof.masteryCount}
@@ -298,10 +300,18 @@ export function ReportPage({ locale }: { locale: Locale }) {
             </GalaxyCard>
             <GalaxyCard className="border-slate-500/40 text-center">
               <p className="text-3xl font-extrabold text-slate-300 planetlogi-tabular">
-                {prof.incompleteCount}
+                {Math.max(0, prof.incompleteCount - notPracticedCount)}
               </p>
               <p className="text-xs font-bold text-slate-300">
                 {t("common:proficiency.incomplete")}
+              </p>
+            </GalaxyCard>
+            <GalaxyCard className="col-span-2 border-dashed border-slate-500/40 text-center sm:col-span-1">
+              <p className="text-3xl font-extrabold text-slate-300 planetlogi-tabular">
+                {notPracticedCount}
+              </p>
+              <p className="text-xs font-bold text-slate-300">
+                {t("reports:studentCard.notPracticed")}
               </p>
             </GalaxyCard>
           </div>
@@ -326,7 +336,7 @@ export function ReportPage({ locale }: { locale: Locale }) {
                         <div className="flex flex-wrap items-center gap-2 text-xs text-slate-300">
                           <ProficiencyPill
                             tier={sk.proficiencyTier}
-                            label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
+                            label={t(skillStatusKey(sk))}
                             pct={sk.proficiencyPct}
                           />
                           <span>{t("common:common.grade", { grade: sk.grade })}</span>

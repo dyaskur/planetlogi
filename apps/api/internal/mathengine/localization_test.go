@@ -93,10 +93,12 @@ func TestIndonesianTemplateTextHasNoEnglishLeakage(t *testing.T) {
 		{"Extra wheels", regexp.MustCompile(`(?i)\bextra wheels\b`)},
 		{"rovers (plural)", regexp.MustCompile(`(?i)\brovers\b`)},
 		{"wheels", regexp.MustCompile(`(?i)\bwheels\b`)},
+		{"and", regexp.MustCompile(`(?i)\band\b`)},
+		{"short weekday in a sentence", regexp.MustCompile(`(?i)\bhari (?:Sen|Sel|Rab|Kam|Jum|Sab|Min)\b`)},
 		{"remainder abbreviation R", regexp.MustCompile(`\d R \d`)},
 	}
 
-	combinedForbidden := regexp.MustCompile(`(?i)\bgreater than\b|\barea\b|\bperimeter\b|\bno remainder\b|\bGCF\(|\bunits\b|\bliters\b|\bhours\b|\b\d+ h\b|\bif all\b|\bextra wheels\b|\brovers\b|\bwheels\b|\d R \d`)
+	combinedForbidden := regexp.MustCompile(`(?i)\bgreater than\b|\barea\b|\bperimeter\b|\bno remainder\b|\bGCF\(|\bunits\b|\bliters\b|\bhours\b|\b\d+ h\b|\bif all\b|\bextra wheels\b|\brovers\b|\bwheels\b|\band\b|\bhari (?:Sen|Sel|Rab|Kam|Jum|Sab|Min)\b|\d R \d`)
 
 	for _, meta := range Registry() {
 		meta := meta

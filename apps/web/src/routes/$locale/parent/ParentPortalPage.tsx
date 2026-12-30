@@ -312,6 +312,9 @@ export function ParentPortalPage({
               <h2 className="text-base font-extrabold text-amber-300">
                 {t("portals:parentPortal.focusAreas")}
               </h2>
+              {ov.focusSkills.length === 0 ? (
+                <p className="text-xs text-slate-400">{t("portals:parentPortal.noFocus")}</p>
+              ) : null}
               {ov.focusSkills.map((sk) => (
                 <div key={sk.code} className="flex items-center justify-between text-sm">
                   <span className="font-semibold text-white">{sk.name}</span>

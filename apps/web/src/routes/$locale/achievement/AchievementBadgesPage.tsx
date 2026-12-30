@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { CalendarClock, Lock, Orbit, Sparkles, Star } from "lucide-react";
+import { CalendarClock, Lock, Minus, Orbit, Sparkles, Star } from "lucide-react";
 import { formatMonthYear, formatNumber, type Locale } from "@planetlogi/i18n";
 import type { DailyBadgeCard } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
@@ -99,6 +99,13 @@ function BadgeTile({
         </span>
       </div>
     );
+  } else if (card.state === "NOT_STARTED") {
+    icon = <Minus className="h-4 w-4 text-slate-400" />;
+    body = (
+      <p className="my-auto text-center text-xs font-semibold text-slate-300">
+        {t("badges.notStarted")}
+      </p>
+    );
   } else if (card.state === "UPCOMING") {
     icon = <CalendarClock className="h-4 w-4 text-slate-400" />;
     body = (
@@ -142,7 +149,7 @@ function BadgeTile({
       <div
         data-badge-date={card.date}
         className={`${TILE_CLASS} ${
-          card.state === "UPCOMING"
+          card.state === "UPCOMING" || card.state === "NOT_STARTED"
             ? "border-indigo-400/20 bg-[#0B1026]/80 opacity-60"
             : tierClasses(card.tier)
         }`}

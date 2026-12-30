@@ -60,7 +60,6 @@
     "subscriptionCard": "My Subscription",
     "featureFirstNotice": "All PlanetLogi features are 100% unlocked during Open Beta.",
     "openParentPortal": "Open Parent Portal",
-    "brainWindowLabel": "Parent-set Brain Galaxy window",
     "reminderLabel": "Daily reminder",
     "reminderOff": "Off",
     "reminderTimeUnavailable": "Time unavailable",
@@ -100,7 +99,10 @@
     "resetChildPwSubmitting": "Updating...",
     "resetChildPwSuccess": "Child password updated!",
     "resetChildPwError": "Could not update child password. Check OTP (if enabled) and try again.",
-    "noChildrenYet": "You haven't added a child profile yet. Add your first child below to start tracking progress."
+    "noChildrenYet": "You haven't added a child profile yet. Add your first child below to start tracking progress.",
+    "brainOpenLabel": "Brain Galaxy opening hours",
+    "brainLimitedBySchool": "limited by the school",
+    "brainAlwaysClosed": "closed all day with these hours"
   },
   "parentPortal": {
     "title": "Parent Mission Control",
@@ -144,7 +146,8 @@
       "saving": "Updating...",
       "saved": "School and grade updated!",
       "saveError": "Could not update school and grade. Check your OTP (if enabled) and try again."
-    }
+    },
+    "noFocus": "No skill needs extra support yet. At least 5 answers on a skill are needed to tell."
   },
   "help": {
     "title": "PlanetLogi Help Center",
@@ -363,8 +366,8 @@
         "generic": "Could not load your support tickets right now. Please try again."
       },
       "replyErrors": {
-        "tooMany": "You\u2019ve sent several replies recently. Please wait a few minutes and try again. Your text has been kept.",
-                "unauthorized": "Your session has expired. Please sign in and try again. Your text has been kept.",
+        "tooMany": "You’ve sent several replies recently. Please wait a few minutes and try again. Your text has been kept.",
+        "unauthorized": "Your session has expired. Please sign in and try again. Your text has been kept.",
         "forbidden": "This account does not have permission to reply. Your text has been kept.",
         "notFound": "This ticket is no longer available in your account.",
         "badRequest": "Please write a reply of 1–1000 characters and try again.",

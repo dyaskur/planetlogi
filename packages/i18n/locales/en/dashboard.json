@@ -28,13 +28,13 @@
   },
   "wallet": {
     "todaySp": "Today's SP",
-    "totalSp": "Total SP",
+    "totalSp": "Total SP (all time)",
     "astroCoins": "Astro Coins",
-    "cryoShields": "Cryo Shields"
+    "cryoShields": "Cryo Shields",
+    "todaySpHint": "From Daily Orbit, Star Duels and Sunday Meteor today."
   },
   "weeklyGoal": {
     "title": "Weekly Practice Goal",
-    "weekRange": "{{start}} – {{end}}",
     "editBtn": "Edit Goal",
     "cancelBtn": "Cancel",
     "saveBtn": "Save Goal",
@@ -62,7 +62,8 @@
     "loadError": "Couldn't load your weekly goal right now.",
     "saveError": "Couldn't save your weekly goal. Please check the target and try again.",
     "validationQuestions": "Choose a target between 5 and 500 questions.",
-    "validationDays": "Choose a target between 1 and 7 active days."
+    "validationDays": "Choose a target between 1 and 7 active days.",
+    "countsNote": "Counts every question you answer this week. The Orbit Streak only counts days with Daily Orbit."
   },
   "onboarding": {
     "openBtn": "Guided Tour",
@@ -91,8 +92,6 @@
     "dismiss": "Do this later",
     "schoolLabel": "School",
     "schoolPlaceholder": "Enter your school name",
-    "schoolEmpty": "Independent Explorer",
-    "schoolLockedHint": "Managed by your school roster. Contact your teacher to change school or grade.",
     "gradeLabel": "Grade",
     "gradeOption": "Grade {{grade}}",
     "localeLabel": "Preferred Language",
@@ -125,6 +124,19 @@
       "toolsDesc": "Inside the Question Player you have a Star Sketchpad, Equation Pad, Bar Model Builder, and Column Grid whenever you need help.",
       "rewardsTitle": "Astro Coins, Stories & Brain Galaxy",
       "rewardsDesc": "Spend Astro Coins to unlock illustrated Planet Stories and enjoy Brain Galaxy puzzles with a healthy 25 min/day cap."
+    },
+    "returningTitle": "Is your profile still right, {{name}}?",
+    "returningSubtitle": "Check your learning profile. Your points and progress stay the same.",
+    "cardAction": "Check my profile",
+    "chosenBadge": "Set for you",
+    "curriculaInfo": {
+      "KURIKULUM_MERDEKA": "Math from Indonesian schools",
+      "SINGAPORE_MOE": "Math with pictures and bar models from Singapore",
+      "CAMBRIDGE_0096": "International math from Cambridge schools",
+      "CHALLENGING_MATHS": "Harder problems for extra challenge",
+      "HOTS_WHEEL": "Puzzles about strategy and reasoning",
+      "EXPLORER_SERIES": "Math in everyday life"
     }
-  }
+  },
+  "orbitStreak": "Orbit Streak"
 }

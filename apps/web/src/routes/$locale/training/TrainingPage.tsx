@@ -865,6 +865,18 @@ function TrainingPageContent({
     );
   }
 
+  const emptyDifficultyNotice = (
+    <div
+      role="status"
+      className="space-y-3 rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center text-sm text-slate-300"
+    >
+      <p>{t("training:emptyDifficulty", { level: t(`training:difficulty.${difficulty}`) })}</p>
+      <GalaxyButton className="min-h-12" variant="secondary" onClick={() => handleSelectDifficulty("all")}>
+        {t("training:showAllLevels")}
+      </GalaxyButton>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
       {resumeQuery.data && !resumeQuery.isFetching && !resumeQuery.isError && !isMasteryCheck ? (
@@ -1273,6 +1285,11 @@ function TrainingPageContent({
               </div>
 
               <div className="lg:col-span-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {difficulty !== "all" &&
+                hotsQuery.data &&
+                hotsQuery.data.quadrants.every((q) => q.heuristics.every((h) => h.skills.length === 0)) ? (
+                  <div className="sm:col-span-2">{emptyDifficultyNotice}</div>
+                ) : null}
                 {(hotsQuery.data?.quadrants ?? []).map((q, idx) => (
                   <div
                     key={q.code}
@@ -1455,6 +1472,8 @@ function TrainingPageContent({
                 <p className="rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center text-sm text-slate-300">
                   {t("common:common.loading")}
                 </p>
+              ) : visibleGroups.length === 0 && difficulty !== "all" ? (
+                emptyDifficultyNotice
               ) : visibleGroups.length === 0 ? (
                 <p className="rounded-2xl border border-indigo-400/20 bg-[#1E2A55]/40 p-6 text-center text-sm text-slate-300">
                   {t("training:emptySkills")}

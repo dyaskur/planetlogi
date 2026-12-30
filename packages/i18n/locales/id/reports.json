@@ -40,9 +40,8 @@
     },
     "generatedNote": "Dibuat langsung dari catatan aktivitas PlanetLogi yang terverifikasi. Nama disamarkan demi privasi anak.",
     "summaryTitle": "Ringkasan Belajar",
-    "overallProficiency": "Penguasaan Keseluruhan",
     "attemptedSkills": "Keterampilan Dilatih",
-    "attemptedOfTotal": "{{attempted}} dari {{total}} keterampilan",
+    "attemptedOfTotal": "{{attempted}} dari {{total}} keterampilan sudah dilatih",
     "currentStreak": "Runtutan Orbit",
     "streakDays": "{{count}} hari",
     "longestStreak": "Terpanjang: {{count}} hari",
@@ -80,7 +79,18 @@
       "bestScore": "Terbaik / 10"
     },
     "noSkills": "Tidak ada keterampilan yang sesuai dengan filter kurikulum dan kelas.",
-    "printHint": "Gunakan dialog Cetak browser lalu pilih \"Simpan sebagai PDF\" untuk rapor A4 yang rapi."
+    "printHint": "Gunakan dialog Cetak browser lalu pilih \"Simpan sebagai PDF\" untuk rapor A4 yang rapi.",
+    "practicedValue": "{{attempted}} dari {{total}}",
+    "practicedCorrect": "Jawaban benar pada yang dilatih",
+    "practicedCorrectDetail": "{{correct}} dari {{answered}} jawaban terakhir",
+    "notEnoughData": "Belum cukup data.",
+    "needSkills_one": "Latih {{count}} keterampilan lagi.",
+    "needSkills_other": "Latih {{count}} keterampilan lagi.",
+    "needAnswers_one": "Jawab {{count}} soal lagi.",
+    "needAnswers_other": "Jawab {{count}} soal lagi.",
+    "notPracticed": "Belum dilatih",
+    "earlyData": "Data awal",
+    "earlyDataNote": "Data awal: kurang dari 5 jawaban, belum cukup untuk disebut keunggulan atau area fokus."
   },
   "classCard": {
     "brandSubtitle": "Rapor Perkembangan Kelas",

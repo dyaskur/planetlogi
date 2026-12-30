@@ -106,7 +106,8 @@
     "trainingMasteryUnassessed": "Kemahiran Latihan: Belum dinilai",
     "trainingMasteryUnavailable": "Kemahiran Latihan: Belum tersedia sekarang",
     "trainingMasteryValue": "Kemahiran Latihan: {{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
-    "independentCheckAction": "Cek mandiri →"
+    "independentCheckAction": "Cek mandiri →",
+    "independentCheckFor": "Cek mandiri: {{skill}}"
   },
   "media": {
     "realVideoBadge": "Video Pelajaran",
@@ -389,5 +390,6 @@
     "action": "Mulai cek kemahiran mandiri",
     "actionHint": "10 soal baru • Ambang skor dan bintang yang sama berlaku.",
     "unavailable": "Cek kemahiran mandiri untuk materi ini belum tersedia di Latihan Galaksi."
-  }
+  },
+  "questionTab": "Soal {{index}}"
 }

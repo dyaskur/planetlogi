@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Clock, Coins, Lock, Trophy } from "lucide-react";
-import type { Locale } from "@planetlogi/i18n";
+import { formatClockTime, type Locale } from "@planetlogi/i18n";
 import { ApiError, type BrainGalaxyHeartbeat, type MiniGameZone } from "@planetlogi/api-client";
 import {
   createMemoryDeck,
@@ -1229,6 +1229,15 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
   // Galaxy Island Hub Map (5 Zones)
   const hub = hubQuery.data;
   const syncPending = finalHeartbeatMut.isPending || exitSessionMut.isPending;
+  // The next opening is always the start of the opening hours in the student's timezone.
+  const closedText =
+    hub?.isOpen !== false
+      ? null
+      : hub.nextOpenDate && hub.windowStart
+        ? t(hub.nextOpenDate === hub.localDate ? "closedToday" : "closedTomorrow", {
+            time: formatClockTime(hub.windowStart, locale),
+          })
+        : t("closedNow");
 
   if (!hub) {
     return (
@@ -1356,6 +1365,15 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
       ) : null}
 
+      {closedText ? (
+        <p
+          role="status"
+          className="rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-3 text-sm font-bold text-amber-200"
+        >
+          {closedText}
+        </p>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {(hub?.zones ?? []).map((z) => {
           const needsUnlock = !z.unlockedToday;
@@ -1394,6 +1412,7 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
               <div className="space-y-2">
                 <GalaxyButton
                   className="w-full min-h-11"
+                  aria-describedby={closedText ? `closed-${z.gameId}` : undefined}
                   onClick={() => {
                     if (needsUnlock) {
                       setPendingUnlockZone(z);
@@ -1418,7 +1437,11 @@ export function BrainGalaxyPage({ locale }: { locale: Locale }) {
                     ? t("playButton")
                     : t("unlockButton", { cost: z.entryCostAc })}
                 </GalaxyButton>
-                {balanceUnknown && balanceQuery.isError ? (
+                {closedText ? (
+                  <p id={`closed-${z.gameId}`} className="text-xs font-semibold text-amber-200">
+                    {closedText}
+                  </p>
+                ) : balanceUnknown && balanceQuery.isError ? (
                   <div role="alert" className="flex flex-wrap items-center gap-2 text-xs font-semibold text-rose-300">
                     <span>{t("balanceLoadError")}</span>
                     <button

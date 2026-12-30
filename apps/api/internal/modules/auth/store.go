@@ -150,6 +150,7 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 		       (sp.school_id IS NOT NULL OR sp.classroom_id IS NOT NULL),
 		       sp.active_daily_curricula_by_subject,
 		       sp.profile_checked_at,
+		       CASE WHEN sp.profile_check_later_until > NOW() THEN sp.profile_check_later_until END,
 		       sp.onboarding_completed_at
 		FROM student_profiles sp
 		LEFT JOIN schools sc ON sc.id = sp.school_id
@@ -174,6 +175,7 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 		&rec.Principal.SchoolManaged,
 		&dailyRaw,
 		&rec.Principal.ProfileCheckedAt,
+		&rec.Principal.ProfileCheckLaterUntil,
 		&rec.Principal.OnboardingCompletedAt,
 	)
 	if err != nil {
@@ -256,6 +258,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 			       (sp.school_id IS NOT NULL OR sp.classroom_id IS NOT NULL),
 			       sp.active_daily_curricula_by_subject,
 			       sp.profile_checked_at,
+		       CASE WHEN sp.profile_check_later_until > NOW() THEN sp.profile_check_later_until END,
 			       sp.onboarding_completed_at
 			FROM student_profiles sp
 			LEFT JOIN schools sc ON sc.id = sp.school_id
@@ -266,7 +269,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 		`, id).Scan(
 			&p.ID, &p.DisplayName, &p.Grade, &p.PreferredLocale, &p.Timezone,
 			&p.AvatarItemID, &p.TotalSP, &p.AstroCoins, &p.PilotLevel, &p.CurrentStreak,
-			&p.SchoolName, &p.SchoolManaged, &dailyRaw, &p.ProfileCheckedAt, &p.OnboardingCompletedAt,
+			&p.SchoolName, &p.SchoolManaged, &dailyRaw, &p.ProfileCheckedAt, &p.ProfileCheckLaterUntil, &p.OnboardingCompletedAt,
 		)
 		if err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {

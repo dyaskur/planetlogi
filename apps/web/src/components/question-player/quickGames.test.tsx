@@ -40,7 +40,7 @@ const api = vi.hoisted(() => ({
   submitSundayMeteor: vi.fn(),
 }));
 
-vi.mock("../../store/authStore", () => ({ apiClient: api, useAccountScope: () => "pilot" }));
+vi.mock("../../store/authStore", () => ({ apiClient: api, useAccountScope: () => "pilot", useAuthStore: () => "Asia/Jakarta" }));
 
 function question(extra: Partial<RenderedQuestion>): RenderedQuestion {
   return {

@@ -12,7 +12,7 @@ import {
 import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 import { DashboardPreviewPage } from "./DashboardPreviewPage";
 
@@ -85,5 +85,71 @@ it.each([
     expect(streakLink?.textContent).toContain(label);
     expect(streakLink?.textContent).not.toContain("🔥");
     expect(streakLink?.textContent).not.toContain("0d");
+  });
+});
+
+describe("profile check", () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  const text = resources.id.dashboard.quickCheck;
+
+  async function open(extra: Partial<User>) {
+    window.localStorage.clear();
+    useAuthStore.getState().setUser({
+      id: `student-${Math.random()}`,
+      role: "STUDENT",
+      displayName: "Raka",
+      grade: 3,
+      totalSp: 0,
+      currentStreak: 0,
+      preferredLocale: "id",
+      ...extra,
+    } as User);
+    vi.spyOn(apiClient, "getStreakStatus").mockRejectedValue(new Error("offline"));
+    vi.spyOn(apiClient, "getDailyOrbitToday").mockRejectedValue(new Error("offline"));
+    const container = await renderPage("id");
+    return {
+      container,
+      windowTitle: () => container.querySelector("#quick-profile-check-title")?.textContent,
+      card: () => container.querySelector('[data-testid="quick-check-card"]'),
+      press: async (label: string) => {
+        const button = Array.from(container.querySelectorAll("button")).find((b) => b.textContent === label);
+        await act(async () => button!.click());
+      },
+    };
+  }
+
+  it("welcomes a new student once and stores \"later\" with the account", async () => {
+    const postpone = vi
+      .spyOn(apiClient, "postponeProfileCheck")
+      .mockResolvedValue({ profileCheckLaterUntil: "2027-01-14T00:00:00Z" });
+    const page = await open({});
+    expect(page.windowTitle()).toBe("Selamat bergabung, Raka!");
+    await page.press(text.dismiss);
+    expect(page.windowTitle()).toBeUndefined();
+    expect(postpone).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(useAuthStore.getState().user?.profileCheckLaterUntil).toBe("2027-01-14T00:00:00Z")
+    );
+  });
+
+  it("stays closed on another device after \"later\"", async () => {
+    const page = await open({ profileCheckLaterUntil: "2027-01-14T00:00:00Z" });
+    expect(page.windowTitle()).toBeUndefined();
+    expect(page.card()).toBeNull();
+  });
+
+  it.each([{ totalSp: 1 }, { currentStreak: 1 }])("does not welcome a student with progress %o", async (progress) => {
+    const page = await open(progress);
+    expect(page.windowTitle()).toBeUndefined();
+    expect(page.card()?.textContent).toContain("Profilmu masih benar, Raka?");
+    await page.press(text.cardAction);
+    expect(page.windowTitle()).toBe("Profilmu masih benar, Raka?");
+    expect(page.container.textContent).not.toContain("misi pertama");
+  });
+
+  it("asks nothing when the profile was checked", async () => {
+    const page = await open({ totalSp: 5, profileCheckedAt: "2026-12-29T00:00:00Z" });
+    expect(page.windowTitle()).toBeUndefined();
+    expect(page.card()).toBeNull();
   });
 });

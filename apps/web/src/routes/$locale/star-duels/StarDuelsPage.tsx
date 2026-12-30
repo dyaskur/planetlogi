@@ -301,6 +301,9 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
   const busy = startMut.isPending || acceptMut.isPending || submitMut.isPending;
   const opponents = lobby.opponents ?? [];
   const shownOpponents = opponents.filter((opp) => matchesFilter(opp, filter));
+  // Id of the text on this page that says why a random duel can't start.
+  const randomBlockedBy =
+    energyLeft <= 0 ? "duels-no-energy" : opponents.length === 0 ? "duels-no-opponents" : undefined;
   const pendingName = (
     pendingStart?.kind === "accept" ? pendingStart.duel.opponent : pendingStart?.opponent
   )?.maskedName;
@@ -417,8 +420,9 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
               ))}
             </div>
             <GalaxyButton
-              variant="gold"
-              disabled={energyLeft <= 0 || busy || opponents.length === 0}
+              variant={randomBlockedBy ? "secondary" : "gold"}
+              disabled={busy || randomBlockedBy !== undefined}
+              aria-describedby={randomBlockedBy}
               onClick={() => setPendingStart({ kind: "start", opponent: null })}
             >
               {t("duels.randomDuel")}
@@ -426,12 +430,12 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
           </div>
 
           {energyLeft <= 0 ? (
-            <p className="text-sm font-semibold text-amber-200">{t("duels.noEnergy")}</p>
+            <p id="duels-no-energy" className="text-sm font-semibold text-amber-200">{t("duels.noEnergy")}</p>
           ) : null}
 
           {shownOpponents.length === 0 ? (
             <GalaxyCard className="space-y-3 py-8 text-center text-slate-300">
-              <p>{t(`duels.noOpponents.${opponents.length === 0 ? "ALL" : filter}`)}</p>
+              <p id="duels-no-opponents">{t(`duels.noOpponents.${opponents.length === 0 ? "ALL" : filter}`)}</p>
               {filter === "CREW" ? (
                 <Link
                   to="/$locale/star-crew"

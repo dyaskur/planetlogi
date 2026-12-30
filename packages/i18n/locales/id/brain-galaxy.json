@@ -1,10 +1,10 @@
 {
-  "title": "Pulau Brain Galaxy",
+  "title": "Pulau Galaksi Otak",
   "subtitle": "Latih Memori, Fleksibilitas, Kecepatan, Pemecahan Masalah, dan Petualangan di 5 zona kosmik!",
   "timerLabel": "Sisa Waktu Sehat Hari Ini",
   "timerExpiredTitle": "Batas Sehat 25 Menit Tercapai!",
-  "timerExpiredBody": "Latihan otak hari ini hebat! Brain Galaxy berhenti otomatis agar matamu bisa istirahat. Kembali lagi besok ya!",
-  "closedDuringGame": "Brain Galaxy sedang tutup. Kembali lagi pada jam buka, ya.",
+  "timerExpiredBody": "Latihan otak hari ini hebat! Galaksi Otak berhenti otomatis agar matamu bisa istirahat. Kembali lagi besok ya!",
+  "closedDuringGame": "Galaksi Otak sedang tutup. Kembali lagi pada jam buka, ya.",
   "idlePolicyNote": "Sesi otomatis dijeda setelah {{minutes}} menit tanpa aktivitas.",
   "sessionIdleTimeout": "Permainan sebelumnya dijeda karena tidak ada aktivitas dan waktunya sudah disimpan.",
   "sessionDayRollover": "Hari baru dimulai! Permainan sebelumnya telah dicatat pada timer kemarin.",
@@ -19,8 +19,8 @@
   "pendingScore": "Skormu {{score}} belum disimpan. Simpan atau buang sebelum memulai permainan lain.",
   "discardScore": "Buang skor",
   "discardScoreConfirm": "Buang skor yang belum disimpan ini?",
-  "hubError": "Brain Galaxy belum dapat dimuat.",
-  "hubLoading": "Menyiapkan Pulau Brain Galaxy…",
+  "hubError": "Galaksi Otak belum dapat dimuat.",
+  "hubLoading": "Menyiapkan Pulau Galaksi Otak…",
   "retry": "Coba lagi",
   "entryCost": "Buka seharian: {{cost}} Astro Coin",
   "unlockedToday": "Terbuka hari ini (gratis masuk lagi)",
@@ -84,5 +84,8 @@
     "cometBlitz": "Serbu Komet",
     "balanceScale": "Timbangan Bintang",
     "starPathfinder": "Pencari Bintang"
-  }
+  },
+  "closedToday": "Tutup. Buka lagi hari ini pukul {{time}}.",
+  "closedTomorrow": "Tutup. Buka lagi besok pukul {{time}}.",
+  "closedNow": "Sedang tutup."
 }

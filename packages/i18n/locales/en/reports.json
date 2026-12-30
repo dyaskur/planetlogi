@@ -40,9 +40,8 @@
     },
     "generatedNote": "Generated directly from verified PlanetLogi activity records. Names are masked for child privacy.",
     "summaryTitle": "Learning Snapshot",
-    "overallProficiency": "Overall Mastery",
     "attemptedSkills": "Skills Practiced",
-    "attemptedOfTotal": "{{attempted}} of {{total}} skills",
+    "attemptedOfTotal": "{{attempted}} of {{total}} skills practiced",
     "currentStreak": "Orbit Streak",
     "streakDays": "{{count}} day(s)",
     "longestStreak": "Longest: {{count}} day(s)",
@@ -80,7 +79,18 @@
       "bestScore": "Best / 10"
     },
     "noSkills": "No skills match the selected curriculum and grade filter.",
-    "printHint": "Use your browser's Print dialog and choose \"Save as PDF\" for a clean A4 report card."
+    "printHint": "Use your browser's Print dialog and choose \"Save as PDF\" for a clean A4 report card.",
+    "practicedValue": "{{attempted}} of {{total}}",
+    "practicedCorrect": "Correct on practiced skills",
+    "practicedCorrectDetail": "{{correct}} of the latest {{answered}} answers",
+    "notEnoughData": "Not enough data yet.",
+    "needSkills_one": "Practice {{count}} more skill.",
+    "needSkills_other": "Practice {{count}} more skills.",
+    "needAnswers_one": "Answer {{count}} more question.",
+    "needAnswers_other": "Answer {{count}} more questions.",
+    "notPracticed": "Not practiced yet",
+    "earlyData": "Early data",
+    "earlyDataNote": "Early data: fewer than 5 answers, too few to call it a strength or a focus area."
   },
   "classCard": {
     "brandSubtitle": "Class Progress Report Card",

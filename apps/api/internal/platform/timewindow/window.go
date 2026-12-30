@@ -22,6 +22,47 @@ var (
 	BrainGalaxyDefaultWindow = Window{StartHour: 8, EndHour: 20}
 )
 
+// BrainGalaxyHours are the minutes after local midnight in which Brain Galaxy is
+// open for one student. The parent's hours can only narrow the base hours.
+type BrainGalaxyHours struct {
+	StartMinutes int
+	EndMinutes   int
+	// LimitedBySchool is true when the school hours cut off part of the hours
+	// the parent chose.
+	LimitedBySchool bool
+}
+
+// IsEmpty reports whether no opening time is left.
+func (h BrainGalaxyHours) IsEmpty() bool { return h.StartMinutes >= h.EndMinutes }
+
+// Window returns the hours as a daily window. Do not call it when IsEmpty.
+func (h BrainGalaxyHours) Window() Window {
+	return Window{
+		StartHour: h.StartMinutes / 60, StartMinute: h.StartMinutes % 60,
+		EndHour: h.EndMinutes / 60, EndMinute: h.EndMinutes % 60,
+	}
+}
+
+// EffectiveBrainGalaxyHours combines the base hours with the hours the parent
+// chose. The game and the profile page both use it, so they always agree.
+func EffectiveBrainGalaxyHours(school, hasParentHours bool, parentStart, parentEnd int) BrainGalaxyHours {
+	base := BrainGalaxyDefaultWindow
+	if school {
+		base = BrainGalaxySchoolWindow
+	}
+	h := BrainGalaxyHours{
+		StartMinutes: base.StartHour*60 + base.StartMinute,
+		EndMinutes:   base.EndHour*60 + base.EndMinute,
+	}
+	if !hasParentHours {
+		return h
+	}
+	h.LimitedBySchool = school && (parentStart < h.StartMinutes || parentEnd > h.EndMinutes)
+	h.StartMinutes = max(h.StartMinutes, parentStart)
+	h.EndMinutes = min(h.EndMinutes, parentEnd)
+	return h
+}
+
 // Evaluation describes whether a feature is currently open for a user.
 type Evaluation struct {
 	IsOpen    bool      `json:"isOpen"`
