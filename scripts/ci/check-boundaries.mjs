@@ -5,7 +5,7 @@ import { pathToFileURL } from "node:url";
 import ts from "typescript";
 
 const GLOB_SEGMENT = /[*?[{(]/;
-const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", "build", "coverage", "dev-dist", ".turbo"]);
+const IGNORED_DIRS = new Set(["node_modules", ".git", "dist", "dist-portals", "portal-artifacts", "build", "coverage", "dev-dist", ".turbo"]);
 const RESOLVE_EXTENSIONS = ["", ".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".cjs", ".json", ".css"];
 const TS_EXTENSION_SWAPS = [
   [".js", [".ts", ".tsx"]],
@@ -26,7 +26,7 @@ function* sources(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) {
-      if (!["node_modules", "dist", "build", "coverage", "dev-dist", ".turbo"].includes(entry.name)) {
+      if (!IGNORED_DIRS.has(entry.name)) {
         yield* sources(path);
       }
     } else if (/\.(?:[cm]?[jt]sx?|css)$/.test(entry.name)) yield path;
@@ -232,8 +232,143 @@ function globCall(node) {
   return { patterns, base };
 }
 
-function pathViolation(realPath, owner, canonicalRoot) {
-  if (isInside(realPath, owner.dir)) return;
+const SPECIFIC_WEB_PORTALS = new Set(["public", "student", "parent", "teacher"]);
+
+const PORTAL_FORBIDDEN_ROUTE_PREFIXES = {
+  public: [
+    "parent/",
+    "teacher/",
+    "dashboard/",
+    "daily-orbit/",
+    "streak/",
+    "training/",
+    "report/",
+    "exp-level/",
+    "academy/",
+    "astro-quiz/",
+    "assignments/",
+    "profile-settings/",
+    "super-nova/",
+    "stories/",
+    "astro-buddy/",
+    "showcase/",
+    "achievement/",
+    "star-duels/",
+    "star-crew/",
+    "events/",
+    "brain-galaxy/",
+    "(auth)/",
+    "help/HelpTicketsPage",
+  ],
+  student: [
+    "parent/",
+    "teacher/",
+    "(marketing)/",
+    "profile-settings/subscription/",
+    "(auth)/register/",
+  ],
+  parent: [
+    "teacher/",
+    "(marketing)/",
+    "dashboard/",
+    "daily-orbit/",
+    "streak/",
+    "training/",
+    "exp-level/",
+    "academy/",
+    "astro-quiz/",
+    "report/ReportPage",
+    "super-nova/",
+    "stories/",
+    "astro-buddy/",
+    "showcase/",
+    "achievement/",
+    "star-duels/",
+    "star-crew/",
+    "events/",
+    "brain-galaxy/",
+    "leaderboard/",
+  ],
+  teacher: [
+    "parent/",
+    "(marketing)/",
+    "dashboard/",
+    "daily-orbit/",
+    "streak/",
+    "training/",
+    "exp-level/",
+    "academy/",
+    "astro-quiz/",
+    "assignments/",
+    "profile-settings/subscription/",
+    "(auth)/register/",
+    "report/ReportPage",
+    "report/StudentReportCardPrintPage",
+    "super-nova/",
+    "stories/",
+    "astro-buddy/",
+    "showcase/",
+    "achievement/",
+    "star-duels/",
+    "star-crew/",
+    "events/",
+    "brain-galaxy/",
+    "leaderboard/",
+    "pricing/",
+  ],
+};
+
+function getWebPortalZone(relInWeb) {
+  if (!relInWeb.startsWith("src/portals/")) return null;
+  const parts = relInWeb.split("/");
+  return parts[2] || null;
+}
+
+function webPortalViolation(fromFile, targetRealPath, owner, canonicalRoot) {
+  if (owner.dir !== join(canonicalRoot, "apps", "web") || !fromFile) return;
+  const fromRel = relative(owner.dir, fromFile).split(sep).join("/");
+  if (fromRel.startsWith("..") || isAbsolute(fromRel)) return;
+  const fromZone = getWebPortalZone(fromRel);
+
+  const targetRelInWeb = relative(owner.dir, targetRealPath).split(sep).join("/");
+  if (!targetRelInWeb.startsWith("..") && !isAbsolute(targetRelInWeb)) {
+    const targetZone = getWebPortalZone(targetRelInWeb);
+    if (SPECIFIC_WEB_PORTALS.has(targetZone)) {
+      if (fromZone === "shared") return "shared portal code cannot import a specific portal";
+      if (SPECIFIC_WEB_PORTALS.has(fromZone) && fromZone !== targetZone) {
+        return "cannot import another web portal";
+      }
+      if (!fromZone && fromRel !== "vite.config.ts") {
+        return "cannot import portal-specific entry code";
+      }
+    }
+    if (SPECIFIC_WEB_PORTALS.has(fromZone)) {
+      if (fromZone === "public" && targetRelInWeb.startsWith("src/components/auth/")) {
+        return "portal cannot import auth component outside its ownership";
+      }
+      const routeMatch = /^src\/routes\/\$locale\/(.+)$/.exec(targetRelInWeb);
+      if (routeMatch) {
+        const routeRel = routeMatch[1];
+        const forbidden = PORTAL_FORBIDDEN_ROUTE_PREFIXES[fromZone] ?? [];
+        if (forbidden.some((prefix) => routeRel.startsWith(prefix))) {
+          return fromZone === "public"
+            ? "portal cannot import private route outside its ownership"
+            : "portal cannot import route owned by another portal";
+        }
+      }
+    }
+  } else if (SPECIFIC_WEB_PORTALS.has(fromZone) && fromZone !== "student") {
+    const targetRelRoot = relative(canonicalRoot, targetRealPath).split(sep).join("/");
+    if (targetRelRoot.startsWith("packages/brain-games/")) {
+      return "portal cannot import @planetlogi/brain-games";
+    }
+  }
+}
+
+function pathViolation(realPath, owner, canonicalRoot, fromFile = null) {
+  if (isInside(realPath, owner.dir)) {
+    return webPortalViolation(fromFile, realPath, owner, canonicalRoot);
+  }
   const rel = relative(canonicalRoot, realPath);
   if (rel.startsWith("..") || isAbsolute(rel)) return;
   const [group, folder] = rel.split(sep);
@@ -506,15 +641,15 @@ export function checkBoundaries(root) {
       if (id.startsWith(".")) {
         const resolved = ts.resolveModuleName(id, file, owner.options, ts.sys).resolvedModule;
         if (resolved && !resolved.isExternalLibraryImport) {
-          const reason = pathViolation(resolveCanonical(resolved.resolvedFileName), owner, canonicalRoot);
+          const reason = pathViolation(resolveCanonical(resolved.resolvedFileName), owner, canonicalRoot, file);
           if (reason) return reason;
         }
-        return pathViolation(resolveCanonical(resolveFileCandidate(resolve(dirname(file), id))), owner, canonicalRoot);
+        return pathViolation(resolveCanonical(resolveFileCandidate(resolve(dirname(file), id))), owner, canonicalRoot, file);
       }
 
       if (id.startsWith("/")) {
-        return pathViolation(resolveCanonical(resolveFileCandidate(resolve(owner.dir, "." + id))), owner, canonicalRoot) ??
-          pathViolation(resolveCanonical(resolveFileCandidate(resolve(id))), owner, canonicalRoot);
+        return pathViolation(resolveCanonical(resolveFileCandidate(resolve(owner.dir, "." + id))), owner, canonicalRoot, file) ??
+          pathViolation(resolveCanonical(resolveFileCandidate(resolve(id))), owner, canonicalRoot, file);
       }
 
       const aliasTargets = matchTsPaths(id, owner.options, owner.dir);
@@ -537,13 +672,13 @@ export function checkBoundaries(root) {
             if (target.startsWith(".")) {
               const candidate = resolveFileCandidate(resolve(owner.dir, target));
               if (candidateExists(candidate)) {
-                return pathViolation(resolveCanonical(candidate), owner, canonicalRoot);
+                return pathViolation(resolveCanonical(candidate), owner, canonicalRoot, file);
               }
             }
           }
           for (const target of targets) {
             const reason = target.startsWith(".")
-              ? pathViolation(resolveCanonical(resolve(owner.dir, target)), owner, canonicalRoot)
+              ? pathViolation(resolveCanonical(resolve(owner.dir, target)), owner, canonicalRoot, file)
               : violation(file, target, seen);
             if (reason) return reason;
           }
@@ -554,18 +689,18 @@ export function checkBoundaries(root) {
       const resolved = ts.resolveModuleName(id, file, owner.options, ts.sys).resolvedModule;
 
       if (resolved && !resolved.isExternalLibraryImport) {
-        const reason = pathViolation(resolveCanonical(resolved.resolvedFileName), owner, canonicalRoot);
+        const reason = pathViolation(resolveCanonical(resolved.resolvedFileName), owner, canonicalRoot, file);
         if (reason) return reason;
         if (aliasTargets.length > 0) return;
       } else if (aliasTargets.length > 0) {
         for (const target of aliasTargets) {
           const candidate = resolveFileCandidate(target);
           if (candidateExists(candidate)) {
-            return pathViolation(resolveCanonical(candidate), owner, canonicalRoot);
+            return pathViolation(resolveCanonical(candidate), owner, canonicalRoot, file);
           }
         }
         for (const target of aliasTargets) {
-          const reason = pathViolation(resolveCanonical(target), owner, canonicalRoot);
+          const reason = pathViolation(resolveCanonical(target), owner, canonicalRoot, file);
           if (reason) return reason;
         }
         return;
@@ -582,11 +717,18 @@ export function checkBoundaries(root) {
         }
         const key = "." + subpath;
         if (!isExported(target.exports, key)) return "private package path";
+        if (name === "@planetlogi/brain-games" && owner.dir === join(canonicalRoot, "apps", "web")) {
+          const fromRel = relative(owner.dir, file).split(sep).join("/");
+          const fromZone = getWebPortalZone(fromRel);
+          if (SPECIFIC_WEB_PORTALS.has(fromZone) && fromZone !== "student") {
+            return "portal cannot import @planetlogi/brain-games";
+          }
+        }
       }
     }
 
-    function globBaseViolation(realBase, hasGlob, checkBoundaryEscape = true) {
-      const reason = pathViolation(realBase, owner, canonicalRoot);
+    function globBaseViolation(realBase, hasGlob, fromFile, checkBoundaryEscape = true) {
+      const reason = pathViolation(realBase, owner, canonicalRoot, fromFile);
       if (reason) return reason;
       if (!hasGlob) return;
       if (realBase === join(canonicalRoot, "apps")) return "cannot import another app";
@@ -604,13 +746,13 @@ export function checkBoundaries(root) {
 
       if (base !== null) {
         const baseDir = base.startsWith("/") ? resolve(owner.dir, "." + base) : resolve(dirname(file), base);
-        baseViolation = globBaseViolation(resolveCanonical(baseDir), true);
+        baseViolation = globBaseViolation(resolveCanonical(baseDir), true, file);
         if (!baseViolation && base.startsWith("/")) {
           const absBase = resolve(base);
           if (absBase !== baseDir) {
             const realAbs = resolveCanonical(absBase);
             if (isInside(realAbs, canonicalRoot) && !isInside(realAbs, owner.dir)) {
-              baseViolation = globBaseViolation(realAbs, true);
+              baseViolation = globBaseViolation(realAbs, true, file);
             }
           }
         }
@@ -650,16 +792,16 @@ export function checkBoundaries(root) {
           const staticBase = prefixSegments.join("/") || (isRootRelative ? "/" : ".");
 
           if (!isRootRelative) {
-            reason = globBaseViolation(resolveCanonical(resolve(cwd, staticBase)), hasGlob);
+            reason = globBaseViolation(resolveCanonical(resolve(cwd, staticBase)), hasGlob, file);
           } else {
             const viteCandidate = resolve(owner.dir, "." + staticBase);
-            reason = globBaseViolation(resolveCanonical(viteCandidate), hasGlob);
+            reason = globBaseViolation(resolveCanonical(viteCandidate), hasGlob, file);
             if (!reason) {
               const absCandidate = resolve(staticBase);
               if (absCandidate !== viteCandidate) {
                 const realAbs = resolveCanonical(absCandidate);
                 if (isInside(realAbs, canonicalRoot) && !isInside(realAbs, owner.dir)) {
-                  reason = globBaseViolation(realAbs, hasGlob);
+                  reason = globBaseViolation(realAbs, hasGlob, file);
                 }
               }
             }
@@ -671,7 +813,7 @@ export function checkBoundaries(root) {
             for (const match of globMatches(globExpr, matchCwd)) {
               const full = resolve(match);
               if (excludedPaths.has(full)) continue;
-              const matchReason = pathViolation(resolveCanonical(full), owner, canonicalRoot);
+              const matchReason = pathViolation(resolveCanonical(full), owner, canonicalRoot, file);
               if (matchReason) {
                 reason = matchReason;
                 break;

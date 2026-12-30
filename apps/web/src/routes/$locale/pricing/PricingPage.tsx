@@ -5,11 +5,22 @@ import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { buildPortalUrl } from "../../../config/portalUrls";
 import { apiClient } from "../../../store/authStore";
 
-export function PricingPage({ locale }: { locale: Locale }) {
-  const { t } = useTranslation("marketing");
+export function PricingPage({
+  locale,
+  portalMode = "all",
+}: {
+  locale: Locale;
+  portalMode?: "all" | "public" | "student" | "parent";
+}) {
+  const { t } = useTranslation(["marketing", "portals"]);
   const [currency, setCurrency] = useState<"IDR" | "USD">(locale === "id" ? "IDR" : "USD");
+  const parentPortalUrl =
+    portalMode === "student" || portalMode === "public"
+      ? buildPortalUrl("parent", locale, "home")
+      : null;
 
   const plansQuery = useQuery({
     queryKey: ["billing-plans", locale],
@@ -25,9 +36,23 @@ export function PricingPage({ locale }: { locale: Locale }) {
           <h1 className="text-3xl font-extrabold text-white">{t("pricing.title")}</h1>
           <p className="mt-1 text-sm text-slate-300">{t("pricing.subtitle")}</p>
         </div>
-        <Link to="/$locale/profile-settings/subscription" params={{ locale }} className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2A55] px-4 text-sm font-bold text-white">
-          {t("pricing.manageSub")}
-        </Link>
+        {portalMode === "all" || portalMode === "parent" ? (
+          <Link to="/$locale/profile-settings/subscription" params={{ locale }} className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2A55] px-4 text-sm font-bold text-white">
+            {t("pricing.manageSub")}
+          </Link>
+        ) : parentPortalUrl ? (
+          <a href={parentPortalUrl} className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2A55] px-4 text-sm font-bold text-white">
+            {portalMode === "student"
+              ? t("portals:portalShell.openExpectedPortal", {
+                  portal: t("portals:portalShell.parentTitle"),
+                })
+              : t("pricing.manageSub")}
+          </a>
+        ) : portalMode === "public" ? (
+          <Link to="/$locale/$" params={{ locale, _splat: "portals" }} className="inline-flex min-h-11 items-center rounded-xl bg-[#1E2A55] px-4 text-sm font-bold text-white">
+            {t("portals:portalChooser.badge")}
+          </Link>
+        ) : null}
       </div>
 
       <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-3 text-sm font-bold text-emerald-200">

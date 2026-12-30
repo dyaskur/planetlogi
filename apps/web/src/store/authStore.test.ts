@@ -1,7 +1,15 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryObserver } from "@tanstack/react-query";
 import { ApiError, createApiClient, type Principal } from "@planetlogi/api-client";
-import { apiClient, currentSessionGeneration, useAuthStore } from "./authStore";
+import {
+  apiClient,
+  clearAccountScopedQueries,
+  configureWebSessionPolicy,
+  currentSessionGeneration,
+  getWebSessionPolicy,
+  resolveWebApiBase,
+  useAuthStore,
+} from "./authStore";
 import { queryClient } from "./queryClient";
 
 const demoStudent: Principal = {
@@ -26,6 +34,7 @@ describe("useAuthStore session resilience", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     queryClient.clear();
+    configureWebSessionPolicy({});
     useAuthStore.setState({
       user: null,
       hydrated: false,
@@ -825,5 +834,143 @@ describe("useAuthStore session resilience", () => {
       unsubscribe();
       queryClient.removeQueries({ queryKey });
     }
+  });
+});
+
+describe("web session policy expiry eviction", () => {
+  beforeEach(() => {
+    queryClient.clear();
+    configureWebSessionPolicy({});
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    configureWebSessionPolicy({});
+  });
+
+  it("defaults to combined web policy preserving observed assignment-detail", () => {
+    expect(getWebSessionPolicy()).toEqual({
+      portal: "all",
+      preserveObservedAssignmentDetailOnExpiry: true,
+      clearAllQueriesOnExpiry: false,
+    });
+  });
+
+  it("student policy preserves actively observed assignment-detail but clears private queries", () => {
+    configureWebSessionPolicy({
+      portal: "student",
+      preserveObservedAssignmentDetailOnExpiry: true,
+      clearAllQueriesOnExpiry: false,
+    });
+
+    queryClient.setQueryData(["parent-overview", "u1"], { secret: true });
+    queryClient.setQueryData(["assignment-detail", "u1", "a1", "en"], { id: "a1" });
+    queryClient.setQueryData(["public-catalog"], { plans: [] });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: ["assignment-detail", "u1", "a1", "en"],
+      enabled: false,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+
+    try {
+      clearAccountScopedQueries();
+      expect(queryClient.getQueryData(["parent-overview", "u1"])).toBeUndefined();
+      expect(queryClient.getQueryData(["assignment-detail", "u1", "a1", "en"])).toEqual({ id: "a1" });
+      expect(queryClient.getQueryData(["public-catalog"])).toEqual({ plans: [] });
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it.each(["parent", "teacher", "public"] as const)(
+    "%s policy clears all cached queries on expiry",
+    (portal) => {
+      configureWebSessionPolicy({
+        portal,
+        preserveObservedAssignmentDetailOnExpiry: false,
+        clearAllQueriesOnExpiry: true,
+      });
+
+      queryClient.setQueryData(["parent-overview", "u1"], { secret: true });
+      queryClient.setQueryData(["assignment-detail", "u1", "a1", "en"], { id: "a1" });
+      queryClient.setQueryData(["public-catalog"], { plans: [] });
+      const observer = new QueryObserver(queryClient, {
+        queryKey: ["assignment-detail", "u1", "a1", "en"],
+        enabled: false,
+      });
+      const unsubscribe = observer.subscribe(() => {});
+
+      try {
+        clearAccountScopedQueries();
+        expect(queryClient.getQueryData(["parent-overview", "u1"])).toBeUndefined();
+        expect(queryClient.getQueryData(["assignment-detail", "u1", "a1", "en"])).toBeUndefined();
+        expect(queryClient.getQueryData(["public-catalog"])).toBeUndefined();
+      } finally {
+        unsubscribe();
+      }
+    }
+  );
+});
+
+describe("resolveWebApiBase portal proxy isolation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("preserves VITE_API_BASE_URL for combined web and falls back by runtime", () => {
+    vi.stubEnv("VITE_API_BASE_URL", "");
+    expect(
+      resolveWebApiBase({ portal: "all", rawApiBaseUrl: "https://api.yaskur.net", isBrowser: true })
+    ).toBe("https://api.yaskur.net");
+    expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: undefined, isBrowser: true })).toBe("");
+    expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: undefined, isBrowser: false })).toBe(
+      "http://localhost:8080"
+    );
+    expect(resolveWebApiBase({ portal: "all", isBrowser: true })).toBe("");
+    expect(resolveWebApiBase({ portal: "all", isBrowser: false })).toBe("http://localhost:8080");
+    expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: "", isBrowser: false })).toBe(
+      "http://localhost:8080"
+    );
+  });
+
+  it.each(["public", "student", "parent", "teacher"] as const)(
+    "ignores shared rawApiBaseUrl for isolated %s portal",
+    (portal) => {
+      expect(
+        resolveWebApiBase({ portal, rawApiBaseUrl: "https://api.yaskur.net", isBrowser: true })
+      ).toBe("");
+      expect(
+        resolveWebApiBase({ portal, rawApiBaseUrl: "https://api.yaskur.net", isBrowser: false })
+      ).toBe("http://localhost:8080");
+    }
+  );
+
+  it("uses relative /api URL when VITE_PORTAL=student even with VITE_API_BASE_URL set", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_PORTAL", "student");
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.yaskur.net");
+    vi.stubGlobal("window", {});
+    const isolatedStore = await import("./authStore");
+    expect(isolatedStore.resolveApiUrl("/api/v1/auth/me")).toBe("/api/v1/auth/me");
+
+    vi.resetModules();
+    vi.unstubAllGlobals();
+    const isolatedNodeStore = await import("./authStore");
+    expect(isolatedNodeStore.resolveApiUrl("/api/v1/auth/me")).toBe(
+      "http://localhost:8080/api/v1/auth/me"
+    );
+  });
+
+  it("keeps VITE_API_BASE_URL when VITE_PORTAL is unset (combined web)", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_PORTAL", "");
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.yaskur.net");
+    vi.stubGlobal("window", {});
+    const combinedStore = await import("./authStore");
+    expect(combinedStore.resolveApiUrl("/api/v1/auth/me")).toBe(
+      "https://api.yaskur.net/api/v1/auth/me"
+    );
   });
 });

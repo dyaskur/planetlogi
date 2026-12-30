@@ -2,7 +2,56 @@ import { useRef, useState } from "react";
 import { BookOpen, CalendarDays, Check, ChevronsLeftRight, Link2, Maximize2, Rocket, Sparkles, Wrench, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
+import { buildPortalUrl, type PortalKey } from "../../../config/portalUrls";
 import entries from "./entries.json";
+
+export type WhatsNewPortalMode = "all" | "public" | "student" | "parent" | "teacher";
+
+type ResolvedChangelogLink =
+  | { kind: "local"; href: string }
+  | { kind: "external"; href: string; owner: Exclude<PortalKey, "public" | "admin"> }
+  | { kind: "chooser"; href: string }
+  | { kind: "unavailable" };
+
+const SHARED_CHANGELOG_ROUTES = new Set(["help", "whats-new"]);
+
+function getChangelogRouteOwner(route: string): Exclude<PortalKey, "public" | "admin"> | "shared" {
+  const top = route.split(/[/?#]/)[0] ?? "";
+  if (SHARED_CHANGELOG_ROUTES.has(top)) return "shared";
+  if (top === "teacher") return "teacher";
+  if (top === "parent") return "parent";
+  return "student";
+}
+
+function resolveChangelogLink(
+  route: string,
+  locale: Locale,
+  portalMode: WhatsNewPortalMode
+): ResolvedChangelogLink {
+  const owner = getChangelogRouteOwner(route);
+  if (portalMode === "all" || owner === "shared" || owner === portalMode) {
+    return { kind: "local", href: `/${locale}/${route}` };
+  }
+  const externalUrl = buildPortalUrl(owner, locale, "home");
+  if (externalUrl) {
+    return { kind: "external", href: externalUrl, owner };
+  }
+  if (portalMode === "public") {
+    return { kind: "chooser", href: `/${locale}/portals` };
+  }
+  return { kind: "unavailable" };
+}
+
+function portalTitleKey(owner: Exclude<PortalKey, "public" | "admin">): string {
+  switch (owner) {
+    case "student":
+      return "portals:portalShell.learnTitle";
+    case "parent":
+      return "portals:portalShell.parentTitle";
+    case "teacher":
+      return "portals:portalShell.teacherTitle";
+  }
+}
 
 type Picture = { src: string; alt: Record<Locale, string> };
 type Media = Picture & { before?: Picture };
@@ -96,8 +145,14 @@ function Share({ id }: { id: string }) {
   );
 }
 
-export function WhatsNewPage({ locale }: { locale: Locale }) {
-  const { t } = useTranslation("whats-new");
+export function WhatsNewPage({
+  locale,
+  portalMode = "all",
+}: {
+  locale: Locale;
+  portalMode?: WhatsNewPortalMode;
+}) {
+  const { t } = useTranslation(["whats-new", "portals"]);
   const [filter, setFilter] = useState<string>("all");
   const date = new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-GB", { dateStyle: "long", timeZone: "UTC" });
   return (
@@ -125,23 +180,32 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
         const fixes = items.filter(item => !item.media && item.category === "fix");
         const list = (updates: typeof items) => (
           <ul className="divide-y divide-indigo-300/20">
-            {updates.map(item => (
-              <li key={item.title.en} className="py-3">
-                <a href={"/" + locale + "/" + item.route} className="inline-flex min-h-11 items-center font-bold text-cyan-200 hover:underline">
-                  {item.title[locale]} <span aria-hidden className="ml-2">→</span>
-                </a>
-                <p className="leading-relaxed text-slate-300">{item.summary[locale]}</p>
-                {item.helpLink ? (
-                  <a
-                    data-testid="whats-new-help-link"
-                    href={"/" + locale + "/" + item.helpLink}
-                    className="inline-flex min-h-11 items-center text-sm font-bold text-cyan-200 hover:underline"
-                  >
-                    {t("actions.helpLink")}
-                  </a>
-                ) : null}
-              </li>
-            ))}
+            {updates.map(item => {
+              const target = resolveChangelogLink(item.route, locale, portalMode);
+              return (
+                <li key={item.title.en} className="py-3">
+                  {target.kind === "unavailable" ? (
+                    <span className="inline-flex min-h-11 items-center font-bold text-slate-100">
+                      {item.title[locale]}
+                    </span>
+                  ) : (
+                    <a href={target.href} className="inline-flex min-h-11 items-center font-bold text-cyan-200 hover:underline">
+                      {item.title[locale]} <span aria-hidden className="ml-2">→</span>
+                    </a>
+                  )}
+                  <p className="leading-relaxed text-slate-300">{item.summary[locale]}</p>
+                  {item.helpLink ? (
+                    <a
+                      data-testid="whats-new-help-link"
+                      href={"/" + locale + "/" + item.helpLink}
+                      className="inline-flex min-h-11 items-center text-sm font-bold text-cyan-200 hover:underline"
+                    >
+                      {t("actions.helpLink")}
+                    </a>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         );
         const fixList = (updates: typeof items) => (
@@ -173,7 +237,33 @@ export function WhatsNewPage({ locale }: { locale: Locale }) {
                       <h3 className="mt-3 text-2xl font-extrabold leading-tight">{item.title[locale]}</h3>
                       <p className="mt-3 leading-relaxed text-slate-300">{item.summary[locale]}</p>
                       <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <a className={control + " bg-indigo-600 text-white hover:bg-indigo-500!"} href={"/" + locale + "/" + item.route}>{t("actions.tryNow")}</a>
+                        {(() => {
+                          const target = resolveChangelogLink(item.route, locale, portalMode);
+                          if (target.kind === "local") {
+                            return (
+                              <a className={control + " bg-indigo-600 text-white hover:bg-indigo-500!"} href={target.href}>
+                                {t("actions.tryNow")}
+                              </a>
+                            );
+                          }
+                          if (target.kind === "external") {
+                            return (
+                              <a className={control + " bg-indigo-600 text-white hover:bg-indigo-500!"} href={target.href}>
+                                {t("portals:portalShell.openExpectedPortal", {
+                                  portal: t(portalTitleKey(target.owner)),
+                                })}
+                              </a>
+                            );
+                          }
+                          if (target.kind === "chooser") {
+                            return (
+                              <a className={control + " bg-indigo-600 text-white hover:bg-indigo-500!"} href={target.href}>
+                                {t("portals:portalChooser.badge")}
+                              </a>
+                            );
+                          }
+                          return null;
+                        })()}
                         {item.helpLink ? (
                           <a
                             data-testid="whats-new-help-link"

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="PlanetLogi Parent">
+  <defs>
+    <linearGradient id="parent-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1026" />
+      <stop offset="100%" stop-color="#312E81" />
+    </linearGradient>
+    <linearGradient id="parent-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#parent-bg)" />
+  <circle cx="96" cy="96" r="62" fill="none" stroke="#FBBF24" stroke-width="6" opacity="0.45" />
+  <path d="M96 38 L142 58 V98 C142 128 122 148 96 158 C70 148 50 128 50 98 V58 Z" fill="url(#parent-accent)" />
+  <circle cx="84" cy="86" r="11" fill="#0B1026" />
+  <circle cx="112" cy="94" r="8" fill="#0B1026" />
+  <path d="M68 118 C68 106 100 106 100 118 V124 H68 Z" fill="#0B1026" />
+  <path d="M100 120 C100 111 124 111 124 120 V124 H100 Z" fill="#0B1026" />
+</svg>

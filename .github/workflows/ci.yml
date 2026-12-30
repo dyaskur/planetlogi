@@ -15,6 +15,10 @@ jobs:
       contract: ${{ steps.filter.outputs.contract }}
       web: ${{ steps.filter.outputs.web }}
       admin: ${{ steps.filter.outputs.admin }}
+      portal_public: ${{ steps.filter.outputs.portal_public }}
+      portal_student: ${{ steps.filter.outputs.portal_student }}
+      portal_parent: ${{ steps.filter.outputs.portal_parent }}
+      portal_teacher: ${{ steps.filter.outputs.portal_teacher }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -167,7 +171,7 @@ jobs:
           pnpm --filter @planetlogi/api-client gen
           git diff --exit-code -- packages/api-client/src/schema.d.ts
       - name: Check workspace import boundaries and fixtures
-        run: node --test scripts/ci/detect-changed-tracks.test.mjs scripts/ci/validate-admin-deploy.test.mjs scripts/ci/verify-web-admin-redirect-live.test.mjs apps/web/scripts/admin-redirect-worker.test.mjs && pnpm check:boundaries
+        run: node --test scripts/ci/detect-changed-tracks.test.mjs scripts/ci/validate-admin-deploy.test.mjs scripts/ci/validate-portal-deploy.test.mjs scripts/ci/verify-web-portals.test.mjs scripts/ci/verify-web-admin-redirect-live.test.mjs apps/web/scripts/admin-redirect-worker.test.mjs apps/web/scripts/portal-edge-worker.test.mjs && pnpm check:boundaries
       - name: Check i18n Key Parity (en & id)
         run: pnpm i18n:check
       - name: Lint
@@ -230,3 +234,141 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Run admin responsive and security E2E tests
         run: pnpm test:e2e:admin --project=chromium-desktop
+
+  portal-public:
+    name: Web Portal Build (Public)
+    needs: changes
+    if: needs.changes.outputs.portal_public != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Public Portal
+        run: pnpm exec turbo run build:public --filter=@planetlogi/web...
+      - name: Run Public Portal Router Tests
+        run: pnpm test:web portals/public
+      - name: Verify Public Portal & Rollback Manifest
+        run: node scripts/ci/verify-web-portals.mjs --portal public --audit-modules --write-manifest apps/web/portal-artifacts/public-rollback.json
+      - name: Upload Public Portal Rollback Metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-public-rollback
+          path: apps/web/portal-artifacts/public-rollback.json
+          retention-days: 30
+
+  portal-student:
+    name: Web Portal Build (Student)
+    needs: changes
+    if: needs.changes.outputs.portal_student != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Student Portal
+        run: pnpm exec turbo run build:student --filter=@planetlogi/web...
+      - name: Run Student Portal Router Tests
+        run: pnpm test:web portals/student
+      - name: Verify Student Portal & Rollback Manifest
+        run: node scripts/ci/verify-web-portals.mjs --portal student --audit-modules --write-manifest apps/web/portal-artifacts/student-rollback.json
+      - name: Upload Student Portal Rollback Metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-student-rollback
+          path: apps/web/portal-artifacts/student-rollback.json
+          retention-days: 30
+
+  portal-parent:
+    name: Web Portal Build (Parent)
+    needs: changes
+    if: needs.changes.outputs.portal_parent != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Parent Portal
+        run: pnpm exec turbo run build:parent --filter=@planetlogi/web...
+      - name: Run Parent Portal Router Tests
+        run: pnpm test:web portals/parent
+      - name: Verify Parent Portal & Rollback Manifest
+        run: node scripts/ci/verify-web-portals.mjs --portal parent --audit-modules --write-manifest apps/web/portal-artifacts/parent-rollback.json
+      - name: Upload Parent Portal Rollback Metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-parent-rollback
+          path: apps/web/portal-artifacts/parent-rollback.json
+          retention-days: 30
+
+  portal-teacher:
+    name: Web Portal Build (Teacher)
+    needs: changes
+    if: needs.changes.outputs.portal_teacher != 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build Teacher Portal
+        run: pnpm exec turbo run build:teacher --filter=@planetlogi/web...
+      - name: Run Teacher Portal Router Tests
+        run: pnpm test:web portals/teacher
+      - name: Verify Teacher Portal & Rollback Manifest
+        run: node scripts/ci/verify-web-portals.mjs --portal teacher --audit-modules --write-manifest apps/web/portal-artifacts/teacher-rollback.json
+      - name: Upload Teacher Portal Rollback Metadata
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-teacher-rollback
+          path: apps/web/portal-artifacts/teacher-rollback.json
+          retention-days: 30
+
+  portal-family-e2e:
+    name: Multi-Portal & Legacy Web E2E
+    needs: changes
+    if: >-
+      needs.changes.outputs.portal_public == 'true' ||
+      needs.changes.outputs.portal_student == 'true' ||
+      needs.changes.outputs.portal_parent == 'true' ||
+      needs.changes.outputs.portal_teacher == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+      - name: Run clean-checkout multi-portal and two-host isolation E2E
+        run: pnpm test:e2e:family --project=chromium-desktop

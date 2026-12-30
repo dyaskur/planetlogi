@@ -5,7 +5,123 @@
     "build": {
       "dependsOn": ["^build"],
       "outputs": ["dist/**"],
-      "env": ["SITE_ORIGIN", "VITE_API_BASE_URL", "VITE_APP_NAME", "VITE_ADMIN_URL"]
+      "env": ["SITE_ORIGIN", "VITE_API_BASE_URL", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PORTAL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+    },
+    "build:public": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/portals/student/**",
+        "!src/portals/parent/**",
+        "!src/portals/teacher/**",
+        "!src/routes/*/parent/**",
+        "!src/routes/*/teacher/**",
+        "!src/routes/*/dashboard/**",
+        "!src/routes/*/daily-orbit/**",
+        "!src/routes/*/streak/**",
+        "!src/routes/*/training/**",
+        "!src/routes/*/report/**",
+        "!src/routes/*/exp-level/**",
+        "!src/routes/*/academy/**",
+        "!src/routes/*/astro-quiz/**",
+        "!src/routes/*/assignments/**",
+        "!src/routes/*/profile-settings/**",
+        "!src/routes/*/super-nova/**",
+        "!src/routes/*/stories/**",
+        "!src/routes/*/astro-buddy/**",
+        "!src/routes/*/showcase/**",
+        "!src/routes/*/achievement/**",
+        "!src/routes/*/star-duels/**",
+        "!src/routes/*/star-crew/**",
+        "!src/routes/*/events/**",
+        "!src/routes/*/brain-galaxy/**",
+        "!src/routes/*/help/HelpTicketsPage*"
+      ],
+      "outputs": ["dist-portals/public/**"],
+      "env": ["SITE_ORIGIN", "PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+    },
+    "build:student": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/portals/public/**",
+        "!src/portals/parent/**",
+        "!src/portals/teacher/**",
+        "!src/routes/*/parent/**",
+        "!src/routes/*/teacher/**",
+        "!src/routes/*/(marketing)/**",
+        "!src/routes/*/profile-settings/subscription/**",
+        "!src/routes/*/(auth)/register/**"
+      ],
+      "outputs": ["dist-portals/student/**"],
+      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+    },
+    "build:parent": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/portals/public/**",
+        "!src/portals/student/**",
+        "!src/portals/teacher/**",
+        "!src/routes/*/teacher/**",
+        "!src/routes/*/(marketing)/**",
+        "!src/routes/*/dashboard/**",
+        "!src/routes/*/daily-orbit/**",
+        "!src/routes/*/streak/**",
+        "!src/routes/*/training/**",
+        "!src/routes/*/exp-level/**",
+        "!src/routes/*/academy/**",
+        "!src/routes/*/astro-quiz/**",
+        "!src/routes/*/report/ReportPage*",
+        "!src/routes/*/super-nova/**",
+        "!src/routes/*/stories/**",
+        "!src/routes/*/astro-buddy/**",
+        "!src/routes/*/showcase/**",
+        "!src/routes/*/achievement/**",
+        "!src/routes/*/star-duels/**",
+        "!src/routes/*/star-crew/**",
+        "!src/routes/*/events/**",
+        "!src/routes/*/brain-galaxy/**",
+        "!src/routes/*/leaderboard/**"
+      ],
+      "outputs": ["dist-portals/parent/**"],
+      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+    },
+    "build:teacher": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/portals/public/**",
+        "!src/portals/student/**",
+        "!src/portals/parent/**",
+        "!src/routes/*/parent/**",
+        "!src/routes/*/(marketing)/**",
+        "!src/routes/*/dashboard/**",
+        "!src/routes/*/daily-orbit/**",
+        "!src/routes/*/streak/**",
+        "!src/routes/*/training/**",
+        "!src/routes/*/exp-level/**",
+        "!src/routes/*/academy/**",
+        "!src/routes/*/astro-quiz/**",
+        "!src/routes/*/assignments/**",
+        "!src/routes/*/profile-settings/subscription/**",
+        "!src/routes/*/(auth)/register/**",
+        "!src/routes/*/report/ReportPage*",
+        "!src/routes/*/report/StudentReportCardPrintPage*",
+        "!src/routes/*/super-nova/**",
+        "!src/routes/*/stories/**",
+        "!src/routes/*/astro-buddy/**",
+        "!src/routes/*/showcase/**",
+        "!src/routes/*/achievement/**",
+        "!src/routes/*/star-duels/**",
+        "!src/routes/*/star-crew/**",
+        "!src/routes/*/events/**",
+        "!src/routes/*/brain-galaxy/**",
+        "!src/routes/*/leaderboard/**",
+        "!src/routes/*/pricing/**"
+      ],
+      "outputs": ["dist-portals/teacher/**"],
+      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
     },
     "typecheck": {
       "dependsOn": ["^build"]
@@ -17,6 +133,22 @@
       "dependsOn": ["^build"]
     },
     "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:public": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:student": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:parent": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:teacher": {
       "cache": false,
       "persistent": true
     },

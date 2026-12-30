@@ -401,5 +401,78 @@
     "reissueCredentialFor": "Reissue temporary password for {{name}}",
     "reissueCredentialSuccess": "New temporary password issued for {{name}}. It is shown once on the Login Slips tab.",
     "reissueCredentialError": "Could not reissue the temporary password. Please try again."
+  },
+  "portalShell": {
+    "publicBadge": "Public Site",
+    "studentBadge": "Student Portal",
+    "parentBadge": "Parent Portal",
+    "teacherBadge": "Teacher Portal",
+    "learnTitle": "PlanetLogi Learn",
+    "parentTitle": "PlanetLogi Parent",
+    "teacherTitle": "PlanetLogi Teacher",
+    "publicTitle": "PlanetLogi",
+    "overview": "Overview",
+    "assignments": "Assignments",
+    "settings": "Settings",
+    "subscription": "Subscription",
+    "classes": "Classes",
+    "help": "Help",
+    "whatsNew": "What's New",
+    "pricing": "Pricing",
+    "leaderboard": "Leaderboard",
+    "portals": "Portals",
+    "signIn": "Sign In",
+    "signOut": "Sign Out",
+    "openMenu": "Open navigation menu",
+    "closeMenu": "Close navigation menu",
+    "switchAccount": "Sign Out & Switch Account",
+    "wrongPortalTitle": "This account belongs to a different portal",
+    "wrongPortalBody": "You are signed in as {{role}} on {{portal}}. Sign out to switch accounts, or open your matching portal.",
+    "wrongPortalStudentHint": "Students sign in on PlanetLogi Learn to access missions, lessons, and games.",
+    "wrongPortalParentHint": "Parents sign in on PlanetLogi Parent to manage linked children, assignments, and reports.",
+    "wrongPortalTeacherHint": "Teachers and school admins sign in on PlanetLogi Teacher to manage classes and rosters.",
+    "openExpectedPortal": "Open {{portal}}",
+    "openAdminPortal": "Open Admin CMS",
+    "backToLanding": "Back to PlanetLogi",
+    "registerParent": "Create a parent account",
+    "parentRegistrationNote": "Parent accounts are created on PlanetLogi Parent.",
+    "teacherOnboardingNote": "Teacher and school admin accounts are provisioned by your school administrator.",
+    "offlineNotice": "You are offline. Reconnect to sync changes.",
+    "sessionExpiredTitle": "Session expired"
+  },
+  "portalChooser": {
+    "badge": "Choose a Portal",
+    "title": "Where would you like to go?",
+    "subtitle": "Each PlanetLogi portal runs with its own sign-in so families and staff stay separated cleanly.",
+    "ambiguousNotice": "This legacy link could belong to more than one portal. Choose the portal for your account to continue.",
+    "selectPrompt": "Select a portal below:",
+    "continueLabel": "Continue",
+    "unavailableNote": "This portal origin is not configured in this build.",
+    "cards": {
+      "student": {
+        "title": "PlanetLogi Learn",
+        "audience": "Students (Grades 1–6)",
+        "subtitle": "Daily Orbit, Space Academy, Galaxy Training, Brain Galaxy, quizzes, and Star Duels.",
+        "cta": "Open Student Portal"
+      },
+      "parent": {
+        "title": "PlanetLogi Parent",
+        "audience": "Parents & Guardians",
+        "subtitle": "Create a family account, link children, send assignments, view reports, and manage controls.",
+        "cta": "Open Parent Portal"
+      },
+      "teacher": {
+        "title": "PlanetLogi Teacher",
+        "audience": "Teachers & School Admins",
+        "subtitle": "Manage classrooms, import rosters, inspect heatmaps, send class assignments, and print reports.",
+        "cta": "Open Teacher Portal"
+      },
+      "admin": {
+        "title": "PlanetLogi Admin",
+        "audience": "Platform Staff",
+        "subtitle": "Content CMS, support tickets, feedback triage, and school onboarding on the separate admin host.",
+        "cta": "Open Admin Portal"
+      }
+    }
   }
 }

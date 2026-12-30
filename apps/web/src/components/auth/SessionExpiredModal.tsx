@@ -13,9 +13,10 @@ import { apiClient, useAuthStore } from "../../store/authStore";
 
 interface SessionExpiredModalProps {
   locale: Locale;
+  portalMode?: "all" | "student" | "parent" | "teacher";
 }
 
-export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
+export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpiredModalProps) {
   const { t } = useTranslation(["auth", "common"]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -195,10 +196,18 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
       setUser(res.user);
 
       if (isDifferentAccount) {
-        // Different account signed in on a shared device: switch to the new user's home portal.
+        // Different account signed in on a shared device: switch to the new user's home portal
+        // when running combined web, or stay on this isolated portal's home so PortalRoleGate
+        // handles mismatched roles cleanly without 404ing or leaving the teacher host.
         const targetLocale = res.user.preferredLocale ?? locale;
         await setAppLocale(targetLocale);
-        if (res.user.role === "PARENT") {
+        if (portalMode === "student") {
+          void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
+        } else if (portalMode === "parent") {
+          void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+        } else if (portalMode === "teacher") {
+          void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
+        } else if (res.user.role === "PARENT") {
           void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
         } else if (res.user.role === "TEACHER" || res.user.role === "SCHOOL_ADMIN") {
           void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });

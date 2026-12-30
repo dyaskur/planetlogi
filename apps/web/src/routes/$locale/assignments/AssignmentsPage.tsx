@@ -14,7 +14,13 @@ import {
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 
-export function AssignmentsPage({ locale }: { locale: Locale }) {
+export function AssignmentsPage({
+  locale,
+  portalMode = "all",
+}: {
+  locale: Locale;
+  portalMode?: "all" | "student" | "parent";
+}) {
   const { t } = useTranslation(["portals", "common"]);
   const queryClient = useQueryClient();
   const user = useAuthStore((s) => s.user);
@@ -439,20 +445,39 @@ export function AssignmentsPage({ locale }: { locale: Locale }) {
                 <p className="text-sm text-slate-300">{t("portals:assignments.emptyBody")}</p>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3">
-                <Link
-                  to="/$locale/training"
-                  params={{ locale }}
-                  className={galaxyButtonClass("primary", "md")}
-                >
-                  {t("portals:assignments.emptyTrainingCta")}
-                </Link>
-                <Link
-                  to="/$locale/daily-orbit"
-                  params={{ locale }}
-                  className={galaxyButtonClass("secondary", "md")}
-                >
-                  {t("portals:assignments.emptyDailyOrbitCta")}
-                </Link>
+                {portalMode === "parent" ? (
+                  <>
+                    {!childrenQuery.isError && children.length > 0 ? (
+                      <GalaxyButton onClick={() => setShowBuilder(true)}>
+                        {t("portals:assignments.createCustomBtn")}
+                      </GalaxyButton>
+                    ) : null}
+                    <Link
+                      to="/$locale/parent"
+                      params={{ locale }}
+                      className={galaxyButtonClass("secondary", "md")}
+                    >
+                      {t("portals:profile.openParentPortal")}
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/$locale/training"
+                      params={{ locale }}
+                      className={galaxyButtonClass("primary", "md")}
+                    >
+                      {t("portals:assignments.emptyTrainingCta")}
+                    </Link>
+                    <Link
+                      to="/$locale/daily-orbit"
+                      params={{ locale }}
+                      className={galaxyButtonClass("secondary", "md")}
+                    >
+                      {t("portals:assignments.emptyDailyOrbitCta")}
+                    </Link>
+                  </>
+                )}
               </div>
             </>
           )}

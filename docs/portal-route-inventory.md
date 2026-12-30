@@ -1,0 +1,104 @@
+# PlanetLogi Web Portal Route, Link & Storage Inventory
+
+**Phase 7 (#272) · Part of [Rollout #264](https://github.com/dyaskur/planetlogi/issues/264)**
+
+This document inventories every route currently served by `apps/web`, its owning portal (`public`, `student`, `parent`, `teacher`, or retired `admin`), allowed path/query parameters, recovery/notification links, print views, ambiguous legacy URLs, and origin-scoped browser storage keys.
+
+During Phase 7, the existing combined build (`apps/web/dist/`) remains live on `https://planetlogi.yaskur.net` and **no users are moved**. All four independent entry points live under `apps/web/src/portals/{public,student,parent,teacher}/` and build to isolated directories (`apps/web/dist-portals/{public,student,parent,teacher}/`).
+
+---
+
+## 1. Complete Route Inventory
+
+| Route path (`/$locale/...`) | Owner portal | Also served in | Auth / Roles | Allowed params | Local expiry / session policy | Legacy combined fallback | Target host (Phases 8–10) |
+|---|---|---|---|---|---|---|---|
+| `/` | Root redirect | `public`→`/landing`, others→`/login` | Public | — | None | `detectInitialLocale()` → `/$locale/login` | Host-local |
+| `/$locale` | `public` | All (redirect to portal home) | Public / Auth | `locale` (`en`/`id`) | None | `LandingPage` | Host-local |
+| `/$locale/landing` | `public` | Combined `web` | Public | `locale` | Prerendered static HTML (EN/ID); no SW | `LandingPage` | `planetlogi.yaskur.net` |
+| `/$locale/portals` | `public` | — | Public | `locale` | Chooser cards; locale-only handoffs | Not in combined `web` | `planetlogi.yaskur.net` |
+| `/$locale/login` | Portal-local | `student`, `parent`, `teacher`, `public` (chooser) | Public | `locale` | Synchronous password wipe + bfcache clear | `LoginPage` (`portalMode="all"`) | Each portal host |
+| `/$locale/register` | `parent` | `public` (chooser) | Public | `locale` | Parent registration may issue session immediately | `RegisterPage` | `parent.planetlogi.yaskur.net` |
+| `/$locale/forgot-password` | Shared auth | `student`, `parent`, `teacher`, `public` (chooser) | Public | `locale` | 6-digit OTP via `/api/v1/auth/password-reset/{request,confirm}` | `ForgotPasswordPage` | Each portal host |
+| `/$locale/admin`, `/$locale/admin/$` | Retired → `apps/admin` | All (redirect card + public edge `_worker.js`) | Public redirect | `locale` only (query & fragment stripped) | `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `Location: .../{locale}#` | `AdminPortalRedirectPage` + `_worker.js` | `admin.planetlogi.yaskur.net` |
+| `/$locale/pricing` | Shared | `public`, `student`, `parent` | Guest OK | `locale` | Public catalog; no session required | `PricingPage` | All listed portals |
+| `/$locale/help` | Shared | `public`, `student`, `parent`, `teacher` | Guest OK (feedback requires auth) | `locale` | Local account session for feedback submission | `HelpPage` | All 4 portals |
+| `/$locale/help/tickets` | Shared | `student`, `parent`, `teacher` (`public` chooser) | Authenticated | `locale` | Student keeps observed assignment exemption; parent/teacher clear all on expiry | `HelpTicketsPage` | Authenticated portals |
+| `/$locale/whats-new` | Shared | `public`, `student`, `parent`, `teacher` | Guest OK | `locale` | Static changelog entries | `WhatsNewPage` | All 4 portals |
+| `/$locale/leaderboard` | Shared | `public`, `student` | Guest OK | `locale` | Masked names only (no PII) | `LeaderboardPage` | `public` & `student` |
+| `/$locale/profile-settings` | Shared | `student`, `parent`, `teacher` (`public` chooser) | Authenticated | `locale` | Parent edits require OTP when enabled; student read-only family controls | `ProfileSettingsPage` | Authenticated portals |
+| `/$locale/profile-settings/subscription` | `parent` | `public` (chooser) | `PARENT` (API enforced) | `locale` | Parent/teacher `clearAllQueriesOnExpiry: true` | `SubscriptionPage` | `parent.planetlogi.yaskur.net` |
+| `/$locale/assignments` | Shared (dual-role) | `student` (solver), `parent` (custom builder), `public` (chooser) | `STUDENT` / `PARENT` | `locale` | Student preserves observed `assignment-detail` on expiry; parent clears all on expiry | `AssignmentsPage` | `learn` & `parent` |
+| `/$locale/parent` | `parent` | — | `PARENT` | `locale` | Unmounts on expiry; clears all queries on expiry; child switcher changes view only | `ParentPortalPage` | `parent.planetlogi.yaskur.net` |
+| `/$locale/teacher` | `teacher` | — | `TEACHER`, `SCHOOL_ADMIN`, `ADMIN` | `locale` | Unmounts on expiry; clears all queries on expiry; `ADMIN` retains external link to Admin CMS | `TeacherPortalPage` | `teacher.planetlogi.yaskur.net` |
+| `/$locale/dashboard` | `student` | — | `STUDENT` | `locale` | Student session policy; `TopNavShell` | `DashboardPreviewPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/daily-orbit` | `student` | — | `STUDENT` | `locale` | Server-authoritative 06:00–22:00 window | `DailyOrbitPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/streak` | `student` | — | `STUDENT` | `locale` | Student session policy | `StreakPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/training` | `student` | — | `STUDENT` | `curriculum`, `grade`, `skill`, `difficulty`, `mode` (`mastery-check`) | Student session policy | `TrainingPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/report` | `student` | — | `STUDENT` | `locale` | Student session policy | `ReportPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/exp-level` | `student` | — | `STUDENT` | `locale` | Student session policy | `ExpLevelPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/academy` | `student` | — | `STUDENT` | `curriculum`, `grade`, `lesson`, `skill`, `question`, `step` | Student session policy | `SpaceAcademyPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/astro-quiz` | `student` | — | `STUDENT` | `locale` | Student session policy | `AstroQuizPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/super-nova` | `student` | — | `STUDENT` | `locale` | Student session policy | `SuperNovaPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/stories` | `student` | — | `STUDENT` | `locale` | Student session policy | `PlanetStoriesPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/astro-buddy` | `student` | — | `STUDENT` | `locale` | Student session policy | `AstroBuddyPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/showcase` | `student` | — | `STUDENT` | `locale` | Student session policy | `GalaxyShowcasePage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/achievement` | `student` | — | `STUDENT` | `locale` | Student session policy | `AchievementBadgesPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/star-duels` | `student` | — | `STUDENT` | `tab` (`challenge` \| `incoming` \| `history` \| `rules`) | Draft answers cached locally per account+duel | `StarDuelsPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/star-crew` | `student` | — | `STUDENT` | `locale` | Student session policy | `StarCrewPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/events` | `student` | — | `STUDENT` | `locale` | Student session policy | `EventsPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/brain-galaxy` | `student` | — | `STUDENT` only | `locale` | Server-enforced 25-min daily cap; imports `@planetlogi/brain-games` | `BrainGalaxyPage` | `learn.planetlogi.yaskur.net` |
+| `/$locale/$` | All | All | Fallback | `locale` | 404 card linking to portal home | `NotFoundRoute` | Host-local |
+
+---
+
+## 2. Print Views (Chromeless A4)
+
+| Route path | Portals | Auth / Roles | Allowed params | Notes |
+|---|---|---|---|---|
+| `/$locale/astro-quiz/print/$paperCode` | `student` | Authenticated (answer key submission-gated) | `locale`, `paperCode` | Answer key fetched via separate request only when server reports `answerKeyAvailable`. |
+| `/$locale/report/print` | `student`, `parent` (`public` chooser) | Authenticated (`PARENT` passes `childId`) | `curriculum`, `grade` (1–6), `childId`, `from` (`parent` \| `report`) | Parent portal wraps print view in `PortalRoleGate` (`hideOnExpiry: true`). |
+| `/$locale/teacher/classes/$classId/report/print` | `teacher` | `TEACHER`, `SCHOOL_ADMIN`, `ADMIN` | `locale`, `classId` | Teacher portal wraps print view in `PortalRoleGate` (`hideOnExpiry: true`). |
+
+---
+
+## 3. Recovery, Notification & Go-Emitted External Links
+
+| Source | Emitted URL | Current Status | Resolution Plan |
+|---|---|---|---|
+| `apps/api/internal/modules/profile/digest.go:248` (`BuildAssignDeepLink`) | `{WEB_ORIGIN}/{locale}/parent/assignments/new[?skill=<code>]` | **Mismatch — NOT registered in `apps/web/src/router.tsx`** | Phase 8 (#273): add dedicated parent route/redirect or point digest deep link at supported parent assignment builder on `PARENT_ORIGIN` with validated `skill` allowlist. |
+| `apps/api/internal/modules/profile/digest.go:321` | `{WEB_ORIGIN}/api/v1/parent/digest/unsubscribe?token=<token>` | Active direct Go API endpoint (`GET`/`POST`) | Keep token-bearing unsubscribe endpoint on Go API; exclude from SPA redirects and logs. |
+| Password recovery (`ForgotPasswordPage.tsx`) | `/{locale}/forgot-password` | Active 6-digit OTP flow (`/api/v1/auth/password-reset/{request,confirm}`) | No email link tokens; supported locally on `student`, `parent`, and `teacher` portals. |
+| Legacy admin bookmarks | `/{locale}/admin`, `/{locale}/admin/$` | Active edge `_worker.js` + `AdminPortalRedirectPage.tsx` | Always strips query strings and emits `#` fragment to block RFC 9110 §10.2.2 inheritance. |
+| Cross-portal navigation (`portalUrls.ts`) | `/{locale}[/login \| /register \| /forgot-password \| /pricing \| /help \| /whats-new]` | Strict allowlisted route names + HTTPS raw-origin validation | Never forwards arbitrary return paths, tokens, or query strings (return-path work deferred to #103). |
+
+---
+
+## 4. Ambiguous Legacy URLs (`PortalChooserPage`)
+
+On `public` (`planetlogi.yaskur.net` after future cutover), these URLs cannot infer a single role/portal when opened cold and render `PortalChooserPage` (`apps/web/src/portals/public/PortalChooserPage.tsx`) with `ambiguous={true}` and four locale-only portal cards (`student`, `parent`, `teacher`, `admin`):
+
+- `/$locale/assignments`
+- `/$locale/profile-settings`
+- `/$locale/profile-settings/subscription`
+- `/$locale/report/print`
+- `/$locale/help/tickets`
+
+`/$locale/portals`, `/$locale/login`, `/$locale/register`, and `/$locale/forgot-password` on `public` also render `PortalChooserPage` without the ambiguous-legacy banner.
+
+---
+
+## 5. Browser Origin-Scoped Storage & Cookie Inventory
+
+Because `localStorage` is **origin-specific** (scheme + hostname + port) and host-only cookies are **hostname-scoped** (shared across ports on the same hostname, isolated across distinct hostnames like `learn.planetlogi.yaskur.net`, `parent.planetlogi.yaskur.net`, and `teacher.planetlogi.yaskur.net`), local dev uses distinct `*.localhost` hostnames (`public.localhost:5175`, `learn.localhost:5176`, `parent.localhost:5177`, `teacher.localhost:5178`) and production uses distinct subdomains. Server-backed progress persists in PostgreSQL.
+
+| Key / Cookie | Mechanism | Owner file | Purpose | Migration impact |
+|---|---|---|---|---|
+| `pl_duel_<accountId>_<duelId>` | `localStorage` | `routes/$locale/star-duels/duelAnswers.ts` | Unsubmitted Star Duel draft answers (8-day TTL) | Warn students with active drafts before Phase 9 switch |
+| `pl_training_curriculum:<userId>` | `localStorage` | `routes/$locale/training/practiceContext.ts` | Last selected Galaxy Training curriculum filter | Re-selected cleanly on Learn host |
+| `pl_training_difficulty` | `localStorage` | `routes/$locale/training/practiceContext.ts` | Last selected Galaxy Training difficulty filter | Re-selected cleanly on Learn host |
+| `planetlogi:academy-curriculum:<accountId>` | `localStorage` | `routes/$locale/academy/curriculumPreference.ts` | Optional Space Academy curriculum preference | Re-selected cleanly on Learn host |
+| `planetlogi:onboarding:v1:<accountId>` | `localStorage` | `routes/$locale/dashboard/OnboardingTourModal.tsx` | Dashboard onboarding tour dismissed flag | May show tour once on Learn host |
+| `planetlogi:profile-check:v1:<accountId>` | `localStorage` | `routes/$locale/dashboard/QuickProfileCheckModal.tsx` | Quick profile check dismissed flag | Checks server state; dismissible once |
+| `PLANETLOGI_LOCALE` | Cookie (`Path=/`, `SameSite=Lax`, 1 yr) | `packages/i18n/src/config.ts` | Host-local preferred locale (`en`/`id`) | URL prefix `/en` or `/id` always takes precedence |
+| `pl_access` | `HttpOnly; Secure; SameSite=Lax` (host-only, `Path=/`) | Go API (`COOKIE_DOMAIN=` empty) | Access token cookie | Isolated per portal hostname via `/api/*` proxy |
+| `pl_refresh` | `HttpOnly; Secure; SameSite=Lax` (host-only, `Path=/api/v1/auth`) | Go API (`COOKIE_DOMAIN=` empty) | Refresh token cookie | Isolated per portal hostname via `/api/*` proxy |
