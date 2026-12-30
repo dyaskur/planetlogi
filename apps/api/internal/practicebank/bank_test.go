@@ -63,9 +63,25 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 	if err := json.Unmarshal(raw, &pack); err != nil {
 		t.Fatal(err)
 	}
-	checked := map[string]bool{}
+	// Each hidden row must be schematic even when it represents an
+	// intermediate value rather than the final answer.
+	cases := map[string]struct {
+		anchor       int
+		hidden       map[int]float64
+		proportional []int
+	}{
+		"PL-CUR-G2-065": {0, map[int]float64{1: 42}, nil},
+		"PL-CUR-G2-070": {2, map[int]float64{0: 24, 1: 16}, nil},
+		"PL-CUR-G2-073": {0, map[int]float64{1: 89}, []int{2}},
+		"PL-CUR-G6-026": {2, map[int]float64{0: 24, 1: 36}, nil},
+		"PL-CUR-G6-029": {3, map[int]float64{0: 50, 1: 74, 2: 100}, nil},
+		"PL-CUR-G6-223": {1, map[int]float64{2: 60}, []int{0}},
+		"PL-CUR-G5-151": {0, nil, []int{1, 2}},
+		"PL-CUR-G4-127": {0, map[int]float64{3: 7}, []int{1, 2}},
+	}
 	for _, q := range pack.Questions {
-		if q.Code != "PL-CUR-G2-073" && q.Code != "PL-CUR-G6-223" {
+		tc, ok := cases[q.Code]
+		if !ok {
 			continue
 		}
 		item := Item{Code: q.Code}
@@ -78,22 +94,26 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 			}
 			bars := p.Question.Diagram.Params["bars"].([]map[string]any)
 			original := p.Solution.Steps[0].Diagram.Params["bars"].([]any)
-			unknown, given, other, want := 1, 0, 2, 89.0
-			if q.Code == "PL-CUR-G6-223" {
-				unknown, given, other, want = 2, 1, 0, 60
-			}
 			units := func(i int) float64 { return original[i].(map[string]any)["units"].(float64) }
 			width := func(i int) float64 { return bars[i]["relativeWidth"].(float64) }
-			if units(unknown) != want || bars[unknown]["units"] != nil || math.Abs(width(unknown)/width(given)*units(given)-want) < 0.5 {
-				t.Fatalf("%s exposes answer or changed solution: %v", q.Code, bars)
+			fromScale := func(i int) float64 { return width(i) / width(tc.anchor) * units(tc.anchor) }
+			for i, want := range tc.hidden {
+				if units(i) != want || bars[i]["units"] != nil || math.Abs(fromScale(i)-want) < 0.5 {
+					t.Errorf("%s %s row %d exposes quantity or changed solution: %v", q.Code, lang, i, bars)
+				}
 			}
-			if math.Abs(width(given)/width(other)-units(given)/units(other)) > 1e-9 {
-				t.Fatal("given proportions changed")
+			for _, i := range tc.proportional {
+				if math.Abs(fromScale(i)-units(i)) > 1e-9 {
+					t.Errorf("%s given proportions changed", q.Code)
+				}
+			}
+			if q.Code == "PL-CUR-G6-029" && width(2) != 2*width(0) {
+				t.Error("class 6C must be twice class 6B")
 			}
 		}
-		checked[q.Code] = true
+		delete(cases, q.Code)
 	}
-	if len(checked) != 2 {
-		t.Fatal("missing curated examples")
+	if len(cases) != 0 {
+		t.Fatalf("missing curated examples: %v", cases)
 	}
 }

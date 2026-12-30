@@ -123,9 +123,26 @@ func Pick(items []Item, code string, seed int64, used map[string]bool) *Item {
 	return nil
 }
 
+// These published diagrams mix given quantities and solved intermediates.
+// The same "?" notation also represents explicitly given ratios in other
+// lessons, so use authored question proportions for the ambiguous models.
+// Values are drawing units in source row order, never used for grading.
+var questionBarProportions = map[string][]float64{
+	"PL-CUR-G2-065": {2, 3},    // Kai has more stickers.
+	"PL-CUR-G2-070": {2, 1, 3}, // More red fish than white fish.
+	"PL-CUR-G3-049": {3, 2},
+	"PL-CUR-G3-053": {3, 2},
+	"PL-CUR-G3-055": {3, 2},
+	"PL-CUR-G4-127": {20, 5, 8, 6}, // Keep the given quarter and two fifths.
+	"PL-CUR-G4-242": {4, 6, 1},     // Plans for four and six stickers per student.
+	"PL-CUR-G6-026": {1, 2, 3},     // The pencil case costs more than the folder.
+	"PL-CUR-G6-029": {3, 5, 6, 14}, // 6C raised twice as much as 6B.
+}
+
 // Published bar models can store the answer as the width of a "?" bar.
 // Replace that length before scaling, or even the given bars can reveal it.
-func questionDiagram(d *mathengine.DiagramSpec, answer string) *mathengine.DiagramSpec {
+func (i *Item) questionDiagram() *mathengine.DiagramSpec {
+	d := i.Media.Diagram
 	if d == nil || d.Type != "bar_model" {
 		return d
 	}
@@ -134,7 +151,11 @@ func questionDiagram(d *mathengine.DiagramSpec, answer string) *mathengine.Diagr
 		return nil
 	}
 	bars := make([]map[string]any, len(rows))
-	target, _ := strconv.ParseFloat(answer, 64)
+	proportions := questionBarProportions[i.Code]
+	if proportions != nil && len(proportions) != len(rows) {
+		return nil
+	}
+	target, _ := strconv.ParseFloat(i.Rule.Answer, 64)
 	var lower, upper float64
 	for j, r := range rows {
 		b, ok := r.(map[string]any)
@@ -156,9 +177,12 @@ func questionDiagram(d *mathengine.DiagramSpec, answer string) *mathengine.Diagr
 	// Keep the ordering and the ratios of given bars. Equal unknowns
 	// receive the same illustrative length, independent of their exact value.
 	var longest float64
-	for _, b := range bars {
+	for j, b := range bars {
 		n := b["units"].(float64)
-		if b["value"] == "?" && n == target {
+		if proportions != nil {
+			n = proportions[j]
+			b["units"] = n
+		} else if b["value"] == "?" && n == target {
 			switch {
 			case upper == 0 && lower == 0:
 				n = 1
@@ -188,7 +212,7 @@ func (i *Item) Problem(code string, version int, seed int64, locale string) (mat
 		ID: i.Code, TemplateCode: i.Code, Seed: seed,
 		Grade: i.Grade, SkillCode: i.Skill, Difficulty: i.Difficulty,
 		Locale: locale, InputType: i.Input, HeuristicCode: i.Heuristic,
-		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: questionDiagram(i.Media.Diagram, i.Rule.Answer),
+		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: i.questionDiagram(),
 	}
 	for _, m := range mathengine.Registry() {
 		if m.Code == code || (code == i.Code && m.SkillCode == i.Skill) {
