@@ -1,0 +1,23 @@
+apps/api/internal/practicebank/bank_test.go
+  s_da82b0f2999e18::t_dea6a3eefc77e4 66-81,83-84,99-108,110-111,114,116-117
+docs/diagram-audit-59.md
+  s_da82b0f2999e18::t_47f9ef61f0da80 63-64
+apps/api/internal/practicebank/bank.go
+  s_da82b0f2999e18::t_57870fa27bdcb6 126-141,144-145,154-158,180,182-185,215
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb3b4cf216bf9ec4949f9bdd85509931964e67a3",
+  "prompts": {},
+  "sessions": {
+    "s_da82b0f2999e18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c899-2e8b-7642-8c88-d393d9226ce4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
