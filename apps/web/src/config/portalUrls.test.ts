@@ -28,6 +28,22 @@ describe("portalUrls", () => {
     );
     expect(resolvePortalOrigin("student", { isDev: true, rawEnv: "http://evil-localhost:5176" })).toBeNull();
     expect(resolvePortalOrigin("student", { isDev: false, rawEnv: "http://learn.localhost:5176" })).toBeNull();
+    expect(
+      buildPortalUrl("parent", "en", "register", {
+        isDev: true,
+        allowDevDefault: false,
+        rawEnv: "",
+        currentOrigin: "http://localhost:5173",
+      })
+    ).toBeNull();
+    expect(
+      buildPortalUrl("parent", "en", "register", {
+        isDev: true,
+        allowDevDefault: true,
+        rawEnv: "",
+        currentOrigin: "http://public.localhost:5175",
+      })
+    ).toBe("http://parent.localhost:5177/en/register");
   });
 
   it("fails closed in production when missing or malformed", () => {

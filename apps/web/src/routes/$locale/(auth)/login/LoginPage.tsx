@@ -9,7 +9,11 @@ import { GalaxyButton, GalaxyCard, CurrencyPill } from "@planetlogi/ui";
 import { ApiError, type LiveFeedItem } from "@planetlogi/api-client";
 import { navigateToAdminPortal } from "../../../../config/adminUrl";
 import { buildPortalUrl } from "../../../../config/portalUrls";
-import { PARENT_ALLOWED_RETURN_PREFIXES, sanitizeReturnPath } from "../../../../config/returnPath";
+import {
+  PARENT_ALLOWED_RETURN_PREFIXES,
+  rewriteReturnPathLocale,
+  sanitizeReturnPath,
+} from "../../../../config/returnPath";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
 
@@ -37,7 +41,9 @@ export function LoginPage({
   const setUser = useAuthStore((s) => s.setUser);
   const parentRegisterUrl =
     portalMode === "student" || portalMode === "all"
-      ? buildPortalUrl("parent", locale, "register")
+      ? buildPortalUrl("parent", locale, "register", {
+          allowDevDefault: portalMode !== "all",
+        })
       : null;
 
   const [identifier, setIdentifier] = useState("");
@@ -108,10 +114,16 @@ export function LoginPage({
       if (portalMode === "student") {
         void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
       } else if (portalMode === "parent") {
-        const safeNext = sanitizeReturnPath(nextPath, {
-          locale: targetLocale,
-          allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-        });
+        const validated =
+          sanitizeReturnPath(nextPath, {
+            locale,
+            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+          }) ??
+          sanitizeReturnPath(nextPath, {
+            locale: targetLocale,
+            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+          });
+        const safeNext = validated ? rewriteReturnPathLocale(validated, targetLocale) : null;
         if (safeNext) {
           void navigate({ href: safeNext });
         } else {
@@ -120,10 +132,16 @@ export function LoginPage({
       } else if (portalMode === "teacher") {
         void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
       } else if (res.user.role === "PARENT") {
-        const safeNext = sanitizeReturnPath(nextPath, {
-          locale: targetLocale,
-          allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-        });
+        const validated =
+          sanitizeReturnPath(nextPath, {
+            locale,
+            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+          }) ??
+          sanitizeReturnPath(nextPath, {
+            locale: targetLocale,
+            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+          });
+        const safeNext = validated ? rewriteReturnPathLocale(validated, targetLocale) : null;
         if (safeNext) {
           void navigate({ href: safeNext });
         } else {

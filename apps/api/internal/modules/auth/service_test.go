@@ -834,7 +834,7 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 	cfg.AppEnv = "development"
 	cfg.AllowedOrigins = []string{"http://localhost:5173"}
 	svc := NewService(cfg, store, nil, nil)
-	now := time.Date(2026, 12, 30, 5, 0, 0, 0, time.UTC)
+	now := time.Now().UTC().Truncate(time.Second)
 	svc.nowClock = func() time.Time { return now }
 
 	app := server.New(server.Dependencies{
@@ -924,6 +924,9 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 		if c.Name == AccessCookieName {
 			pAccess = c
 		}
+		if c.Name == RefreshCookieName {
+			pRefresh = c
+		}
 	}
 
 	// 4. Wrong password returns 401 and rate limits after 10 attempts (429).
@@ -960,5 +963,34 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 	}
 	if err := svc.RequireParentReauth(context.Background(), *pExpired); !errors.Is(err, ErrParentReauthRequired) {
 		t.Fatalf("expected ErrParentReauthRequired after 16m, got %v", err)
+	}
+
+	// 7. Refreshing a locked parent session extends its lock TTL so the session cannot outlive the lock.
+	if err := svc.LockParentSession(context.Background(), *pExpired); err != nil {
+		t.Fatalf("re-lock failed: %v", err)
+	}
+	key := parentSessionKey(pExpired.ID, pExpired.SessionID)
+	svc.mu.Lock()
+	initialLockExp := svc.memLockedSIDs[key]
+	svc.mu.Unlock()
+	now = now.Add(time.Hour)
+	if _, _, err := svc.Refresh(context.Background(), pRefresh.Value); err != nil {
+		t.Fatalf("refresh while re-locked failed: %v", err)
+	}
+	svc.mu.Lock()
+	renewedLockExp := svc.memLockedSIDs[key]
+	svc.mu.Unlock()
+	if !renewedLockExp.After(initialLockExp) {
+		t.Fatalf("expected lock TTL renewal on refresh: initial=%v renewed=%v", initialLockExp, renewedLockExp)
+	}
+
+	// 8. attachParentSessionState MUST fail closed (SessionLocked=true) on backing-store errors.
+	badRdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 50 * time.Millisecond, ReadTimeout: 50 * time.Millisecond, MaxRetries: 0})
+	defer badRdb.Close()
+	failSvc := NewService(cfg, store, badRdb, nil)
+	principal := Principal{ID: "par-lock", Role: RoleParent}
+	failSvc.attachParentSessionState(context.Background(), &principal, "sid-redis-down")
+	if !principal.SessionLocked || principal.ReauthExpiresAt != nil {
+		t.Fatalf("expected fail-closed locked state on Redis error, got %+v", principal)
 	}
 }

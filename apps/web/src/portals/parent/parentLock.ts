@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { create } from "zustand";
 import { apiClient, useAuthStore } from "../../store/authStore";
 import { queryClient } from "../../store/queryClient";
@@ -7,11 +8,18 @@ export type ParentLockReason = "manual" | "inactivity" | "reauth" | "server";
 export const PARENT_INACTIVITY_TIMEOUT_MS = 15 * 60 * 1000;
 export const PARENT_LOCK_CHANNEL_NAME = "planetlogi-parent-lock";
 export const PARENT_LOCK_STORAGE_KEY = "planetlogi:parent-lock:v1";
+export const PARENT_PENDING_LOCK_STORAGE_KEY = "planetlogi:parent-pending-lock:v1";
 
 interface LockBroadcastMessage {
   type: "locked" | "unlocked";
   userId: string | null;
   reason?: ParentLockReason;
+  ts: number;
+}
+
+interface PendingLockRecord {
+  userId: string;
+  reason: ParentLockReason;
   ts: number;
 }
 
@@ -69,23 +77,98 @@ export function broadcastParentLockEvent(
   }
 }
 
+function normalizeLockReason(value: unknown): ParentLockReason {
+  return value === "manual" ||
+    value === "inactivity" ||
+    value === "reauth" ||
+    value === "server"
+    ? value
+    : "manual";
+}
+
+export function writePendingParentLock(userId: string, reason: ParentLockReason): void {
+  if (!userId) return;
+  const payload: PendingLockRecord = { userId, reason, ts: Date.now() };
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.setItem(PARENT_PENDING_LOCK_STORAGE_KEY, JSON.stringify(payload));
+    }
+  } catch {
+    // Ignore storage quota/privacy mode errors.
+  }
+}
+
+export function readPendingParentLock(userId?: string | null): PendingLockRecord | null {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return null;
+    const raw = window.localStorage.getItem(PARENT_PENDING_LOCK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<PendingLockRecord>;
+    if (typeof parsed.userId !== "string" || !parsed.userId) return null;
+    if (typeof parsed.ts !== "number") return null;
+    if (userId && parsed.userId !== userId) return null;
+    return {
+      userId: parsed.userId,
+      reason: normalizeLockReason(parsed.reason),
+      ts: parsed.ts,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearPendingParentLock(expectedUserId?: string | null): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    if (expectedUserId) {
+      const current = readPendingParentLock();
+      if (current && current.userId !== expectedUserId) return;
+    }
+    window.localStorage.removeItem(PARENT_PENDING_LOCK_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors.
+  }
+}
+
+let pendingLockInFlight: { userId: string; promise: Promise<boolean> } | null = null;
+
+export async function flushPendingParentLock(userId: string): Promise<boolean> {
+  const pending = readPendingParentLock(userId);
+  if (!pending) return true;
+  if (pendingLockInFlight && pendingLockInFlight.userId === userId) {
+    return pendingLockInFlight.promise;
+  }
+  const entry = { userId, promise: Promise.resolve(false) };
+  entry.promise = (async () => {
+    try {
+      await apiClient.lockParentSession();
+      const stillSameUser = useAuthStore.getState().user?.id === userId;
+      if (stillSameUser) {
+        clearPendingParentLock(userId);
+      }
+      return true;
+    } catch {
+      return false;
+    } finally {
+      if (pendingLockInFlight === entry) {
+        pendingLockInFlight = null;
+      }
+    }
+  })();
+  pendingLockInFlight = entry;
+  return entry.promise;
+}
+
 export function parseParentLockBroadcast(raw: string | null): LockBroadcastMessage | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<LockBroadcastMessage>;
     if (parsed.type !== "locked" && parsed.type !== "unlocked") return null;
     if (typeof parsed.ts !== "number") return null;
-    const reason: ParentLockReason =
-      parsed.reason === "manual" ||
-      parsed.reason === "inactivity" ||
-      parsed.reason === "reauth" ||
-      parsed.reason === "server"
-        ? parsed.reason
-        : "manual";
     return {
       type: parsed.type,
       userId: typeof parsed.userId === "string" ? parsed.userId : null,
-      reason,
+      reason: normalizeLockReason(parsed.reason),
       ts: parsed.ts,
     };
   } catch {
@@ -95,8 +178,8 @@ export function parseParentLockBroadcast(raw: string | null): LockBroadcastMessa
 
 /**
  * Locks the parent portal immediately in this tab, notifies sibling parent tabs,
- * clears all cached queries & password inputs, and tells the Go API to lock
- * this session server-side (failing closed locally even if the network drops).
+ * clears all cached queries & password inputs, persists a pending lock so reloads
+ * fail closed if offline, and tells the Go API to lock this session server-side.
  */
 export async function lockParentNow(
   reason: ParentLockReason = "manual",
@@ -116,14 +199,21 @@ export async function lockParentNow(
       },
     });
   }
+  if (userId && options?.notifyServer !== false) {
+    writePendingParentLock(userId, reason);
+  }
   if (options?.broadcast !== false) {
     broadcastParentLockEvent("locked", userId, reason);
   }
   if (options?.notifyServer !== false) {
-    try {
-      await apiClient.lockParentSession();
-    } catch {
-      // Fail closed locally: the lock screen stays active even if offline.
+    if (userId) {
+      await flushPendingParentLock(userId);
+    } else {
+      try {
+        await apiClient.lockParentSession();
+      } catch {
+        // Fail closed locally even if offline.
+      }
     }
   }
 }
@@ -132,8 +222,13 @@ export async function unlockParentWithPassword(password: string): Promise<{
   verified: boolean;
   reauthExpiresAt: string;
 }> {
+  const requestUserId = useAuthStore.getState().user?.id ?? null;
   const res = await apiClient.reauthenticateParent(password);
   const currentUser = useAuthStore.getState().user;
+  if ((currentUser?.id ?? null) !== requestUserId) {
+    return res;
+  }
+  clearPendingParentLock(requestUserId);
   if (currentUser) {
     useAuthStore.setState({
       user: {
@@ -146,4 +241,69 @@ export async function unlockParentWithPassword(password: string): Promise<{
   useParentLockStore.getState().unlock();
   broadcastParentLockEvent("unlocked", currentUser?.id ?? null);
   return res;
+}
+
+/**
+ * Keeps parent inactivity locking and pending-lock server sync active across
+ * all parent-shell routes (including Help, Pricing, and What's New).
+ */
+export function useParentSessionGuard(inactivityTimeoutMs = PARENT_INACTIVITY_TIMEOUT_MS): void {
+  const user = useAuthStore((s) => s.user);
+  const sessionExpired = useAuthStore((s) => s.sessionExpired);
+  const locked = useParentLockStore((s) => s.locked);
+  const timerRef = useRef<number | null>(null);
+
+  const isParent = user?.role === "PARENT";
+  const userId = isParent ? user?.id ?? null : null;
+  const serverLocked = Boolean(user?.sessionLocked);
+  const hasPendingLock = Boolean(userId && readPendingParentLock(userId));
+  const effectiveLocked = isParent && !sessionExpired && (locked || serverLocked || hasPendingLock);
+
+  useEffect(() => {
+    if (!userId) return;
+    const pending = readPendingParentLock(userId);
+    if (pending) {
+      clearParentSensitiveDomAndCaches();
+      useParentLockStore.getState().lock(pending.reason, userId);
+      void flushPendingParentLock(userId);
+    }
+    const onOnline = () => {
+      if (readPendingParentLock(userId)) {
+        void flushPendingParentLock(userId);
+      }
+    };
+    window.addEventListener("online", onOnline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+    };
+  }, [userId]);
+
+  useEffect(() => {
+    if (!isParent || effectiveLocked || sessionExpired) return;
+
+    const scheduleTimer = () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+      timerRef.current = window.setTimeout(() => {
+        void lockParentNow("inactivity");
+      }, inactivityTimeoutMs);
+    };
+
+    const events = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
+    for (const ev of events) {
+      window.addEventListener(ev, scheduleTimer, { passive: true });
+    }
+    scheduleTimer();
+
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      for (const ev of events) {
+        window.removeEventListener(ev, scheduleTimer);
+      }
+    };
+  }, [isParent, effectiveLocked, sessionExpired, inactivityTimeoutMs]);
 }

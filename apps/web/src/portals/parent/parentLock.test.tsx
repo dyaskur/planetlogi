@@ -18,6 +18,8 @@ const authMock = vi.hoisted(() => ({
     sessionLocked: false,
     reauthExpiresAt: null as string | null,
   } as Record<string, unknown> | null,
+  hydrationError: false,
+  hydrated: true,
   sessionExpired: false,
   lockParentSession: vi.fn(async () => ({ locked: true })),
   reauthenticateParent: vi.fn(async () => ({
@@ -31,8 +33,8 @@ const authMock = vi.hoisted(() => ({
 vi.mock("../../store/authStore", () => {
   const storeState = () => ({
     user: authMock.user,
-    hydrated: true,
-    hydrationError: false,
+    hydrated: authMock.hydrated,
+    hydrationError: authMock.hydrationError,
     sessionExpired: authMock.sessionExpired,
     logoutError: false,
     hydrate: authMock.hydrate,
@@ -66,7 +68,15 @@ vi.mock("../../store/authStore", () => {
 
 import { queryClient } from "../../store/queryClient";
 import { ParentLockGate } from "./ParentLockGate";
-import { PARENT_LOCK_STORAGE_KEY, lockParentNow, useParentLockStore } from "./parentLock";
+import {
+  PARENT_LOCK_STORAGE_KEY,
+  PARENT_PENDING_LOCK_STORAGE_KEY,
+  clearPendingParentLock,
+  lockParentNow,
+  readPendingParentLock,
+  unlockParentWithPassword,
+  useParentLockStore,
+} from "./parentLock";
 
 describe("ParentLockGate and ParentLockScreen", () => {
   let container: HTMLDivElement;
@@ -85,11 +95,15 @@ describe("ParentLockGate and ParentLockScreen", () => {
       sessionLocked: false,
       reauthExpiresAt: null,
     };
+    authMock.hydrationError = false;
+    authMock.hydrated = true;
     authMock.sessionExpired = false;
     authMock.lockParentSession.mockClear();
     authMock.reauthenticateParent.mockClear();
     authMock.logout.mockClear();
     authMock.hydrate.mockClear();
+    authMock.hydrate.mockImplementation(async () => {});
+    clearPendingParentLock();
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
@@ -221,9 +235,17 @@ describe("ParentLockGate and ParentLockScreen", () => {
     expect(container.textContent).toContain(resources.en.portals.parentLock.title);
   });
 
-  it("clears caches and re-hydrates on bfcache pageshow restore", async () => {
+  it("hides protected content on persisted bfcache restore while hydrate is pending or fails", async () => {
     queryClient.setQueryData(["parent-overview", "par-1"], { child: "Secret" });
+    let resolveHydrate!: () => void;
+    authMock.hydrate.mockImplementationOnce(
+      () =>
+        new Promise<void>((res) => {
+          resolveHydrate = res;
+        })
+    );
     await renderGate(60_000, "en");
+    expect(container.textContent).toContain("Private Child Data");
 
     await act(async () => {
       const ev = new Event("pageshow") as PageTransitionEvent;
@@ -231,6 +253,102 @@ describe("ParentLockGate and ParentLockScreen", () => {
       window.dispatchEvent(ev);
     });
     expect(queryClient.getQueryData(["parent-overview", "par-1"])).toBeUndefined();
-    expect(authMock.hydrate).toHaveBeenCalled();
+    expect(container.textContent).not.toContain("Private Child Data");
+    expect(authMock.hydrate).toHaveBeenCalledTimes(1);
+
+    // Failed hydration keeps private content hidden and shows retry card.
+    authMock.hydrationError = true;
+    await act(async () => {
+      resolveHydrate();
+    });
+    expect(container.textContent).not.toContain("Private Child Data");
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+
+    // Successful retry restores content.
+    authMock.hydrate.mockImplementationOnce(async () => {
+      authMock.hydrationError = false;
+      authMock.hydrated = true;
+    });
+    const retryBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.common.sessionRetry)
+    );
+    expect(retryBtn).toBeDefined();
+    await act(async () => {
+      retryBtn!.click();
+    });
+    expect(container.textContent).toContain("Private Child Data");
+  });
+
+  it("persists failed server locks across reloads and retries when mounted/online", async () => {
+    authMock.lockParentSession.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => {
+      await lockParentNow("manual");
+    });
+    expect(readPendingParentLock("par-1")).not.toBeNull();
+    expect(window.localStorage.getItem(PARENT_PENDING_LOCK_STORAGE_KEY)).toContain("par-1");
+
+    // Simulate reload: in-memory lock reset and server still reports sessionLocked=false.
+    useParentLockStore.getState().reset();
+    authMock.user = { ...authMock.user!, sessionLocked: false };
+    authMock.lockParentSession.mockResolvedValueOnce({ locked: true });
+    await renderGate(60_000, "en");
+    expect(container.textContent).not.toContain("Private Child Data");
+    expect(container.textContent).toContain(resources.en.portals.parentLock.title);
+    expect(authMock.lockParentSession).toHaveBeenCalledTimes(2);
+    expect(readPendingParentLock("par-1")).toBeNull();
+  });
+
+  it("reconciles server snapshot before unlocking on cross-tab unlock broadcast", async () => {
+    authMock.user = { ...authMock.user!, sessionLocked: true };
+    let resolveHydrate!: () => void;
+    authMock.hydrate.mockImplementationOnce(
+      () =>
+        new Promise<void>((res) => {
+          resolveHydrate = res;
+        })
+    );
+    await renderGate(60_000, "en");
+    expect(container.textContent).not.toContain("Private Child Data");
+
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "unlocked", userId: "par-1", ts: Date.now() }),
+        })
+      );
+    });
+    expect(container.textContent).not.toContain("Private Child Data");
+
+    authMock.user = { ...authMock.user!, sessionLocked: false };
+    await act(async () => {
+      resolveHydrate();
+    });
+    expect(useParentLockStore.getState().locked).toBe(false);
+    expect(container.textContent).toContain("Private Child Data");
+  });
+
+  it("ignores a late unlock response after switching to another parent account", async () => {
+    let resolveUnlock!: (v: { verified: boolean; reauthExpiresAt: string }) => void;
+    authMock.reauthenticateParent.mockImplementationOnce(
+      () =>
+        new Promise((res) => {
+          resolveUnlock = res;
+        })
+    );
+    const unlockPromise = unlockParentWithPassword("parent-a-pw");
+    authMock.user = {
+      id: "par-2",
+      role: "PARENT",
+      displayName: "Parent Two",
+      preferredLocale: "en",
+      sessionLocked: true,
+      reauthExpiresAt: null,
+    };
+    useParentLockStore.getState().lock("manual", "par-2");
+    resolveUnlock({ verified: true, reauthExpiresAt: "2026-12-30T12:00:00Z" });
+    await unlockPromise;
+    expect(useParentLockStore.getState().locked).toBe(true);
+    expect(authMock.user.sessionLocked).toBe(true);
   });
 });

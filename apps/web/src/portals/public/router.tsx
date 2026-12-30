@@ -40,7 +40,7 @@ const localeIndexRoute = createRoute({
   path: "/",
   component: function PublicLocaleIndex() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LandingPage locale={normalizeLocale(locale)} />;
+    return <LandingPage locale={normalizeLocale(locale)} portalMode="public" />;
   },
 });
 
@@ -49,7 +49,7 @@ const landingRoute = createRoute({
   path: "/landing",
   component: function PublicLandingView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LandingPage locale={normalizeLocale(locale)} />;
+    return <LandingPage locale={normalizeLocale(locale)} portalMode="public" />;
   },
 });
 

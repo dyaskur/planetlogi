@@ -23,7 +23,7 @@ import { HelpTicketsPage } from "../../routes/$locale/help/HelpTicketsPage";
 import { PricingPage } from "../../routes/$locale/pricing/PricingPage";
 import { WhatsNewPage } from "../../routes/$locale/whats-new/WhatsNewPage";
 import { AdminPortalRedirectPage } from "../../routes/$locale/admin-redirect/AdminPortalRedirectPage";
-import { parseParentAssignSkill } from "../../config/returnPath";
+import { parseParentAssignChildId, parseParentAssignSkill } from "../../config/returnPath";
 import { PortalLocaleLayout, PortalRootLayout } from "../shared/PortalRootLayout";
 import { PortalNotFound } from "../shared/PortalNotFound";
 import { ParentLockGate } from "./ParentLockGate";
@@ -132,32 +132,43 @@ function withParentGate(render: (locale: ReturnType<typeof normalizeLocale>) => 
   return function ParentProtectedRouteView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
     const normalized = normalizeLocale(locale);
-    return <ParentLockGate locale={normalized}>{render(normalized)}</ParentLockGate>;
+    return (
+      <ParentLockGate locale={normalized} trackInactivity={false}>
+        {render(normalized)}
+      </ParentLockGate>
+    );
   };
 }
 
 const parentRoute = createRoute({
   getParentRoute: () => parentShellRoute,
   path: "/parent",
-  component: withParentGate((locale) => <ParentPortalPage locale={locale} />),
+  component: withParentGate((locale) => (
+    <ParentPortalPage
+      locale={locale}
+      onReauthRequired={() => void lockParentNow("reauth", { notifyServer: false })}
+    />
+  )),
 });
 const parentAssignmentsNewRoute = createRoute({
   getParentRoute: () => parentShellRoute,
   path: "/parent/assignments/new",
-  validateSearch: (raw: Record<string, unknown>): { skill?: string } => ({
+  validateSearch: (raw: Record<string, unknown>): { skill?: string; childId?: string } => ({
     skill: parseParentAssignSkill(raw.skill),
+    childId: parseParentAssignChildId(raw.childId),
   }),
   component: function ParentAssignmentsNewView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
     const normalized = normalizeLocale(locale);
     const search = parentAssignmentsNewRoute.useSearch();
     return (
-      <ParentLockGate locale={normalized}>
+      <ParentLockGate locale={normalized} trackInactivity={false}>
         <AssignmentsPage
           locale={normalized}
           portalMode="parent"
           initialOpenBuilder={true}
           initialSkillCode={search.skill}
+          initialChildId={search.childId}
         />
       </ParentLockGate>
     );

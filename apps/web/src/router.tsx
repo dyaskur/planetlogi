@@ -23,7 +23,12 @@ import { DailyOrbitPage } from "./routes/$locale/daily-orbit/DailyOrbitPage";
 import { StreakPage } from "./routes/$locale/streak/StreakPage";
 import { TrainingPage } from "./routes/$locale/training/TrainingPage";
 import { parseAcademySearch, parseTrainingSearch } from "./routes/$locale/training/practiceContext";
-import { parseParentAssignSkill } from "./config/returnPath";
+import {
+  PARENT_ALLOWED_RETURN_PREFIXES,
+  parseParentAssignChildId,
+  parseParentAssignSkill,
+  sanitizeReturnPath,
+} from "./config/returnPath";
 import { ReportPage } from "./routes/$locale/report/ReportPage";
 import {
   StudentReportCardPrintPage,
@@ -90,11 +95,11 @@ function isGuestShellPath(pathname: string): boolean {
 function ShellLayout() {
   const params = useParams({ from: "/$locale" });
   const locale: Locale = normalizeLocale(params.locale);
-  const pathname = useLocation({ select: (l) => l.pathname });
+  const location = useLocation();
   const { user, hydrated, hydrationError, hydrate } = useAuthStore();
   const { t } = useTranslation("common");
 
-  if (!isGuestShellPath(pathname)) {
+  if (!isGuestShellPath(location.pathname)) {
     if (!hydrated && hydrationError) {
       return (
         <TopNavShell locale={locale}>
@@ -106,7 +111,19 @@ function ShellLayout() {
       );
     }
     if (!hydrated) return null;
-    if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
+    if (!user) {
+      const safeNext = sanitizeReturnPath(`${location.pathname}${location.searchStr}`, {
+        locale,
+        allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+      });
+      return (
+        <Navigate
+          to="/$locale/login"
+          params={{ locale }}
+          search={safeNext ? { next: safeNext } : {}}
+        />
+      );
+    }
   }
 
   return (
@@ -360,8 +377,9 @@ const parentPortalRoute = createRoute({
 const parentAssignmentsNewRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/parent/assignments/new",
-  validateSearch: (raw: Record<string, unknown>): { skill?: string } => ({
+  validateSearch: (raw: Record<string, unknown>): { skill?: string; childId?: string } => ({
     skill: parseParentAssignSkill(raw.skill),
+    childId: parseParentAssignChildId(raw.childId),
   }),
   component: function ParentAssignmentsNewRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/parent/assignments/new" });
@@ -371,6 +389,7 @@ const parentAssignmentsNewRoute = createRoute({
         locale={normalizeLocale(locale)}
         initialOpenBuilder={true}
         initialSkillCode={search.skill}
+        initialChildId={search.childId}
       />
     );
   },

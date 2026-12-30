@@ -2048,14 +2048,43 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     lockParentSession() {
       return request<{ locked: boolean }>("/api/v1/auth/lock", { method: "POST" });
     },
-    reauthenticateParent(password: string) {
-      return request<{ verified: boolean; reauthExpiresAt: string }>(
-        "/api/v1/auth/reauthenticate",
-        {
-          method: "POST",
-          body: JSON.stringify({ password }),
+    async reauthenticateParent(password: string) {
+      const submit = () =>
+        request<{ verified: boolean; reauthExpiresAt: string }>(
+          "/api/v1/auth/reauthenticate",
+          {
+            method: "POST",
+            body: JSON.stringify({ password }),
+          },
+          false
+        );
+      try {
+        return await submit();
+      } catch (err) {
+        if (!(err instanceof ApiError) || err.status !== 401 || !/^unauthenticated$/i.test(err.message.trim())) {
+          throw err;
         }
-      );
+        if (options?.canRefresh && !options.canRefresh()) {
+          throw err;
+        }
+        const reqToken = options?.captureSessionToken?.();
+        const outcome = await performRefresh(reqToken);
+        if (outcome.ok) {
+          const changedDuringRefresh =
+            reqToken !== undefined &&
+            options?.captureSessionToken !== undefined &&
+            options.captureSessionToken() !== reqToken;
+          if (changedDuringRefresh) {
+            throw err;
+          }
+          return await submit();
+        }
+        if (outcome.unauthenticated) {
+          options?.onSessionExpired?.(reqToken);
+          throw new ApiError(401, err.message, err.detail, true, err.code);
+        }
+        throw outcome.error;
+      }
     },
     async getLiveFeed() {
       const res = await request<{ items?: LiveFeedItem[] | null }>("/api/v1/auth/live-feed", {

@@ -7,7 +7,12 @@ import { SessionExpiredModal } from "../../components/auth/SessionExpiredModal";
 import { buildCurrentStudentUrl } from "../../config/portalUrls";
 import { useAuthStore } from "../../store/authStore";
 import { PortalShell, type PortalExternalLink, type PortalNavItem } from "../shared/PortalShell";
-import { lockParentNow, useParentLockStore } from "./parentLock";
+import {
+  clearPendingParentLock,
+  lockParentNow,
+  useParentLockStore,
+  useParentSessionGuard,
+} from "./parentLock";
 
 export function ParentShell() {
   const params = useParams({ strict: false }) as { locale?: string };
@@ -16,6 +21,7 @@ export function ParentShell() {
   const user = useAuthStore((s) => s.user);
   const locked = useParentLockStore((s) => s.locked);
   const studentLoginUrl = buildCurrentStudentUrl(locale, "login");
+  useParentSessionGuard();
 
   const navItems: PortalNavItem[] = [
     { key: "overview", label: t("portalShell.overview"), to: "/$locale/parent" },
@@ -72,6 +78,10 @@ export function ParentShell() {
         ) : null
       }
       showAuthControls={true}
+      onSignedOut={() => {
+        clearPendingParentLock();
+        useParentLockStore.getState().reset();
+      }}
       sessionExpiredModal={<SessionExpiredModal locale={locale} portalMode="parent" />}
     >
       <Outlet />

@@ -19,11 +19,13 @@ export function AssignmentsPage({
   portalMode = "all",
   initialOpenBuilder = false,
   initialSkillCode,
+  initialChildId,
 }: {
   locale: Locale;
   portalMode?: "all" | "student" | "parent";
   initialOpenBuilder?: boolean;
   initialSkillCode?: string;
+  initialChildId?: string;
 }) {
   const { t } = useTranslation(["portals", "common"]);
   const queryClient = useQueryClient();
@@ -64,7 +66,8 @@ export function AssignmentsPage({
   const children = childrenQuery.data?.children ?? [];
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
   const linkedChild =
-    children.find((child) => child.studentId === selectedChildId) ?? children[0];
+    children.find((child) => child.studentId === (selectedChildId ?? initialChildId)) ??
+    children[0];
   const grade = linkedChild?.grade ?? user?.grade ?? 1;
   const isParent = user?.role === "PARENT";
 

@@ -10,6 +10,7 @@ import { buildCurrentStudentUrl } from "../../config/portalUrls";
 import { useAuthStore } from "../../store/authStore";
 import {
   clearParentSensitiveDomAndCaches,
+  clearPendingParentLock,
   unlockParentWithPassword,
   useParentLockStore,
   type ParentLockReason,
@@ -89,6 +90,10 @@ export function ParentLockScreen({
       void hydrate();
     } catch (err) {
       if (err instanceof ApiError) {
+        if (err.sessionExpired) {
+          clearPasswordField(true);
+          return;
+        }
         if (err.status === 429) {
           setErrorMsg(t("portals:parentLock.errorRateLimited"));
         } else if (err.status === 401) {
@@ -112,6 +117,7 @@ export function ParentLockScreen({
     try {
       const ok = await logout();
       if (ok) {
+        clearPendingParentLock();
         useParentLockStore.getState().reset();
         void navigate({ to: "/$locale/login", params: { locale } });
       } else {

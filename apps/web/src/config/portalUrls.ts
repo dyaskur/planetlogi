@@ -48,6 +48,7 @@ function readPortalEnv(portal: PortalKey): string | undefined {
 export interface PortalOriginOptions {
   rawEnv?: string;
   isDev?: boolean;
+  allowDevDefault?: boolean;
   currentOrigin?: string;
 }
 
@@ -57,6 +58,7 @@ export function resolvePortalOrigin(
 ): string | null {
   const rawEnv = options && "rawEnv" in options ? options.rawEnv : readPortalEnv(portal);
   const isDev = options?.isDev ?? Boolean(import.meta.env.DEV);
+  const allowDevDefault = options?.allowDevDefault ?? true;
   const currentOrigin =
     options && "currentOrigin" in options
       ? options.currentOrigin
@@ -67,7 +69,7 @@ export function resolvePortalOrigin(
   let origin: string | null;
   if (rawEnv !== undefined && rawEnv !== "") {
     origin = parseAdminOrigin(rawEnv, { allowLoopbackHttp: isDev });
-  } else if (isDev) {
+  } else if (isDev && allowDevDefault) {
     origin = DEV_DEFAULT_PORTAL_ORIGINS[portal];
   } else {
     origin = null;

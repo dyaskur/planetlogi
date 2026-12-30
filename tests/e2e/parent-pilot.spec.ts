@@ -276,7 +276,7 @@ test.describe("Phase 8 parent portal pilot", () => {
       }
 
       if (url.pathname === "/api/v1/auth/reauthenticate" && method === "POST") {
-        if (!session) return sendJson(401, { error: "unauthorized" });
+        if (!session) return sendJson(401, { detail: "unauthenticated" });
         if (session.user.role !== "PARENT") return sendJson(403, { detail: "parent role required" });
         const body = JSON.parse((await readBody(req)).toString("utf8") || "{}") as {
           password?: string;
@@ -592,12 +592,13 @@ test.describe("Phase 8 parent portal pilot", () => {
 
       // 2. Parent logs in on parent.localhost with safe return-path check & two linked children.
       const parentPage = await context.newPage();
-      await parentPage.goto(`${parentOrigin}/en/parent/assignments/new?skill=frac-compare`);
+      await parentPage.goto(`${parentOrigin}/en/parent/assignments/new?skill=frac-compare&childId=child-bima`);
       await expect(parentPage).toHaveURL(/parent\.localhost:\d+\/en\/login\?next=/);
       await parentPage.fill("#loginId", "parent@pilot.test");
       await parentPage.fill("#password", "parentpw123");
       await parentPage.locator('button[type="submit"]').click();
-      await expect(parentPage).toHaveURL(/parent\.localhost:\d+\/en\/parent\/assignments\/new\?skill=frac-compare/);
+      await expect(parentPage).toHaveURL(/parent\.localhost:\d+\/en\/parent\/assignments\/new\?skill=frac-compare&childId=child-bima/);
+      await expect(parentPage.getByText(/Assigning to Bima \(Grade 5\)/i)).toBeVisible();
       await expect(parentPage.getByText("Compare Fractions")).toBeVisible();
       await expect(parentPage.locator('input[type="checkbox"]').first()).toBeChecked();
 
@@ -656,13 +657,19 @@ test.describe("Phase 8 parent portal pilot", () => {
       await expect(parentPage.getByRole("heading", { name: /Parent Portal Locked/i })).toBeVisible();
       await expect(draftInput).toHaveValue("42");
 
-      // Wrong password fails (401), valid password unlocks and allows digest save.
+      // Wrong password fails (401); expired access token + valid refresh recovers seamlessly without reload.
       await parentPage.fill("#parent-lock-password", "wrongpw");
       await parentPage.getByRole("button", { name: /Unlock Parent Portal/i }).click();
       await expect(parentPage.getByRole("alert")).toBeVisible();
+      // Drop access session server-side while keeping refresh session intact to simulate >15m access expiry.
+      accessSessions.delete(parentAccessToken);
       await parentPage.fill("#parent-lock-password", "parentpw123");
       await parentPage.getByRole("button", { name: /Unlock Parent Portal/i }).click();
       await expect(parentPage.locator("#parent-portal-child")).toBeVisible();
+      // Track latest parent access token minted by refresh for subsequent logout revocation check.
+      for (const [tok, entry] of accessSessions.entries()) {
+        if (entry.user.role === "PARENT") parentAccessToken = tok;
+      }
 
       // Digest unsubscribe GET & POST through parent worker strip cookies.
       const unsubGet = await parentWorker.handlePortalEdgeRequest(

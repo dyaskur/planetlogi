@@ -13,8 +13,11 @@ const SAFE_CODE_RE = /^[a-zA-Z0-9._-]{1,64}$/;
 const ALLOWED_CURRICULA = new Set([
   "ALL",
   "KURIKULUM_MERDEKA",
-  "CAMBRIDGE_PRIMARY",
-  "SINGAPORE_MATH",
+  "SINGAPORE_MOE",
+  "CAMBRIDGE_0096",
+  "CHALLENGING_MATHS",
+  "HOTS_WHEEL",
+  "EXPLORER_SERIES",
 ]);
 
 function hasControlOrUnsafeEncoding(value: string): boolean {
@@ -40,6 +43,17 @@ export function parseParentAssignSkill(raw: unknown): string | undefined {
   const trimmed = raw.trim();
   if (!SAFE_CODE_RE.test(trimmed)) return undefined;
   return trimmed;
+}
+
+export function parseParentAssignChildId(raw: unknown): string | undefined {
+  if (typeof raw !== "string") return undefined;
+  const trimmed = raw.trim();
+  if (!SAFE_CODE_RE.test(trimmed)) return undefined;
+  return trimmed;
+}
+
+export function rewriteReturnPathLocale(sanitizedPath: string, targetLocale: Locale): string {
+  return sanitizedPath.replace(/^\/(?:en|id)(?=\/|$)/, `/${targetLocale}`);
 }
 
 /**
@@ -85,6 +99,8 @@ export function sanitizeReturnPath(
   if (routeSuffix === "/parent/assignments/new") {
     const skill = parseParentAssignSkill(parsedParams.get("skill"));
     if (skill) kept.set("skill", skill);
+    const childId = parseParentAssignChildId(parsedParams.get("childId"));
+    if (childId) kept.set("childId", childId);
   } else if (routeSuffix === "/report/print") {
     const curriculum = parsedParams.get("curriculum");
     if (curriculum && ALLOWED_CURRICULA.has(curriculum)) {

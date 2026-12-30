@@ -291,6 +291,12 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		return nil, TokenPair{}, err
 	}
 	// Refresh must NEVER unlock a locked parent session or extend reauthentication.
+	// If already locked, extend the lock TTL so the session cannot outlive its lock.
+	if p.Role == RoleParent {
+		if err := s.renewParentLockIfLocked(ctx, p.ID, sid); err != nil {
+			return nil, TokenPair{}, err
+		}
+	}
 	s.attachParentSessionState(ctx, p, sid)
 	return p, pair, nil
 }
@@ -734,6 +740,35 @@ func (s *Service) parentSessionState(ctx context.Context, userID, sid string) (l
 	return false, nil, nil
 }
 
+func (s *Service) renewParentLockIfLocked(ctx context.Context, userID, sid string) error {
+	if userID == "" || sid == "" {
+		return nil
+	}
+	key := parentSessionKey(userID, sid)
+	ttl := s.parentLockTTL()
+	if s.rdb != nil {
+		lockCount, err := s.rdb.Exists(ctx, "auth:locked:"+key).Result()
+		if err != nil {
+			return err
+		}
+		if lockCount > 0 {
+			return s.rdb.Expire(ctx, "auth:locked:"+key, ttl).Err()
+		}
+		return nil
+	}
+	now := s.nowClock().UTC()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if lockExp, ok := s.memLockedSIDs[key]; ok {
+		if now.Before(lockExp) {
+			s.memLockedSIDs[key] = now.Add(ttl)
+		} else {
+			delete(s.memLockedSIDs, key)
+		}
+	}
+	return nil
+}
+
 func (s *Service) attachParentSessionState(ctx context.Context, p *Principal, sid string) {
 	if p == nil {
 		return
@@ -746,8 +781,8 @@ func (s *Service) attachParentSessionState(ctx context.Context, p *Principal, si
 	}
 	locked, exp, err := s.parentSessionState(ctx, p.ID, sid)
 	if err != nil {
-		// Fail closed on backing-store errors when evaluating parent reauth state.
-		p.SessionLocked = false
+		// Fail closed on backing-store errors when evaluating parent lock/reauth state.
+		p.SessionLocked = true
 		p.ReauthExpiresAt = nil
 		return
 	}

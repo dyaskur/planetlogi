@@ -416,3 +416,28 @@ func TestBuildWeeklyDigestWithDedicatedParentAndUnsubscribeOrigins(t *testing.T)
 		t.Fatalf("expected explicit unsubscribe origin override, got %+v", spy2.reqs)
 	}
 }
+
+func TestBuildWeeklyDigestPreservesChildIDPerChild(t *testing.T) {
+	now := time.Date(2026, 12, 27, 2, 0, 0, 0, time.UTC)
+	children := []WeeklyDigestChildSummary{
+		{StudentID: "child-alya", FirstName: "Alya", Grade: 3, WeakestSkillCode: "frac-compare"},
+		{StudentID: "child-bima", FirstName: "Bima", Grade: 5, WeakestSkillCode: "frac-compare"},
+	}
+	payload := BuildWeeklyDigestWithOrigins(
+		"par-multi",
+		"en",
+		"email",
+		"2026-W52",
+		"https://parent.planetlogi.yaskur.net",
+		"https://planetlogi.yaskur.net",
+		"tok-multi",
+		children,
+		now,
+	)
+	if !strings.Contains(payload.TextBody, "https://parent.planetlogi.yaskur.net/en/parent/assignments/new?skill=frac-compare&childId=child-alya") {
+		t.Fatalf("missing child-alya deep link: %s", payload.TextBody)
+	}
+	if !strings.Contains(payload.TextBody, "https://parent.planetlogi.yaskur.net/en/parent/assignments/new?skill=frac-compare&childId=child-bima") {
+		t.Fatalf("missing child-bima deep link: %s", payload.TextBody)
+	}
+}

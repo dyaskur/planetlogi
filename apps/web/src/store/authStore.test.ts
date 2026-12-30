@@ -974,3 +974,110 @@ describe("resolveWebApiBase portal proxy isolation", () => {
     );
   });
 });
+
+describe("reauthenticateParent expired-access recovery", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function makeJsonRes(status: number, body: unknown) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  it("does not refresh or expire session on invalid password 401", async () => {
+    const fetchMock = vi.fn(async () => makeJsonRes(401, { detail: "invalid password" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    await expect(client.reauthenticateParent("wrong")).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once and unlocks on unauthenticated 401 with valid refresh token", async () => {
+    let reauthCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        reauthCalls += 1;
+        return reauthCalls === 1
+          ? makeJsonRes(401, { detail: "unauthenticated" })
+          : makeJsonRes(200, { verified: true, reauthExpiresAt: "2026-12-30T12:00:00Z" });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(200, {
+          user: { ...demoStudent, id: "par-1", role: "PARENT", sessionLocked: true },
+        });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    const res = await client.reauthenticateParent("parentpw");
+    expect(res.verified).toBe(true);
+    expect(reauthCalls).toBe(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once and preserves invalid password error on retry without expiring session", async () => {
+    let reauthCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        reauthCalls += 1;
+        return reauthCalls === 1
+          ? makeJsonRes(401, { detail: "unauthenticated" })
+          : makeJsonRes(401, { detail: "invalid password" });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(200, {
+          user: { ...demoStudent, id: "par-1", role: "PARENT", sessionLocked: true },
+        });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    await expect(client.reauthenticateParent("wrong")).rejects.toMatchObject({
+      status: 401,
+      message: "invalid password",
+      sessionExpired: false,
+    });
+    expect(reauthCalls).toBe(2);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("marks sessionExpired when refresh also fails with 401", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        return makeJsonRes(401, { detail: "unauthenticated" });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(401, { detail: "refresh expired" });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    await expect(client.reauthenticateParent("parentpw")).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: true,
+    });
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+  });
+});

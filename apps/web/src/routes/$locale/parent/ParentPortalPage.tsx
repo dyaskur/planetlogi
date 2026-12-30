@@ -12,7 +12,13 @@ import { triggerCsvDownload } from "../report/downloadCsv";
 import { ParentDigestSettingsSection } from "./ParentDigestSettingsSection";
 import { ParentSkillInsightsSection } from "./ParentSkillInsightsSection";
 
-export function ParentPortalPage({ locale }: { locale: Locale }) {
+export function ParentPortalPage({
+  locale,
+  onReauthRequired,
+}: {
+  locale: Locale;
+  onReauthRequired?: () => void;
+}) {
   const { t } = useTranslation(["portals", "common", "dashboard", "reports"]);
   const studentLoginUrl = buildCurrentStudentUrl(locale, "login");
 
@@ -322,7 +328,11 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
       ) : null}
 
       {canAccess && ov ? (
-        <ParentDigestSettingsSection key={`digest-${ov.child.studentId}`} child={ov.child} />
+        <ParentDigestSettingsSection
+          key={`digest-${ov.child.studentId}`}
+          child={ov.child}
+          onReauthRequired={onReauthRequired}
+        />
       ) : null}
 
       {canAccess && sectionChildId ? (

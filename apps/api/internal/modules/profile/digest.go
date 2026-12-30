@@ -244,13 +244,25 @@ func ShouldSendDigest(now time.Time, pref WeeklyDigestPreferences) bool {
 // BuildAssignDeepLink returns the localized deep link into the parent assignment creator,
 // optionally pre-filled with the weakest skill code.
 func BuildAssignDeepLink(locale, weakestSkillCode string) string {
+	return BuildAssignDeepLinkForChild(locale, weakestSkillCode, "")
+}
+
+// BuildAssignDeepLinkForChild returns the localized deep link into the parent assignment
+// creator, preserving both weakest skill code and target child ID when available.
+func BuildAssignDeepLinkForChild(locale, weakestSkillCode, studentID string) string {
 	loc := normalizeLocale(locale)
 	base := fmt.Sprintf("/%s/parent/assignments/new", loc)
-	code := strings.TrimSpace(weakestSkillCode)
-	if code == "" {
+	params := make([]string, 0, 2)
+	if code := strings.TrimSpace(weakestSkillCode); code != "" {
+		params = append(params, "skill="+url.QueryEscape(code))
+	}
+	if cid := strings.TrimSpace(studentID); cid != "" {
+		params = append(params, "childId="+url.QueryEscape(cid))
+	}
+	if len(params) == 0 {
 		return base
 	}
-	return base + "?skill=" + url.QueryEscape(code)
+	return base + "?" + strings.Join(params, "&")
 }
 
 func normalizeLocale(locale string) string {
@@ -344,7 +356,7 @@ func BuildWeeklyDigestWithOrigins(parentID, locale, channel, weekKey, parentOrig
 		if c.WeakestSkillCode == "" && len(c.FocusAreas) > 0 {
 			c.WeakestSkillCode = c.FocusAreas[0].SkillCode
 		}
-		c.AssignDeepLink = BuildAssignDeepLink(loc, c.WeakestSkillCode)
+		c.AssignDeepLink = BuildAssignDeepLinkForChild(loc, c.WeakestSkillCode, c.StudentID)
 		normalizedChildren[i] = c
 	}
 
