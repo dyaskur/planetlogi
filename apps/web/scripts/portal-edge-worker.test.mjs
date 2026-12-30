@@ -248,3 +248,93 @@ test("rejects raw API traversal before redirect dispatch or ASSETS.fetch fallbac
     assert.equal(res.status, 400, `expected 400 for ${rawUrl}`);
   }
 });
+
+test("blocks cross-site/same-site reads, strips CORS headers, and isolates digest unsubscribe", async () => {
+  const worker = await loadWorker({
+    portal: "parent",
+    prodApiUpstreamOrigin: "https://api.planetlogi.example",
+    previewApiUpstreamOrigin: "https://staging-api.planetlogi.example",
+    expectedOrigin: "https://parent.planetlogi.example",
+  });
+
+  const captured = [];
+  const fakeFetch = async (url, init) => {
+    captured.push({ url, init });
+    return new Response('{"ok":true}', {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Access-Control-Allow-Origin": "https://learn.planetlogi.example",
+        "Access-Control-Allow-Credentials": "true",
+      },
+    });
+  };
+
+  // Sibling subdomain (same-site) and cross-site GET reads are rejected with 403.
+  for (const fetchSite of ["same-site", "cross-site"]) {
+    const res = await worker.handlePortalEdgeRequest(
+      new Request("https://parent.planetlogi.example/api/v1/parent/overview", {
+        headers: { "Sec-Fetch-Site": fetchSite, Cookie: "pl_access=secret" },
+      }),
+      {},
+      fakeFetch
+    );
+    assert.equal(res.status, 403, `expected 403 for Sec-Fetch-Site: ${fetchSite}`);
+  }
+  assert.equal(captured.length, 0);
+
+  // Same-origin read succeeds and strips all Access-Control-* headers.
+  const okRead = await worker.handlePortalEdgeRequest(
+    new Request("https://parent.planetlogi.example/api/v1/parent/overview", {
+      headers: { "Sec-Fetch-Site": "same-origin" },
+    }),
+    {},
+    fakeFetch
+  );
+  assert.equal(okRead.status, 200);
+  assert.equal(okRead.headers.get("access-control-allow-origin"), null);
+  assert.equal(okRead.headers.get("access-control-allow-credentials"), null);
+
+  // Unsubscribe GET from webmail (cross-site) strips Cookie/Authorization.
+  const unsubGet = await worker.handlePortalEdgeRequest(
+    new Request("https://parent.planetlogi.example/api/v1/parent/digest/unsubscribe?token=abc", {
+      headers: {
+        "Sec-Fetch-Site": "cross-site",
+        Cookie: "pl_access=should-strip",
+        Authorization: "Bearer should-strip",
+      },
+    }),
+    {},
+    fakeFetch
+  );
+  assert.equal(unsubGet.status, 200);
+  assert.equal(captured[1].init.headers.get("cookie"), null);
+  assert.equal(captured[1].init.headers.get("authorization"), null);
+
+  // RFC 8058 1-click POST without Origin/Sec-Fetch-Site works and strips auth headers.
+  const unsubPost = await worker.handlePortalEdgeRequest(
+    new Request("https://parent.planetlogi.example/api/v1/parent/digest/unsubscribe?token=abc", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Cookie: "pl_access=should-strip",
+      },
+      body: "List-Unsubscribe=One-Click",
+    }),
+    {},
+    fakeFetch
+  );
+  assert.equal(unsubPost.status, 200);
+  assert.equal(captured[2].init.headers.get("cookie"), null);
+
+  // Mismatched Origin on unsubscribe is still blocked (403).
+  const unsubCrossOrigin = await worker.handlePortalEdgeRequest(
+    new Request("https://parent.planetlogi.example/api/v1/parent/digest/unsubscribe?token=abc", {
+      method: "POST",
+      headers: { Origin: "https://evil.example" },
+    }),
+    {},
+    fakeFetch
+  );
+  assert.equal(unsubCrossOrigin.status, 403);
+});

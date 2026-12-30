@@ -9,6 +9,7 @@ import { GalaxyButton, GalaxyCard, CurrencyPill } from "@planetlogi/ui";
 import { ApiError, type LiveFeedItem } from "@planetlogi/api-client";
 import { navigateToAdminPortal } from "../../../../config/adminUrl";
 import { buildPortalUrl } from "../../../../config/portalUrls";
+import { PARENT_ALLOWED_RETURN_PREFIXES, sanitizeReturnPath } from "../../../../config/returnPath";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
 
@@ -25,15 +26,19 @@ const FALLBACK_FEED: LiveFeedItem[] = [
 export function LoginPage({
   locale,
   portalMode = "all",
+  nextPath,
 }: {
   locale: Locale;
   portalMode?: LoginPortalMode;
+  nextPath?: string;
 }) {
   const { t } = useTranslation(["auth", "common", "portals"]);
   const navigate = useNavigate();
   const setUser = useAuthStore((s) => s.setUser);
   const parentRegisterUrl =
-    portalMode === "student" ? buildPortalUrl("parent", locale, "register") : null;
+    portalMode === "student" || portalMode === "all"
+      ? buildPortalUrl("parent", locale, "register")
+      : null;
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -103,11 +108,27 @@ export function LoginPage({
       if (portalMode === "student") {
         void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
       } else if (portalMode === "parent") {
-        void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+        const safeNext = sanitizeReturnPath(nextPath, {
+          locale: targetLocale,
+          allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+        });
+        if (safeNext) {
+          void navigate({ href: safeNext });
+        } else {
+          void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+        }
       } else if (portalMode === "teacher") {
         void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
       } else if (res.user.role === "PARENT") {
-        void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+        const safeNext = sanitizeReturnPath(nextPath, {
+          locale: targetLocale,
+          allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+        });
+        if (safeNext) {
+          void navigate({ href: safeNext });
+        } else {
+          void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+        }
       } else if (res.user.role === "TEACHER" || res.user.role === "SCHOOL_ADMIN") {
         void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
       } else if (res.user.role === "ADMIN" || res.user.role === "CONTENT_EDITOR") {
@@ -276,7 +297,7 @@ export function LoginPage({
             </form>
 
             <div className="space-y-2.5 border-t border-indigo-400/20 pt-4 text-center text-xs text-slate-300">
-              {portalMode === "all" || portalMode === "parent" ? (
+              {portalMode === "parent" || (portalMode === "all" && !parentRegisterUrl) ? (
                 <p>
                   {t("auth:noAccountPrompt")}{" "}
                   <Link
@@ -286,6 +307,16 @@ export function LoginPage({
                   >
                     {t("auth:createParentAccountLink")}
                   </Link>
+                </p>
+              ) : portalMode === "all" && parentRegisterUrl ? (
+                <p>
+                  {t("auth:noAccountPrompt")}{" "}
+                  <a
+                    href={parentRegisterUrl}
+                    className="font-bold text-cyan-300 hover:underline"
+                  >
+                    {t("auth:createParentAccountLink")}
+                  </a>
                 </p>
               ) : portalMode === "student" ? (
                 <p>

@@ -132,6 +132,27 @@ type okOutput struct {
 	}
 }
 
+type lockOutput struct {
+	Body struct {
+		Locked bool `json:"locked"`
+	}
+}
+
+type reauthInput struct {
+	CookieAccess  string `cookie:"pl_access"`
+	Authorization string `header:"Authorization"`
+	Body          struct {
+		Password string `json:"password" minLength:"1" doc:"Parent account password"`
+	}
+}
+
+type reauthOutput struct {
+	Body struct {
+		Verified        bool   `json:"verified"`
+		ReauthExpiresAt string `json:"reauthExpiresAt"`
+	}
+}
+
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	// Register OpenAPI 3.1 Security Schemes
 	oapi := api.OpenAPI()
@@ -235,6 +256,70 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		out := &authOutput{}
 		out.Body.User = *p
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "auth-lock",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/auth/lock",
+		Summary:     "Lock the current parent browser session server-side until password reauthentication",
+		Tags:        []string{"Auth"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *meInput) (*lockOutput, error) {
+		p, err := h.authenticateToken(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			if errors.Is(err, ErrInvalidCredentials) {
+				return nil, huma.Error401Unauthorized("unauthenticated")
+			}
+			return nil, huma.Error503ServiceUnavailable("authentication service temporarily unavailable")
+		}
+		if err := h.svc.LockParentSession(ctx, *p); err != nil {
+			switch {
+			case errors.Is(err, ErrForbidden):
+				return nil, huma.Error403Forbidden("parent role required")
+			case errors.Is(err, ErrInvalidCredentials):
+				return nil, huma.Error401Unauthorized("unauthenticated")
+			default:
+				return nil, huma.Error503ServiceUnavailable("unable to lock session")
+			}
+		}
+		out := &lockOutput{}
+		out.Body.Locked = true
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "auth-reauthenticate",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/auth/reauthenticate",
+		Summary:     "Reauthenticate the current parent session with their password to unlock and renew sensitive action access",
+		Tags:        []string{"Auth"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *reauthInput) (*reauthOutput, error) {
+		p, err := h.authenticateToken(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			if errors.Is(err, ErrInvalidCredentials) {
+				return nil, huma.Error401Unauthorized("unauthenticated")
+			}
+			return nil, huma.Error503ServiceUnavailable("authentication service temporarily unavailable")
+		}
+		exp, err := h.svc.ReauthenticateParent(ctx, *p, in.Body.Password)
+		if err != nil {
+			switch {
+			case errors.Is(err, ErrForbidden):
+				return nil, huma.Error403Forbidden("parent role required")
+			case errors.Is(err, ErrLoginRateLimited):
+				return nil, huma.Error429TooManyRequests("too many reauthentication attempts; please try again later")
+			case errors.Is(err, ErrInvalidCredentials):
+				return nil, huma.Error401Unauthorized("invalid password")
+			default:
+				return nil, huma.Error503ServiceUnavailable("reauthentication service temporarily unavailable")
+			}
+		}
+		out := &reauthOutput{}
+		out.Body.Verified = true
+		out.Body.ReauthExpiresAt = exp.UTC().Format(time.RFC3339)
 		return out, nil
 	})
 

@@ -38,6 +38,8 @@ export function PortalShell({
   homeTo,
   navItems,
   externalLinks = [],
+  headerActions = null,
+  mobileMenuActions = null,
   showAuthControls = true,
   sessionExpiredModal = null,
   children,
@@ -48,6 +50,8 @@ export function PortalShell({
   homeTo: "/$locale/landing" | "/$locale/parent" | "/$locale/teacher";
   navItems: readonly PortalNavItem[];
   externalLinks?: readonly PortalExternalLink[];
+  headerActions?: ReactNode;
+  mobileMenuActions?: ReactNode;
   showAuthControls?: boolean;
   sessionExpiredModal?: ReactNode;
   children: ReactNode;
@@ -171,6 +175,8 @@ export function PortalShell({
               <span>{locale.toUpperCase()}</span>
             </button>
 
+            {headerActions}
+
             {showAuthControls ? (
               user ? (
                 <GalaxyButton
@@ -247,6 +253,9 @@ export function PortalShell({
                   {ext.label}
                 </a>
               ))}
+              {mobileMenuActions ? (
+                <div onClick={() => setMenuOpen(false)}>{mobileMenuActions}</div>
+              ) : null}
               {showAuthControls ? (
                 user ? (
                   <button

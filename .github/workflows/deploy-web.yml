@@ -163,24 +163,35 @@ jobs:
           DEPLOY_MODE: ${{ steps.target.outputs.mode }}
           SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
           RAW_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          RAW_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
         run: |
           set -euo pipefail
           VALIDATED="$(node --input-type=module -e '
-            import { validateWebAdminRedirectConfig } from "./scripts/ci/validate-admin-deploy.mjs";
+            import { validateHttpsOrigin, validateWebAdminRedirectConfig } from "./scripts/ci/validate-admin-deploy.mjs";
             const mode = process.env.DEPLOY_MODE;
             const siteOrigin = process.env.SITE_ORIGIN;
             const adminUrl = process.env.RAW_ADMIN_URL ?? "";
+            const rawParentUrl = (process.env.RAW_PARENT_URL ?? "").trim();
             const result = validateWebAdminRedirectConfig({ mode, siteOrigin, adminUrl });
             if (!result.adminUrl) {
               process.stderr.write("::notice::VITE_ADMIN_URL not configured; building PR preview without legacy /admin edge redirects.\n");
             }
-            process.stdout.write(JSON.stringify(result));
+            let parentUrl = "";
+            if (rawParentUrl !== "") {
+              parentUrl = validateHttpsOrigin(rawParentUrl, "VITE_PARENT_URL");
+              if (parentUrl.toLowerCase() === result.siteOrigin.toLowerCase()) {
+                throw new Error("VITE_PARENT_URL must differ from SITE_ORIGIN");
+              }
+            }
+            process.stdout.write(JSON.stringify({ ...result, parentUrl }));
           ')"
           SITE_ORIGIN_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).siteOrigin)' "$VALIDATED")"
           ADMIN_URL_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).adminUrl)' "$VALIDATED")"
+          PARENT_URL_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).parentUrl)' "$VALIDATED")"
           {
             echo "site_origin=${SITE_ORIGIN_CANON}"
             echo "admin_url=${ADMIN_URL_CANON}"
+            echo "parent_url=${PARENT_URL_CANON}"
           } >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
@@ -206,6 +217,7 @@ jobs:
           SITE_ORIGIN: ${{ steps.admin_url.outputs.site_origin }}
           VITE_API_BASE_URL: ${{ steps.target.outputs.api_base_url }}
           VITE_ADMIN_URL: ${{ steps.admin_url.outputs.admin_url }}
+          VITE_PARENT_URL: ${{ steps.admin_url.outputs.parent_url }}
           VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'PlanetLogi' }}
         run: |
           set -euo pipefail

@@ -23,9 +23,11 @@ import { HelpTicketsPage } from "../../routes/$locale/help/HelpTicketsPage";
 import { PricingPage } from "../../routes/$locale/pricing/PricingPage";
 import { WhatsNewPage } from "../../routes/$locale/whats-new/WhatsNewPage";
 import { AdminPortalRedirectPage } from "../../routes/$locale/admin-redirect/AdminPortalRedirectPage";
+import { parseParentAssignSkill } from "../../config/returnPath";
 import { PortalLocaleLayout, PortalRootLayout } from "../shared/PortalRootLayout";
 import { PortalNotFound } from "../shared/PortalNotFound";
-import { PortalRoleGate } from "../shared/PortalRoleGate";
+import { ParentLockGate } from "./ParentLockGate";
+import { lockParentNow } from "./parentLock";
 import { ParentShell } from "./ParentShell";
 
 const rootRoute = createRootRoute({ component: PortalRootLayout });
@@ -56,9 +58,15 @@ const localeIndexRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => localeRoute,
   path: "/login",
+  validateSearch: (raw: Record<string, unknown>): { next?: string } => ({
+    next: typeof raw.next === "string" && raw.next.trim() ? raw.next.trim() : undefined,
+  }),
   component: function ParentLoginView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LoginPage locale={normalizeLocale(locale)} portalMode="parent" />;
+    const search = loginRoute.useSearch();
+    return (
+      <LoginPage locale={normalizeLocale(locale)} portalMode="parent" nextPath={search.next} />
+    );
   },
 });
 
@@ -107,14 +115,9 @@ const studentReportPrintRoute = createRoute({
     const normalized = normalizeLocale(locale);
     const search = studentReportPrintRoute.useSearch();
     return (
-      <PortalRoleGate
-        locale={normalized}
-        portal="parent"
-        allowedRoles={["PARENT"]}
-        hideOnExpiry={true}
-      >
+      <ParentLockGate locale={normalized}>
         <StudentReportCardPrintPage locale={normalized} search={search} portalMode="parent" />
-      </PortalRoleGate>
+      </ParentLockGate>
     );
   },
 });
@@ -129,16 +132,7 @@ function withParentGate(render: (locale: ReturnType<typeof normalizeLocale>) => 
   return function ParentProtectedRouteView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
     const normalized = normalizeLocale(locale);
-    return (
-      <PortalRoleGate
-        locale={normalized}
-        portal="parent"
-        allowedRoles={["PARENT"]}
-        hideOnExpiry={true}
-      >
-        {render(normalized)}
-      </PortalRoleGate>
-    );
+    return <ParentLockGate locale={normalized}>{render(normalized)}</ParentLockGate>;
   };
 }
 
@@ -146,6 +140,28 @@ const parentRoute = createRoute({
   getParentRoute: () => parentShellRoute,
   path: "/parent",
   component: withParentGate((locale) => <ParentPortalPage locale={locale} />),
+});
+const parentAssignmentsNewRoute = createRoute({
+  getParentRoute: () => parentShellRoute,
+  path: "/parent/assignments/new",
+  validateSearch: (raw: Record<string, unknown>): { skill?: string } => ({
+    skill: parseParentAssignSkill(raw.skill),
+  }),
+  component: function ParentAssignmentsNewView() {
+    const { locale } = useParams({ strict: false }) as { locale?: string };
+    const normalized = normalizeLocale(locale);
+    const search = parentAssignmentsNewRoute.useSearch();
+    return (
+      <ParentLockGate locale={normalized}>
+        <AssignmentsPage
+          locale={normalized}
+          portalMode="parent"
+          initialOpenBuilder={true}
+          initialSkillCode={search.skill}
+        />
+      </ParentLockGate>
+    );
+  },
 });
 const assignmentsRoute = createRoute({
   getParentRoute: () => parentShellRoute,
@@ -155,7 +171,12 @@ const assignmentsRoute = createRoute({
 const profileSettingsRoute = createRoute({
   getParentRoute: () => parentShellRoute,
   path: "/profile-settings",
-  component: withParentGate((locale) => <ProfileSettingsPage locale={locale} />),
+  component: withParentGate((locale) => (
+    <ProfileSettingsPage
+      locale={locale}
+      onReauthRequired={() => void lockParentNow("reauth", { notifyServer: false })}
+    />
+  )),
 });
 const subscriptionRoute = createRoute({
   getParentRoute: () => parentShellRoute,
@@ -211,6 +232,7 @@ const routeTree = rootRoute.addChildren([
     studentReportPrintRoute,
     parentShellRoute.addChildren([
       parentRoute,
+      parentAssignmentsNewRoute,
       assignmentsRoute,
       profileSettingsRoute,
       subscriptionRoute,

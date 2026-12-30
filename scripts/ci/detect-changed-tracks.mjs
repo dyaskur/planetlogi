@@ -168,6 +168,7 @@ export function classifyChangedPaths(files) {
       file.startsWith("apps/web/src/routes/$locale/help/HelpTicketsPage") ||
       file.startsWith("apps/web/src/routes/$locale/(auth)/login/") ||
       file.startsWith("apps/web/src/routes/$locale/(auth)/forgot-password/") ||
+      file.startsWith("apps/web/src/config/returnPath") ||
       file.startsWith("apps/web/src/components/auth/")
     ) {
       tracks.web = true;
@@ -213,6 +214,7 @@ export function classifyChangedPaths(files) {
       file.startsWith("scripts/ci/validate-portal-deploy") ||
       file === ".github/workflows/deploy-portals.yml" ||
       file === "tests/e2e/portal-entries.spec.ts" ||
+      file === "tests/e2e/parent-pilot.spec.ts" ||
       file === "tests/e2e/playwright.family.config.ts" ||
       file === "tests/e2e/run-family-e2e.mjs"
     ) {

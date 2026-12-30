@@ -91,4 +91,17 @@ describe("renderLandingStatic", () => {
       expect(container.querySelectorAll("a button, button a, a a, button button")).toHaveLength(0);
     }
   );
+
+  it("points landing registration links to the configured parent origin when provided", () => {
+    const result = renderLandingStatic("id", {
+      registerHref: "https://parent.planetlogi.yaskur.net/id/register",
+    });
+    const container = document.createElement("div");
+    container.innerHTML = result.html;
+    const links = container.querySelectorAll(
+      'a[href="https://parent.planetlogi.yaskur.net/id/register"]'
+    );
+    expect(links.length).toBeGreaterThanOrEqual(2);
+    expect(container.querySelector('a[href="/id/register"]')).toBeNull();
+  });
 });

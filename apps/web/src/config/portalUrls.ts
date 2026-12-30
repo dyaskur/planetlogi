@@ -92,3 +92,62 @@ export function buildPortalUrl(
   const suffix = PORTAL_ROUTE_SUFFIX[routeKey];
   return `${origin}/${normalizedLocale}${suffix}`;
 }
+
+export interface CurrentStudentOriginOptions {
+  studentRawEnv?: string;
+  publicRawEnv?: string;
+  isDev?: boolean;
+  currentOrigin?: string;
+}
+
+/**
+ * Resolves the active student login host across rollout phases:
+ * - Phase 9+: VITE_STUDENT_URL (e.g. https://learn.planetlogi.yaskur.net)
+ * - Phase 8 pilot: VITE_PUBLIC_URL (e.g. https://planetlogi.yaskur.net)
+ * - Local dev fallback: http://localhost:5173 (combined student host)
+ */
+export function resolveCurrentStudentOrigin(
+  options?: CurrentStudentOriginOptions
+): string | null {
+  const isDev = options?.isDev ?? Boolean(import.meta.env.DEV);
+  const studentRaw =
+    options && "studentRawEnv" in options
+      ? options.studentRawEnv
+      : (import.meta.env.VITE_STUDENT_URL as string | undefined);
+  const publicRaw =
+    options && "publicRawEnv" in options
+      ? options.publicRawEnv
+      : (import.meta.env.VITE_PUBLIC_URL as string | undefined);
+  const currentOrigin =
+    options && "currentOrigin" in options
+      ? options.currentOrigin
+      : typeof window !== "undefined"
+        ? window.location.origin
+        : undefined;
+
+  const candidate = studentRaw || publicRaw;
+  let origin: string | null = null;
+  if (candidate) {
+    origin = parseAdminOrigin(candidate, { allowLoopbackHttp: isDev });
+  } else if (isDev) {
+    origin = "http://localhost:5173";
+  }
+
+  if (!origin) return null;
+  if (currentOrigin && origin.toLowerCase() === currentOrigin.toLowerCase()) {
+    return null;
+  }
+  return origin;
+}
+
+export function buildCurrentStudentUrl(
+  locale: Locale,
+  routeKey: "home" | "login" = "login",
+  options?: CurrentStudentOriginOptions
+): string | null {
+  const origin = resolveCurrentStudentOrigin(options);
+  if (!origin) return null;
+  const normalizedLocale = normalizeLocale(locale);
+  const suffix = routeKey === "login" ? "/login" : "";
+  return `${origin}/${normalizedLocale}${suffix}`;
+}

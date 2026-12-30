@@ -37,6 +37,15 @@ const distDir = resolve(webDir, readOutDirArg(process.argv.slice(2)));
 const baseHtml = readFileSync(resolve(distDir, "index.html"), "utf8");
 const rawSiteOrigin = process.env.SITE_ORIGIN || "https://planetlogi.com";
 const siteOrigin = validateHttpsOrigin(rawSiteOrigin, "SITE_ORIGIN");
+const rawParentUrl = (process.env.VITE_PARENT_URL ?? "").trim();
+let parentOrigin = "";
+if (rawParentUrl !== "") {
+  const validatedParent = validateHttpsOrigin(rawParentUrl, "VITE_PARENT_URL");
+  if (validatedParent.toLowerCase() === siteOrigin.toLowerCase()) {
+    throw new Error("prerender-marketing: VITE_PARENT_URL must differ from SITE_ORIGIN");
+  }
+  parentOrigin = validatedParent;
+}
 const rawAdminUrl = process.env.VITE_ADMIN_URL ?? "";
 const redirectsPath = resolve(distDir, "_redirects");
 const workerPath = resolve(distDir, "_worker.js");
@@ -137,8 +146,9 @@ try {
   );
 
   for (const locale of LOCALES) {
+    const registerHref = parentOrigin ? `${parentOrigin}/${locale}/register` : undefined;
     const { html: staticMarkup, title, description, ogLocale, ogAlternateLocale } =
-      renderLandingStatic(locale);
+      renderLandingStatic(locale, { registerHref });
 
     const canonicalUrl = `${siteOrigin}/${locale}/landing`;
     const jsonLd = JSON.stringify({

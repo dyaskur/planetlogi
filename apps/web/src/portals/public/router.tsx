@@ -86,13 +86,23 @@ const portalsRoute = createRoute({
   },
 });
 
-function createChooserRoute(path: string, ambiguous: boolean) {
+function createChooserRoute(
+  path: string,
+  ambiguous: boolean,
+  targetRoute: "home" | "register" = "home"
+) {
   return createRoute({
     getParentRoute: () => publicShellRoute,
     path,
     component: function PublicChooserView() {
       const { locale } = useParams({ strict: false }) as { locale?: string };
-      return <PortalChooserPage locale={normalizeLocale(locale)} ambiguous={ambiguous} />;
+      return (
+        <PortalChooserPage
+          locale={normalizeLocale(locale)}
+          ambiguous={ambiguous}
+          targetRoute={targetRoute}
+        />
+      );
     },
   });
 }
@@ -151,7 +161,7 @@ const routeTree = rootRoute.addChildren([
     publicShellRoute.addChildren([
       portalsRoute,
       createChooserRoute("/login", false),
-      createChooserRoute("/register", false),
+      createChooserRoute("/register", false, "register"),
       createChooserRoute("/forgot-password", false),
       createChooserRoute("/assignments", true),
       createChooserRoute("/profile-settings", true),

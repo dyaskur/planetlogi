@@ -9,8 +9,18 @@ import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { setAppLocale } from "../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
-export function ProfileSettingsPage({ locale }: { locale: Locale }) {
+export function ProfileSettingsPage({
+  locale,
+  onReauthRequired,
+}: {
+  locale: Locale;
+  onReauthRequired?: () => void;
+}) {
   const { t } = useTranslation(["portals", "common"]);
+  const isReauthError = (err: unknown) =>
+    err instanceof ApiError &&
+    err.status === 403 &&
+    /(?:reauthentication|locked)/i.test(err.message);
   const queryClient = useQueryClient();
   const userId = useAuthStore((s) => s.user?.id ?? "guest");
   // Saving family settings is parent-only on the API (students get 403).
@@ -119,9 +129,14 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
       await setAppLocale(updated.settings.language);
       setSavedToast(true);
     },
-    onError: () => {
+    onError: (err) => {
       setSavedToast(false);
-      setSaveError(t("portals:profile.saveError"));
+      if (isReauthError(err)) {
+        setSaveError(t("portals:parentLock.reauthRequiredNotice"));
+        onReauthRequired?.();
+      } else {
+        setSaveError(t("portals:profile.saveError"));
+      }
     },
   });
 
@@ -145,7 +160,10 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
       void queryClient.invalidateQueries({ queryKey: ["profile-bundle", userId] });
     },
     onError: (err) => {
-      if (err instanceof ApiError && err.status === 409) {
+      if (isReauthError(err)) {
+        setAddChildStatus({ kind: "err", msg: t("portals:parentLock.reauthRequiredNotice") });
+        onReauthRequired?.();
+      } else if (err instanceof ApiError && err.status === 409) {
         setAddChildStatus({ kind: "err", msg: t("portals:profile.addChildConflict") });
       } else {
         setAddChildStatus({ kind: "err", msg: t("portals:profile.addChildError") });
@@ -164,8 +182,13 @@ export function ProfileSettingsPage({ locale }: { locale: Locale }) {
       setResetChildOtp("");
       setResetChildStatus({ kind: "ok", msg: t("portals:profile.resetChildPwSuccess") });
     },
-    onError: () => {
-      setResetChildStatus({ kind: "err", msg: t("portals:profile.resetChildPwError") });
+    onError: (err) => {
+      if (isReauthError(err)) {
+        setResetChildStatus({ kind: "err", msg: t("portals:parentLock.reauthRequiredNotice") });
+        onReauthRequired?.();
+      } else {
+        setResetChildStatus({ kind: "err", msg: t("portals:profile.resetChildPwError") });
+      }
     },
   });
 

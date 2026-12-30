@@ -6,6 +6,7 @@ import { CalendarDays, Download, Flame, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, ProficiencyPill, galaxyButtonClass } from "@planetlogi/ui";
+import { buildCurrentStudentUrl } from "../../../config/portalUrls";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "../report/downloadCsv";
 import { ParentDigestSettingsSection } from "./ParentDigestSettingsSection";
@@ -13,6 +14,7 @@ import { ParentSkillInsightsSection } from "./ParentSkillInsightsSection";
 
 export function ParentPortalPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["portals", "common", "dashboard", "reports"]);
+  const studentLoginUrl = buildCurrentStudentUrl(locale, "login");
 
   // The overview API is parent-only; don't fire a request that can only 403 for students.
   const isParent = useAuthStore((s) => s.user?.role === "PARENT");
@@ -152,6 +154,14 @@ export function ParentPortalPage({ locale }: { locale: Locale }) {
           >
             {t("portals:parentPortal.quickAssignFocus")} →
           </Link>
+          {studentLoginUrl ? (
+            <a
+              href={studentLoginUrl}
+              className={galaxyButtonClass("secondary", "md", "min-h-11")}
+            >
+              {t("portals:parentLock.openStudentLogin")} →
+            </a>
+          ) : null}
         </div>
       </GalaxyCard>
 

@@ -26,6 +26,8 @@ export interface Principal {
   activeCurricula?: string[];
   profileCheckedAt?: string | null;
   onboardingCompletedAt?: string | null;
+  sessionLocked?: boolean;
+  reauthExpiresAt?: string | null;
 }
 
 export interface LiveFeedItem {
@@ -861,6 +863,8 @@ export interface ProfileCheckResponse {
   activeCurricula: string[];
   profileCheckedAt?: string | null;
   onboardingCompletedAt?: string | null;
+  sessionLocked?: boolean;
+  reauthExpiresAt?: string | null;
 }
 
 export interface ProfileBundle {
@@ -1798,6 +1802,7 @@ const AUTH_NO_REFRESH_PATHS = new Set([
   "/api/v1/auth/refresh",
   "/api/v1/auth/logout",
   "/api/v1/auth/me",
+  "/api/v1/auth/reauthenticate",
 ]);
 
 type RefreshOutcome =
@@ -2039,6 +2044,18 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     logout() {
       abortInFlightRefresh();
       return request<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST" });
+    },
+    lockParentSession() {
+      return request<{ locked: boolean }>("/api/v1/auth/lock", { method: "POST" });
+    },
+    reauthenticateParent(password: string) {
+      return request<{ verified: boolean; reauthExpiresAt: string }>(
+        "/api/v1/auth/reauthenticate",
+        {
+          method: "POST",
+          body: JSON.stringify({ password }),
+        }
+      );
     },
     async getLiveFeed() {
       const res = await request<{ items?: LiveFeedItem[] | null }>("/api/v1/auth/live-feed", {

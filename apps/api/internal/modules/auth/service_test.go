@@ -96,6 +96,15 @@ func (m *memoryStore) UpdateUserPassword(_ context.Context, userID string, passw
 	return ErrNotFound
 }
 
+func (m *memoryStore) FindPasswordHashByID(_ context.Context, id string, role Role) (string, error) {
+	for _, rec := range m.records {
+		if rec.Principal.ID == id && rec.Principal.Role == role {
+			return rec.PasswordHash, nil
+		}
+	}
+	return "", ErrNotFound
+}
+
 func (m *memoryStore) FindByIDAndRole(_ context.Context, id string, role Role) (*Principal, error) {
 	if m.findByIDErr != nil {
 		return nil, m.findByIDErr
@@ -802,5 +811,154 @@ func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
 				t.Fatalf("expected post-reset access token to work, got %d", meRec2.Code)
 			}
 		}
+	}
+}
+
+func TestParentSessionLockAndReauthentication(t *testing.T) {
+	parentHash, _ := bcrypt.GenerateFromPassword([]byte("parentpw123"), bcrypt.MinCost)
+	studentHash, _ := bcrypt.GenerateFromPassword([]byte("kidpw123"), bcrypt.MinCost)
+	store := &memoryStore{
+		records: map[string]*CredentialRecord{
+			"parent@example.com": {
+				Principal:    Principal{ID: "par-lock", Role: RoleParent, DisplayName: "Parent", PreferredLocale: "en", Timezone: "Asia/Jakarta"},
+				PasswordHash: string(parentHash),
+			},
+			"kid1": {
+				Principal:    Principal{ID: "stu-lock", Role: RoleStudent, DisplayName: "Kid", Grade: 3, PreferredLocale: "en", Timezone: "Asia/Jakarta"},
+				PasswordHash: string(studentHash),
+			},
+		},
+	}
+
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	cfg.AllowedOrigins = []string{"http://localhost:5173"}
+	svc := NewService(cfg, store, nil, nil)
+	now := time.Date(2026, 12, 30, 5, 0, 0, 0, time.UTC)
+	svc.nowClock = func() time.Time { return now }
+
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+
+	doJSON := func(method, path string, payload any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+		var body *bytes.Reader
+		if payload != nil {
+			b, _ := json.Marshal(payload)
+			body = bytes.NewReader(b)
+		} else {
+			body = bytes.NewReader(nil)
+		}
+		req := httptest.NewRequest(method, path, body)
+		req.Header.Set("Content-Type", "application/json")
+		for _, c := range cookies {
+			req.AddCookie(c)
+		}
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Parent login stamps a 15-minute reauth window.
+	pLogin := doJSON(http.MethodPost, "/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "parentpw123"})
+	if pLogin.Code != http.StatusOK {
+		t.Fatalf("parent login failed: %d %s", pLogin.Code, pLogin.Body.String())
+	}
+	var pAccess, pRefresh *http.Cookie
+	for _, c := range pLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			pAccess = c
+		}
+		if c.Name == RefreshCookieName {
+			pRefresh = c
+		}
+	}
+	var loginBody struct {
+		User Principal `json:"user"`
+	}
+	_ = json.Unmarshal(pLogin.Body.Bytes(), &loginBody)
+	if loginBody.User.ReauthExpiresAt == nil || loginBody.User.SessionLocked {
+		t.Fatalf("expected unlocked parent with reauthExpiresAt on login, got %+v", loginBody.User)
+	}
+
+	// 2. Student cannot call /lock or /reauthenticate (403).
+	sLogin := doJSON(http.MethodPost, "/api/v1/auth/login", map[string]string{"identifier": "kid1", "password": "kidpw123"})
+	var sAccess *http.Cookie
+	for _, c := range sLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			sAccess = c
+		}
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/lock", nil, sAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("student /lock expected 403, got %d", rec.Code)
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "kidpw123"}, sAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("student /reauthenticate expected 403, got %d", rec.Code)
+	}
+
+	// 3. Parent locks session; /me reports sessionLocked=true and /refresh preserves lock.
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/lock", nil, pAccess); rec.Code != http.StatusOK {
+		t.Fatalf("parent /lock failed: %d %s", rec.Code, rec.Body.String())
+	}
+	meLocked := doJSON(http.MethodGet, "/api/v1/auth/me", nil, pAccess)
+	var meBody struct {
+		User Principal `json:"user"`
+	}
+	_ = json.Unmarshal(meLocked.Body.Bytes(), &meBody)
+	if !meBody.User.SessionLocked || meBody.User.ReauthExpiresAt != nil {
+		t.Fatalf("expected locked parent without reauthExpiresAt, got %+v", meBody.User)
+	}
+	refLocked := doJSON(http.MethodPost, "/api/v1/auth/refresh", nil, pRefresh)
+	if refLocked.Code != http.StatusOK {
+		t.Fatalf("refresh while locked failed: %d %s", refLocked.Code, refLocked.Body.String())
+	}
+	var refBody struct {
+		User Principal `json:"user"`
+	}
+	_ = json.Unmarshal(refLocked.Body.Bytes(), &refBody)
+	if !refBody.User.SessionLocked || refBody.User.ReauthExpiresAt != nil {
+		t.Fatalf("refresh MUST preserve locked state, got %+v", refBody.User)
+	}
+	for _, c := range refLocked.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			pAccess = c
+		}
+	}
+
+	// 4. Wrong password returns 401 and rate limits after 10 attempts (429).
+	for i := 0; i < maxLoginAttempts; i++ {
+		bad := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "wrong"}, pAccess)
+		if bad.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d expected 401, got %d", i+1, bad.Code)
+		}
+	}
+	limited := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "parentpw123"}, pAccess)
+	if limited.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 on rate-limited reauth, got %d", limited.Code)
+	}
+
+	// 5. After rate-limit window expires, valid password unlocks and stamps fresh reauth window.
+	now = now.Add(loginWindow + time.Second)
+	ok := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "parentpw123"}, pAccess)
+	if ok.Code != http.StatusOK {
+		t.Fatalf("expected reauth unlock 200, got %d %s", ok.Code, ok.Body.String())
+	}
+	p, err := svc.ResolvePrincipal(context.Background(), pAccess.Value)
+	if err != nil || p.SessionLocked || p.ReauthExpiresAt == nil {
+		t.Fatalf("expected unlocked parent after reauth: p=%+v err=%v", p, err)
+	}
+	if err := svc.RequireParentReauth(context.Background(), *p); err != nil {
+		t.Fatalf("expected RequireParentReauth nil, got %v", err)
+	}
+
+	// 6. Advancing past ParentReauthTTL (16m) requires reauthentication without unlocking via refresh.
+	now = now.Add(ParentReauthTTL + time.Minute)
+	pExpired, err := svc.ResolvePrincipal(context.Background(), pAccess.Value)
+	if err != nil {
+		t.Fatalf("ResolvePrincipal after reauth expiry failed: %v", err)
+	}
+	if err := svc.RequireParentReauth(context.Background(), *pExpired); !errors.Is(err, ErrParentReauthRequired) {
+		t.Fatalf("expected ErrParentReauthRequired after 16m, got %v", err)
 	}
 }

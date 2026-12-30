@@ -23,6 +23,7 @@ import { DailyOrbitPage } from "./routes/$locale/daily-orbit/DailyOrbitPage";
 import { StreakPage } from "./routes/$locale/streak/StreakPage";
 import { TrainingPage } from "./routes/$locale/training/TrainingPage";
 import { parseAcademySearch, parseTrainingSearch } from "./routes/$locale/training/practiceContext";
+import { parseParentAssignSkill } from "./config/returnPath";
 import { ReportPage } from "./routes/$locale/report/ReportPage";
 import {
   StudentReportCardPrintPage,
@@ -170,9 +171,13 @@ const localeRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => localeRoute,
   path: "/login",
+  validateSearch: (raw: Record<string, unknown>): { next?: string } => ({
+    next: typeof raw.next === "string" && raw.next.trim() ? raw.next.trim() : undefined,
+  }),
   component: function LoginRouteView() {
     const { locale } = useParams({ from: "/$locale/login" });
-    return <LoginPage locale={normalizeLocale(locale)} />;
+    const search = loginRoute.useSearch();
+    return <LoginPage locale={normalizeLocale(locale)} nextPath={search.next} />;
   },
 });
 
@@ -349,6 +354,25 @@ const parentPortalRoute = createRoute({
   component: function ParentPortalRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/parent" });
     return <ParentPortalPage locale={normalizeLocale(locale)} />;
+  },
+});
+
+const parentAssignmentsNewRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/parent/assignments/new",
+  validateSearch: (raw: Record<string, unknown>): { skill?: string } => ({
+    skill: parseParentAssignSkill(raw.skill),
+  }),
+  component: function ParentAssignmentsNewRouteView() {
+    const { locale } = useParams({ from: "/$locale/shell/parent/assignments/new" });
+    const search = parentAssignmentsNewRoute.useSearch();
+    return (
+      <AssignmentsPage
+        locale={normalizeLocale(locale)}
+        initialOpenBuilder={true}
+        initialSkillCode={search.skill}
+      />
+    );
   },
 });
 
@@ -548,6 +572,7 @@ const routeTree = rootRoute.addChildren([
       assignmentsRoute,
       profileSettingsRoute,
       parentPortalRoute,
+      parentAssignmentsNewRoute,
       helpRoute,
       helpTicketsRoute,
       whatsNewRoute,

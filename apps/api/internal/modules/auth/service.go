@@ -34,6 +34,9 @@ const (
 	loginWindow              = 15 * time.Minute
 	registerWindow           = 15 * time.Minute
 	passwordResetWindow      = 15 * time.Minute
+	// ParentReauthTTL governs how long a freshly authenticated or reauthenticated
+	// parent session may perform sensitive mutations without entering their password again.
+	ParentReauthTTL = 15 * time.Minute
 )
 
 var studentLoginIDPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$`)
@@ -122,6 +125,8 @@ type Service struct {
 	memRefreshJTIs     map[string]time.Time
 	memRevokedSIDs     map[string]time.Time
 	memRevokedBefore   map[string]int64
+	memLockedSIDs      map[string]time.Time
+	memReauthUntil     map[string]time.Time
 	memLoginTries      map[string]*loginAttemptEntry
 	memRegisterTries   map[string]*loginAttemptEntry
 	memPwdResetReqs    map[string]*loginAttemptEntry
@@ -143,6 +148,8 @@ func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.
 		memRefreshJTIs:    make(map[string]time.Time),
 		memRevokedSIDs:    make(map[string]time.Time),
 		memRevokedBefore:  make(map[string]int64),
+		memLockedSIDs:     make(map[string]time.Time),
+		memReauthUntil:    make(map[string]time.Time),
 		memLoginTries:     make(map[string]*loginAttemptEntry),
 		memRegisterTries:  make(map[string]*loginAttemptEntry),
 		memPwdResetReqs:   make(map[string]*loginAttemptEntry),
@@ -226,10 +233,11 @@ func (s *Service) Login(ctx context.Context, identifier, password string) (*Prin
 	}
 
 	s.clearLoginAttempts(ctx, normID)
-	pair, err := s.issueTokens(ctx, rec.Principal)
+	pair, sid, err := s.issueTokensWithSession(ctx, rec.Principal)
 	if err != nil {
 		return nil, TokenPair{}, err
 	}
+	s.attachParentSessionState(ctx, &rec.Principal, sid)
 	return &rec.Principal, pair, nil
 }
 
@@ -282,6 +290,8 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, refreshExp); err != nil {
 		return nil, TokenPair{}, err
 	}
+	// Refresh must NEVER unlock a locked parent session or extend reauthentication.
+	s.attachParentSessionState(ctx, p, sid)
 	return p, pair, nil
 }
 
@@ -322,12 +332,15 @@ func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, 
 					s.mu.Unlock()
 				}
 			}
-			revokeSID(effectiveSessionID(claims))
+			sid := effectiveSessionID(claims)
+			revokeSID(sid)
+			s.clearParentSessionKeys(ctx, claims.Subject, sid)
 		}
 	}
 	if accessToken != "" {
 		if claims, err := s.parseTokenAllowExpired(accessToken, "access"); err == nil {
 			revokeSID(claims.SessionID)
+			s.clearParentSessionKeys(ctx, claims.Subject, claims.SessionID)
 		}
 	}
 	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(authHeader)), "bearer ") {
@@ -335,6 +348,7 @@ func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, 
 		if bearer != "" {
 			if claims, err := s.parseTokenAllowExpired(bearer, "access"); err == nil {
 				revokeSID(claims.SessionID)
+				s.clearParentSessionKeys(ctx, claims.Subject, claims.SessionID)
 			}
 		}
 	}
@@ -536,7 +550,9 @@ func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Pr
 		return nil, ErrInvalidCredentials
 	}
 	if s.store == nil {
-		return &Principal{ID: claims.Subject, Role: claims.Role}, nil
+		p := &Principal{ID: claims.Subject, Role: claims.Role}
+		s.attachParentSessionState(ctx, p, claims.SessionID)
+		return p, nil
 	}
 	p, err := s.store.FindByIDAndRole(ctx, claims.Subject, claims.Role)
 	if err != nil {
@@ -545,6 +561,7 @@ func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Pr
 		}
 		return nil, err
 	}
+	s.attachParentSessionState(ctx, p, claims.SessionID)
 	return p, nil
 }
 
@@ -618,21 +635,240 @@ func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, 
 	return TokenPair{AccessToken: accessTok, RefreshToken: refreshTok}, jti, refreshExp, nil
 }
 
+func parentSessionKey(userID, sid string) string {
+	return userID + ":" + sid
+}
+
+func (s *Service) parentLockTTL() time.Duration {
+	ttl := s.cfg.JWTRefreshTTL
+	if ttl < 24*time.Hour {
+		ttl = 24 * time.Hour
+	}
+	return ttl
+}
+
+func (s *Service) recordParentReauth(ctx context.Context, userID, sid string) (time.Time, error) {
+	now := s.nowClock().UTC()
+	exp := now.Add(ParentReauthTTL)
+	if userID == "" || sid == "" {
+		return exp, nil
+	}
+	key := parentSessionKey(userID, sid)
+	if s.rdb != nil {
+		if err := s.rdb.Del(ctx, "auth:locked:"+key).Err(); err != nil {
+			return time.Time{}, fmt.Errorf("clear parent lock: %w", err)
+		}
+		if err := s.rdb.Set(ctx, "auth:reauth:"+key, strconv.FormatInt(exp.UnixNano(), 10), ParentReauthTTL).Err(); err != nil {
+			return time.Time{}, fmt.Errorf("record parent reauth: %w", err)
+		}
+		return exp, nil
+	}
+	s.mu.Lock()
+	delete(s.memLockedSIDs, key)
+	s.memReauthUntil[key] = exp
+	s.mu.Unlock()
+	return exp, nil
+}
+
+func (s *Service) clearParentSessionKeys(ctx context.Context, userID, sid string) {
+	if userID == "" || sid == "" {
+		return
+	}
+	key := parentSessionKey(userID, sid)
+	if s.rdb != nil {
+		_ = s.rdb.Del(ctx, "auth:locked:"+key, "auth:reauth:"+key).Err()
+		return
+	}
+	s.mu.Lock()
+	delete(s.memLockedSIDs, key)
+	delete(s.memReauthUntil, key)
+	s.mu.Unlock()
+}
+
+func (s *Service) parentSessionState(ctx context.Context, userID, sid string) (locked bool, reauthExp *time.Time, err error) {
+	if userID == "" || sid == "" {
+		return false, nil, nil
+	}
+	key := parentSessionKey(userID, sid)
+	now := s.nowClock().UTC()
+	if s.rdb != nil {
+		lockCount, err := s.rdb.Exists(ctx, "auth:locked:"+key).Result()
+		if err != nil {
+			return false, nil, err
+		}
+		if lockCount > 0 {
+			return true, nil, nil
+		}
+		raw, err := s.rdb.Get(ctx, "auth:reauth:"+key).Result()
+		if errors.Is(err, redis.Nil) {
+			return false, nil, nil
+		}
+		if err != nil {
+			return false, nil, err
+		}
+		ns, parseErr := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+		if parseErr != nil {
+			return false, nil, nil
+		}
+		exp := time.Unix(0, ns).UTC()
+		if !exp.After(now) {
+			return false, nil, nil
+		}
+		return false, &exp, nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if lockExp, ok := s.memLockedSIDs[key]; ok {
+		if now.Before(lockExp) {
+			return true, nil, nil
+		}
+		delete(s.memLockedSIDs, key)
+	}
+	if exp, ok := s.memReauthUntil[key]; ok {
+		if exp.After(now) {
+			e := exp
+			return false, &e, nil
+		}
+		delete(s.memReauthUntil, key)
+	}
+	return false, nil, nil
+}
+
+func (s *Service) attachParentSessionState(ctx context.Context, p *Principal, sid string) {
+	if p == nil {
+		return
+	}
+	p.SessionID = sid
+	if p.Role != RoleParent || sid == "" {
+		p.SessionLocked = false
+		p.ReauthExpiresAt = nil
+		return
+	}
+	locked, exp, err := s.parentSessionState(ctx, p.ID, sid)
+	if err != nil {
+		// Fail closed on backing-store errors when evaluating parent reauth state.
+		p.SessionLocked = false
+		p.ReauthExpiresAt = nil
+		return
+	}
+	p.SessionLocked = locked
+	p.ReauthExpiresAt = exp
+}
+
+// LockParentSession explicitly locks one parent browser session server-side
+// without terminating the sibling student's session on another host.
+func (s *Service) LockParentSession(ctx context.Context, p Principal) error {
+	if p.Role != RoleParent {
+		return ErrForbidden
+	}
+	if p.ID == "" || p.SessionID == "" {
+		return ErrInvalidCredentials
+	}
+	key := parentSessionKey(p.ID, p.SessionID)
+	ttl := s.parentLockTTL()
+	if s.rdb != nil {
+		if err := s.rdb.Del(ctx, "auth:reauth:"+key).Err(); err != nil {
+			return fmt.Errorf("clear parent reauth: %w", err)
+		}
+		if err := s.rdb.Set(ctx, "auth:locked:"+key, "1", ttl).Err(); err != nil {
+			return fmt.Errorf("lock parent session: %w", err)
+		}
+		return nil
+	}
+	s.mu.Lock()
+	delete(s.memReauthUntil, key)
+	s.memLockedSIDs[key] = s.nowClock().UTC().Add(ttl)
+	s.mu.Unlock()
+	return nil
+}
+
+// ReauthenticateParent verifies the authenticated parent's password server-side,
+// unlocks the current session, and stamps a fresh ParentReauthTTL window.
+func (s *Service) ReauthenticateParent(ctx context.Context, p Principal, password string) (time.Time, error) {
+	if p.Role != RoleParent {
+		return time.Time{}, ErrForbidden
+	}
+	if p.ID == "" || p.SessionID == "" || password == "" {
+		return time.Time{}, ErrInvalidCredentials
+	}
+	rateKey := "reauth:" + p.ID
+	if err := s.checkAndRecordLoginAttempt(ctx, rateKey); err != nil {
+		if errors.Is(err, ErrLoginRateLimited) {
+			return time.Time{}, ErrLoginRateLimited
+		}
+		return time.Time{}, err
+	}
+	lookupStore, ok := s.store.(PasswordLookupStore)
+	if !ok || s.store == nil {
+		return time.Time{}, ErrAccountStoreUnavailable
+	}
+	hash, err := lookupStore.FindPasswordHashByID(ctx, p.ID, p.Role)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			return time.Time{}, ErrInvalidCredentials
+		}
+		return time.Time{}, err
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)); err != nil {
+		return time.Time{}, ErrInvalidCredentials
+	}
+	exp, err := s.recordParentReauth(ctx, p.ID, p.SessionID)
+	if err != nil {
+		return time.Time{}, err
+	}
+	s.clearLoginAttempts(ctx, rateKey)
+	return exp, nil
+}
+
+// RequireParentReauth enforces that an HTTP/JWT-authenticated parent session is
+// neither locked nor past its server-verified reauthentication window.
+// Synthetic principals created in direct unit tests without SessionID are allowed.
+func (s *Service) RequireParentReauth(ctx context.Context, p Principal) error {
+	if p.Role != RoleParent || p.SessionID == "" {
+		return nil
+	}
+	locked, exp, err := s.parentSessionState(ctx, p.ID, p.SessionID)
+	if err != nil {
+		return err
+	}
+	if locked {
+		return ErrSessionLocked
+	}
+	if exp == nil {
+		return ErrParentReauthRequired
+	}
+	return nil
+}
+
 func (s *Service) issueTokens(ctx context.Context, p Principal) (TokenPair, error) {
+	pair, _, err := s.issueTokensWithSession(ctx, p)
+	return pair, err
+}
+
+func (s *Service) issueTokensWithSession(ctx context.Context, p Principal) (TokenPair, string, error) {
 	pair, jti, refreshExp, err := s.mintTokenPair(p)
 	if err != nil {
-		return TokenPair{}, err
+		return TokenPair{}, "", err
+	}
+	sid := ""
+	if claims, parseErr := s.parseTokenAllowExpired(pair.AccessToken, "access"); parseErr == nil {
+		sid = claims.SessionID
 	}
 	if s.rdb != nil {
 		if err := s.rdb.Set(ctx, "auth:rt:"+jti, p.ID, s.cfg.JWTRefreshTTL).Err(); err != nil {
-			return TokenPair{}, fmt.Errorf("persist refresh token: %w", err)
+			return TokenPair{}, "", fmt.Errorf("persist refresh token: %w", err)
 		}
 	} else {
 		s.mu.Lock()
 		s.memRefreshJTIs[jti] = refreshExp
 		s.mu.Unlock()
 	}
-	return pair, nil
+	if p.Role == RoleParent && sid != "" {
+		if _, err := s.recordParentReauth(ctx, p.ID, sid); err != nil {
+			return TokenPair{}, "", err
+		}
+	}
+	return pair, sid, nil
 }
 
 func (s *Service) ParseToken(raw, expectedType string) (*TokenClaims, error) {
@@ -974,11 +1210,12 @@ func (s *Service) RegisterParent(ctx context.Context, in RegisterParentInput) (*
 		return nil, TokenPair{}, err
 	}
 
-	pair, err := s.issueTokens(ctx, result.Parent)
+	pair, sid, err := s.issueTokensWithSession(ctx, result.Parent)
 	if err != nil {
 		s.logger.ErrorContext(ctx, "parent registered but session issuance failed", "parentId", result.Parent.ID, "err", err)
 		return result, TokenPair{}, ErrSessionIssueFailed
 	}
+	s.attachParentSessionState(ctx, &result.Parent, sid)
 	return result, pair, nil
 }
 

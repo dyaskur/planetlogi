@@ -474,5 +474,26 @@
         "cta": "Buka Portal Admin"
       }
     }
+  },
+  "parentLock": {
+    "lockButton": "Kunci Portal",
+    "title": "Portal Orang Tua Terkunci",
+    "subtitle": "Masukkan kembali kata sandi orang tua untuk membuka data anak, laporan, dan kontrol keluarga.",
+    "inactivityNotice": "Dikunci otomatis setelah 15 menit tidak aktif di perangkat ini.",
+    "manualNotice": "Dikunci secara manual agar pengaturan keluarga tetap aman di perangkat bersama.",
+    "reauthNotice": "Harap konfirmasi kata sandi orang tua sebelum mengubah pengaturan keluarga sensitif.",
+    "passwordLabel": "Kata Sandi Orang Tua",
+    "passwordPlaceholder": "Masukkan kata sandi orang tua Anda",
+    "unlockSubmit": "Buka Kunci Portal Orang Tua",
+    "unlocking": "Membuka kunci...",
+    "errorInvalidPassword": "Kata sandi salah. Silakan coba lagi.",
+    "errorRateLimited": "Terlalu banyak percobaan membuka kunci. Tunggu 15 menit lalu coba lagi.",
+    "errorGeneric": "Belum dapat memverifikasi kata sandi saat ini. Silakan coba lagi.",
+    "signOutInstead": "Keluar Sepenuhnya",
+    "forgotPasswordLink": "Lupa kata sandi orang tua?",
+    "reauthRequiredNotice": "Demi keamanan, konfirmasi kata sandi orang tua untuk melanjutkan perubahan sensitif.",
+    "studentSeparateSignIn": "Siswa masuk secara terpisah di portal siswa — membuka kunci di sini tidak masuk sebagai akun anak.",
+    "openStudentLogin": "Masuk Siswa",
+    "policyNote": "Perubahan sensitif orang tua memerlukan konfirmasi kata sandi setiap 15 menit. Membuka portal siswa tidak membuka kunci tab ini."
   }
 }

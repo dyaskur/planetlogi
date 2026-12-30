@@ -44,6 +44,8 @@ func main() {
 	trainingSvc := training.NewServiceWithPG(pool, nil)
 	profileSvc := profile.NewServiceWithPG(pool, nil, streakSvc, nil, cfg.BillingEnabled)
 	profileSvc.SetDigestConfig(cfg.AppEnv, cfg.WebOrigin)
+	profileSvc.SetDigestParentOrigin(cfg.ParentOrigin)
+	profileSvc.SetDigestUnsubscribeOrigin(cfg.DigestUnsubscribeOrigin)
 	profileSvc.SetDigestSender(profile.NewLogOnlyDigestSender(cfg.AppEnv, logger))
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:     cfg.RedisAddr,

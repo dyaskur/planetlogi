@@ -1157,10 +1157,20 @@ func (h *Handler) resolveUser(ctx context.Context, in AuthIn) (string, string, a
 	tok := reqguard.Token(in.CookieAccess, in.Authorization)
 	if tok != "" {
 		if p, err := h.authSvc.ResolvePrincipal(ctx, tok); err == nil {
+			if p.Role == auth.RoleParent && p.SessionLocked {
+				return "", "", "", locale, auth.ErrSessionLocked
+			}
 			return p.ID, p.DisplayName, p.Role, locale, nil
 		}
 	}
 	return "", "", "", locale, auth.ErrInvalidCredentials
+}
+
+func authResolveError(err error) error {
+	if errors.Is(err, auth.ErrSessionLocked) {
+		return huma.Error403Forbidden("parent session locked; reauthentication required")
+	}
+	return huma.Error401Unauthorized("authentication required")
 }
 
 var authSecurity = []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}}
@@ -1205,7 +1215,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, error) {
 		id, _, _, _, err := h.resolveUser(ctx, in.AuthIn)
 		if err != nil {
-			return nil, huma.Error401Unauthorized("authentication required")
+			return nil, authResolveError(err)
 		}
 		out := &struct {
 			Body struct {
@@ -1239,7 +1249,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}) (*struct{ Body AssignmentSummary }, error) {
 		uid, name, role, _, err := h.resolveUser(ctx, in.AuthIn)
 		if err != nil {
-			return nil, huma.Error401Unauthorized("authentication required")
+			return nil, authResolveError(err)
 		}
 		if role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent access required")
@@ -1264,7 +1274,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}) (*struct{ Body AssignmentDetail }, error) {
 		uid, _, _, locale, err := h.resolveUser(ctx, in.AuthIn)
 		if err != nil {
-			return nil, huma.Error401Unauthorized("authentication required")
+			return nil, authResolveError(err)
 		}
 		detail, err := h.svc.GetDetail(ctx, uid, in.ID, locale)
 		if err != nil {
@@ -1295,7 +1305,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	}, error) {
 		uid, _, _, locale, err := h.resolveUser(ctx, in.AuthIn)
 		if err != nil {
-			return nil, huma.Error401Unauthorized("authentication required")
+			return nil, authResolveError(err)
 		}
 		res, detail, err := h.svc.SubmitQuestion(ctx, uid, in.ID, in.Body.QuestionIndex, in.Body.Answers, locale)
 		if err != nil {
