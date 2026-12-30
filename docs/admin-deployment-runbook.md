@@ -2,7 +2,7 @@
 
 This runbook covers provisioning, verifying, and rolling back the standalone `apps/admin` deployment on Cloudflare Pages (`planetlogi-admin`) with a first-party `/api/*` proxy and RFC 6265 host-only session cookies.
 
-> Keep `apps/web/src/routes/$locale/admin/` live until Phase 5 (#270) cutover verification is complete.
+> Phase 5 (#270) cutover is live (`3e3c657`, web deployment `18053876.planetlogi.pages.dev`). `apps/web/src/routes/$locale/admin/` is retired; `/en/admin` and `/id/admin` (+ subpaths) redirect via `dist/_worker.js` + `_routes.json` (verified 5/5 on `https://planetlogi.yaskur.net`).
 
 ---
 
@@ -117,7 +117,8 @@ cd apps/api && go test -v -race -run "TestLoadAllowedOrigins|TestEnvExampleCompa
 
 1. **Rollback admin frontend only:** In Cloudflare Pages → `planetlogi-admin` → **Deployments**, promote the previous known-good deployment ID via **Rollback to this deployment**. Confirm `https://planetlogi.yaskur.net` remains unaffected.
 2. **Emergency restriction (session isolation or RBAC issue):** Immediately enable a Cloudflare Access block rule (or WAF rule returning `503`) on `admin.planetlogi.yaskur.net`, remove `https://admin.planetlogi.yaskur.net` from VPS `ALLOWED_ORIGINS`, restart the Go API, and verify `apps/web` stays operational.
-3. **Rehearsal record:** Before Phase 5 (#270) cutover, record in the PR/issue:
-   - Previous known-good `planetlogi-admin` deployment ID
-   - Previous known-good `planetlogi` web deployment ID
-   - Operator name, timestamp, and rollback verification result (zero leaked secrets or cookie values).
+3. **Rehearsal record (Phase 5 / #270):**
+   - Previous known-good `planetlogi-admin` deployment ID: `33289a35-9e55-4d6e-bd18-fb5cbf4760a2` (`3bd0e0a`)
+   - Previous known-good `planetlogi` web deployment ID: `f9d95f69-3f1a-42df-a0e4-8a9168c23ccc` (`dc4003c`)
+   - Operator: `dyaskur` (automated via Cloudflare Pages API), `2026-12-29T22:32:57Z–22:33:07Z` (`2026-12-30 05:32:57–05:33:07 WIB`)
+   - Result: Rolled `planetlogi` `f9d95f69-3f1a-42df-a0e4-8a9168c23ccc` → `e4620318-6588-4859-9b0f-54dab98fae60` (`12a7cd0`) → restored `f9d95f69-3f1a-42df-a0e4-8a9168c23ccc`, confirming `canonical_deployment.id` transitions and HTTP `200` on `planetlogi.yaskur.net/`, `/en/landing`, and unaffected `admin.planetlogi.yaskur.net/` (zero secrets or cookie values recorded).

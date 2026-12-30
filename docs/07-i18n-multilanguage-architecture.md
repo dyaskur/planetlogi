@@ -117,7 +117,7 @@ Everything else a child sees on student pages must resolve through `packages/i18
 
 ### 6.2 Hardcoded JSX literal gate
 
-`pnpm i18n:check` also runs `packages/i18n/scripts/check-jsx-literals.mjs`, a TypeScript AST scanner over non-test `*.tsx` files in `apps/web/src`:
+`pnpm i18n:check:packages` (and `pnpm i18n:check`) also runs `packages/i18n/scripts/check-jsx-literals.mjs`, a TypeScript AST scanner over non-test `*.tsx` files in `apps/web/src` (with pinned legacy baseline) and `apps/admin/src` (zero legacy exemptions) for whichever app source directories are present (failing closed if neither exists):
 
 - It fails on alphabetic JSX text nodes, user-facing literal attributes (`placeholder`, `aria-label`, `aria-description`, `title`, `alt`, `label`, and related aria text attrs), and literal child expressions such as `{ok ? "Yes" : t("no")}`.
 - The script keeps an explicit allowlist for the intentional kept-English names and symbols above (`KEPT_ENGLISH_NAMES`, `KEPT_SYMBOLS_AND_UNITS`), plus an exact file+kind+text `LEGACY_BASELINE` for pre-existing strings owned by other workstreams (for example, Issue #170's Orbit Streak page). New code must use `t()` or not add literals to the baseline.

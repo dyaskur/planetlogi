@@ -6,7 +6,7 @@ Follow the [root instructions](../../AGENTS.md) and [architecture map](../../doc
 
 - Owns the per-instance session store factory (`createAuthStore`) and pure role/error helpers (`roles.ts`), exported solely through `src/index.ts`.
 - Keep this package free of `import.meta.env`, `window`/DOM assumptions, TanStack Query cache policy, UI components, and routing. Apps inject `apiBaseUrl` and lifecycle callbacks (`onAccountChanged`, `onSessionExpired`, `onLogout`).
-- Coordinate changes here with all frontend consumers (`apps/web`, planned `apps/admin`) and `packages/api-client`. Changes to auth logic must exercise every consumer's test suite.
+- Coordinate changes here with all frontend consumers (`apps/web`, `apps/admin`) and `packages/api-client`. Changes to auth logic must exercise every consumer's test suite.
 
 ## Session invariants
 
@@ -24,4 +24,6 @@ Follow the [root instructions](../../AGENTS.md) and [architecture map](../../doc
 | Run auth package unit tests | `pnpm --filter @planetlogi/auth test` |
 | Run API client refresh tests | `pnpm --filter @planetlogi/api-client test` |
 | Run web auth regression suite | `pnpm --filter @planetlogi/web test authStore` |
+| Run admin auth regression suite | `pnpm test:admin authStore` |
+| Verify shared packages and both consumers | `pnpm check:shared` |
 | Check workspace import boundaries | `pnpm check:boundaries` |

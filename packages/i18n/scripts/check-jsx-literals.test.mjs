@@ -1,8 +1,11 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { scanDirectory, scanSource } from "./check-jsx-literals.mjs";
+import { resolveScanTargets, scanDirectory, scanSource } from "./check-jsx-literals.mjs";
 
+const WEB_SRC_ROOT = path.resolve(fileURLToPath(new URL("../../../apps/web/src", import.meta.url)));
 const ADMIN_SRC_ROOT = path.resolve(fileURLToPath(new URL("../../../apps/admin/src", import.meta.url)));
 
 describe("check-jsx-literals", () => {
@@ -62,7 +65,38 @@ describe("check-jsx-literals", () => {
     expect(scanSource("<p>Old copy plus new copy</p>", "Legacy.tsx", { baseline })).toHaveLength(1);
   });
 
-  it("passes on the current web application sources", () => {
+  it("resolves scan targets for whichever app source directories exist", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "planetlogi-jsx-targets-"));
+    try {
+      const webRoot = path.join(tmp, "apps/web/src");
+      const adminRoot = path.join(tmp, "apps/admin/src");
+      expect(resolveScanTargets({ webRoot, adminRoot })).toEqual([]);
+
+      fs.mkdirSync(adminRoot, { recursive: true });
+      expect(resolveScanTargets({ webRoot, adminRoot }).map((t) => t.label)).toEqual([
+        "apps/admin/src",
+      ]);
+
+      fs.mkdirSync(webRoot, { recursive: true });
+      expect(resolveScanTargets({ webRoot, adminRoot }).map((t) => t.label)).toEqual([
+        "apps/web/src",
+        "apps/admin/src",
+      ]);
+
+      fs.rmSync(adminRoot, { recursive: true, force: true });
+      expect(resolveScanTargets({ webRoot, adminRoot }).map((t) => t.label)).toEqual([
+        "apps/web/src",
+      ]);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("finds at least one workspace application source directory", () => {
+    expect(resolveScanTargets().length).toBeGreaterThan(0);
+  });
+
+  it.runIf(fs.existsSync(WEB_SRC_ROOT))("passes on the current web application sources", () => {
     const result = scanDirectory();
     expect(result.files).toBeGreaterThan(0);
     expect(result.violations).toEqual([]);

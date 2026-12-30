@@ -12,7 +12,8 @@ PlanetLogi combines a **static edge-deployed React SPA/PWA** (zero frontend serv
 ```text
 planetlogi/
 ├── apps/
-│   ├── web/                     # Vite + React 19 + TypeScript + TanStack Router + Tailwind + i18next + vite-plugin-pwa (Static → Cloudflare Pages)
+│   ├── web/                     # Vite + React 19 + TypeScript + TanStack Router + Tailwind + i18next + vite-plugin-pwa (Static → Cloudflare Pages `planetlogi`)
+│   ├── admin/                   # Isolated Vite + React 19 SPA for staff CMS, support triage & school onboarding (no PWA → Cloudflare Pages `planetlogi-admin` + `/api/*` proxy)
 │   └── api/                     # Go 1.27+ (Chi + Huma OpenAPI 3.1 + pgx/v5 + sqlc + goose + go-redis + asynq; module github.com/dyaskur/planetlogi)
 │       ├── cmd/
 │       │   ├── server/          # HTTP API + SSE/WebSocket binary
@@ -28,6 +29,7 @@ planetlogi/
 │           └── modules/         # Isolated per-feature packages (daily_orbit, streak, training, academy, stories, social, brain_galaxy, ...)
 ├── packages/
 │   ├── api-client/              # Auto-generated TypeScript types & typed fetch client from Go OpenAPI 3.1 (`openapi-typescript`)
+│   ├── auth/                    # Per-instance session store factory & pure role predicates shared by web & admin
 │   ├── ui/                      # PlanetLogi Galaxy Design System components (Radix UI + Tailwind)
 │   ├── i18n/                    # Namespaced EN/ID locale JSONs + CI key parity checker
 │   ├── brain-games/             # 5-Zone HTML5 Canvas/SVG cognitive mini-games bundle
@@ -41,16 +43,20 @@ planetlogi/
 ```mermaid
 flowchart LR
     Client["Student / Parent / Teacher Browser & PWA (Tablet / Laptop / Mobile)"]
-    CFPages["Cloudflare Pages (Static Vite+React SPA/PWA — planetlogi.com)"]
+    AdminClient["Staff Browser (ADMIN / CONTENT_EDITOR)"]
+    CFPages["Cloudflare Pages — planetlogi (planetlogi.yaskur.net)"]
+    CFAdminPages["Cloudflare Pages — planetlogi-admin (admin.planetlogi.yaskur.net + /api/* proxy)"]
     CFR2["Cloudflare R2 + CDN (Stories, TTS Audio, Videos, DB Backups — $0 Egress)"]
-    GoAPI["Go API Container (Chi/Huma + Auth + MathEngine + SSE/WS — api.planetlogi.com)"]
+    GoAPI["Go API Container (Chi/Huma + Auth + MathEngine + SSE/WS — api.yaskur.net)"]
     GoWorker["Go Worker Container (asynq: Leaderboards 5m, Midnight Streak, Rollover, Emails)"]
     PG[("PostgreSQL 16 (Primary Data + ACID Ledger + JSONB)")]
     Redis[("Redis 7 (Leaderboard ZSET, 25m Brain Timers, Rate Limit, asynq Queue)")]
 
     Client -->|"Static HTML/JS/CSS (<20ms Edge)"| CFPages
     Client -->|"Illustrations / TTS / Video"| CFR2
-    Client -->|"REST / SSE / WS (HttpOnly Cookie .planetlogi.com)"| GoAPI
+    Client -->|"REST / SSE / WS (Host-only HttpOnly Cookie)"| GoAPI
+    AdminClient -->|"Isolated SPA (No PWA)"| CFAdminPages
+    CFAdminPages -->|"/api/* proxy (Host-only HttpOnly Cookie)"| GoAPI
     GoAPI --> PG
     GoAPI --> Redis
     GoAPI --> CFR2
@@ -167,7 +173,8 @@ Managed via timestamped **`goose` SQL migrations** embedded by `apps/api/db/embe
 ### Primary Target (Phase 0–4 — Lean, Ultra-Fast, Zero Lock-In)
 | Component | Hosting Target | Region & Cost Profile |
 |---|---|---|
-| **Static Frontend & PWA (`apps/web`)** | **Cloudflare Pages** *(live deployment configured via `deploy-web.yml`; custom domain `planetlogi.com` planned)* | Global Edge incl. Jakarta & Singapore PoPs — **`$0`/mo**, unlimited bandwidth, built-in SPA fallback, build-time prerendered `/en` & `/id` marketing routes |
+| **Static Frontend & PWA (`apps/web`)** | **Cloudflare Pages** (`planetlogi`, `planetlogi.yaskur.net`) | Global Edge incl. Jakarta & Singapore PoPs — **`$0`/mo**, unlimited bandwidth, built-in SPA fallback, prerendered `/en` & `/id` marketing routes, edge `/admin` redirect worker |
+| **Admin Portal SPA (`apps/admin`)** | **Cloudflare Pages** (`planetlogi-admin`, `admin.planetlogi.yaskur.net`) | Separate Pages project with no PWA, first-party `/api/*` Pages Function proxy, host-only cookies, and `X-Robots-Tag: noindex, nofollow` |
 | **Go API + Go `asynq` Worker + PostgreSQL + Redis** | **VPS Docker Compose** *(live deployment configured via `deploy.yml`; `api.planetlogi.com` planned; optional Coolify/Railway/Fly.io)* | **Singapore (`sin`) or Jakarta (`cgk`)** — ~\$15–\$35/mo on VPS (4–8 GB RAM handles 5,000+ CCU easily in Go!) |
 | **Media, Stories, TTS & Daily DB Backups** | **Cloudflare R2 + Cloudflare CDN** (`assets.planetlogi.com`) | **`$0` egress**, automated encrypted daily `pg_dump` uploaded via Coolify/cron to R2 |
 | **DNS, TLS & DDoS Protection** | **Cloudflare DNS + Proxy** | Automatic SSL, WAF rate-limit rules, bot filtering |
@@ -262,7 +269,7 @@ Alert rules in `docker/monitoring/alerts.yml` (`planetlogi-api-alerts`) monitor:
 2. **Frontend Unit Tests (Vitest)**: 4 Math Tools interactions, i18n key parity (`pnpm i18n:check`), currency/number formatting, and UI accessibility primitives.
 3. **E2E Tests (Playwright)**: Critical journeys across Student, Parent, Teacher, and Admin CMS in both `en` and `id` across mobile (`375px`), tablet (`768px–1024px`), and desktop (`1440px+`).
 4. **CI/CD (GitHub Actions — `.github/workflows/`)**:
-   - **`ci.yml`** (PRs & `main`): change-tracked jobs — **Go API & Workers** (`go vet`, migrate + seed, `go test -race`, build binaries, OpenAPI contract sync), **OpenAPI & TS Schema Freshness** (`go run ./cmd/openapi` diff vs `packages/api-client/openapi.json` and generated `schema.d.ts`), **Web PWA & TS Packages** (`pnpm i18n:check`, `lint`, `typecheck`, `test`, `build`, `node scripts/ci/verify-pwa-dist.mjs`), and **Admin App & Shared Packages** (track/deploy validator tests, `check:boundaries`, `i18n:check`, lint/typecheck/test/build, `validate-admin-deploy.mjs --check-dist`, Playwright `admin-app` + `admin-session-isolation` on Chromium).
+   - **`ci.yml`** (PRs & `main`): change-tracked jobs — **Go API & Workers** (`go vet`, migrate + seed, `go test -race`, build binaries, OpenAPI contract sync), **OpenAPI & TS Schema Freshness** (`go run ./cmd/openapi` diff vs `packages/api-client/openapi.json` and generated `schema.d.ts`), **Web PWA & TS Packages** (`pnpm i18n:check`, `lint`, `typecheck`, `test`, `build`, `node scripts/ci/verify-pwa-dist.mjs`, `pnpm measure:portal`), and **Admin App & Shared Packages** (track/deploy/independent validator tests, `check:boundaries`, `pnpm i18n:check:packages`, lint/typecheck/test/build, `validate-admin-deploy.mjs --check-dist`, `pnpm verify:admin:independent`, Playwright `admin-app` + `admin-session-isolation` on Chromium).
    - **`visual-size-diff.yml`** (path-filtered PRs & manual dispatch): builds head and base `apps/web/dist`, captures 11 deterministic Chromium shots + pixel diffs (`scripts/ci/capture-and-compare-shots.mjs`), compares raw/gzip route & chunk sizes (`scripts/ci/compare-page-sizes.mjs`), uploads 14-day preview gallery artifact (`shots/index.html`), and posts/updates a sticky same-repo size-diff PR comment.
    - **`deploy-web.yml`** (path-filtered PRs, `main` pushes, manual dispatch): deploys static `apps/web/dist` via `pnpm dlx wrangler@3.90.0 pages deploy` to **Cloudflare Pages**. Requires secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and variable `VITE_API_BASE_URL` (validated as HTTPS via Python `urlsplit`; or `ALLOW_SAME_ORIGIN_API=true` for same-origin proxy setups). Production deploys are restricted to `refs/heads/main`; same-repo PR previews deploy to a per-PR preview branch with `X-Robots-Tag: noindex, nofollow`.
    - **`deploy-admin.yml`** (path-filtered strictly to `apps/admin/**`, consumed packages, `validate-admin-deploy.mjs`, `turbo.json`, `pnpm-lock.yaml`, and workflow file): builds and deploys `apps/admin/dist` + `apps/admin/functions/` to the separate `planetlogi-admin` Cloudflare Pages project. Requires `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, explicit HTTPS `ADMIN_SITE_ORIGIN` + `ADMIN_API_UPSTREAM_ORIGIN` for production (no static fallback defaults), and isolated HTTPS `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` (must differ from prod) for PR previews. See [admin-deployment-runbook.md](./admin-deployment-runbook.md).

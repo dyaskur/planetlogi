@@ -1,6 +1,7 @@
 // Fail when a hardcoded user-facing text literal is added in a TSX component.
 //
-// The parser walks non-test *.tsx files under apps/web/src and reports:
+// The parser walks non-test *.tsx files under apps/web/src and apps/admin/src
+// (whichever source directories exist in the current workspace) and reports:
 //   - JSX text nodes containing letters (excluding whitespace/punctuation/symbols)
 //   - user-facing JSX attributes (placeholder, aria-label, title, alt, label,
 //     aria-placeholder, aria-description, aria-roledescription, aria-valuetext)
@@ -285,11 +286,25 @@ export function scanDirectory(rootDir = DEFAULT_ROOT, options = {}) {
   return { files: files.length, violations };
 }
 
+export function resolveScanTargets({ webRoot = DEFAULT_ROOT, adminRoot = ADMIN_ROOT } = {}) {
+  const targets = [];
+  if (fs.existsSync(webRoot)) {
+    targets.push({ label: "apps/web/src", root: webRoot, baseline: LEGACY_BASELINE });
+  }
+  if (fs.existsSync(adminRoot)) {
+    targets.push({ label: "apps/admin/src", root: adminRoot, baseline: {} });
+  }
+  return targets;
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
-  const targets = [{ label: "apps/web/src", root: DEFAULT_ROOT, baseline: LEGACY_BASELINE }];
-  if (fs.existsSync(ADMIN_ROOT)) {
-    targets.push({ label: "apps/admin/src", root: ADMIN_ROOT, baseline: {} });
+  const targets = resolveScanTargets();
+  if (targets.length === 0) {
+    console.error(
+      "JSX literal check failed: no application source directories found (expected apps/web/src and/or apps/admin/src)."
+    );
+    process.exit(1);
   }
   let totalFiles = 0;
   const allViolations = [];

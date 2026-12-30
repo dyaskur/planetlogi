@@ -16,7 +16,10 @@ test("selects only admin track for admin-only changes", () => {
     admin: true,
   });
   for (const path of [
+    "apps/admin/src/features/schools/AdminSchoolsOnboarding.tsx",
     ".github/workflows/deploy-admin.yml",
+    "scripts/ci/verify-admin-independent.mjs",
+    "scripts/ci/verify-admin-independent.test.mjs",
     "tests/e2e/admin-global-setup.ts",
     "tests/e2e/admin-cms-durable.spec.ts",
     "tests/e2e/admin-session-isolation.spec.ts",
@@ -60,6 +63,7 @@ test("selects only web track for web-only, brain-games, and pwa script changes",
 
 test("selects both web and admin for shared frontend packages and root workspace config", () => {
   for (const path of [
+    "packages/auth/src/createAuthStore.ts",
     "packages/auth/src/roles.ts",
     "packages/i18n/locales/en/common.json",
     "packages/ui/src/components/GalaxyButton.tsx",

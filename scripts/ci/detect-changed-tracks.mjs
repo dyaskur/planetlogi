@@ -45,6 +45,8 @@ export function classifyChangedPaths(files) {
     if (
       file.startsWith("apps/admin/") ||
       file === ".github/workflows/deploy-admin.yml" ||
+      file === "scripts/ci/verify-admin-independent.mjs" ||
+      file === "scripts/ci/verify-admin-independent.test.mjs" ||
       file === "tests/e2e/playwright.admin.config.ts" ||
       file === "tests/e2e/admin-global-setup.ts" ||
       file === "tests/e2e/admin-app.spec.ts" ||

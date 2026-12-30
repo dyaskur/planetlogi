@@ -329,8 +329,7 @@ test.describe("Phase 5 PWA upgrade, edge worker redirect, and unconfigured prod 
         }
       }
 
-      // Restore networking and verify online transition discards query & fragment.
-      await context.setOffline(false);
+      // Register admin stub before restoring networking so the automatic reconnect redirect cannot race it.
       await page.route(`${ADMIN_ORIGIN}/**`, (route) =>
         route.fulfill({
           status: 200,
@@ -338,6 +337,9 @@ test.describe("Phase 5 PWA upgrade, edge worker redirect, and unconfigured prod 
           body: "<!doctype html><html><body><h1>Admin Stub</h1></body></html>",
         })
       );
+      await context.setOffline(false);
+      await expect(page).toHaveURL(`${ADMIN_ORIGIN}/id`);
+
       for (const [path, locale] of [
         ["/en/admin/schools?secret=1#frag", "en"],
         ["/id/admin?secret=2#frag", "id"],
