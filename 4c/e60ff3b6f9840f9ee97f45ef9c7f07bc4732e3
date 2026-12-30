@@ -1,0 +1,58 @@
+apps/web/src/routes/$locale/academy/examples/data/en/g2.json
+  s_da82b0f2999e18::t_2796ee00a0487e 213-216,276-279,481-499
+apps/api/internal/mathengine/engine_test.go
+  s_da82b0f2999e18::t_86348ebae70ffc 398,437-438
+apps/api/internal/mathengine/templates.go
+  s_da82b0f2999e18::t_86348ebae70ffc 172,271,376-377
+docs/diagram-audit-59.md
+  s_da82b0f2999e18::t_1b9b5ee01d9018 1-6,8-62
+  s_da82b0f2999e18::t_a510cbd4b32794 7
+apps/web/src/routes/$locale/academy/examples/data/en/g3.json
+  s_da82b0f2999e18::t_2796ee00a0487e 625-632,635-643,746-770,773-798
+apps/web/src/routes/$locale/academy/examples/data/id/g2.json
+  s_da82b0f2999e18::t_2796ee00a0487e 213-216,276-279,481-499
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  s_da82b0f2999e18::t_2796ee00a0487e 782-783,1307-1308,1382-1383
+apps/api/internal/mathengine/templates_g2.go
+  s_da82b0f2999e18::t_86348ebae70ffc 179
+apps/web/src/routes/$locale/academy/examples/data/en/g1.json
+  s_da82b0f2999e18::t_2796ee00a0487e 861-868
+apps/api/internal/mathengine/templates_g3.go
+  s_da82b0f2999e18::t_86348ebae70ffc 208,212-213,454-458,462-463
+apps/web/src/routes/$locale/academy/examples/data/id/g1.json
+  s_da82b0f2999e18::t_2796ee00a0487e 861-868
+apps/web/src/routes/$locale/academy/examples/data/id/g3.json
+  s_da82b0f2999e18::t_2796ee00a0487e 625-632,635-643,746-770,773-798
+apps/api/internal/mathengine/diagram_audit_test.go
+  s_da82b0f2999e18::t_77207411894ecd 1-72
+apps/api/internal/practicebank/bank.go
+  s_da82b0f2999e18::t_0e3d6bb4388b6e 7,125-155,164,204-208
+apps/api/internal/practicebank/bank_test.go
+  s_da82b0f2999e18::t_3e4f3e81ddb779 48-68
+apps/web/src/components/question-player/DiagramRenderer.test.tsx
+  s_da82b0f2999e18::t_f6774fa6b677e7 7,13,88-105,326-327
+apps/web/src/components/question-player/DiagramRenderer.tsx
+  s_da82b0f2999e18::t_5b9a08b9dba3f8 189-232,277-280,285,311,1047-1052,1080,1117-1122
+packages/i18n/locales/en/player.json
+  s_da82b0f2999e18::t_80026d63074ce8 72-85
+packages/i18n/locales/id/player.json
+  s_da82b0f2999e18::t_633ecb5f78fdbb 72-85
+tests/e2e/svg-diagrams-responsive.spec.ts
+  s_da82b0f2999e18::t_eb164360c6be81 21-56,717,729
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ce60ff3b6f9840f9ee97f45ef9c7f07bc4732e3",
+  "prompts": {},
+  "sessions": {
+    "s_da82b0f2999e18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c899-2e8b-7642-8c88-d393d9226ce4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
