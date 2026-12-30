@@ -1,9 +1,14 @@
+import { createReadStream, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { extname, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const at = (host: string, port: string) => `http://${host}:${port}`;
 const COMBINED = at(process.env.E2E_WEB_HOST ?? "localhost", process.env.E2E_WEB_PORT ?? "5173");
 const STUDENT = at(process.env.E2E_STUDENT_HOST ?? "learn.localhost", process.env.E2E_STUDENT_PORT ?? "5176");
 const PARENT = at(process.env.E2E_PARENT_HOST ?? "parent.localhost", process.env.E2E_PARENT_PORT ?? "5177");
+const TEACHER_PORTAL = at(process.env.E2E_TEACHER_HOST ?? "teacher.localhost", process.env.E2E_TEACHER_PORT ?? "5178");
 const LEARN = "https://learn.planetlogi.example";
 const TEACHER = "https://teacher.planetlogi.example";
 
@@ -108,6 +113,28 @@ test.describe("moving from the old site", () => {
     });
   }
 
+  test("reconnecting does not pull someone off the login form", async ({ page }) => {
+    await mockSession(page, null);
+    let offline = true;
+    await page.context().route("**/api/v1/auth/{me,refresh}", (route) =>
+      offline ? route.abort() : route.fulfill({ status: 401, json: {} })
+    );
+    await page.goto(`${COMBINED}/en/training`);
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    // Any in-app link to login; the header may hide its own on small screens.
+    await page.evaluate(() => {
+      history.pushState({}, "", "/en/login");
+    });
+    await page.locator("#loginId").fill("bima");
+    offline = false;
+    const checked = page.waitForResponse("**/api/v1/auth/refresh");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await checked;
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(`${COMBINED}/en/login`);
+    await expect(page.locator("#loginId")).toHaveValue("bima");
+  });
+
   test("activity pages never show the notice, and an admin sees it on teacher pages", async ({ page }) => {
     await mockSession(page, "ADMIN");
     await page.goto(`${COMBINED}/en/teacher`);
@@ -161,6 +188,114 @@ test.describe("installed apps", () => {
       await mockSession(page, null);
       await context.setOffline(false);
       await expect(page).toHaveURL(new RegExp(`${origin}/id/login`));
+    });
+  }
+});
+
+test.describe("bookmarks opened while signed out", () => {
+  for (const [name, origin, role, path] of [
+    ["Learn", STUDENT, "STUDENT", "/training?grade=3"],
+    ["Learn printing", STUDENT, "STUDENT", "/report/print?curriculum=ALL&grade=3&from=report"],
+    ["Teacher", TEACHER_PORTAL, "TEACHER", "/teacher/classes/c1/report/print"],
+  ] as const) {
+    test(`${name} opens the bookmarked page after signing in`, async ({ page }) => {
+      await mockSession(page, null, "id");
+      const user = { id: "u1", role, displayName: "Bima", preferredLocale: "id", timezone: "Asia/Jakarta", grade: 3 };
+      let signedIn = false;
+      await page.context().route("**/api/v1/auth/**", (route) => {
+        if (route.request().url().endsWith("/auth/login")) signedIn = true;
+        if (route.request().url().endsWith("/auth/logout")) signedIn = false;
+        return signedIn ? route.fulfill({ json: { user, ok: true } }) : route.fulfill({ status: 401, json: {} });
+      });
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(`${origin}/en/login?next=${encodeURIComponent(`/en${path}`)}`);
+      await page.locator("#loginId").fill("bima");
+      await page.locator("#password").fill("not-a-real-password");
+      await page.locator("#password").press("Enter");
+      // The account prefers Indonesian, so the page opens in that language.
+      await expect(page).toHaveURL(`${origin}/id${path}`);
+    });
+  }
+});
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
+  ".png": "image/png", ".webmanifest": "application/manifest+json",
+};
+
+/** Serves a portal build, and can switch to a "next release" with a changed page and worker. */
+async function serveReleases(slug: string) {
+  const root = resolve(__dirname, "../../apps/web/dist-portals", slug);
+  let release = 1;
+  const server = createServer((req, res) => {
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    const file = extname(path) ? resolve(root, `.${path}`) : resolve(root, "index.html");
+    res.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+    res.setHeader("Cache-Control", "no-store");
+    if (file.endsWith("index.html")) {
+      return res.end(readFileSync(file, "utf8").replace("<head>", `<head><meta name="release" content="${release}">`));
+    }
+    if (file.endsWith("/sw.js")) {
+      return res.end(
+        readFileSync(file, "utf8").replace(/(url:"index\.html",revision:")[^"]+/, `$1release-${release}`)
+      );
+    }
+    createReadStream(file).on("error", () => res.writeHead(404).end()).pipe(res);
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return {
+    origin: `http://localhost:${(server.address() as AddressInfo).port}`,
+    publish: () => (release = 2),
+    close: () => new Promise((done) => server.close(done)),
+  };
+}
+
+test.describe("updating an installed app", () => {
+  for (const [slug, role, home] of [
+    ["student", "STUDENT", "/en/dashboard"],
+    ["parent", "PARENT", "/en/parent"],
+  ] as const) {
+    test(`${slug} app moves to the next release and keeps saved work`, async ({ page, browserName }) => {
+      test.skip(browserName !== "chromium", "Service workers are only controllable in Chromium");
+      const site = await serveReleases(slug);
+      try {
+        await mockSession(page, role);
+        await page.goto(`${site.origin}/`);
+        await expect(page).toHaveURL(`${site.origin}${home}`);
+        await page.evaluate(async () => {
+          localStorage.setItem("pl_duel_u1_d1", "draft");
+          await navigator.serviceWorker.ready;
+        });
+        await page.reload();
+        await expect(page.locator('meta[name="release"]')).toHaveAttribute("content", "1");
+        expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+        site.publish();
+        await page.evaluate(async () => {
+          await (await navigator.serviceWorker.getRegistration())!.update();
+        });
+        await expect
+          .poll(async () => {
+            await page.goto(`${site.origin}/`);
+            return page.locator('meta[name="release"]').getAttribute("content");
+          })
+          .toBe("2");
+        await expect(page).toHaveURL(`${site.origin}${home}`);
+        expect(await page.evaluate(() => localStorage.getItem("pl_duel_u1_d1"))).toBe("draft");
+
+        const cached = await page.evaluate(async () => {
+          await fetch("/api/v1/auth/logout", { method: "POST" });
+          const urls: string[] = [];
+          for (const name of await caches.keys()) {
+            for (const request of await (await caches.open(name)).keys()) urls.push(new URL(request.url).pathname);
+          }
+          return urls;
+        });
+        expect(cached.length).toBeGreaterThan(0);
+        expect(cached.filter((url) => url.startsWith("/api/"))).toEqual([]);
+      } finally {
+        await site.close();
+      }
     });
   }
 });

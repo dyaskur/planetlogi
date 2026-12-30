@@ -23,6 +23,16 @@ const STUDENT_ONLY_ROUTE_PREFIXES = [
   "apps/web/src/routes/$locale/report/ReportPage",
 ];
 
+// Specs and entry files covered by playwright.family.config.ts. They need the browser job even
+// when no portal has to be rebuilt or redeployed.
+const FAMILY_E2E_FILES = new Set([
+  "apps/web/src/main.tsx",
+  "apps/web/src/router.tsx",
+  "tests/e2e/portal-move.spec.ts",
+  "tests/e2e/school-teacher.spec.ts",
+  "tests/e2e/teacher-portal.spec.ts",
+]);
+
 function enableAllPortals(tracks) {
   tracks.web = true;
   tracks.portalPublic = true;
@@ -48,11 +58,13 @@ export function classifyChangedPaths(files) {
     portalStudent: false,
     portalParent: false,
     portalTeacher: false,
+    familyE2e: false,
   };
 
   for (const raw of files) {
     const file = raw.trim();
     if (!file) continue;
+    if (FAMILY_E2E_FILES.has(file)) tracks.familyE2e = true;
 
     if (file === ".github/workflows/ci.yml" || file === "scripts/ci/detect-changed-tracks.mjs") {
       enableAll(tracks);
@@ -271,6 +283,7 @@ function writeOutputs(tracks, outputPath) {
     `portal_student=${tracks.portalStudent}`,
     `portal_parent=${tracks.portalParent}`,
     `portal_teacher=${tracks.portalTeacher}`,
+    `family_e2e=${tracks.familyE2e}`,
   ].join("\n");
   if (outputPath) {
     appendFileSync(outputPath, `${lines}\n`, "utf8");
@@ -299,6 +312,7 @@ function main() {
         portalStudent: true,
         portalParent: true,
         portalTeacher: true,
+        familyE2e: true,
       },
       outputPath
     );

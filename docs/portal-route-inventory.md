@@ -14,7 +14,7 @@ All four independent entry points live under `apps/web/src/portals/{public,stude
 
 | Route path (`/$locale/...`) | Owner portal | Also served in | Auth / Roles | Allowed params | Local expiry / session policy | Legacy combined fallback | Target host (Phases 8–10) |
 |---|---|---|---|---|---|---|---|
-| `/` | Root redirect | `public`→`/landing`, others→`/login` | Public | — | None | `detectInitialLocale()` → `/$locale/login` | Host-local |
+| `/` | Root redirect | `public`→`/landing`, others→`/$locale` (portal home, then login when signed out) | Public | — | None | `detectInitialLocale()` → `/$locale/login` | Host-local |
 | `/$locale` | `public` | All (redirect to portal home) | Public / Auth | `locale` (`en`/`id`) | None | `LandingPage` | Host-local |
 | `/$locale/landing` | `public` | Combined `web` | Public | `locale` | Prerendered static HTML (EN/ID); no SW | `LandingPage` | `planetlogi.yaskur.net` |
 | `/$locale/portals` | `public` | — | Public | `locale` | Chooser cards; locale-only handoffs | Not in combined `web` | `planetlogi.yaskur.net` |
@@ -72,7 +72,7 @@ All four independent entry points live under `apps/web/src/portals/{public,stude
 | `apps/api/internal/modules/profile/digest.go` (`BuildWeeklyDigestWithOrigins`) | `{DIGEST_UNSUBSCRIBE_ORIGIN}/api/v1/parent/digest/unsubscribe?token=<token>` | Active direct Go API endpoint (`GET`/`POST`; `portal-edge-worker.mjs` also permits forwarding `HEAD` with stripped `Cookie`/`Authorization`) | Uses `DIGEST_UNSUBSCRIBE_ORIGIN` (point at Go API origin or a host with a verified `/api/*` proxy); `portal-edge-worker.mjs` and `csrfOriginMiddleware` exempt exact path (`Origin: null` from `no-referrer` confirmation form allowed only here; `Cookie`/`Authorization` stripped by worker; non-null foreign `Origin` still returns `403`). |
 | Password recovery (`ForgotPasswordPage.tsx`) | `/{locale}/forgot-password` | Active 6-digit OTP flow (`/api/v1/auth/password-reset/{request,confirm}`) | No email link tokens; supported locally on `student`, `parent`, and `teacher` portals. |
 | Legacy admin bookmarks | `/{locale}/admin`, `/{locale}/admin/$` | Active edge `_worker.js` + `AdminPortalRedirectPage.tsx` | Always strips query strings and emits `#` fragment to block RFC 9110 §10.2.2 inheritance. |
-| Cross-portal navigation (`portalUrls.ts`) | `/{locale}[/login \| /register \| /forgot-password \| /pricing \| /help \| /whats-new]` | Strict allowlisted route names + HTTPS raw-origin validation | `buildCurrentStudentUrl` falls back from `VITE_STUDENT_URL` to `VITE_PUBLIC_URL` during the Phase 8 pilot (until Phase 9). Safe `?next=` return paths are restricted to `PARENT_ALLOWED_RETURN_PREFIXES` via `returnPath.ts` (#103 partial). |
+| Cross-portal navigation (`portalUrls.ts`) | `/{locale}[/login \| /register \| /forgot-password \| /pricing \| /help \| /whats-new]` | Strict allowlisted route names + HTTPS raw-origin validation | `buildCurrentStudentUrl` falls back from `VITE_STUDENT_URL` to `VITE_PUBLIC_URL` during the Phase 8 pilot (until Phase 9). Safe `?next=` return paths use one allowlist per portal in `returnPath.ts`. The combined site still uses the parent list (#103 partial). |
 
 ---
 

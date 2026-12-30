@@ -31,6 +31,8 @@ const authMock = vi.hoisted(() => ({
   hydrate: vi.fn(async () => {}),
 }));
 
+vi.mock("../../store/signedInThisVisit", () => ({ wasSignedInThisVisit: () => false }));
+
 vi.mock("../../store/authStore", () => {
   const listeners = new Set<() => void>();
   let snapshotCache: { ref: Record<string, unknown> | null; snap: Record<string, unknown> } | null = null;

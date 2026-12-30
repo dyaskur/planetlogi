@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   PARENT_ALLOWED_RETURN_PREFIXES,
+  STUDENT_ALLOWED_RETURN_PREFIXES,
+  TEACHER_ALLOWED_RETURN_PREFIXES,
   parseParentAssignChildId,
   parseParentAssignSkill,
+  resolveReturnPath,
   rewriteReturnPathLocale,
   sanitizeReturnPath,
 } from "./returnPath";
@@ -81,5 +84,21 @@ describe("returnPath", () => {
     expect(parseParentAssignChildId("child-bima")).toBe("child-bima");
     expect(parseParentAssignChildId("../other")).toBeUndefined();
     expect(parseParentAssignChildId(42)).toBeUndefined();
+  });
+
+  it("returns students and teachers to their page in the account's language", () => {
+    expect(
+      resolveReturnPath("/en/training?curriculum=ALL&grade=3&token=x", "id", STUDENT_ALLOWED_RETURN_PREFIXES)
+    ).toBe("/id/training?curriculum=ALL&grade=3");
+    expect(resolveReturnPath("/id/astro-quiz/print/ABC-1", "id", STUDENT_ALLOWED_RETURN_PREFIXES)).toBe(
+      "/id/astro-quiz/print/ABC-1"
+    );
+    expect(
+      resolveReturnPath("/en/teacher/classes/c1/report/print", "en", TEACHER_ALLOWED_RETURN_PREFIXES)
+    ).toBe("/en/teacher/classes/c1/report/print");
+    for (const bad of ["/en/parent", "/en/teacher/classes", "//evil.example/en/training", "/en/trainingx", null]) {
+      expect(resolveReturnPath(bad, "en", STUDENT_ALLOWED_RETURN_PREFIXES)).toBeNull();
+    }
+    expect(resolveReturnPath("/en/training", "en", TEACHER_ALLOWED_RETURN_PREFIXES)).toBeNull();
   });
 });

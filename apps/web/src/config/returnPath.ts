@@ -8,6 +8,51 @@ export const PARENT_ALLOWED_RETURN_PREFIXES = [
   "/help/tickets",
 ] as const;
 
+/** The portal's own home is left out, because login goes there anyway. */
+export const STUDENT_ALLOWED_RETURN_PREFIXES = [
+  "/daily-orbit",
+  "/streak",
+  "/training",
+  "/report",
+  "/exp-level",
+  "/academy",
+  "/astro-quiz",
+  "/super-nova",
+  "/stories",
+  "/astro-buddy",
+  "/showcase",
+  "/achievement",
+  "/star-duels",
+  "/star-crew",
+  "/events",
+  "/brain-galaxy",
+  "/assignments",
+  "/profile-settings",
+  "/help/tickets",
+] as const;
+
+export const TEACHER_ALLOWED_RETURN_PREFIXES = [
+  "/teacher/classes",
+  "/profile-settings",
+  "/help/tickets",
+] as const;
+
+const LINK_PARAMS = [
+  "curriculum", "grade", "skill", "difficulty", "mode", "lesson", "question", "step", "tab",
+  "childId", "from",
+];
+const LINK_VALUE_RE = /^[A-Za-z0-9._:-]{1,64}$/;
+
+/** Keeps only the parameters that pages read from links. Each page validates the values itself. */
+export function pickLinkParams(params: URLSearchParams): URLSearchParams {
+  const kept = new URLSearchParams();
+  for (const key of LINK_PARAMS) {
+    const value = params.get(key);
+    if (value && LINK_VALUE_RE.test(value)) kept.set(key, value);
+  }
+  return kept;
+}
+
 const LOOP_PREFIXES = ["/login", "/register", "/forgot-password", "/admin"] as const;
 const SAFE_CODE_RE = /^[a-zA-Z0-9._-]{1,64}$/;
 const ALLOWED_CURRICULA = new Set([
@@ -36,6 +81,10 @@ function hasControlOrUnsafeEncoding(value: string): boolean {
     lower.includes("%5c") ||
     lower.includes("%00")
   );
+}
+
+export function parseLoginSearch(raw: Record<string, unknown>): { next?: string } {
+  return { next: typeof raw.next === "string" && raw.next.trim() ? raw.next.trim() : undefined };
 }
 
 export function parseParentAssignSkill(raw: unknown): string | undefined {
@@ -94,7 +143,7 @@ export function sanitizeReturnPath(
   }
 
   const parsedParams = new URLSearchParams(rawQuery);
-  const kept = new URLSearchParams();
+  let kept = new URLSearchParams();
 
   if (routeSuffix === "/parent/assignments/new") {
     const skill = parseParentAssignSkill(parsedParams.get("skill"));
@@ -118,8 +167,22 @@ export function sanitizeReturnPath(
     if (from === "parent" || from === "report") {
       kept.set("from", from);
     }
+  } else if (["/training", "/academy", "/star-duels"].includes(routeSuffix)) {
+    kept = pickLinkParams(parsedParams);
   }
 
   const qs = kept.toString();
   return qs ? `${pathname}?${qs}` : pathname;
+}
+
+/** The validated page to open after signing in, in the account's language, or null for the default. */
+export function resolveReturnPath(
+  raw: string | undefined | null,
+  targetLocale: Locale,
+  allowedPrefixes: readonly string[]
+): string | null {
+  const path =
+    sanitizeReturnPath(raw, { locale: "en", allowedPrefixes }) ??
+    sanitizeReturnPath(raw, { locale: "id", allowedPrefixes });
+  return path && rewriteReturnPathLocale(path, targetLocale);
 }

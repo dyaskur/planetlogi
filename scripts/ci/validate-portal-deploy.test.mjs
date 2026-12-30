@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { validatePortalDeployConfig } from "./validate-portal-deploy.mjs";
+import { validatePortalDeployConfig, validatePortalUrls } from "./validate-portal-deploy.mjs";
 
 test("accepts valid production and isolated preview portal configs", () => {
   const prod = validatePortalDeployConfig({
@@ -107,4 +107,19 @@ test("rejects project collisions, malformed origins, and shared prod preview API
       }),
     /must differ/
   );
+});
+
+test("rejects portal links that share an address or miss their portal", () => {
+  const siteOrigin = "https://planetlogi.example";
+  const STUDENT = "https://learn.planetlogi.example";
+  const PARENT = "https://parent.planetlogi.example";
+  const siteOrigins = { STUDENT, PARENT };
+  assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { STUDENT, PARENT, TEACHER: "" }, siteOrigins }), {
+    STUDENT,
+    PARENT,
+    TEACHER: "",
+  });
+  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT, PARENT: STUDENT } }), /same address/);
+  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT: siteOrigin } }), /same address/);
+  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT: PARENT }, siteOrigins }), /must match/);
 });

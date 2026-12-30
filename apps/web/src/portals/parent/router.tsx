@@ -23,7 +23,7 @@ import { HelpTicketsPage } from "../../routes/$locale/help/HelpTicketsPage";
 import { PricingPage } from "../../routes/$locale/pricing/PricingPage";
 import { WhatsNewPage } from "../../routes/$locale/whats-new/WhatsNewPage";
 import { AdminPortalRedirectPage } from "../../routes/$locale/admin-redirect/AdminPortalRedirectPage";
-import { parseParentAssignChildId, parseParentAssignSkill } from "../../config/returnPath";
+import { parseLoginSearch, parseParentAssignChildId, parseParentAssignSkill } from "../../config/returnPath";
 import { PortalLocaleLayout, PortalRootLayout } from "../shared/PortalRootLayout";
 import { PortalNotFound } from "../shared/PortalNotFound";
 import { ParentLockGate } from "./ParentLockGate";
@@ -59,9 +59,7 @@ const localeIndexRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => localeRoute,
   path: "/login",
-  validateSearch: (raw: Record<string, unknown>): { next?: string } => ({
-    next: typeof raw.next === "string" && raw.next.trim() ? raw.next.trim() : undefined,
-  }),
+  validateSearch: parseLoginSearch,
   component: function ParentLoginView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
     const search = loginRoute.useSearch();

@@ -5,6 +5,32 @@ import { validateHttpsOrigin } from "./validate-admin-deploy.mjs";
 
 const PROJECT_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+/**
+ * Checks the addresses that link one site to the others. Two sites sharing an address, or an
+ * address that is not where that portal is deployed, would send people to the wrong place.
+ */
+export function validatePortalUrls({ siteOrigin, urls, siteOrigins = {} }) {
+  const seen = new Map([[siteOrigin.toLowerCase(), "this site"]]);
+  const result = {};
+  for (const [name, raw] of Object.entries(urls)) {
+    const value = String(raw ?? "").trim();
+    if (value === "") {
+      result[name] = "";
+      continue;
+    }
+    const url = validateHttpsOrigin(value, `VITE_${name}_URL`);
+    const taken = seen.get(url.toLowerCase());
+    if (taken) throw new Error(`VITE_${name}_URL has the same address as ${taken}: ${url}`);
+    const deployed = String(siteOrigins[name] ?? "").trim();
+    if (deployed && validateHttpsOrigin(deployed, `${name}_SITE_ORIGIN`).toLowerCase() !== url.toLowerCase()) {
+      throw new Error(`VITE_${name}_URL (${url}) must match ${name}_SITE_ORIGIN (${deployed})`);
+    }
+    seen.set(url.toLowerCase(), `VITE_${name}_URL`);
+    result[name] = url;
+  }
+  return result;
+}
+
 export function validatePortalDeployConfig({
   portal,
   mode,
@@ -89,6 +115,12 @@ function main() {
     siteOrigin: process.env.PORTAL_SITE_ORIGIN,
     apiUpstreamOrigin: process.env.PORTAL_API_UPSTREAM_ORIGIN,
     previewApiUpstreamOrigin: process.env.PORTAL_PREVIEW_API_UPSTREAM_ORIGIN,
+  });
+  const names = ["PUBLIC", "ADMIN", "STUDENT", "PARENT", "TEACHER"];
+  validatePortalUrls({
+    siteOrigin: result.siteOrigin,
+    urls: Object.fromEntries(names.map((name) => [name, process.env[`VITE_${name}_URL`]])),
+    siteOrigins: Object.fromEntries(names.map((name) => [name, process.env[`LINK_${name}_SITE_ORIGIN`]])),
   });
   console.log(JSON.stringify(result, null, 2));
 }

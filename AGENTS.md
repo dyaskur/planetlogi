@@ -103,6 +103,11 @@ Before marking a PR ready for review / merge, confirm:
 - **Commit format**: `<type>(<scope>): [<ISSUE-OR-TASK-ID>] <concise summary>`
   - Example: `feat(daily-orbit): [ISSUE-212] implement Astro Buddy save state`
 - **Small, Frequent Merges**: Merge completed atomic tasks into `main` promptly so downstream dependent tasks unblock quickly.
+- **Review Before Merge**: every PR follows this process, including when the user asks for autonomous work:
+  1. After opening the PR, start a review subthread with Codex `gpt-6.3-astra`. If Codex is rate-limited, use Antigravity `gemini-4-neon` (provider instance `antigravity`), and return to Codex when its limit resets.
+  2. Wait for CodeRabbit and the other reviewers. CodeRabbit reviews once per PR. If it is rate-limited, comment `@coderabbitai review` when the limit ends.
+  3. Check each finding, fix the real ones, and have the subthread reviewer review the changes again. Repeat until no blockers remain.
+  4. Merge only after at least 2 completed reviews. A rate-limited, skipped or neutral check does not count.
 - **Squash Merge Only**: ALWAYS use **squash merge** (`gh pr merge --squash` / GitHub `squash` method) when merging PRs into `main` to keep commit history clean and linear. Never use regular merge commits or messy multi-commit merges into `main`.
 
 ---

@@ -12,13 +12,20 @@ import { MOVED_PORTALS, movedLoginUrl } from "../../../../config/portalMove";
 import { buildPortalUrl } from "../../../../config/portalUrls";
 import {
   PARENT_ALLOWED_RETURN_PREFIXES,
-  rewriteReturnPathLocale,
-  sanitizeReturnPath,
+  STUDENT_ALLOWED_RETURN_PREFIXES,
+  TEACHER_ALLOWED_RETURN_PREFIXES,
+  resolveReturnPath,
 } from "../../../../config/returnPath";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
 
 export type LoginPortalMode = "all" | "student" | "parent" | "teacher";
+
+const RETURN_PREFIXES = {
+  student: STUDENT_ALLOWED_RETURN_PREFIXES,
+  parent: PARENT_ALLOWED_RETURN_PREFIXES,
+  teacher: TEACHER_ALLOWED_RETURN_PREFIXES,
+} as const;
 
 const FALLBACK_FEED: LiveFeedItem[] = [
   { id: "f1", maskedName: "Raka S.", grade: 1, avatarId: "astro_fox", points: 3, sourceLabel: "Daily Orbit", submittedAt: "" },
@@ -123,7 +130,11 @@ export function LoginPage({
   async function handleLocaleToggle() {
     const nextLocale: Locale = locale === "en" ? "id" : "en";
     await setAppLocale(nextLocale);
-    void navigate({ to: "/$locale/login", params: { locale: nextLocale } });
+    void navigate({
+      to: "/$locale/login",
+      params: { locale: nextLocale },
+      search: (nextPath ? { next: nextPath } : {}) as never,
+    });
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -136,42 +147,18 @@ export function LoginPage({
       setUser(res.user);
       const targetLocale = res.user.preferredLocale ?? locale;
       await setAppLocale(targetLocale);
-      if (portalMode === "student") {
+      const destination =
+        portalMode !== "all" ? portalMode : res.user.role === "PARENT" ? "parent" : null;
+      const safeNext =
+        destination && resolveReturnPath(nextPath, targetLocale, RETURN_PREFIXES[destination]);
+      if (safeNext) {
+        void navigate({ href: safeNext });
+      } else if (destination === "student") {
         void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
-      } else if (portalMode === "parent") {
-        const validated =
-          sanitizeReturnPath(nextPath, {
-            locale,
-            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-          }) ??
-          sanitizeReturnPath(nextPath, {
-            locale: targetLocale,
-            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-          });
-        const safeNext = validated ? rewriteReturnPathLocale(validated, targetLocale) : null;
-        if (safeNext) {
-          void navigate({ href: safeNext });
-        } else {
-          void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
-        }
-      } else if (portalMode === "teacher") {
+      } else if (destination === "parent") {
+        void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+      } else if (destination === "teacher") {
         void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
-      } else if (res.user.role === "PARENT") {
-        const validated =
-          sanitizeReturnPath(nextPath, {
-            locale,
-            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-          }) ??
-          sanitizeReturnPath(nextPath, {
-            locale: targetLocale,
-            allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-          });
-        const safeNext = validated ? rewriteReturnPathLocale(validated, targetLocale) : null;
-        if (safeNext) {
-          void navigate({ href: safeNext });
-        } else {
-          void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
-        }
       } else if (res.user.role === "TEACHER" || res.user.role === "SCHOOL_ADMIN") {
         void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
       } else if (res.user.role === "ADMIN" || res.user.role === "CONTENT_EDITOR") {

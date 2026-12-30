@@ -1,11 +1,22 @@
 import { useState, type ReactNode } from "react";
-import { Link, Navigate, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n/config";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { buildCurrentStudentUrl, buildPortalUrl, type PortalKey } from "../../config/portalUrls";
-import { PARENT_ALLOWED_RETURN_PREFIXES, sanitizeReturnPath } from "../../config/returnPath";
+import { LoginRedirect } from "../../components/auth/LoginRedirect";
+import {
+  PARENT_ALLOWED_RETURN_PREFIXES,
+  STUDENT_ALLOWED_RETURN_PREFIXES,
+  TEACHER_ALLOWED_RETURN_PREFIXES,
+} from "../../config/returnPath";
 import { useAuthStore } from "../../store/authStore";
+
+const RETURN_PREFIXES = {
+  student: STUDENT_ALLOWED_RETURN_PREFIXES,
+  parent: PARENT_ALLOWED_RETURN_PREFIXES,
+  teacher: TEACHER_ALLOWED_RETURN_PREFIXES,
+} as const;
 
 function resolveExpectedPortalForRole(role: string): PortalKey | null {
   switch (role) {
@@ -81,22 +92,7 @@ export function PortalRoleGate({
   }
   if (!hydrated) return null;
   if (!user) {
-    if (portal === "parent" && typeof window !== "undefined") {
-      const safeNext = sanitizeReturnPath(
-        `${window.location.pathname}${window.location.search}`,
-        { locale, allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES }
-      );
-      if (safeNext) {
-        return (
-          <Navigate
-            to="/$locale/login"
-            params={{ locale }}
-            search={{ next: safeNext } as never}
-          />
-        );
-      }
-    }
-    return <Navigate to="/$locale/login" params={{ locale }} />;
+    return <LoginRedirect locale={locale} returnPrefixes={RETURN_PREFIXES[portal]} />;
   }
   if (hideOnExpiry && sessionExpired) {
     return (

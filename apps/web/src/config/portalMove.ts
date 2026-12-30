@@ -1,12 +1,14 @@
 import { buildPortalUrl, resolvePortalOrigin } from "./portalUrls";
+import { pickLinkParams } from "./returnPath";
 
 export type MovedPortal = "student" | "parent" | "teacher";
 
 export const MOVED_PORTALS: readonly MovedPortal[] = ["student", "parent", "teacher"];
 
+// `report` is missing because students and parents both use that page.
 const SEGMENT_OWNER = new Map<string, MovedPortal>([
   ...[
-    "dashboard", "daily-orbit", "streak", "training", "report", "exp-level", "academy",
+    "dashboard", "daily-orbit", "streak", "training", "exp-level", "academy",
     "astro-quiz", "super-nova", "stories", "astro-buddy", "showcase", "achievement",
     "star-duels", "star-crew", "events", "brain-galaxy",
   ].map((segment): [string, MovedPortal] => [segment, "student"]),
@@ -15,11 +17,6 @@ const SEGMENT_OWNER = new Map<string, MovedPortal>([
 ]);
 
 const PATH_RE = /^\/(?:en|id)((?:\/[A-Za-z0-9._-]{1,64})+)\/?$/;
-const VALUE_RE = /^[A-Za-z0-9._:-]{1,64}$/;
-const ALLOWED_PARAMS = [
-  "curriculum", "grade", "skill", "difficulty", "mode", "lesson", "question", "step", "tab",
-  "childId", "from",
-];
 
 export function portalForRole(role: string | undefined): MovedPortal | null {
   if (role === "STUDENT") return "student";
@@ -42,12 +39,7 @@ export function buildMovedUrl(pathname: string, search: string): string | null {
 
   const origin = resolvePortalOrigin(portal, { allowDevDefault: false });
   if (!origin) return null;
-  const kept = new URLSearchParams();
-  for (const key of ALLOWED_PARAMS) {
-    const value = params.get(key);
-    if (value && VALUE_RE.test(value)) kept.set(key, value);
-  }
-  const query = kept.toString();
+  const query = pickLinkParams(params).toString();
   return `${origin}${pathname}${query ? `?${query}` : ""}`;
 }
 
