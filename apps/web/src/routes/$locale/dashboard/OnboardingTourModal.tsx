@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { useAuthStore } from "../../../store/authStore";
+import { useDialogFocus } from "./useDialogFocus";
 
 const STEP_KEYS = [
   { icon: "🪐", titleKey: "onboarding.steps.pillarsTitle", descKey: "onboarding.steps.pillarsDesc" },
@@ -40,83 +40,15 @@ export interface OnboardingTourModalProps {
 
 export function OnboardingTourModal({ open, onClose }: OnboardingTourModalProps) {
   const { t } = useTranslation("dashboard");
-  const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const [step, setStep] = useState(0);
   const dialogRef = useRef<HTMLDivElement | null>(null);
-  const openerRef = useRef<HTMLElement | null>(null);
-  const wasOpenRef = useRef(false);
 
   const handleFinish = useCallback(() => {
     setStep(0);
     onClose();
   }, [onClose]);
 
-  useEffect(() => {
-    if (!open) return;
-    if (!wasOpenRef.current) {
-      wasOpenRef.current = true;
-      const active = document.activeElement;
-      openerRef.current =
-        !useAuthStore.getState().sessionExpired &&
-        active instanceof HTMLElement &&
-        active !== document.body &&
-        active !== document.documentElement &&
-        !dialogRef.current?.contains(active) &&
-        !active.closest('[role="dialog"]')
-          ? active
-          : null;
-    }
-    return () => {
-      wasOpenRef.current = false;
-      const opener = openerRef.current;
-      openerRef.current = null;
-      if (!useAuthStore.getState().sessionExpired && opener && opener.isConnected) {
-        opener.focus();
-      }
-    };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || sessionExpired) return;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    const getFocusable = () =>
-      Array.from(
-        dialog.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      );
-    const focusables = getFocusable();
-    (focusables[0] ?? dialog)?.focus();
-
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleFinish();
-        return;
-      }
-      if (e.key === "Tab" && dialog) {
-        const items = getFocusable();
-        if (items.length === 0) return;
-        const first = items[0]!;
-        const last = items[items.length - 1]!;
-        if (e.shiftKey) {
-          if (document.activeElement === first || !dialog.contains(document.activeElement)) {
-            e.preventDefault();
-            last.focus();
-          }
-        } else if (document.activeElement === last || !dialog.contains(document.activeElement)) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    }
-
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, sessionExpired, handleFinish]);
+  useDialogFocus({ open, dialogRef, onEscape: handleFinish, focusFirst: true });
 
   if (!open) return null;
 

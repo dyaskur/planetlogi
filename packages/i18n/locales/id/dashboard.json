@@ -63,7 +63,7 @@
     "saveError": "Gagal menyimpan target mingguan. Periksa angka target lalu coba lagi.",
     "validationQuestions": "Pilih target antara 5 hingga 500 soal.",
     "validationDays": "Pilih target antara 1 hingga 7 hari aktif.",
-    "countsNote": "Menghitung semua soal yang kamu jawab minggu ini. Runtutan Orbit hanya menghitung hari dengan Orbit Harian."
+    "countsNote": "Menghitung soal yang kamu jawab di Orbit Harian, Latihan Galaksi, dan Latihan Cepat minggu ini. Satu hari masuk Runtutan Orbit setelah 5 jawaban benar di Orbit Harian."
   },
   "onboarding": {
     "openBtn": "Tur Panduan",

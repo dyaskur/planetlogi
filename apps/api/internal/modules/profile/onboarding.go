@@ -309,7 +309,7 @@ type ProfileCheckLaterResponse struct {
 }
 
 // PostponeProfileCheck stores "later" with the account, so the student is not
-// asked again on another device.
+// asked again on another device. A repeated call keeps the date that still holds.
 func (s *Service) PostponeProfileCheck(ctx context.Context, actor auth.Principal) (ProfileCheckLaterResponse, error) {
 	if actor.Role != auth.RoleStudent {
 		return ProfileCheckLaterResponse{}, ErrStudentOnly
@@ -320,7 +320,10 @@ func (s *Service) PostponeProfileCheck(ctx context.Context, actor auth.Principal
 	var out ProfileCheckLaterResponse
 	err := s.pool.QueryRow(ctx, `
 		UPDATE student_profiles
-		SET profile_check_later_until = NOW() + make_interval(days => $2)
+		SET profile_check_later_until = CASE
+			WHEN profile_check_later_until > NOW() THEN profile_check_later_until
+			ELSE NOW() + make_interval(days => $2)
+		END
 		WHERE id = $1::uuid
 		RETURNING profile_check_later_until
 	`, actor.ID, ProfileCheckLaterDays).Scan(&out.ProfileCheckLaterUntil)

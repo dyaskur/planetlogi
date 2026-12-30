@@ -80,20 +80,23 @@ type StudentReportCard struct {
 	IncompleteCount int    `json:"incompleteCount"`
 	TotalSkills     int    `json:"totalSkills"`
 	AttemptedSkills int    `json:"attemptedSkills"`
-	// OverallProficiencyPct is CorrectAnswers out of AnsweredQuestions, so a skill
+	// OverallProficiencyPct is the plain average over practiced skills. Only web apps
+	// from before #304 show it; remove it once they are gone.
+	OverallProficiencyPct int `json:"overallProficiencyPct" doc:"Deprecated: average over practiced skills. Use overallCorrectPct"`
+	// OverallCorrectPct is CorrectAnswers out of AnsweredQuestions, so a skill
 	// with one answer counts for one answer. It is 0 while HasOverall is false.
-	OverallProficiencyPct int                  `json:"overallProficiencyPct"`
-	HasOverall            bool                 `json:"hasOverall" doc:"False until there is enough practice for one overall figure"`
-	AnsweredQuestions     int                  `json:"answeredQuestions" doc:"Latest answers counted over all practiced skills"`
-	CorrectAnswers        int                  `json:"correctAnswers"`
-	SkillsUntilOverall    int                  `json:"skillsUntilOverall"`
-	AnswersUntilOverall   int                  `json:"answersUntilOverall"`
-	WeeklyConsistency     WeeklyConsistency    `json:"weeklyConsistency"`
-	Streak                StreakSnapshot       `json:"streak"`
-	Strengths             []training.SkillView `json:"strengths"`
-	FocusAreas            []training.SkillView `json:"focusAreas"`
-	RecommendedLessons    []RecommendedLesson  `json:"recommendedLessons"`
-	Skills                []training.SkillView `json:"skills"`
+	OverallCorrectPct   int                  `json:"overallCorrectPct"`
+	HasOverall          bool                 `json:"hasOverall" doc:"False until there is enough practice for one overall figure"`
+	AnsweredQuestions   int                  `json:"answeredQuestions" doc:"Latest answers counted over all practiced skills"`
+	CorrectAnswers      int                  `json:"correctAnswers"`
+	SkillsUntilOverall  int                  `json:"skillsUntilOverall"`
+	AnswersUntilOverall int                  `json:"answersUntilOverall"`
+	WeeklyConsistency   WeeklyConsistency    `json:"weeklyConsistency"`
+	Streak              StreakSnapshot       `json:"streak"`
+	Strengths           []training.SkillView `json:"strengths"`
+	FocusAreas          []training.SkillView `json:"focusAreas"`
+	RecommendedLessons  []RecommendedLesson  `json:"recommendedLessons"`
+	Skills              []training.SkillView `json:"skills"`
 
 	// openLessonTitles maps a skill code to the localized title of its Space Academy
 	// lesson while that lesson is not finished yet. CSV export only, never serialized.
@@ -541,6 +544,30 @@ func sortByAdvice(skills []training.SkillView) {
 	})
 }
 
+// StrengthsAndFocusAreas picks at most limit skills for each list. The report card
+// and the parent page share it, so they never disagree about a skill.
+func StrengthsAndFocusAreas(skills []training.SkillView, limit int) (strengths, focusAreas []training.SkillView) {
+	strengths, focusAreas = []training.SkillView{}, []training.SkillView{}
+	for _, sk := range skills {
+		switch {
+		case sk.AttemptsCount < EarlyDataAnswers:
+			// Too few answers to say either.
+		case sk.ProficiencyTier == training.TierMastery:
+			strengths = append(strengths, sk)
+		case adviceRank(sk) != adviceCurriculum:
+			focusAreas = append(focusAreas, sk)
+		}
+	}
+	sort.SliceStable(strengths, func(i, j int) bool {
+		if strengths[i].ProficiencyPct != strengths[j].ProficiencyPct {
+			return strengths[i].ProficiencyPct > strengths[j].ProficiencyPct
+		}
+		return strengths[i].Name < strengths[j].Name
+	})
+	sortByAdvice(focusAreas)
+	return strengths[:min(limit, len(strengths))], focusAreas[:min(limit, len(focusAreas))]
+}
+
 func (h *Handler) recommendLessonsForSkills(lookup map[string]academyLessonMeta, skills []training.SkillView, limit int) []RecommendedLesson {
 	if limit <= 0 {
 		return []RecommendedLesson{}
@@ -694,39 +721,22 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 		return StudentReportCard{}, err
 	}
 
-	strengths := make([]training.SkillView, 0, 5)
-	focusCandidates := make([]training.SkillView, 0)
-	attemptedSkills := 0
+	strengths, focusAreas := StrengthsAndFocusAreas(prof.Skills, 5)
+	attemptedSkills, sumPct := 0, 0
 	answered, correct := 0, 0
 	for _, sk := range prof.Skills {
 		if sk.AttemptsCount > 0 {
 			attemptedSkills++
 			answered += sk.AttemptsCount
 			correct += sk.CorrectCount
+			sumPct += sk.ProficiencyPct
 		}
-		if sk.AttemptsCount < EarlyDataAnswers {
-			continue
-		}
-		if sk.ProficiencyTier == training.TierMastery {
-			strengths = append(strengths, sk)
-		} else if adviceRank(sk) != adviceCurriculum {
-			focusCandidates = append(focusCandidates, sk)
-		}
-	}
-	sort.SliceStable(strengths, func(i, j int) bool {
-		if strengths[i].ProficiencyPct != strengths[j].ProficiencyPct {
-			return strengths[i].ProficiencyPct > strengths[j].ProficiencyPct
-		}
-		return strengths[i].Name < strengths[j].Name
-	})
-	if len(strengths) > 5 {
-		strengths = strengths[:5]
-	}
-	sortByAdvice(focusCandidates)
-	if len(focusCandidates) > 5 {
-		focusCandidates = focusCandidates[:5]
 	}
 
+	averagePct := 0
+	if attemptedSkills > 0 {
+		averagePct = (sumPct + attemptedSkills/2) / attemptedSkills
+	}
 	overallPct := 0
 	skillsUntilOverall := max(0, overallMinSkills-attemptedSkills)
 	answersUntilOverall := max(0, overallMinAnswers-answered)
@@ -776,7 +786,8 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 		IncompleteCount:       prof.IncompleteCount,
 		TotalSkills:           len(prof.Skills),
 		AttemptedSkills:       attemptedSkills,
-		OverallProficiencyPct: overallPct,
+		OverallProficiencyPct: averagePct,
+		OverallCorrectPct:     overallPct,
 		HasOverall:            hasOverall,
 		AnsweredQuestions:     answered,
 		CorrectAnswers:        correct,
@@ -785,7 +796,7 @@ func (h *Handler) BuildStudentReportCard(ctx context.Context, actor auth.Princip
 		WeeklyConsistency:     weekly,
 		Streak:                st,
 		Strengths:             strengths,
-		FocusAreas:            focusCandidates,
+		FocusAreas:            focusAreas,
 		RecommendedLessons:    recs,
 		Skills:                prof.Skills,
 		openLessonTitles:      openLessonTitles,

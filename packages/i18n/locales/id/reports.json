@@ -88,6 +88,7 @@
     "needSkills_other": "Latih {{count}} keterampilan lagi.",
     "needAnswers_one": "Jawab {{count}} soal lagi.",
     "needAnswers_other": "Jawab {{count}} soal lagi.",
+    "latestAnswersNote": "Setiap keterampilan menghitung 20 jawaban terakhir.",
     "notPracticed": "Belum dilatih",
     "earlyData": "Data awal",
     "earlyDataNote": "Data awal: kurang dari 5 jawaban, belum cukup untuk disebut keunggulan atau area fokus."
@@ -104,7 +105,7 @@
     "privacyNote": "Nama siswa disamarkan demi privasi anak. Nama pengguna, email, dan kata sandi tidak pernah disertakan dalam ekspor.",
     "activeStudents": "Siswa Aktif",
     "alumniStudents": "Alumni: {{count}}",
-    "classAvgMastery": "Rata-rata Penguasaan Kelas",
+    "classAvgMastery": "Rata-rata jawaban benar kelas",
     "noAttemptsYet": "Belum ada percobaan tercatat",
     "avgWeeklyActive": "Rata-rata Hari Aktif Mingguan",
     "weeklyDaysOutOf7": "{{days}} / 7 hari",
@@ -128,7 +129,7 @@
       "weekly": "Aktif 7 Hari",
       "attempted": "Dicoba",
       "mastery": "Mahir",
-      "avgMastery": "Rata-rata"
+      "avgMastery": "Jawaban benar"
     },
     "statusActive": "Aktif",
     "statusAlumni": "Alumni"

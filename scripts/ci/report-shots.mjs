@@ -92,7 +92,8 @@ function makeCard(locale, skills) {
     totalSkills: 6,
     attemptedSkills: 4,
     // Four of the five skills needed for a total, so the card says what is missing.
-    overallProficiencyPct: 0,
+    overallProficiencyPct: 42,
+    overallCorrectPct: 0,
     hasOverall: false,
     answeredQuestions: skills.reduce((sum, sk) => sum + sk.attemptsCount, 0),
     correctAnswers: skills.reduce((sum, sk) => sum + sk.correctCount, 0),

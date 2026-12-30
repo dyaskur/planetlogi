@@ -1074,17 +1074,7 @@ func (s *Service) GetParentOverview(ctx context.Context, actor auth.Principal, l
 		ov.CompetentCount = prof.CompetentCount
 		ov.BeginningCount = prof.BeginningCount
 		ov.IncompleteCount = prof.IncompleteCount
-		for _, sk := range prof.Skills {
-			// With only a few answers a skill is neither a strength nor a focus area.
-			if sk.AttemptsCount < reports.EarlyDataAnswers {
-				continue
-			}
-			if sk.ProficiencyTier == training.TierMastery && len(ov.StrengthSkills) < 3 {
-				ov.StrengthSkills = append(ov.StrengthSkills, sk)
-			} else if (sk.ProficiencyTier == training.TierBeginning || sk.ProficiencyTier == training.TierIncomplete) && len(ov.FocusSkills) < 3 {
-				ov.FocusSkills = append(ov.FocusSkills, sk)
-			}
-		}
+		ov.StrengthSkills, ov.FocusSkills = reports.StrengthsAndFocusAreas(prof.Skills, 3)
 	}
 	return ov, nil
 }

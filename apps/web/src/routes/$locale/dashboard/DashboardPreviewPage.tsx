@@ -20,6 +20,7 @@ import {
 import {
   QuickProfileCheckModal,
   isQuickCheckDismissed,
+  QUICK_CHECK_LATER_MS,
   markQuickCheckDismissed,
 } from "./QuickProfileCheckModal";
 import type { ProfileCheckResponse } from "@planetlogi/api-client";
@@ -32,7 +33,14 @@ type PillarKey = (typeof PILLARS)[number];
 
 // Fallback when localStorage throws (e.g., restricted/private mode) so returning to the dashboard does not re-open the tour in the same session.
 const sessionDismissedAccounts = new Set<string>();
-const sessionDismissedQuickCheckAccounts = new Set<string>();
+// Until when each account said "later" (ms), for the same reason.
+const sessionQuickCheckLater = new Map<string, number>();
+
+/** True until the date stored with the account or in this session has passed. */
+function saidLater(account: string, storedUntil: string | null | undefined): boolean {
+  const now = Date.now();
+  return (sessionQuickCheckLater.get(account) ?? 0) > now || Date.parse(storedUntil ?? "") > now;
+}
 
 export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["dashboard", "common", "training"]);
@@ -43,18 +51,17 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const [manualTourOpen, setManualTourOpen] = useState(false);
   const [dismissedAccounts, setDismissedAccounts] = useState<Record<string, boolean>>({});
   const [quickCheckRequested, setQuickCheckRequested] = useState(false);
-  const [dismissedQuickChecks, setDismissedQuickChecks] = useState<Record<string, boolean>>({});
+  // The answer lives outside React; this renders the page again after one.
+  const [, setQuickCheckAnswered] = useState(0);
   const quickCheckDismissed =
-    sessionDismissedQuickCheckAccounts.has(account) ||
-    Boolean(dismissedQuickChecks[account]) ||
-    isQuickCheckDismissed(account);
+    saidLater(account, user?.profileCheckLaterUntil) || isQuickCheckDismissed(account);
   const needsQuickCheck =
     user?.role === "STUDENT" &&
     !user.profileCheckedAt &&
-    !user.profileCheckLaterUntil &&
     !quickCheckDismissed;
   // Only a new student is welcomed with a window. The others get a card on this page.
-  const isNewStudent = (user?.totalSp ?? 0) === 0 && (user?.currentStreak ?? 0) === 0;
+  const isNewStudent =
+    !user?.hasActivity && (user?.totalSp ?? 0) === 0 && (user?.currentStreak ?? 0) === 0;
   const quickCheckOpen = needsQuickCheck && (isNewStudent || quickCheckRequested);
   const tourDismissed =
     sessionDismissedAccounts.has(account) ||
@@ -75,8 +82,8 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   }, [account]);
 
   const handleDismissQuickCheck = useCallback(() => {
-    sessionDismissedQuickCheckAccounts.add(account);
-    setDismissedQuickChecks((prev) => ({ ...prev, [account]: true }));
+    sessionQuickCheckLater.set(account, Date.now() + QUICK_CHECK_LATER_MS);
+    setQuickCheckAnswered((n) => n + 1);
     markQuickCheckDismissed(account);
     setQuickCheckRequested(false);
     const studentId = user?.id;
@@ -93,8 +100,8 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
 
   const handleConfirmQuickCheck = useCallback(
     (res: ProfileCheckResponse) => {
-      sessionDismissedQuickCheckAccounts.add(account);
-      setDismissedQuickChecks((prev) => ({ ...prev, [account]: true }));
+      sessionQuickCheckLater.set(account, Date.now() + QUICK_CHECK_LATER_MS);
+      setQuickCheckAnswered((n) => n + 1);
       markQuickCheckDismissed(account);
       if (user) {
         setUser({
@@ -194,7 +201,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
                 <Link
                   to="/$locale/exp-level"
                   params={{ locale }}
-                  className="rounded-full bg-indigo-500/30 px-2 py-0.5 text-indigo-100 hover:bg-indigo-500/50"
+                  className="inline-flex min-h-11 items-center rounded-full bg-indigo-500/30 px-3 text-indigo-100 hover:bg-indigo-500/50"
                 >
                   ⚡ {t("common:common.level", { level: user?.pilotLevel ?? 2 })}
                 </Link>

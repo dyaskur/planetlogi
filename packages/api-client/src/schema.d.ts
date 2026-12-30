@@ -4765,6 +4765,7 @@ export interface components {
             displayName: string;
             /** Format: int64 */
             grade?: number;
+            hasActivity?: boolean;
             id: string;
             /** Format: date-time */
             onboardingCompletedAt?: string;
@@ -5551,6 +5552,11 @@ export interface components {
             /** Format: int64 */
             masteryCount: number;
             /** Format: int64 */
+            overallCorrectPct: number;
+            /**
+             * Format: int64
+             * @description Deprecated: average over practiced skills. Use overallCorrectPct
+             */
             overallProficiencyPct: number;
             recommendedLessons: components["schemas"]["RecommendedLesson"][] | null;
             schoolName?: string;

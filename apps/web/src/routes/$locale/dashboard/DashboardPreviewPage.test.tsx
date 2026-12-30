@@ -138,13 +138,36 @@ describe("profile check", () => {
     expect(page.card()).toBeNull();
   });
 
-  it.each([{ totalSp: 1 }, { currentStreak: 1 }])("does not welcome a student with progress %o", async (progress) => {
+  it.each([{ totalSp: 1 }, { currentStreak: 1 }, { hasActivity: true }])("does not welcome a student with progress %o", async (progress) => {
     const page = await open(progress);
     expect(page.windowTitle()).toBeUndefined();
     expect(page.card()?.textContent).toContain("Profilmu masih benar, Raka?");
     await page.press(text.cardAction);
     expect(page.windowTitle()).toBe("Profilmu masih benar, Raka?");
     expect(page.container.textContent).not.toContain("misi pertama");
+  });
+
+  it("asks again after the date of \"later\", also in an app that stayed open", async () => {
+    const page = await open({ id: "student-expired", totalSp: 5, profileCheckLaterUntil: new Date(Date.now() - 1000).toISOString() });
+    expect(page.card()).not.toBeNull();
+    vi.spyOn(apiClient, "postponeProfileCheck").mockRejectedValue(new Error("offline"));
+    await page.press(resources.id.dashboard.quickCheck.dismiss);
+    expect(page.card()).toBeNull();
+    vi.spyOn(Date, "now").mockReturnValue(new Date().getTime() + 15 * 24 * 60 * 60 * 1000);
+    await act(async () => useAuthStore.getState().setUser({ ...useAuthStore.getState().user! }));
+    expect(page.card()).not.toBeNull();
+  });
+
+  it("keeps the keyboard in the window and returns it to the card", async () => {
+    const page = await open({ id: "student-focus", totalSp: 5 });
+    const opener = Array.from(page.container.querySelectorAll("button")).find((b) => b.textContent === text.cardAction)!;
+    opener.focus();
+    await page.press(text.cardAction);
+    const dialog = page.container.querySelector('[role="dialog"]')!;
+    expect(document.activeElement).toBe(dialog);
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, cancelable: true })));
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(dialog);
   });
 
   it("asks nothing when the profile was checked", async () => {

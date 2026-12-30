@@ -326,6 +326,11 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 		t.Fatalf("stale PG today correct count leaked for B: %+v", cardB.Streak)
 	}
 
+	// 18 of 20 and 4 of 10 answers are 73% together; the average of the two skills would be 65%.
+	if _, err := pool.Exec(ctx, `UPDATE training_skill_stats SET recent_window_count = 20, recent_correct_count = 18
+		WHERE student_id = $1::uuid AND skill_code = 'num-mul-6-7-8-9'`, childA1); err != nil {
+		t.Fatal(err)
+	}
 	// Teacher A1 class CSV export: formula neutralization + zero PII leaks + real weekly active days
 	resp = doAuthGet(t, ts, "/api/v1/reports/classes/"+classA+"/export/csv?locale=en", teacherA1Tok)
 	body, _ := io.ReadAll(resp.Body)
@@ -342,6 +347,13 @@ func TestReportsAuthorizationAndRealStatsPG(t *testing.T) {
 	rows, err := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(body, []byte(utf8BOM)))).ReadAll()
 	if err != nil {
 		t.Fatal(err)
+	}
+	weighted := false
+	for _, row := range rows {
+		weighted = weighted || (strings.Contains(strings.Join(row, ","), "SUM(A1)") && slices.Contains(row, "73"))
+	}
+	if !weighted {
+		t.Errorf("class CSV doesn't weight skills by answers: %v", rows)
 	}
 	if len(rows) != 3 { // header + 2 students
 		t.Fatalf("expected 3 CSV rows, got %d", len(rows))

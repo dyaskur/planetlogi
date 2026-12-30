@@ -37,11 +37,11 @@ func TestOverallCountsAnswersNotSkills(t *testing.T) {
 		{"num-place-value-100", 1, 1}, // the average of the skills is 60%
 	}
 	card := cardFor(t, "en", practiced...)
-	if !card.HasOverall || card.AnsweredQuestions != 33 || card.CorrectAnswers != 17 || card.OverallProficiencyPct != 52 {
-		t.Fatalf("overall = %v %d/%d %d%%, want 17/33 = 52%%", card.HasOverall, card.CorrectAnswers, card.AnsweredQuestions, card.OverallProficiencyPct)
+	if !card.HasOverall || card.AnsweredQuestions != 33 || card.CorrectAnswers != 17 || card.OverallCorrectPct != 52 {
+		t.Fatalf("overall = %v %d/%d %d%%, want 17/33 = 52%%", card.HasOverall, card.CorrectAnswers, card.AnsweredQuestions, card.OverallCorrectPct)
 	}
 	withNewSkill := cardFor(t, "en", append(practiced, answers{firstUntouched(card), 0, 1})...)
-	if got := withNewSkill.OverallProficiencyPct; got != 50 {
+	if got := withNewSkill.OverallCorrectPct; got != 50 {
 		t.Errorf("one wrong answer in a new skill gives %d%%, want 50%%", got)
 	}
 }
@@ -57,8 +57,12 @@ func firstUntouched(c StudentReportCard) string {
 
 func TestNoOverallBelowTheMinimum(t *testing.T) {
 	card := cardFor(t, "en", answers{"num-add-within-20", 7, 14}, answers{"num-place-value-100", 1, 1})
-	if card.HasOverall || card.OverallProficiencyPct != 0 {
-		t.Errorf("overall = %v %d%%, want none", card.HasOverall, card.OverallProficiencyPct)
+	if card.HasOverall || card.OverallCorrectPct != 0 {
+		t.Errorf("overall = %v %d%%, want none", card.HasOverall, card.OverallCorrectPct)
+	}
+	// Web apps from before #304 show this field for any practiced skill, so it is never a false 0%.
+	if card.OverallProficiencyPct != 75 {
+		t.Errorf("average for old web apps = %d%%, want 75%%", card.OverallProficiencyPct)
 	}
 	if card.SkillsUntilOverall != 3 || card.AnswersUntilOverall != 15 {
 		t.Errorf("still needed = %d skills, %d answers; want 3 and 15", card.SkillsUntilOverall, card.AnswersUntilOverall)
@@ -91,5 +95,38 @@ func TestEarlyDataIsNoStrengthOrFocusArea(t *testing.T) {
 				t.Errorf("untouched row = %q", line)
 			}
 		}
+	}
+}
+
+func TestOverallNeedsBothMinimums(t *testing.T) {
+	five := func(first int) []answers {
+		return []answers{
+			{"num-add-within-20", first, first}, {"num-sub-within-20", 6, 6}, {"num-ordinal-position", 6, 6},
+			{"measure-money-coins", 6, 6}, {"num-place-value-100", 6, 6},
+		}
+	}
+	for name, tc := range map[string]struct {
+		practiced []answers
+		want      bool
+	}{
+		"5 skills, 30 answers": {five(6), true},
+		"5 skills, 29 answers": {five(5), false},
+		"4 skills, 38 answers": {append([]answers{{"num-add-within-20", 20, 20}}, five(6)[1:4]...), false},
+	} {
+		if card := cardFor(t, "en", tc.practiced...); card.HasOverall != tc.want {
+			t.Errorf("%s: overall = %v (%d skills, %d answers)", name, card.HasOverall, card.AttemptedSkills, card.AnsweredQuestions)
+		}
+	}
+}
+
+func TestFiveRightAnswersAreNoFocusArea(t *testing.T) {
+	skills := []training.SkillView{
+		{Code: "perfect", AttemptsCount: 5, ProficiencyPct: 100, ProficiencyTier: training.TierIncomplete},
+		{Code: "competent", AttemptsCount: 12, ProficiencyPct: 70, ProficiencyTier: training.TierCompetent},
+		{Code: "weak", AttemptsCount: 12, ProficiencyPct: 40, ProficiencyTier: training.TierBeginning},
+	}
+	strengths, focus := StrengthsAndFocusAreas(skills, 3)
+	if got := skillCodes(focus); len(strengths) != 0 || len(got) != 2 || got[0] != "weak" || got[1] != "competent" {
+		t.Errorf("strengths = %v, focus = %v; want none and [weak competent]", skillCodes(strengths), got)
 	}
 }

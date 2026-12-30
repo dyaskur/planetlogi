@@ -88,6 +88,7 @@
     "needSkills_other": "Practice {{count}} more skills.",
     "needAnswers_one": "Answer {{count}} more question.",
     "needAnswers_other": "Answer {{count}} more questions.",
+    "latestAnswersNote": "Each skill counts its latest 20 answers.",
     "notPracticed": "Not practiced yet",
     "earlyData": "Early data",
     "earlyDataNote": "Early data: fewer than 5 answers, too few to call it a strength or a focus area."
@@ -104,7 +105,7 @@
     "privacyNote": "Student names are masked for child privacy. Usernames, emails, and passwords are never included in exports.",
     "activeStudents": "Active Students",
     "alumniStudents": "Alumni: {{count}}",
-    "classAvgMastery": "Class Avg Mastery",
+    "classAvgMastery": "Class average of right answers",
     "noAttemptsYet": "No attempts recorded yet",
     "avgWeeklyActive": "Avg Weekly Active Days",
     "weeklyDaysOutOf7": "{{days}} / 7 days",
@@ -128,7 +129,7 @@
       "weekly": "7-Day Active",
       "attempted": "Skills Tried",
       "mastery": "Mastered",
-      "avgMastery": "Avg Mastery"
+      "avgMastery": "Right answers"
     },
     "statusActive": "Active",
     "statusAlumni": "Alumni"

@@ -37,7 +37,8 @@ it.each([
   [220, true, 0, 0],
 ] as const)("with %i SP and buddy saved %s asks only for what is missing, once", async (totalSp, buddySaved, buddy, sp) => {
   const text = resources.id.stories.showcase;
-  signIn(totalSp);
+  signIn(0); // What was stored at sign-in may be old; the page asks again.
+  vi.spyOn(apiClient, "me").mockResolvedValue({ user: { totalSp } } as Awaited<ReturnType<typeof apiClient.me>>);
   for (const entries of [[ENTRY], []]) {
     vi.spyOn(apiClient, "getGalaxyShowcase").mockResolvedValue({ entries });
     vi.spyOn(apiClient, "getCustomizationOptions").mockResolvedValue({ buddySaved } as Awaited<ReturnType<typeof apiClient.getCustomizationOptions>>);
@@ -70,6 +71,7 @@ it.each(["en", "id"] as const)("shows a separate empty grade message for a saved
   vi.spyOn(apiClient, "getGalaxyShowcase").mockResolvedValue({ entries: [] });
   vi.spyOn(apiClient, "getCustomizationOptions").mockResolvedValue({ buddySaved: true } as Awaited<ReturnType<typeof apiClient.getCustomizationOptions>>);
   signIn(5);
+  vi.spyOn(apiClient, "me").mockResolvedValue({ user: { totalSp: 5 } } as Awaited<ReturnType<typeof apiClient.me>>);
   const container = await renderPage(locale);
   await vi.waitFor(() => expect(container.textContent).toContain(resources[locale].stories.showcase.empty));
   expect(container.textContent).not.toContain(resources[locale].stories.showcase.missingBuddy);

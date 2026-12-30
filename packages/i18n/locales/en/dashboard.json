@@ -63,7 +63,7 @@
     "saveError": "Couldn't save your weekly goal. Please check the target and try again.",
     "validationQuestions": "Choose a target between 5 and 500 questions.",
     "validationDays": "Choose a target between 1 and 7 active days.",
-    "countsNote": "Counts every question you answer this week. The Orbit Streak only counts days with Daily Orbit."
+    "countsNote": "Counts the questions you answer in Daily Orbit, Galaxy Training and Quick Practice this week. A day counts for the Orbit Streak after 5 right answers in Daily Orbit."
   },
   "onboarding": {
     "openBtn": "Guided Tour",

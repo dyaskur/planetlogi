@@ -24,12 +24,21 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getCustomizationOptions(locale),
     enabled: grade === (user?.grade ?? 1),
   });
+  // The signed-in user is stored at sign-in, and Star Points may have been earned since.
+  const accountQuery = useQuery({
+    queryKey: ["showcase-account", user?.id],
+    queryFn: () => apiClient.me(),
+    staleTime: 0,
+    gcTime: 0,
+    enabled: user?.role === "STUDENT" && grade === (user?.grade ?? 1),
+  });
+  const totalSp = accountQuery.data?.user.totalSp;
   const entries = showcaseQuery.data?.entries ?? [];
   const ownGrade = grade === (user?.grade ?? 1);
   const needBuddyStatus = ownGrade && entries.length === 0;
   // Say only what this student still needs, and say it once.
   const missingBuddy = ownGrade && buddyQuery.data?.buddySaved === false;
-  const missingSp = ownGrade && user?.totalSp !== undefined && user.totalSp < 1;
+  const missingSp = ownGrade && totalSp !== undefined && totalSp < 1;
   const joinPrompt =
     missingBuddy || missingSp ? (
       <>
@@ -68,7 +77,7 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
       {entries.length > 0 && joinPrompt ? (
         <GalaxyCard className="text-center text-slate-300">{joinPrompt}</GalaxyCard>
       ) : null}
-      {showcaseQuery.isPending || (needBuddyStatus && buddyQuery.isPending) ? (
+      {showcaseQuery.isPending || (needBuddyStatus && (buddyQuery.isPending || accountQuery.isLoading)) ? (
         <GalaxyCard className="py-10 text-center text-slate-300">{t("showcase.loading")}</GalaxyCard>
       ) : showcaseQuery.isError || (needBuddyStatus && buddyQuery.isError) ? (
         <GalaxyCard className="py-10 text-center text-slate-300" role="alert">

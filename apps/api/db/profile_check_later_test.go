@@ -60,7 +60,7 @@ func TestProfileCheckBackfillLeavesInactiveStudentsAlonePG(t *testing.T) {
 	if _, err := db.ExecContext(ctx, `INSERT INTO subjects (code, translations, is_active) VALUES ('math', '{"en":"Math","id":"Matematika"}'::jsonb, TRUE)`); err != nil {
 		t.Fatal(err)
 	}
-	students := map[string]bool{"inactive": false, "with-points": true, "with-streak": true}
+	students := map[string]bool{"inactive": false, "with-points": true, "with-streak": true, "with-xp": true, "with-scroll": true, "with-answers": true}
 	ids := map[string]string{}
 	for name := range students {
 		var id string
@@ -73,6 +73,9 @@ func TestProfileCheckBackfillLeavesInactiveStudentsAlonePG(t *testing.T) {
 	for _, stmt := range []struct{ sql, id string }{
 		{`INSERT INTO student_wallets (student_id) VALUES ($1::uuid)`, ids["inactive"]},
 		{`INSERT INTO student_wallets (student_id, total_sp) VALUES ($1::uuid, 5)`, ids["with-points"]},
+		{`INSERT INTO student_wallets (student_id, pilot_xp) VALUES ($1::uuid, 5)`, ids["with-xp"]},
+		{`INSERT INTO student_wallets (student_id, total_star_scrolls) VALUES ($1::uuid, 1)`, ids["with-scroll"]},
+		{`INSERT INTO training_skill_stats (student_id, skill_code, recent_window_count) VALUES ($1::uuid, 'num-add-within-20', 1)`, ids["with-answers"]},
 		{`INSERT INTO student_streaks (student_id, subject_id, longest_streak) SELECT $1::uuid, id, 2 FROM subjects LIMIT 1`, ids["with-streak"]},
 	} {
 		if _, err := db.ExecContext(ctx, stmt.sql, stmt.id); err != nil {

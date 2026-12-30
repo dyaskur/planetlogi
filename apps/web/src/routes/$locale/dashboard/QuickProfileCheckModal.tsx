@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Check, Sparkles } from "lucide-react";
 import type { Principal, ProfileCheckResponse } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { apiClient, useAuthStore } from "../../../store/authStore";
+import { apiClient } from "../../../store/authStore";
+import { useDialogFocus } from "./useDialogFocus";
 
 export const CURRICULUM_OPTIONS = [
   "KURIKULUM_MERDEKA",
@@ -38,7 +39,7 @@ export function quickCheckStorageKey(accountId: string): string {
 }
 
 /** How long "later" holds. The server uses the same number of days. */
-const LATER_MS = 14 * 24 * 60 * 60 * 1000;
+export const QUICK_CHECK_LATER_MS = 14 * 24 * 60 * 60 * 1000;
 
 /** Only a help while offline: the server keeps the answer for every device. */
 export function isQuickCheckDismissed(accountId: string): boolean {
@@ -61,7 +62,7 @@ export function markQuickCheckDismissed(accountId: string): void {
   try {
     window.localStorage.setItem(
       quickCheckStorageKey(accountId),
-      new Date(Date.now() + LATER_MS).toISOString()
+      new Date(Date.now() + QUICK_CHECK_LATER_MS).toISOString()
     );
   } catch {
     // Ignore storage errors (private browsing / quota).
@@ -87,7 +88,6 @@ export function QuickProfileCheckModal({
   onConfirmed,
 }: QuickProfileCheckModalProps) {
   const { t, i18n } = useTranslation("dashboard");
-  const sessionExpired = useAuthStore((s) => s.sessionExpired);
 
   const initialGrade = user.grade ?? 1;
   const schoolManaged = Boolean(user.schoolManaged);
@@ -118,17 +118,7 @@ export function QuickProfileCheckModal({
     onDismiss();
   }, [onDismiss]);
 
-  useEffect(() => {
-    if (!open || sessionExpired) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleClose();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, sessionExpired, handleClose]);
+  useDialogFocus({ open, dialogRef, onEscape: handleClose });
 
   if (!open) return null;
 
@@ -211,7 +201,7 @@ export function QuickProfileCheckModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-profile-check-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm focus:outline-none sm:p-4"
     >
       <GalaxyCard className="max-h-[92vh] w-full max-w-xl overflow-y-auto border-cyan-400/40 bg-[#131B3A] p-4 shadow-2xl sm:p-6">
         {mode === "profile" ? (

@@ -139,6 +139,14 @@ func extractMathCurricula(raw []byte) []string {
 	return out
 }
 
+// studentHasActivitySQL tells a new student from one who has used the site before,
+// also when the practice gave no Star Points.
+const studentHasActivitySQL = `(
+		           COALESCE(w.total_sp, 0) > 0 OR COALESCE(w.pilot_xp, 0) > 0 OR COALESCE(w.total_star_scrolls, 0) > 0
+		           OR COALESCE(st.longest_streak, 0) > 0
+		           OR EXISTS (SELECT 1 FROM training_skill_stats ts WHERE ts.student_id = sp.id AND ts.recent_window_count > 0)
+		       )`
+
 func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*CredentialRecord, error) {
 	var rec CredentialRecord
 	var dailyRaw []byte
@@ -146,6 +154,7 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 		SELECT sp.id::text, sp.password_hash, sp.first_name, sp.grade, sp.preferred_locale, sp.timezone,
 		       sp.avatar_item_id, COALESCE(w.total_sp, 0), COALESCE(w.astro_coins, 0), COALESCE(w.pilot_level, 1),
 		       COALESCE(st.current_streak, 0),
+		       `+studentHasActivitySQL+`,
 		       COALESCE(NULLIF(sc.name, ''), sp.self_reported_school_name, ''),
 		       (sp.school_id IS NOT NULL OR sp.classroom_id IS NOT NULL),
 		       sp.active_daily_curricula_by_subject,
@@ -171,6 +180,7 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 		&rec.Principal.AstroCoins,
 		&rec.Principal.PilotLevel,
 		&rec.Principal.CurrentStreak,
+		&rec.Principal.HasActivity,
 		&rec.Principal.SchoolName,
 		&rec.Principal.SchoolManaged,
 		&dailyRaw,
@@ -254,6 +264,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 			SELECT sp.id::text, sp.first_name, sp.grade, sp.preferred_locale, sp.timezone,
 			       sp.avatar_item_id, COALESCE(w.total_sp, 0), COALESCE(w.astro_coins, 0), COALESCE(w.pilot_level, 1),
 			       COALESCE(st.current_streak, 0),
+			       `+studentHasActivitySQL+`,
 			       COALESCE(NULLIF(sc.name, ''), sp.self_reported_school_name, ''),
 			       (sp.school_id IS NOT NULL OR sp.classroom_id IS NOT NULL),
 			       sp.active_daily_curricula_by_subject,
@@ -268,7 +279,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 			WHERE sp.id::text = $1
 		`, id).Scan(
 			&p.ID, &p.DisplayName, &p.Grade, &p.PreferredLocale, &p.Timezone,
-			&p.AvatarItemID, &p.TotalSP, &p.AstroCoins, &p.PilotLevel, &p.CurrentStreak,
+			&p.AvatarItemID, &p.TotalSP, &p.AstroCoins, &p.PilotLevel, &p.CurrentStreak, &p.HasActivity,
 			&p.SchoolName, &p.SchoolManaged, &dailyRaw, &p.ProfileCheckedAt, &p.ProfileCheckLaterUntil, &p.OnboardingCompletedAt,
 		)
 		if err != nil {

@@ -76,6 +76,27 @@ func TestPostponedProfileCheckBelongsToTheAccountPG(t *testing.T) {
 	if p.ProfileCheckLaterUntil == nil {
 		t.Error("the account does not carry the date")
 	}
+	if p.HasActivity {
+		t.Error("a new account has activity")
+	}
+
+	// A second device, or a retry, doesn't move the date.
+	if _, err := pool.Exec(ctx, `UPDATE student_profiles SET profile_check_later_until = NOW() + interval '3 days' WHERE id = $1::uuid`, studentID); err != nil {
+		t.Fatal(err)
+	}
+	again, err := NewServiceWithPG(pool, nil, nil, nil, false).PostponeProfileCheck(ctx, auth.Principal{ID: studentID, Role: auth.RoleStudent})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if days := time.Until(again.ProfileCheckLaterUntil).Hours() / 24; days > 3.1 {
+		t.Errorf("a repeated \"later\" asks again in %.1f days, want 3", days)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO training_skill_stats (student_id, skill_code, recent_window_count) VALUES ($1::uuid, 'num-add-within-20', 1)`, studentID); err != nil {
+		t.Fatal(err)
+	}
+	if p, err = store.FindByIDAndRole(ctx, studentID, auth.RoleStudent); err != nil || !p.HasActivity {
+		t.Errorf("after one answer: hasActivity=%v err=%v", p.HasActivity, err)
+	}
 	if _, err := pool.Exec(ctx, `UPDATE student_profiles SET profile_check_later_until = NOW() - interval '1 minute' WHERE id = $1::uuid`, studentID); err != nil {
 		t.Fatal(err)
 	}

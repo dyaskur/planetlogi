@@ -6604,6 +6604,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "hasActivity": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -8901,7 +8904,12 @@
             "format": "int64",
             "type": "integer"
           },
+          "overallCorrectPct": {
+            "format": "int64",
+            "type": "integer"
+          },
           "overallProficiencyPct": {
+            "description": "Deprecated: average over practiced skills. Use overallCorrectPct",
             "format": "int64",
             "type": "integer"
           },
@@ -8971,6 +8979,7 @@
           "totalSkills",
           "attemptedSkills",
           "overallProficiencyPct",
+          "overallCorrectPct",
           "hasOverall",
           "answeredQuestions",
           "correctAnswers",

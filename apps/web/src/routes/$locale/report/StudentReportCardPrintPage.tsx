@@ -252,7 +252,7 @@ export function StudentReportCardPrintPage({
                   {card.hasOverall ? (
                     <>
                       <p className="text-2xl font-extrabold planetlogi-tabular">
-                        {card.overallProficiencyPct}%
+                        {card.overallCorrectPct}%
                       </p>
                       <p className="text-[11px] text-slate-700 planetlogi-tabular">
                         {t("reports:studentCard.practicedCorrectDetail", {
@@ -268,7 +268,7 @@ export function StudentReportCardPrintPage({
                         ? `${t("reports:studentCard.needSkills", { count: card.skillsUntilOverall })} `
                         : null}
                       {card.answersUntilOverall
-                        ? t("reports:studentCard.needAnswers", { count: card.answersUntilOverall })
+                        ? `${t("reports:studentCard.needAnswers", { count: card.answersUntilOverall })} ${t("reports:studentCard.latestAnswersNote")}`
                         : null}
                     </p>
                   )}

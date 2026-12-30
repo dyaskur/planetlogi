@@ -24,6 +24,8 @@ export interface Principal {
   schoolName?: string;
   schoolManaged?: boolean;
   activeCurricula?: string[];
+  /** True once the student has practiced anything, with or without Star Points. */
+  hasActivity?: boolean;
   profileCheckedAt?: string | null;
   /** Set while the student postponed the profile check. */
   profileCheckLaterUntil?: string | null;
@@ -469,8 +471,10 @@ export interface StudentReportCard {
   incompleteCount: number;
   totalSkills: number;
   attemptedSkills: number;
-  /** Correct answers out of all counted answers. Only meaningful when `hasOverall` is true. */
+  /** @deprecated Average over practiced skills, for web apps from before #304. */
   overallProficiencyPct: number;
+  /** Correct answers out of all counted answers. Only meaningful when `hasOverall` is true. */
+  overallCorrectPct?: number;
   hasOverall?: boolean;
   answeredQuestions?: number;
   correctAnswers?: number;
