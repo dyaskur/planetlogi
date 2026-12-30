@@ -203,10 +203,10 @@ jobs:
           pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/public \
             --project-name="$CF_PROJECT" \
             --branch="$CF_BRANCH" \
-            --commit-hash="${{ github.sha }}" 2>&1 | tee deploy.log
-          echo "url=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' deploy.log | head -n 1)" >> "$GITHUB_OUTPUT"
+            --commit-hash="${{ github.sha }}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          echo "url=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1)" >> "$GITHUB_OUTPUT"
       - name: Verify live /admin redirects
-        if: steps.check.outputs.configured == 'true'
+        if: steps.check.outputs.configured == 'true' && (vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN) != ''
         env:
           WEB_BASE_URL: ${{ steps.deploy.outputs.url }}
           EXPECTED_ADMIN_ORIGIN: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}

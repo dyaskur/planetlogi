@@ -194,7 +194,6 @@ export function classifyChangedPaths(files) {
 
     if (file.startsWith("apps/web/src/routes/$locale/leaderboard/")) {
       tracks.web = true;
-      tracks.portalPublic = true;
       tracks.portalStudent = true;
       continue;
     }

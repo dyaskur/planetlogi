@@ -140,7 +140,7 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
   );
   assert.deepEqual(
     classifyChangedPaths(["apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx"]),
-    { ...NONE, web: true, portalPublic: true, portalStudent: true }
+    { ...NONE, web: true, portalStudent: true }
   );
   assert.deepEqual(
     classifyChangedPaths(["apps/web/src/routes/$locale/pricing/PricingPage.tsx"]),

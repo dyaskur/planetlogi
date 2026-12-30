@@ -302,7 +302,7 @@ const leaderboardRoute = createRoute({
   path: "/leaderboard",
   component: function StudentLeaderboardView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LeaderboardPage locale={normalizeLocale(locale)} portalMode="student" />;
+    return <LeaderboardPage locale={normalizeLocale(locale)} />;
   },
 });
 const pricingRoute = createRoute({

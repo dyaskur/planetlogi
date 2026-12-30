@@ -4,7 +4,7 @@
 
 ## The old site
 
-`planetlogi.yaskur.net` used to serve the combined build with every portal in it. It had no real users, so it was retired without a waiting period. The address now serves the `public` build from the same `planetlogi` Pages project: landing, pricing, help, leaderboard and a page to choose a portal.
+`planetlogi.yaskur.net` used to serve the combined build with every portal in it. It had no real users, so it was retired without a waiting period. The address now serves the `public` build from the same `planetlogi` Pages project: landing, pricing, help, what's new and a page to choose a portal.
 
 - `/login`, `/register` and pages shared by several roles show the portal chooser. `/admin` redirects to the admin site. Other old addresses show "not found".
 - `/sw.js` on that address removes the copy that the old site saved in browsers. Keep it: a browser may come back much later.

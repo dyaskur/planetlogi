@@ -16,40 +16,6 @@ vi.mock("../../i18n/init", () => ({
 vi.mock("../../store/authStore", () => ({
   apiClient: {
     getBillingPlans: vi.fn(async () => ({ plans: [] })),
-    getLeaderboard: vi.fn(async () => ({ entries: [], nextResetAt: "" })),
-    getLeaderboardChallenges: vi.fn(async () => ({
-      challenges: [
-        {
-          code: "HERO_OF_DAY",
-          category: "OPEN",
-          title: "Hero",
-          description: "Daily math hero",
-          metricLabel: "SP",
-          icon: "🏆",
-          active: true,
-        },
-      ],
-    })),
-    getLeaderboardBoard: vi.fn(async () => ({
-      challenge: {
-        code: "HERO_OF_DAY",
-        category: "OPEN",
-        title: "Hero",
-        description: "Daily math hero",
-        metricLabel: "SP",
-        icon: "🏆",
-        active: true,
-      },
-      scope: "NATIONAL",
-      grade: 0,
-      viewMode: "TOP50",
-      totalPilots: 0,
-      currentRank: 0,
-      refreshedAt: "2026-12-30T00:00:00Z",
-      entries: [],
-      hallOfFame: [],
-      nextRefreshSec: 300,
-    })),
     getLiveFeed: vi.fn(async () => ({ items: [] })),
   },
   useAuthStore: (selector?: (s: Record<string, unknown>) => unknown) => {
@@ -145,10 +111,11 @@ describe("public portal router", () => {
     await renderAt("/en/pricing", "en");
     expect(container.querySelector('a[href="/en/profile-settings/subscription"]')).toBeNull();
 
+  });
+
+  it("sends the leaderboard, which needs a signed-in student, to the portal chooser", async () => {
     await renderAt("/en/leaderboard", "en");
-    await vi.waitFor(() => {
-      expect(container.textContent).toContain(resources.en.social.leaderboard.emptyTitle);
-    });
-    expect(container.querySelector('a[href="/en/daily-orbit"]')).toBeNull();
+    expect(container.textContent).toContain(resources.en.portals.portalChooser.title);
+    expect(container.querySelector('nav a[href="/en/leaderboard"]')).toBeNull();
   });
 });

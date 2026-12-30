@@ -4,10 +4,11 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     (async () => {
-      for (const key of await caches.keys()) await caches.delete(key);
+      await caches.keys().then((keys) => Promise.all(keys.map((key) => caches.delete(key)))).catch(() => {});
       const tabs = await self.clients.matchAll({ type: "window" });
       await self.registration.unregister();
-      for (const tab of tabs) void tab.navigate(tab.url);
+      // Safari before 16 cannot navigate a tab from here; it moves on its next load.
+      await Promise.allSettled(tabs.map(async (tab) => tab.navigate(tab.url)));
     })()
   );
 });

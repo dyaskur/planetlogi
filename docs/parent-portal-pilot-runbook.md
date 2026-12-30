@@ -79,7 +79,7 @@ COOKIE_SAME_SITE=lax
 ## 5. Rollback Procedure & Local Rehearsal Evidence
 
 ### Reverting a Parent Pilot or Registration Cutover
-1. **Pause registration cutover (optional, zero downtime)**: unset `VITE_PARENT_URL` and re-run `deploy-portals.yml` for `public`, `student` and `teacher`, which contain the link. The public site then has no registration link.
+1. **Pause registration cutover (optional, zero downtime)**: unset `VITE_PARENT_URL` and re-run `deploy-portals.yml` for `public`, `student` and `teacher`, which contain the link. The landing page then links to the local portal chooser, where the parent card says it is not available.
 2. **Rollback `planetlogi-parent` independently**: redeploy the archived `portal-parent-bundle-<previous-sha>` artifact (or promote the prior deployment ID in Cloudflare Pages) and verify every file hash against `parent-rollback.json`. `planetlogi` and `planetlogi-admin` remain untouched.
 3. **Emergency isolation failure**: restrict the `planetlogi-parent` Pages project immediately while keeping `ALLOWED_ORIGINS` and host-only cookies intact.
 

@@ -100,7 +100,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RAW_PROJECT: ${{ vars.CF_ADMIN_PAGES_PROJECT || 'planetlogi-admin' }}
-          WEB_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          WEB_PROJECT: ${{ vars.CF_PUBLIC_PAGES_PROJECT || 'planetlogi' }}
           ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
           ADMIN_API_UPSTREAM_ORIGIN: ${{ vars.ADMIN_API_UPSTREAM_ORIGIN }}
           ADMIN_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.ADMIN_PREVIEW_API_UPSTREAM_ORIGIN }}

@@ -23,7 +23,7 @@ The API enforces these rules. The portal's role gate only decides what to show.
 
 ## Rollback
 
-- **Stop moving teachers:** delete `VITE_TEACHER_URL` and rerun every deploy in step 5. Classes and reports work on both hosts throughout.
+- **Stop sending teachers:** delete `VITE_TEACHER_URL` and rerun every deploy in step 5. The old site is gone, so teachers can then only use the teacher host directly.
 - **Bad teacher release:** promote the previous deployment of `planetlogi-teacher` in Cloudflare Pages, or redeploy the `portal-teacher-bundle-<sha>` artifact. Other portals are unaffected.
   Rehearsed 2026-12-30: rolling back from `a83fd45` to `302df95` took about 2 seconds and passed the smoke checks. Learn and Parent kept their own versions. The new release was then restored.
 - **Isolation failure:** delete `VITE_TEACHER_URL`, then restrict the Pages project. Keep host-only cookies in place.
