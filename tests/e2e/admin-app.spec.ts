@@ -415,4 +415,63 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await page.reload();
     await expect(page).toHaveURL(/\/id\/login$/);
   });
+
+  test("signing out or switching accounts reaches other tabs and pages restored by Back", async ({ page, context }) => {
+    let account: string | null = "adm-1";
+    await context.route("**/api/v1/**", (route) => {
+      const url = route.request().url();
+      if (url.endsWith("/auth/logout")) account = null;
+      if (url.endsWith("/auth/login")) account = route.request().postDataJSON().identifier;
+      if (url.endsWith("/auth/logout")) return route.fulfill({ json: { ok: true } });
+      if (!account) return route.fulfill({ status: 401, json: {} });
+      const user = { id: account, role: "ADMIN", displayName: `Staff ${account}`, preferredLocale: "en", grade: 0, timezone: "Asia/Jakarta" };
+      return url.includes("/auth/") ? route.fulfill({ json: { user } }) : route.fulfill({ status: 404, json: {} });
+    });
+    const signIn = async (tab: Page, id: string) => {
+      await tab.locator("#admin-identifier").fill(id);
+      await tab.locator("#admin-password").fill("not-a-real-password");
+      await tab.locator("#admin-password").press("Enter");
+    };
+    const signOut = (tab: Page) => tab.getByRole("button", { name: "Sign Out", exact: true });
+    const other = await context.newPage();
+    // Playwright's browsers never restore pages from memory. This tab misses the storage event,
+    // as a page kept in memory does, and only learns that it is shown again.
+    const kept = await context.newPage();
+    await kept.addInitScript(() =>
+      window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true)
+    );
+    const showAgain = () =>
+      kept.evaluate(() => {
+        document.documentElement.dataset.kept = "yes";
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+    for (const tab of [page, other, kept]) {
+      await tab.goto("/en");
+      await expect(signOut(tab)).toBeVisible();
+    }
+
+    // Nothing changed, so the page stays as it was.
+    await showAgain();
+    await kept.waitForTimeout(300);
+    await expect(kept.locator("html")).toHaveAttribute("data-kept", "yes");
+
+    await signOut(page).click();
+    await expect(page).toHaveURL(/\/en\/login$/);
+    await expect(other).toHaveURL(/\/en\/login$/);
+    await expect(signOut(kept)).toBeVisible();
+    await showAgain();
+    await expect(kept).toHaveURL(/\/en\/login$/);
+    await expect(kept.locator("#admin-identifier")).toBeVisible();
+
+    // A session ends, and someone else signs in where the first person was.
+    await signIn(page, "adm-1");
+    await expect(signOut(page)).toBeVisible();
+    await other.goto("/en");
+    await expect(other.getByText("Staff adm-1").first()).toBeVisible();
+    account = null;
+    await page.reload();
+    await signIn(page, "adm-2");
+    await expect(page.getByText("Staff adm-2").first()).toBeVisible();
+    await expect(other.getByText("Staff adm-2").first()).toBeVisible();
+  });
 });

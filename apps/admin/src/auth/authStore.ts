@@ -38,6 +38,44 @@ export const {
   resolveApiUrl,
 } = auth;
 
+/** Which account this browser is signed in with. Empty after signing out. */
+const ACCOUNT_KEY = "planetlogi-admin:account";
+
+useAuthStore.subscribe(({ user }, previous) => {
+  if (user?.id === previous.user?.id) return;
+  try {
+    window.localStorage.setItem(ACCOUNT_KEY, user?.id ?? "");
+  } catch {
+    // Other tabs then find out from their next request.
+  }
+});
+
+/** Loads the page again if it belongs to another session than the browser's current one. */
+function leaveIfReplaced() {
+  const { user, hydrated } = useAuthStore.getState();
+  if (hydrated && !user) return;
+  let account: string | null = null;
+  try {
+    account = window.localStorage.getItem(ACCOUNT_KEY);
+  } catch {
+    // Unknown, so check with the server.
+  }
+  if (hydrated && account === user?.id) return;
+  document.documentElement.style.visibility = "hidden";
+  window.location.reload();
+}
+
+if (typeof document !== "undefined") {
+  // Someone signed out, or signed in with another account, in another tab.
+  window.addEventListener("storage", (event) => {
+    if (event.key === ACCOUNT_KEY) leaveIfReplaced();
+  });
+  // The Back button can restore a page exactly as it was, with the previous person's data on it.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) leaveIfReplaced();
+  });
+}
+
 export function isSessionCurrent(expectedGen: number, expectedScope: string): boolean {
   const state = useAuthStore.getState();
   return (
