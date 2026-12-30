@@ -455,6 +455,10 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
     const sessions = new Map<string, MockUser>();
     const refreshSessions = new Map<string, MockUser>();
     let tokenSeq = 0;
+    let studentAccessToken = "";
+    let studentRefreshToken = "";
+    let parentAccessToken = "";
+    let parentRefreshToken = "";
     const allowedOrigins = new Set<string>();
     const prodWrites: Array<{ origin: string | undefined; user: string; path: string }> = [];
     const logoutCalls: Array<{ origin: string | undefined; user: string | null }> = [];
@@ -489,6 +493,13 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
           const seq = ++tokenSeq;
           const token = `tok-${seq}`;
           const refreshToken = `ref-${seq}`;
+          if (user.id === "par-iso") {
+            parentAccessToken = token;
+            parentRefreshToken = refreshToken;
+          } else {
+            studentAccessToken = token;
+            studentRefreshToken = refreshToken;
+          }
           sessions.set(token, user);
           refreshSessions.set(refreshToken, user);
           sendJson(
@@ -702,6 +713,14 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
         status: 200,
         body: { user: expect.objectContaining({ id: "par-iso", role: "PARENT" }) },
       });
+      expect(studentAccessToken).not.toBe("");
+      expect(studentRefreshToken).not.toBe("");
+      expect(parentAccessToken).not.toBe("");
+      expect(parentRefreshToken).not.toBe("");
+      expect(sessions.has(studentAccessToken)).toBe(true);
+      expect(refreshSessions.has(studentRefreshToken)).toBe(true);
+      expect(sessions.has(parentAccessToken)).toBe(true);
+      expect(refreshSessions.has(parentRefreshToken)).toBe(true);
 
       // Authenticated write on parent host succeeds with its own origin & cookie
       const writeStatus = await parentPage.evaluate(async () => {
@@ -760,6 +779,20 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
       }
       await expect(parentPage).toHaveURL(/parent\.localhost:\d+\/en\/login/);
       expect(logoutCalls).toEqual([{ origin: parentOrigin, user: "par-iso" }]);
+      expect(sessions.has(parentAccessToken)).toBe(false);
+      expect(refreshSessions.has(parentRefreshToken)).toBe(false);
+      expect(sessions.has(studentAccessToken)).toBe(true);
+      expect(refreshSessions.has(studentRefreshToken)).toBe(true);
+
+      const replayedParentMe = await fetch(`${prodApiOrigin}/api/v1/auth/me`, {
+        headers: { Cookie: `pl_access=${parentAccessToken}` },
+      });
+      expect(replayedParentMe.status).toBe(401);
+      const replayedParentRefresh = await fetch(`${prodApiOrigin}/api/v1/auth/refresh`, {
+        method: "POST",
+        headers: { Cookie: `pl_refresh=${parentRefreshToken}`, Origin: parentOrigin },
+      });
+      expect(replayedParentRefresh.status).toBe(401);
 
       const parentStatusAfterLogout = await parentPage.evaluate(async () => {
         const me = await fetch("/api/v1/auth/me");

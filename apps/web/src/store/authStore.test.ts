@@ -920,11 +920,17 @@ describe("resolveWebApiBase portal proxy isolation", () => {
   });
 
   it("preserves VITE_API_BASE_URL for combined web and falls back by runtime", () => {
+    vi.stubEnv("VITE_API_BASE_URL", "");
     expect(
       resolveWebApiBase({ portal: "all", rawApiBaseUrl: "https://api.yaskur.net", isBrowser: true })
     ).toBe("https://api.yaskur.net");
     expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: undefined, isBrowser: true })).toBe("");
     expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: undefined, isBrowser: false })).toBe(
+      "http://localhost:8080"
+    );
+    expect(resolveWebApiBase({ portal: "all", isBrowser: true })).toBe("");
+    expect(resolveWebApiBase({ portal: "all", isBrowser: false })).toBe("http://localhost:8080");
+    expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: "", isBrowser: false })).toBe(
       "http://localhost:8080"
     );
   });

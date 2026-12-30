@@ -95,11 +95,11 @@ Zero PWA artifacts (`sw.js`, `manifest.webmanifest`), zero `apps/web` or `@plane
 
 | Portal | Out dir | Entry JS raw (gzip) | All JS raw (gzip) | CSS raw (gzip) | PWA / Prerender / Edge worker | Forbidden modules |
 |---|---|---:|---:|---:|---|---|
-| `public` | `dist-portals/public` | 739,817 (233,907) | 739,817 (233,907) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
-| `student` | `dist-portals/student` | 1,310,763 (351,177) | 1,748,520 (472,389) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,846,646 B · No prerender · `/api/*` worker | `[]` |
-| `parent` | `dist-portals/parent` | 923,279 (264,894) | 940,082 (271,117) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,038,665 B · No prerender · `/api/*` worker | `[]` |
-| `teacher` | `dist-portals/teacher` | 807,220 (239,477) | 807,220 (239,477) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
-| Combined (`all`) | `dist` | 1,392,228 (363,453) | 1,829,919 (484,603) | — | Existing root PWA, 20 URLs / 1,928,277 B · EN/ID prerender | `cms: []` |
+| `public` | `dist-portals/public` | 739,840 (233,918) | 739,840 (233,918) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
+| `student` | `dist-portals/student` | 1,310,786 (351,187) | 1,748,543 (472,397) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,846,669 B · No prerender · `/api/*` worker | `[]` |
+| `parent` | `dist-portals/parent` | 923,302 (264,906) | 940,105 (271,128) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,038,688 B · No prerender · `/api/*` worker | `[]` |
+| `teacher` | `dist-portals/teacher` | 807,243 (239,488) | 807,243 (239,488) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
+| Combined (`all`) | `dist` | 1,392,251 (363,459) | 1,829,942 (484,608) | — | Existing root PWA, 20 URLs / 1,928,300 B · EN/ID prerender | `cms: []` |
 
 ## Phase 6 Audit, Plan C Deferral & Release 2 Handoff
 

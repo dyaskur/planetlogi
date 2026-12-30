@@ -31,8 +31,10 @@ export function resolveWebApiBase(options?: {
     return fallback;
   }
   const raw =
-    options?.rawApiBaseUrl ?? (import.meta.env.VITE_API_BASE_URL as string | undefined);
-  return raw ?? fallback;
+    options && "rawApiBaseUrl" in options
+      ? options.rawApiBaseUrl
+      : (import.meta.env.VITE_API_BASE_URL as string | undefined);
+  return raw || fallback;
 }
 
 const API_BASE = resolveWebApiBase();
