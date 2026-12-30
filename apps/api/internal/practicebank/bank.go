@@ -4,6 +4,7 @@ package practicebank
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
@@ -121,6 +122,37 @@ func Pick(items []Item, code string, seed int64, used map[string]bool) *Item {
 	return nil
 }
 
+// Published bar models can store the answer as the width of a "?" bar.
+// Send relative widths only. Keep the original snapshot for solution review.
+func questionDiagram(d *mathengine.DiagramSpec) *mathengine.DiagramSpec {
+	if d == nil || d.Type != "bar_model" {
+		return d
+	}
+	rows, ok := d.Params["bars"].([]any)
+	if !ok || len(rows) == 0 {
+		return nil
+	}
+	bars := make([]map[string]any, len(rows))
+	var longest float64
+	for j, r := range rows {
+		b, ok := r.(map[string]any)
+		if !ok {
+			return nil
+		}
+		n, ok := b["units"].(float64)
+		if !ok || n <= 0 {
+			return nil
+		}
+		longest = max(longest, n)
+		bars[j] = maps.Clone(b)
+	}
+	for _, b := range bars {
+		b["relativeWidth"] = b["units"].(float64) / longest
+		delete(b, "units")
+	}
+	return &mathengine.DiagramSpec{Type: d.Type, Params: map[string]any{"bars": bars}}
+}
+
 func (i *Item) Problem(code string, version int, seed int64, locale string) (mathengine.GeneratedProblem, bool) {
 	if i == nil {
 		return mathengine.GenerateByCodeVersion(code, version, seed, locale)
@@ -129,7 +161,7 @@ func (i *Item) Problem(code string, version int, seed int64, locale string) (mat
 		ID: i.Code, TemplateCode: i.Code, Seed: seed,
 		Grade: i.Grade, SkillCode: i.Skill, Difficulty: i.Difficulty,
 		Locale: locale, InputType: i.Input, HeuristicCode: i.Heuristic,
-		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: i.Media.Diagram,
+		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: questionDiagram(i.Media.Diagram),
 	}
 	for _, m := range mathengine.Registry() {
 		if m.Code == code || (code == i.Code && m.SkillCode == i.Skill) {
@@ -169,7 +201,11 @@ func (i *Item) Problem(code string, version int, seed int64, locale string) (mat
 			q.Options = append(q.Options, mathengine.MCQOption{Key: o.ID, Label: o.Label.For(locale)})
 		}
 	}
-	return mathengine.GeneratedProblem{Question: q, GradingStrategy: strategy, Solution: mathengine.WorkedSolution{CorrectAnswers: answers, Steps: []mathengine.SolutionStep{{Text: i.Text.SolutionText.For(locale)}}}}, true
+	step := mathengine.SolutionStep{Text: i.Text.SolutionText.For(locale)}
+	if i.Media.Diagram != nil && i.Media.Diagram.Type == "bar_model" {
+		step.Diagram = i.Media.Diagram
+	}
+	return mathengine.GeneratedProblem{Question: q, GradingStrategy: strategy, Solution: mathengine.WorkedSolution{CorrectAnswers: answers, Steps: []mathengine.SolutionStep{step}}}, true
 }
 
 var partNames = map[string]mathengine.LocaleText{

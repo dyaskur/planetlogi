@@ -4,13 +4,13 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
-import { I18nextProvider, initReactI18next } from "react-i18next";
+import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DiagramRenderer } from "./DiagramRenderer";
 
 async function makePlayerI18n(locale: "en" | "id") {
   const i18n = createInstance();
-  await i18n.use(initReactI18next).init({
+  await i18n.init({
     resources,
     lng: locale,
     fallbackLng: "en",
@@ -83,6 +83,24 @@ describe("DiagramRenderer", () => {
 
   afterEach(() => {
     container.remove();
+  });
+
+  it.each(["en", "id"] as const)("describes two equal wholes without ranking them in %s", async (locale) => {
+    const i18n = await makePlayerI18n(locale);
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "fraction_compare", params: { fractions: [[2, 5], [3, 8]] } }} />
+        </I18nextProvider>
+      );
+    });
+    const image = container.querySelector('[role="img"]')!;
+    expect(image.querySelectorAll("rect")).toHaveLength(13);
+    expect(image.getAttribute("aria-label")).toBe(locale === "en"
+      ? "Fraction bar: 2 of 5 equal parts are shaded. Fraction bar: 3 of 8 equal parts are shaded"
+      : "Batang pecahan: 2 dari 5 bagian sama besar diarsir. Batang pecahan: 3 dari 8 bagian sama besar diarsir");
+    act(() => root.unmount());
   });
 
   function renderNumberLine(end?: string | number) {
@@ -305,7 +323,8 @@ describe("DiagramRenderer", () => {
     });
     const modelLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
     expect(modelLabel).toContain("Rina: 29, 4 units long");
-    expect(modelLabel).toContain("Budi: ?, 6 units long");
+    expect(modelLabel).toContain("Budi: ?");
+    expect(modelLabel).not.toContain("6 units");
 
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "shape_figure", params: { shape: "hexagon" } }} />);

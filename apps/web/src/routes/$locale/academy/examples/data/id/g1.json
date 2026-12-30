@@ -858,7 +858,14 @@
       ],
       "steps": [
         {
-          "text": "68 = 6 puluhan dan 8 satuan (60 + 8)."
+          "text": "68 = 6 puluhan dan 8 satuan (60 + 8).",
+          "diagram": {
+            "type": "place_value_blocks",
+            "params": {
+              "ones": 8,
+              "tens": 6
+            }
+          }
         }
       ],
       "answer": "Puluhan: 6 • Satuan: 8",

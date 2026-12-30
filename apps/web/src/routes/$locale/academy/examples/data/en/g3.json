@@ -622,9 +622,25 @@
       "hints": [
         "Find total apples first, then divide by the number of teams."
       ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "groups": 6,
+          "icon": "cube",
+          "perGroup": 12
+        }
+      },
       "steps": [
         {
-          "text": "6 × 12 = 72 → 72 ÷ 3 = 24"
+          "text": "6 × 12 = 72 → 72 ÷ 3 = 24",
+          "diagram": {
+            "type": "object_count",
+            "params": {
+              "groups": 6,
+              "icon": "cube",
+              "perGroup": 12
+            }
+          }
         }
       ],
       "answer": "24 apples",
@@ -727,9 +743,59 @@
       "hints": [
         "Add both prices together."
       ],
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "Kit",
+              "units": 320,
+              "value": "320"
+            },
+            {
+              "label": "Map",
+              "units": 140,
+              "value": "140"
+            },
+            {
+              "label": "Total",
+              "parts": [
+                320,
+                140
+              ],
+              "value": "?"
+            }
+          ]
+        }
+      },
       "steps": [
         {
-          "text": "320 + 140 = 460"
+          "text": "320 + 140 = 460",
+          "diagram": {
+            "type": "bar_model",
+            "params": {
+              "bars": [
+                {
+                  "label": "Kit",
+                  "units": 320,
+                  "value": "320"
+                },
+                {
+                  "label": "Map",
+                  "units": 140,
+                  "value": "140"
+                },
+                {
+                  "label": "Total",
+                  "parts": [
+                    320,
+                    140
+                  ],
+                  "value": "?"
+                }
+              ]
+            }
+          }
         }
       ],
       "answer": "460 coins",

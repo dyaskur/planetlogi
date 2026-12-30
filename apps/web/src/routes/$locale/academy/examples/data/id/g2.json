@@ -210,7 +210,10 @@
             },
             {
               "label": "Budi",
-              "units": 38,
+              "parts": [
+                20,
+                18
+              ],
               "value": "?"
             }
           ]
@@ -270,7 +273,10 @@
             },
             {
               "label": "Total",
-              "units": 348,
+              "parts": [
+                161,
+                187
+              ],
               "value": "?"
             }
           ]
@@ -472,6 +478,25 @@
       "hints": [
         "Jika pembilang sama-sama 1, penyebut lebih kecil menghasilkan potongan lebih besar."
       ],
+      "diagram": {
+        "type": "fraction_compare",
+        "params": {
+          "fractions": [
+            [
+              1,
+              4
+            ],
+            [
+              1,
+              2
+            ],
+            [
+              1,
+              7
+            ]
+          ]
+        }
+      },
       "options": [
         {
           "key": "A",

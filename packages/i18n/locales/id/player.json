@@ -69,6 +69,20 @@
     }
   },
   "diagram": {
+    "edges": {
+      "top": "atas",
+      "top_side": "tinggi bagian atas",
+      "left_step": "undakan kiri",
+      "right_step": "undakan kanan",
+      "base_height": "tinggi alas",
+      "bottom": "bawah",
+      "left": "kiri",
+      "inner": "dalam",
+      "step": "undakan",
+      "right": "kanan"
+    },
+    "blocks": "Blok nilai tempat: {{tens}} batang puluhan dan {{ones}} kubus satuan",
+    "barLabel": "{{label}}: {{value}}",
     "numberLine": "Garis bilangan dari {{start}} melompat {{jump}} ke {{end}}",
     "fractionBar": "Batang pecahan: {{num}} dari {{den}} bagian sama besar diarsir",
     "rectangle": "Persegi panjang {{length}} {{unit}} kali {{width}} {{unit}}",

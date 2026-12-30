@@ -205,11 +205,12 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("There are %d crates with %d apples in each crate. If the apples are shared equally among %d teams, how many apples does each team get?", boxes, perBox, kids),
 					ID: fmt.Sprintf("Ada %d peti berisi masing-masing %d apel. Jika semua apel dibagi rata kepada %d tim, berapa apel yang diterima tiap tim?", boxes, perBox, kids),
 				}.For(locale)
+				diagram := &DiagramSpec{Type: "object_count", Params: map[string]any{"groups": boxes, "perGroup": perBox, "icon": "cube"}}
 				return buildSingleNumeric("g3_two_step_mul_div", seed, 3, "wp-two-step-mul-div",
 					LocaleText{EN: "2-Step Multiply & Share", ID: "Soal Cerita 2 Langkah Kali & Bagi"}, "EXPLORER_SERIES", 3, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "apples", ID: "apel"}.For(locale),
-					[]string{LocaleText{EN: "Find total apples first, then divide by the number of teams.", ID: "Cari total apel dulu, lalu bagi dengan banyak tim."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d × %d = %d → %d ÷ %d = %d", boxes, perBox, total, total, kids, ans)}})
+					[]string{LocaleText{EN: "Find total apples first, then divide by the number of teams.", ID: "Cari total apel dulu, lalu bagi dengan banyak tim."}.For(locale)}, diagram,
+					[]SolutionStep{{Diagram: diagram, Text: fmt.Sprintf("%d × %d = %d → %d ÷ %d = %d", boxes, perBox, total, total, kids, ans)}})
 			},
 		},
 		{
@@ -450,11 +451,16 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A telescope kit costs %d Astro Coins and a star map costs %d Astro Coins. What is the total cost?", a, b),
 					ID: fmt.Sprintf("Kit teleskop berharga %d Koin Astro dan peta bintang berharga %d Koin Astro. Berapa total harganya?", a, b),
 				}.For(locale)
+				diagram := &DiagramSpec{Type: "bar_model", Params: map[string]any{"bars": []map[string]any{
+					{"label": LocaleText{EN: "Kit", ID: "Kit"}.For(locale), "units": a, "value": fmt.Sprint(a)},
+					{"label": LocaleText{EN: "Map", ID: "Peta"}.For(locale), "units": b, "value": fmt.Sprint(b)},
+					{"label": "Total", "parts": []int{a, b}, "value": "?"},
+				}}}
 				return AttachStagedHints(buildSingleNumeric("g3_money_add_sub", seed, 3, "measure-money-total-g3",
 					LocaleText{EN: "Adding Prices", ID: "Menjumlahkan Harga"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "coins", ID: "koin"}.For(locale),
-					[]string{LocaleText{EN: "Add both prices together.", ID: "Jumlahkan kedua harga."}.For(locale)}, nil,
-					[]SolutionStep{{Text: fmt.Sprintf("%d + %d = %d", a, b, total)}}),
+					[]string{LocaleText{EN: "Add both prices together.", ID: "Jumlahkan kedua harga."}.For(locale)}, diagram,
+					[]SolutionStep{{Diagram: diagram, Text: fmt.Sprintf("%d + %d = %d", a, b, total)}}),
 					StagedHintSpec{Kind: "add", A: a, B: b})
 			},
 		},

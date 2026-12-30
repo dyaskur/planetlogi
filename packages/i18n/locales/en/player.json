@@ -69,6 +69,20 @@
     }
   },
   "diagram": {
+    "edges": {
+      "top": "top",
+      "top_side": "top side",
+      "left_step": "left step",
+      "right_step": "right step",
+      "base_height": "base height",
+      "bottom": "bottom",
+      "left": "left",
+      "inner": "inner",
+      "step": "step",
+      "right": "right"
+    },
+    "blocks": "Base-ten blocks: {{tens}} rods of ten and {{ones}} single cubes",
+    "barLabel": "{{label}}: {{value}}",
     "numberLine": "Number line from {{start}} jumping {{jump}} to {{end}}",
     "fractionBar": "Fraction bar: {{num}} of {{den}} equal parts are shaded",
     "rectangle": "Rectangle {{length}} {{unit}} by {{width}} {{unit}}",

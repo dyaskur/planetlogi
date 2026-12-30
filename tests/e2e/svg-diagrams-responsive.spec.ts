@@ -19,6 +19,42 @@ type DiagramFixture = {
 
 const FIXTURES: DiagramFixture[] = [
   {
+    code: "g3_two_step_mul_div", grade: 3, difficulty: 3, skillCode: "wp-two-step-mul-div",
+    skillName: "Multiply and share", inputType: "single_numeric",
+    stem: { en: "Share 7 crates of 18 apples among 3 teams.", id: "Bagikan 7 peti berisi 18 apel per peti kepada 3 tim." },
+    diagram: { type: "object_count", params: { groups: 7, perGroup: 18, icon: "cube" } },
+    aria: { en: "7 equal groups with 18 objects", id: "7 kelompok sama banyak dengan 18 benda" },
+    forbidden: [/126|42/], hasSvg: false,
+  },
+  {
+    code: "g3_money_add_sub", grade: 3, difficulty: 2, skillCode: "measure-money-total-g3",
+    skillName: "Adding prices", inputType: "single_numeric",
+    stem: { en: "How much do the two items cost together?", id: "Berapa total harga kedua barang?" },
+    diagram: { type: "bar_model", params: { bars: [
+      { label: "A", units: 390, value: "390" },
+      { label: "B", units: 120, value: "120" },
+      { label: "Total", parts: [390, 120], value: "?" },
+    ] } },
+    aria: { en: "Total: ?", id: "Total: ?" },
+    forbidden: [/510/], hasSvg: false,
+  },
+  {
+    code: "fraction-three", grade: 2, difficulty: 2, skillCode: "frac-intro-compare",
+    skillName: "Unit fractions", inputType: "single_numeric",
+    stem: { en: "Which denominator gives the largest share?", id: "Penyebut mana yang memberi bagian terbesar?" },
+    diagram: { type: "fraction_compare", params: { fractions: [[1, 6], [1, 4], [1, 12]] } },
+    aria: { en: "Fraction bar: 1 of 6", id: "Batang pecahan: 1 dari 6" },
+    forbidden: [/largest|greatest|terbesar/i], hasSvg: true,
+  },
+  {
+    code: "blocks", grade: 1, difficulty: 2, skillCode: "num-place-value-100",
+    skillName: "Blocks", inputType: "single_numeric",
+    stem: { en: "How many cubes in all?", id: "Berapa jumlah semua kubus?" },
+    diagram: { type: "place_value_blocks", params: { tens: 9, ones: 8 } },
+    aria: { en: "9 rods of ten and 8 single cubes", id: "9 batang puluhan dan 8 kubus satuan" },
+    forbidden: [/98/], hasSvg: true,
+  },
+  {
     code: "PL-CUR-G3-238",
     grade: 3,
     difficulty: 2,
@@ -678,7 +714,7 @@ for (const locale of LOCALES) {
       for (let i = 0; i < FIXTURES.length; i += 1) {
         const fixture = FIXTURES[i]!;
         if (i > 0) {
-          await page.getByRole("button", { name: new RegExp(`\\bQ${i + 1}\\b`) }).click();
+          await page.getByRole("button", { name: new RegExp(`^${locale === "en" ? "Question" : "Soal"} ${i + 1},`) }).press("Enter");
         }
 
         await expect(page.locator("main")).toContainText(fixture.stem[locale]);
@@ -690,7 +726,7 @@ for (const locale of LOCALES) {
         );
 
         const metrics = await inspectDiagram(page);
-        expect(metrics.issues, `${fixture.code} @ ${viewport.width}px (${locale})`).toEqual([]);
+        expect.soft(metrics.issues, `${fixture.code} @ ${viewport.width}px (${locale})`).toEqual([]);
         expect(metrics.svgCount, `${fixture.code} svg count`).toBe(fixture.hasSvg ? 1 : 0);
         expect(metrics.ariaLabel).not.toContain("diagram.");
         expect(metrics.ariaLabel).not.toContain("{{");

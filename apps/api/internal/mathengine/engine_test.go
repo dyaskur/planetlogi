@@ -395,7 +395,7 @@ func TestQuestionDiagramsDoNotLeakAnswers(t *testing.T) {
 			if !ok {
 				t.Fatalf("missing g2_unit_fraction_mcq template")
 			}
-			if fracProb.Question.Diagram != nil {
+			if d := fracProb.Question.Diagram; d == nil || d.Type != "fraction_compare" || len(d.Params["fractions"].([][2]int)) != 3 {
 				t.Fatalf("g2_unit_fraction_mcq question must not show winning fraction diagram before answer (seed=%d locale=%s)", seed, locale)
 			}
 			if len(fracProb.Solution.Steps) == 0 || fracProb.Solution.Steps[0].Diagram == nil || fracProb.Solution.Steps[0].Diagram.Type != "fraction_bar" {
@@ -434,8 +434,8 @@ func TestBarModelCompareScalesUnitsToGeneratedValues(t *testing.T) {
 			if got, ok := qBars[0]["units"].(int); !ok || got != base {
 				t.Fatalf("seed=%d locale=%s Rina question units = %#v, want %d", seed, locale, qBars[0]["units"], base)
 			}
-			if got, ok := qBars[1]["units"].(int); !ok || got != ans {
-				t.Fatalf("seed=%d locale=%s Budi question units = %#v, want %d", seed, locale, qBars[1]["units"], ans)
+			if parts, ok := qBars[1]["parts"].([]int); !ok || len(parts) != 2 || parts[0] != base || parts[1] != ans-base || qBars[1]["units"] != nil {
+				t.Fatalf("unexpected comparison parts: %v", qBars[1])
 			}
 			if len(prob.Solution.Steps) == 0 || prob.Solution.Steps[0].Diagram == nil {
 				t.Fatalf("missing g2_bar_model_compare solution diagram")

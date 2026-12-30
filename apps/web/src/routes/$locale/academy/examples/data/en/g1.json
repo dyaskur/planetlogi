@@ -858,7 +858,14 @@
       ],
       "steps": [
         {
-          "text": "68 = 6 tens and 8 ones (60 + 8)."
+          "text": "68 = 6 tens and 8 ones (60 + 8).",
+          "diagram": {
+            "type": "place_value_blocks",
+            "params": {
+              "ones": 8,
+              "tens": 6
+            }
+          }
         }
       ],
       "answer": "Tens: 6 • Ones: 8",

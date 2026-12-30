@@ -45,3 +45,24 @@ func TestOrderedBlanks(t *testing.T) {
 		})
 	}
 }
+
+func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
+	var item Item
+	if err := json.Unmarshal([]byte(`{"media":{"diagram":{"type":"bar_model","params":{"bars":[{"label":"Alya","units":96,"value":"96"},{"label":"Budi","units":89,"value":"?"},{"label":"Total","units":185,"value":"185"}]}}},"rule":{"answer":"89"}}`), &item); err != nil {
+		t.Fatal(err)
+	}
+	for _, lang := range []string{"en", "id"} {
+		p, ok := item.Problem("", 1, 1, lang)
+		if !ok || p.Question.Diagram == nil {
+			t.Fatal("missing model")
+		}
+		bars := p.Question.Diagram.Params["bars"].([]map[string]any)
+		if bars[1]["units"] != nil || bars[1]["relativeWidth"] != 89.0/185 || bars[0]["value"] != "96" {
+			t.Fatal(bars)
+		}
+		original := p.Solution.Steps[0].Diagram.Params["bars"].([]any)
+		if original[1].(map[string]any)["units"] != float64(89) {
+			t.Fatal("lost original solution")
+		}
+	}
+}

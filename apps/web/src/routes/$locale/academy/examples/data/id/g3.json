@@ -622,9 +622,25 @@
       "hints": [
         "Cari total apel dulu, lalu bagi dengan banyak tim."
       ],
+      "diagram": {
+        "type": "object_count",
+        "params": {
+          "groups": 6,
+          "icon": "cube",
+          "perGroup": 12
+        }
+      },
       "steps": [
         {
-          "text": "6 × 12 = 72 → 72 ÷ 3 = 24"
+          "text": "6 × 12 = 72 → 72 ÷ 3 = 24",
+          "diagram": {
+            "type": "object_count",
+            "params": {
+              "groups": 6,
+              "icon": "cube",
+              "perGroup": 12
+            }
+          }
         }
       ],
       "answer": "24 apel",
@@ -727,9 +743,59 @@
       "hints": [
         "Jumlahkan kedua harga."
       ],
+      "diagram": {
+        "type": "bar_model",
+        "params": {
+          "bars": [
+            {
+              "label": "Kit",
+              "units": 320,
+              "value": "320"
+            },
+            {
+              "label": "Peta",
+              "units": 140,
+              "value": "140"
+            },
+            {
+              "label": "Total",
+              "parts": [
+                320,
+                140
+              ],
+              "value": "?"
+            }
+          ]
+        }
+      },
       "steps": [
         {
-          "text": "320 + 140 = 460"
+          "text": "320 + 140 = 460",
+          "diagram": {
+            "type": "bar_model",
+            "params": {
+              "bars": [
+                {
+                  "label": "Kit",
+                  "units": 320,
+                  "value": "320"
+                },
+                {
+                  "label": "Peta",
+                  "units": 140,
+                  "value": "140"
+                },
+                {
+                  "label": "Total",
+                  "parts": [
+                    320,
+                    140
+                  ],
+                  "value": "?"
+                }
+              ]
+            }
+          }
         }
       ],
       "answer": "460 koin",
