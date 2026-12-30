@@ -1,0 +1,181 @@
+apps/api/db/migrations/202612310101_profile_check_later.sql
+  s_839ca929aabe7a::t_8af066c8c26cfa 1-17
+apps/api/db/profile_check_later_test.go
+  s_839ca929aabe7a::t_faf5b15fa03885 1-94
+apps/api/internal/mathengine/localization_test.go
+  s_839ca929aabe7a::t_84cc6edd495c74 96-97,101
+apps/api/internal/mathengine/templates_g1.go
+  s_839ca929aabe7a::t_0c0a1ae839bae0 1174-1177
+apps/api/internal/mathengine/templates_g4.go
+  s_839ca929aabe7a::t_014df8cc5b6cc0 734-735,739-745,794-797,800,802
+apps/api/internal/modules/auth/store.go
+  s_839ca929aabe7a::t_9b98944dbd74ac 153,178,261,272
+apps/api/internal/modules/auth/types.go
+  s_839ca929aabe7a::t_0ba369ed8f4b61 18-39
+apps/api/internal/modules/billing/types.go
+  s_839ca929aabe7a::t_700ddd3666c9f7 268,276
+apps/api/internal/modules/braingalaxy/next_open_test.go
+  s_839ca929aabe7a::t_c5882acfc74856 1-39
+apps/api/internal/modules/braingalaxy/service.go
+  s_839ca929aabe7a::t_54e93ce6de59a3 71-72,147,330,332,337,346,348-350,352,354,359-362,388,690-693,701-702
+apps/api/internal/modules/customization/badges.go
+  s_839ca929aabe7a::t_324596c5d8efcd 39,49,166-167,174-176,183,187,194-195,201,210,249-286,326,338,366,648-651,655,673-677,739,751,770
+apps/api/internal/modules/customization/badges_pg_test.go
+  s_839ca929aabe7a::t_914caad7258178 86,454-460,877-925
+apps/api/internal/modules/customization/service.go
+  s_839ca929aabe7a::t_1825d5423de3b8 68,571
+apps/api/internal/modules/profile/issue307_test.go
+  s_839ca929aabe7a::t_e5dbfd44e82eba 1-126
+apps/api/internal/modules/profile/onboarding.go
+  s_839ca929aabe7a::t_44c246d3932cb8 303-332,334-358
+apps/api/internal/modules/profile/service.go
+  s_839ca929aabe7a::t_82327f4bf648d0 29,92-99,319,328-348,383,632,1078-1081
+apps/api/internal/modules/reports/issue203_test.go
+  s_839ca929aabe7a::t_2459076feaf418 77-78
+apps/api/internal/modules/reports/overall_test.go
+  s_839ca929aabe7a::t_bf9d86c0a277fe 1-95
+apps/api/internal/modules/reports/report_card.go
+  s_839ca929aabe7a::t_7b5e6c9b5f56d2 69-84,86-90,501-510,700,704-708,731-735,780-784,915-930,959-962,971-972
+apps/api/internal/platform/timewindow/window.go
+  s_839ca929aabe7a::t_317c17a9e04b2b 25-65
+apps/api/internal/platform/timewindow/window_test.go
+  s_839ca929aabe7a::t_34c4e21d763098 81-104
+apps/web/src/components/question-player/QuestionReportDialog.test.tsx
+  s_839ca929aabe7a::t_a26dc0f159f44f 46-74
+apps/web/src/components/question-player/QuestionReportDialog.tsx
+  s_839ca929aabe7a::t_7a124d0df06357 184-186
+apps/web/src/components/question-player/quickGames.test.tsx
+  s_839ca929aabe7a::t_b22fc4628594f2 43
+apps/web/src/i18n/pageTitle.test.ts
+  s_839ca929aabe7a::t_23c00211f3354e 1-49
+apps/web/src/i18n/pageTitle.ts
+  s_839ca929aabe7a::t_5fd8a9cf5f09d0 1-68
+apps/web/src/portals/shared/PortalRootLayout.tsx
+  s_839ca929aabe7a::t_dae190784c2fb7 5,20
+apps/web/src/router.tsx
+  s_839ca929aabe7a::t_663fb635556b7e 17,84
+apps/web/src/routes/$locale/academy/AcademyProgressPanel.tsx
+  s_839ca929aabe7a::t_57a8f78e1395cf 447-449
+apps/web/src/routes/$locale/academy/SpaceAcademyPage.tsx
+  s_839ca929aabe7a::t_270669db6eed63 810,816,826
+apps/web/src/routes/$locale/academy/academyResumeProgress.test.tsx
+  s_839ca929aabe7a::t_b194197980ca35 344,408
+apps/web/src/routes/$locale/academy/examples/data/id/g1.json
+  s_839ca929aabe7a::t_27aa4784f7617c 514
+apps/web/src/routes/$locale/achievement/AchievementBadgesPage.test.tsx
+  s_839ca929aabe7a::t_45a774c7562718 64,72,196-206
+apps/web/src/routes/$locale/achievement/AchievementBadgesPage.tsx
+  s_839ca929aabe7a::t_04261eb10c5269 5,102-108,152
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.test.tsx
+  s_839ca929aabe7a::t_a388f24a6eb543 321-344
+apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx
+  s_839ca929aabe7a::t_0b05c91897f981 5,1232-1240,1368-1376,1415,1440-1444
+apps/web/src/routes/$locale/dashboard/DashboardPreviewPage.test.tsx
+  s_839ca929aabe7a::t_918eebdfb8edc0 15,90-155
+apps/web/src/routes/$locale/dashboard/DashboardPreviewPage.tsx
+  s_839ca929aabe7a::t_01d9db7251aa00 9,45,51-58,66,81-92,220-222,244-261,414,450
+apps/web/src/routes/$locale/dashboard/QuickProfileCheckModal.test.tsx
+  s_839ca929aabe7a::t_46ecea21084b25 124,149-153,155-156,197-199
+apps/web/src/routes/$locale/dashboard/QuickProfileCheckModal.tsx
+  s_839ca929aabe7a::t_3715f0d7395fba 3,40-43,47-53,62-65,75-76,85,219,225,227-229,232-238,246,248-251,263-264,309,315-327
+apps/web/src/routes/$locale/dashboard/WeeklyGoalCard.tsx
+  s_839ca929aabe7a::t_60362c8c7a39d4 6,206,225,227
+apps/web/src/routes/$locale/parent/ParentPortalPage.tsx
+  s_839ca929aabe7a::t_1c3bd5443a31b1 315-317
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.test.tsx
+  s_839ca929aabe7a::t_ee83d420cbbb6d 146,181-200
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx
+  s_839ca929aabe7a::t_84cd0a4a884522 406-412
+apps/web/src/routes/$locale/report/ReportPage.tsx
+  s_839ca929aabe7a::t_b87bc969e739fc 11,121,282,303,309-316,339
+apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx
+  s_839ca929aabe7a::t_c4fdff5c75d88a 7,12,233-275,327,348,352-357,422,612,616,628-630
+apps/web/src/routes/$locale/report/reportsExport.test.tsx
+  s_839ca929aabe7a::t_d4eb1429c82bb3 40,44,507-602
+apps/web/src/routes/$locale/report/skillStatus.ts
+  s_839ca929aabe7a::t_fdec793af2b749 1-11
+apps/web/src/routes/$locale/showcase/GalaxyShowcaseIssue212.test.tsx
+  s_839ca929aabe7a::t_99b4d70919aec8 8,10,16,24-52,72,76
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.tsx
+  s_839ca929aabe7a::t_f951ef9a237cdc 30-44,68-69,80
+apps/web/src/routes/$locale/star-duels/StarDuelsPage.test.tsx
+  s_839ca929aabe7a::t_9909670b094b8a 238-243
+apps/web/src/routes/$locale/star-duels/StarDuelsPage.tsx
+  s_839ca929aabe7a::t_f9ae14cb84aa16 304-306,423-425,433,438
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.tsx
+  s_839ca929aabe7a::t_b27a368ad8c702 11,13,37,76-79
+apps/web/src/routes/$locale/super-nova/nextOpen.test.ts
+  s_839ca929aabe7a::t_2a26fad5c1e324 1-23
+apps/web/src/routes/$locale/super-nova/nextOpen.ts
+  s_839ca929aabe7a::t_a6f888c6c14b9d 1-26
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_839ca929aabe7a::t_35a38cb684de83 868-879,1288-1292,1475-1476
+apps/web/src/routes/$locale/training/practiceRoundTrip.test.tsx
+  s_839ca929aabe7a::t_ad9149fc25ea0c 575-593,1338,1378
+apps/web/src/routes/$locale/whats-new/entries.json
+  s_839ca929aabe7a::t_4406fea58c424b 73,79
+docs/portal-route-inventory.md
+  s_839ca929aabe7a::t_56fa3db5ff7bd3 104
+packages/api-client/openapi.json
+  s_839ca929aabe7a::t_e4b6b6cd8a6210 3049-3050,3856-3858,3863-3871,3917-3920,4699-4706,6624-6627,7038-7059,8842-8850,8863-8866,8886-8889,8929-8932,8974-8978,18774-18837
+packages/api-client/src/index.ts
+  s_839ca929aabe7a::t_c32d043706cbe0 28-29,472,474-478,906-910,1246-1249,2672-2677
+packages/api-client/src/schema.d.ts
+  s_839ca929aabe7a::t_6d15a10a00fee6 1623-1639,3601,3885,3888-3890,4153-4156,4776-4777,4917-4926,5525-5531,5538-5539,5545-5546,5558-5559,10918-10952
+packages/i18n/locales/en/academy.json
+  s_839ca929aabe7a::t_3d578a3fcecd60 109-110,393-394
+packages/i18n/locales/en/brain-galaxy.json
+  s_839ca929aabe7a::t_0e98b7d2792c30 87-90
+packages/i18n/locales/en/dashboard.json
+  s_839ca929aabe7a::t_3175bda66ebd74 31,33-34,65-66,127-138,140-141
+packages/i18n/locales/en/player.json
+  s_839ca929aabe7a::t_64348e70968786 69-70
+packages/i18n/locales/en/portals.json
+  s_839ca929aabe7a::t_554151b616a2a1 102-105,149-150,369-370
+packages/i18n/locales/en/reports.json
+  s_839ca929aabe7a::t_e28de9a812b9c6 44,82-93
+packages/i18n/locales/en/stories.json
+  s_839ca929aabe7a::t_70f971ae4079cd 227,230,268-269
+packages/i18n/locales/en/training.json
+  s_839ca929aabe7a::t_40cdd5da7449de 196-198
+packages/i18n/locales/id/academy.json
+  s_839ca929aabe7a::t_8a9c2692f76681 109-110,393-394
+packages/i18n/locales/id/brain-galaxy.json
+  s_839ca929aabe7a::t_283d512692e975 2,6-7,22-23,87-90
+packages/i18n/locales/id/dashboard.json
+  s_839ca929aabe7a::t_e74cdc9de52828 31,33-34,65-66,127-138,140-141
+packages/i18n/locales/id/marketing.json
+  s_839ca929aabe7a::t_284b8b502996ed 4
+packages/i18n/locales/id/player.json
+  s_839ca929aabe7a::t_46cdd8021713c6 69-70
+packages/i18n/locales/id/portals.json
+  s_839ca929aabe7a::t_db88aa02bcfbb6 102-105,149-150,370
+packages/i18n/locales/id/reports.json
+  s_839ca929aabe7a::t_500db0c4593574 44,82-93
+packages/i18n/locales/id/stories.json
+  s_839ca929aabe7a::t_a1e8bb545dde04 227,230,268-269
+packages/i18n/locales/id/training.json
+  s_839ca929aabe7a::t_898892b8a8dc15 196-198
+packages/i18n/src/format.test.ts
+  s_839ca929aabe7a::t_3a9a03e423de13 9-11,44-56
+packages/i18n/src/format.ts
+  s_839ca929aabe7a::t_54afd4b3a92cf2 56-81
+tests/e2e/reports-export.spec.ts
+  s_839ca929aabe7a::t_5d19051084e69d 34-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5b8b9c3dbb1ffa9ac5b301f7d8731b64492d6e74",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
