@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -1107,4 +1108,75 @@ func TestRefreshKeepsTokenWhenParentLockRenewalFails(t *testing.T) {
 	if hook.rotated {
 		t.Fatal("refresh token was consumed although lock renewal failed")
 	}
+}
+
+// lockDuringLookupStore runs onLookup while a reauthentication is reading the password hash.
+type lockDuringLookupStore struct {
+	*memoryStore
+	onLookup func()
+}
+
+func (s *lockDuringLookupStore) FindPasswordHashByID(ctx context.Context, id string, role Role) (string, error) {
+	if s.onLookup != nil {
+		s.onLookup()
+	}
+	return s.memoryStore.FindPasswordHashByID(ctx, id, role)
+}
+
+func TestReauthenticateDoesNotClearNewerLock(t *testing.T) {
+	ctx := context.Background()
+	hash, _ := bcrypt.GenerateFromPassword([]byte("parentpw123"), bcrypt.MinCost)
+
+	run := func(t *testing.T, rdb *redis.Client) {
+		sid, err := randomHexID(8)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := Principal{ID: "par-race-" + sid, Role: RoleParent, SessionID: sid}
+		store := &lockDuringLookupStore{memoryStore: &memoryStore{records: map[string]*CredentialRecord{
+			"race@example.com": {Principal: p, PasswordHash: string(hash)},
+		}}}
+		svc := NewService(config.Load(), store, rdb, nil)
+		lock := func() {
+			if err := svc.LockParentSession(ctx, p); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		for _, startLocked := range []bool{false, true} {
+			if startLocked {
+				lock()
+			}
+			store.onLookup = lock
+			if _, err := svc.ReauthenticateParent(ctx, p, "parentpw123"); !errors.Is(err, ErrSessionLocked) {
+				t.Fatalf("startLocked=%v: expected ErrSessionLocked, got %v", startLocked, err)
+			}
+			if err := svc.RequireParentReauth(ctx, p); !errors.Is(err, ErrSessionLocked) {
+				t.Fatalf("startLocked=%v: newer lock was cleared: %v", startLocked, err)
+			}
+			// A refresh renews the lock without replacing it, so the next password still unlocks.
+			store.onLookup = func() {
+				if err := svc.renewParentLockIfLocked(ctx, p.ID, sid); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := svc.ReauthenticateParent(ctx, p, "parentpw123"); err != nil {
+				t.Fatalf("startLocked=%v: later password should unlock: %v", startLocked, err)
+			}
+			if err := svc.RequireParentReauth(ctx, p); err != nil {
+				t.Fatalf("startLocked=%v: expected unlocked session: %v", startLocked, err)
+			}
+		}
+	}
+
+	t.Run("memory", func(t *testing.T) { run(t, nil) })
+	t.Run("redis", func(t *testing.T) {
+		addr := os.Getenv("TEST_REDIS_ADDR")
+		if addr == "" {
+			t.Skip("TEST_REDIS_ADDR not set")
+		}
+		rdb := redis.NewClient(&redis.Options{Addr: addr})
+		defer rdb.Close()
+		run(t, rdb)
+	})
 }

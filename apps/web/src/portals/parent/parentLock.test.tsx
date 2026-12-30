@@ -343,6 +343,27 @@ describe("ParentLockGate and ParentLockScreen", () => {
     expect(readPendingParentLock("par-1")).toBeNull();
   });
 
+  it("sends a new server lock when an older lock response is still pending after an unlock", async () => {
+    let resolveFirst!: (v: { locked: boolean }) => void;
+    let rejectSecond!: (e: Error) => void;
+    authMock.lockParentSession
+      .mockImplementationOnce(() => new Promise((res) => (resolveFirst = res)))
+      .mockImplementationOnce(() => new Promise((_, rej) => (rejectSecond = rej)));
+
+    const first = lockParentNow("manual");
+    await unlockParentWithPassword("pw");
+    const second = lockParentNow("manual");
+    expect(authMock.lockParentSession).toHaveBeenCalledTimes(2);
+
+    // The older response must not clear the newer lock's record, which is all a reload would see.
+    resolveFirst({ locked: true });
+    await first;
+    expect(readPendingParentLock("par-1")).not.toBeNull();
+    rejectSecond(new Error("offline"));
+    await second;
+    expect(readPendingParentLock("par-1")).not.toBeNull();
+  });
+
   it("reconciles server snapshot before unlocking on cross-tab unlock broadcast", async () => {
     authMock.user = { ...authMock.user!, sessionLocked: true };
     let resolveHydrate!: () => void;

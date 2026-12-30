@@ -78,6 +78,7 @@ function ParentReauthModalDialog({ closeModal }: { closeModal: () => void }) {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const clearPasswordField = useCallback((sync = false) => {
     if (passwordInputRef.current) {
@@ -112,6 +113,37 @@ function ParentReauthModalDialog({ closeModal }: { closeModal: () => void }) {
       window.removeEventListener("pageshow", onPageShow);
     };
   }, [clearPasswordField]);
+
+  // Focus the password on open, keep Tab inside the dialog, and give focus back on close.
+  useEffect(() => {
+    const opener = document.activeElement;
+    passwordInputRef.current?.focus();
+
+    function onKeyDown(e: KeyboardEvent) {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeModal();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = dialog.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled])");
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (!dialog.contains(active) || active === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first)?.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
+  }, [closeModal]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -165,6 +197,7 @@ function ParentReauthModalDialog({ closeModal }: { closeModal: () => void }) {
 
   return (
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"

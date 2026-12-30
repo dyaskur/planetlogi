@@ -185,4 +185,42 @@ describe("ParentReauthModal", () => {
     expect(inputC.value).toBe("");
     expect(inputC.type).toBe("password");
   });
+
+  it("focuses the password, traps Tab, and restores focus on Escape", async () => {
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({ resources: structuredClone(resources), lng: "en" });
+    const opener = document.createElement("button");
+    document.body.appendChild(opener);
+    opener.focus();
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <ParentReauthModal />
+        </I18nextProvider>
+      );
+    });
+    await act(async () => openParentReauthModal());
+    expect(document.activeElement?.id).toBe("parent-reauth-password");
+
+    const press = (key: string, shiftKey = false) =>
+      window.dispatchEvent(new KeyboardEvent("keydown", { key, shiftKey, cancelable: true }));
+    const buttons = container.querySelectorAll<HTMLElement>("button");
+    const first = buttons[0]!;
+    const last = buttons[buttons.length - 1]!;
+    last.focus();
+    press("Tab");
+    expect(document.activeElement).toBe(first);
+    press("Tab", true);
+    expect(document.activeElement).toBe(last);
+    opener.focus();
+    press("Tab");
+    expect(document.activeElement).toBe(first);
+
+    await act(async () => {
+      press("Escape");
+    });
+    expect(container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+    opener.remove();
+  });
 });

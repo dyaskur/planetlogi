@@ -124,9 +124,13 @@ function normalizeLockReason(value: unknown): ParentLockReason {
     : "manual";
 }
 
+// `ts` identifies one lock, so it must differ even for two locks in the same millisecond.
+let lastPendingLockTs = 0;
+
 export function writePendingParentLock(userId: string, reason: ParentLockReason): void {
   if (!userId) return;
-  const payload: PendingLockRecord = { userId, reason, ts: Date.now() };
+  lastPendingLockTs = Math.max(Date.now(), lastPendingLockTs + 1);
+  const payload: PendingLockRecord = { userId, reason, ts: lastPendingLockTs };
   try {
     if (typeof window !== "undefined" && window.localStorage) {
       window.localStorage.setItem(PARENT_PENDING_LOCK_STORAGE_KEY, JSON.stringify(payload));
@@ -168,7 +172,11 @@ export function clearPendingParentLock(expectedUserId?: string | null): void {
   }
 }
 
-let pendingLockInFlight: { userId: string; promise: Promise<boolean> } | null = null;
+let pendingLockInFlight: {
+  userId: string;
+  ts: number | null;
+  promise: Promise<boolean>;
+} | null = null;
 
 export async function flushPendingParentLock(
   userId: string,
@@ -176,15 +184,16 @@ export async function flushPendingParentLock(
 ): Promise<boolean> {
   const pending = readPendingParentLock(userId);
   if (!options?.force && !pending) return true;
-  if (pendingLockInFlight && pendingLockInFlight.userId === userId) {
+  // Join an in-flight request only for the same lock; a newer lock sends its own request.
+  if (pending && pendingLockInFlight?.userId === userId && pendingLockInFlight.ts === pending.ts) {
     return pendingLockInFlight.promise;
   }
-  const entry = { userId, promise: Promise.resolve(false) };
+  const entry = { userId, ts: pending?.ts ?? null, promise: Promise.resolve(false) };
   entry.promise = (async () => {
     try {
       await apiClient.lockParentSession();
       const stillSameUser = useAuthStore.getState().user?.id === userId;
-      if (stillSameUser) {
+      if (stillSameUser && pending && readPendingParentLock(userId)?.ts === pending.ts) {
         clearPendingParentLock(userId);
       }
       return true;

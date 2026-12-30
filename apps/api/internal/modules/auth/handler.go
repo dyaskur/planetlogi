@@ -313,6 +313,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error429TooManyRequests("too many reauthentication attempts; please try again later")
 			case errors.Is(err, ErrInvalidCredentials):
 				return nil, huma.Error401Unauthorized("invalid password")
+			case errors.Is(err, ErrSessionLocked):
+				return nil, huma.Error403Forbidden("parent session was locked again; please retry")
 			default:
 				return nil, huma.Error503ServiceUnavailable("reauthentication service temporarily unavailable")
 			}

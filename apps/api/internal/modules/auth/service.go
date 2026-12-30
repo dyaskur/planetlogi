@@ -78,6 +78,16 @@ end
 redis.call("PEXPIRE", KEYS[1], ARGV[2])
 return cur
 `)
+	// Unlocks only when no newer lock replaced the one seen before the password check.
+	commitParentReauthScript = redis.NewScript(`
+local cur = redis.call("GET", KEYS[1])
+if cur and cur ~= ARGV[1] then
+	return 0
+end
+redis.call("DEL", KEYS[1])
+redis.call("SET", KEYS[2], ARGV[2], "PX", ARGV[3])
+return 1
+`)
 )
 
 // OTPDeliverer dispatches 6-digit Parent OTP challenges via email/SMS/WhatsApp in production.
@@ -118,19 +128,20 @@ type Service struct {
 	logger    *slog.Logger
 	deliverer OTPDeliverer
 
-	mu                 sync.Mutex
-	memOTPs            map[string]*otpMemoryEntry
-	memPasswordResets  map[string]*otpMemoryEntry
-	memPwdResetLocks   map[string]bool
-	memRefreshJTIs     map[string]time.Time
-	memRevokedSIDs     map[string]time.Time
-	memRevokedBefore   map[string]int64
-	memLockedSIDs      map[string]time.Time
-	memReauthUntil     map[string]time.Time
-	memLoginTries      map[string]*loginAttemptEntry
-	memRegisterTries   map[string]*loginAttemptEntry
-	memPwdResetReqs    map[string]*loginAttemptEntry
-	nowClock           func() time.Time
+	mu                sync.Mutex
+	memOTPs           map[string]*otpMemoryEntry
+	memPasswordResets map[string]*otpMemoryEntry
+	memPwdResetLocks  map[string]bool
+	memRefreshJTIs    map[string]time.Time
+	memRevokedSIDs    map[string]time.Time
+	memRevokedBefore  map[string]int64
+	memLockedSIDs     map[string]time.Time
+	memLockIDs        map[string]string
+	memReauthUntil    map[string]time.Time
+	memLoginTries     map[string]*loginAttemptEntry
+	memRegisterTries  map[string]*loginAttemptEntry
+	memPwdResetReqs   map[string]*loginAttemptEntry
+	nowClock          func() time.Time
 }
 
 func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.Logger) *Service {
@@ -149,6 +160,7 @@ func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.
 		memRevokedSIDs:    make(map[string]time.Time),
 		memRevokedBefore:  make(map[string]int64),
 		memLockedSIDs:     make(map[string]time.Time),
+		memLockIDs:        make(map[string]string),
 		memReauthUntil:    make(map[string]time.Time),
 		memLoginTries:     make(map[string]*loginAttemptEntry),
 		memRegisterTries:  make(map[string]*loginAttemptEntry),
@@ -661,7 +673,24 @@ func (s *Service) parentLockTTL() time.Duration {
 	return ttl
 }
 
-func (s *Service) recordParentReauth(ctx context.Context, userID, sid string) (time.Time, error) {
+// parentLockID returns the ID of the session's current lock, or "" when unlocked.
+func (s *Service) parentLockID(ctx context.Context, userID, sid string) (string, error) {
+	key := parentSessionKey(userID, sid)
+	if s.rdb != nil {
+		id, err := s.rdb.Get(ctx, "auth:locked:"+key).Result()
+		if errors.Is(err, redis.Nil) {
+			return "", nil
+		}
+		return id, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.memLockIDs[key], nil
+}
+
+// recordParentReauth unlocks the session and opens a fresh reauth window, unless a lock
+// other than seenLockID is active, in which case it returns ErrSessionLocked.
+func (s *Service) recordParentReauth(ctx context.Context, userID, sid, seenLockID string) (time.Time, error) {
 	now := s.nowClock().UTC()
 	exp := now.Add(ParentReauthTTL)
 	if userID == "" || sid == "" {
@@ -669,18 +698,26 @@ func (s *Service) recordParentReauth(ctx context.Context, userID, sid string) (t
 	}
 	key := parentSessionKey(userID, sid)
 	if s.rdb != nil {
-		if err := s.rdb.Del(ctx, "auth:locked:"+key).Err(); err != nil {
-			return time.Time{}, fmt.Errorf("clear parent lock: %w", err)
-		}
-		if err := s.rdb.Set(ctx, "auth:reauth:"+key, strconv.FormatInt(exp.UnixNano(), 10), ParentReauthTTL).Err(); err != nil {
+		committed, err := commitParentReauthScript.Run(ctx, s.rdb,
+			[]string{"auth:locked:" + key, "auth:reauth:" + key},
+			seenLockID, strconv.FormatInt(exp.UnixNano(), 10), ParentReauthTTL.Milliseconds(),
+		).Int64()
+		if err != nil {
 			return time.Time{}, fmt.Errorf("record parent reauth: %w", err)
+		}
+		if committed != 1 {
+			return time.Time{}, ErrSessionLocked
 		}
 		return exp, nil
 	}
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	if lockExp, ok := s.memLockedSIDs[key]; ok && now.Before(lockExp) && s.memLockIDs[key] != seenLockID {
+		return time.Time{}, ErrSessionLocked
+	}
 	delete(s.memLockedSIDs, key)
+	delete(s.memLockIDs, key)
 	s.memReauthUntil[key] = exp
-	s.mu.Unlock()
 	return exp, nil
 }
 
@@ -695,6 +732,7 @@ func (s *Service) clearParentSessionKeys(ctx context.Context, userID, sid string
 	}
 	s.mu.Lock()
 	delete(s.memLockedSIDs, key)
+	delete(s.memLockIDs, key)
 	delete(s.memReauthUntil, key)
 	s.mu.Unlock()
 }
@@ -809,11 +847,15 @@ func (s *Service) LockParentSession(ctx context.Context, p Principal) error {
 	}
 	key := parentSessionKey(p.ID, p.SessionID)
 	ttl := s.parentLockTTL()
+	lockID, err := randomHexID(16)
+	if err != nil {
+		return fmt.Errorf("generate parent lock id: %w", err)
+	}
 	if s.rdb != nil {
 		if err := s.rdb.Del(ctx, "auth:reauth:"+key).Err(); err != nil {
 			return fmt.Errorf("clear parent reauth: %w", err)
 		}
-		if err := s.rdb.Set(ctx, "auth:locked:"+key, "1", ttl).Err(); err != nil {
+		if err := s.rdb.Set(ctx, "auth:locked:"+key, lockID, ttl).Err(); err != nil {
 			return fmt.Errorf("lock parent session: %w", err)
 		}
 		return nil
@@ -821,6 +863,7 @@ func (s *Service) LockParentSession(ctx context.Context, p Principal) error {
 	s.mu.Lock()
 	delete(s.memReauthUntil, key)
 	s.memLockedSIDs[key] = s.nowClock().UTC().Add(ttl)
+	s.memLockIDs[key] = lockID
 	s.mu.Unlock()
 	return nil
 }
@@ -845,6 +888,10 @@ func (s *Service) ReauthenticateParent(ctx context.Context, p Principal, passwor
 	if !ok || s.store == nil {
 		return time.Time{}, ErrAccountStoreUnavailable
 	}
+	seenLockID, err := s.parentLockID(ctx, p.ID, p.SessionID)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read parent lock: %w", err)
+	}
 	hash, err := lookupStore.FindPasswordHashByID(ctx, p.ID, p.Role)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
@@ -855,7 +902,7 @@ func (s *Service) ReauthenticateParent(ctx context.Context, p Principal, passwor
 	if err := bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)); err != nil {
 		return time.Time{}, ErrInvalidCredentials
 	}
-	exp, err := s.recordParentReauth(ctx, p.ID, p.SessionID)
+	exp, err := s.recordParentReauth(ctx, p.ID, p.SessionID, seenLockID)
 	if err != nil {
 		return time.Time{}, err
 	}
@@ -907,7 +954,7 @@ func (s *Service) issueTokensWithSession(ctx context.Context, p Principal) (Toke
 		s.mu.Unlock()
 	}
 	if p.Role == RoleParent && sid != "" {
-		if _, err := s.recordParentReauth(ctx, p.ID, sid); err != nil {
+		if _, err := s.recordParentReauth(ctx, p.ID, sid, ""); err != nil {
 			return TokenPair{}, "", err
 		}
 	}
