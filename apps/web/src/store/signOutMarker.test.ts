@@ -5,19 +5,28 @@ const KEY = "planetlogi:signed-out-at";
 const user = { id: "u1", role: "STUDENT", displayName: "Bima" } as never;
 const other = { id: "u2", role: "STUDENT", displayName: "Sari" } as never;
 
+let unload = () => {};
+
 /** Loads the page again, as the browser would. */
 async function load(type: string, at: number) {
   vi.resetModules();
   vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type }] as never);
   vi.spyOn(performance, "timeOrigin", "get").mockReturnValue(at);
   vi.setSystemTime(at);
+  unload();
+  const listen = vi.spyOn(window, "addEventListener");
   const { useAuthStore, apiClient } = await import("./authStore");
   vi.spyOn(apiClient, "logout").mockResolvedValue({ ok: true } as never);
-  return { useAuthStore, ...(await import("./signOutMarker")) };
+  const marker = await import("./signOutMarker");
+  const added = listen.mock.calls.map((call) => [...call] as Parameters<typeof window.addEventListener>);
+  listen.mockRestore();
+  unload = () => added.forEach((call) => window.removeEventListener(...call));
+  return { useAuthStore, ...marker };
 }
 
 beforeEach(() => void vi.useFakeTimers({ toFake: ["Date"] }));
 afterEach(() => {
+  unload();
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
@@ -118,4 +127,28 @@ it.each([
   useAuthStore.setState({ hydrate: async () => useAuthStore.setState({ hydrateVerified }) });
   await signOutElsewhere();
   expect(hidden()).toBe(leaves);
+});
+
+it("leaves when the first answer comes after a sign-out elsewhere", async () => {
+  const { useAuthStore } = await load("navigate", 1000);
+  // Neither the first check nor the one after the sign-out has an answer yet.
+  useAuthStore.setState({ hydrate: async () => {} });
+  await signOutElsewhere();
+  expect(hidden()).toBe(false);
+  useAuthStore.getState().syncRefreshedUser(other);
+  expect(hidden()).toBe(true);
+});
+
+it.each(["beforeunload", "pagehide", "visibilitychange"])("stops the page's own %s work only when leaving", async (type) => {
+  const { useAuthStore } = await load("navigate", 1000);
+  const work = vi.fn();
+  document.addEventListener(type, work);
+  const send = () => document.dispatchEvent(new Event(type, { bubbles: true }));
+  send();
+  expect(work).toHaveBeenCalledTimes(1);
+  useAuthStore.getState().setUser(user);
+  useAuthStore.getState().syncRefreshedUser(other);
+  send();
+  expect(work).toHaveBeenCalledTimes(1);
+  document.removeEventListener(type, work);
 });

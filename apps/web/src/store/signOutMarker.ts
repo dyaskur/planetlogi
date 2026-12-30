@@ -7,15 +7,15 @@ const VISIT_KEY = "planetlogi:visit-at";
 let signedOutAt = 0;
 /** When this tab's visit began. 0 means unknown, which counts as before any sign-out. */
 let visitAt = 0;
-/** Whose pages this tab shows, once known. */
+/** Whose pages this tab shows, once known. Empty when that person left before we knew. */
 let visitorId: string | undefined;
 let leaving = false;
 
-/** Hides the previous person's page and loads another. */
-function leave(go: () => void) {
+/** Hides the previous person's page and opens the home page, or the login page if signed out. */
+function leave() {
   leaving = true;
   document.documentElement.style.visibility = "hidden";
-  go();
+  window.location.replace("/");
 }
 
 function setVisit(at: number) {
@@ -72,7 +72,7 @@ export function openedBeforeSignOut(): boolean {
 export function followUser(id: string | undefined) {
   if (!id || leaving || typeof document === "undefined") return;
   visitorId ??= id;
-  if (id !== visitorId) leave(() => window.location.replace("/"));
+  if (id !== visitorId) leave();
 }
 
 const [load] = performance.getEntriesByType?.("navigation") ?? [];
@@ -99,28 +99,29 @@ if (typeof document !== "undefined") {
     if (event.key !== SIGN_OUT_KEY || !event.newValue) return;
     const { user, hydrated, hydrate } = useAuthStore.getState();
     if (!user && hydrated) return;
+    visitorId ??= "";
     await hydrate();
     // followUser() handles a different person. If the check failed, it may be anyone.
     const now = useAuthStore.getState();
     if (now.user && !now.hydrateVerified && !leaving && openedBeforeSignOut()) {
-      leave(() => window.location.replace("/"));
+      leave();
     }
   });
 
-  // Unsaved work of the previous person must not keep the page open. This module loads before
-  // the router, so it hears the event first.
-  window.addEventListener(
-    "beforeunload",
-    (event) => {
-      if (leaving) event.stopImmediatePropagation();
-    },
-    { capture: true },
-  );
+  // Unsaved work of the previous person must not keep the page open, or be saved to the next
+  // person's account. This module loads before the pages and the router, so it hears these first.
+  for (const type of ["beforeunload", "pagehide", "visibilitychange"]) {
+    window.addEventListener(
+      type,
+      (event) => {
+        if (leaving) event.stopImmediatePropagation();
+      },
+      { capture: true },
+    );
+  }
 
   // The Back button can restore a page exactly as it was, with the previous person's data on it.
   window.addEventListener("pageshow", (event) => {
-    if (!event.persisted || !openedBeforeSignOut()) return;
-    setVisit(0);
-    leave(() => window.location.reload());
+    if (event.persisted && openedBeforeSignOut()) leave();
   });
 }

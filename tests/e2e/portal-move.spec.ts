@@ -414,6 +414,21 @@ test.describe("two people sharing a device", () => {
     expect(dialogs).toEqual([]);
     await unsaved.close();
 
+    // This tab does not know its person yet when the sign-out happens.
+    account = "first";
+    const loading = await context.newPage();
+    let held = false;
+    await loading.route("**/api/v1/auth/me", (route) => {
+      if (held) return route.fallback();
+      held = true; // The first answer never arrives.
+    });
+    await loading.goto(`${STUDENT}/en/training?grade=3`);
+    await expect.poll(() => held).toBe(true);
+    account = "second";
+    await signOutElsewhere();
+    await expect(loading).toHaveURL(`${STUDENT}/en/dashboard`);
+    await loading.close();
+
     const unchecked = await open("/en/training?grade=3");
     await expect(unchecked.locator("header").first()).toBeVisible();
     failing = true;
@@ -429,18 +444,27 @@ test.describe("two people sharing a device", () => {
     await page.addInitScript(() =>
       window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true)
     );
+    const showAgain = () =>
+      page.evaluate(() => {
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+      });
+    const other = await context.newPage();
     await page.goto(`${TEACHER_PORTAL}/en/help/tickets`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-    const other = await context.newPage();
+    // Someone else has already signed in: their home opens, not the previous person's page.
+    await page.evaluate(() => localStorage.setItem("planetlogi:signed-out-at", String(Date.now())));
+    await showAgain();
+    await expect(page).toHaveURL(`${TEACHER_PORTAL}/en/teacher`);
+
+    await page.goto(`${TEACHER_PORTAL}/en/help/tickets`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await other.goto(`${TEACHER_PORTAL}/en/login`);
     await other.evaluate(async () => {
       await fetch("/api/v1/auth/logout", { method: "POST" });
       localStorage.setItem("planetlogi:signed-out-at", String(Date.now()));
     });
     await expect(page).toHaveURL(`${TEACHER_PORTAL}/en/help/tickets`);
-    await page.evaluate(() => {
-      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-    });
+    await showAgain();
     await expect(page).toHaveURL(`${TEACHER_PORTAL}/en/login`);
     await expect(page.locator("#loginId")).toBeVisible();
   });
