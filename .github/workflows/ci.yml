@@ -202,9 +202,9 @@ jobs:
           pnpm --filter @planetlogi/api-client gen
           git diff --exit-code -- packages/api-client/src/schema.d.ts
       - name: Check CI track detection, deploy validator, and workspace import boundaries
-        run: node --test scripts/ci/detect-changed-tracks.test.mjs scripts/ci/validate-admin-deploy.test.mjs && pnpm check:boundaries
+        run: node --test scripts/ci/detect-changed-tracks.test.mjs scripts/ci/validate-admin-deploy.test.mjs scripts/ci/verify-admin-independent.test.mjs && pnpm check:boundaries
       - name: Check i18n Key Parity (en & id)
-        run: pnpm i18n:check
+        run: pnpm i18n:check:packages
       - name: Lint
         run: pnpm exec turbo run lint --filter=@planetlogi/admin...
       - name: Typecheck
@@ -215,6 +215,8 @@ jobs:
         run: pnpm exec turbo run build --filter=@planetlogi/admin...
       - name: Confirm admin emits valid proxy routing/headers and no PWA artifacts
         run: node scripts/ci/validate-admin-deploy.mjs --check-dist
+      - name: Verify apps/admin builds and passes checks independently of apps/web
+        run: pnpm verify:admin:independent
       - name: Confirm admin Playwright suite discovers intended specs
         run: pnpm test:e2e:admin --list
       - name: Cache Playwright browsers

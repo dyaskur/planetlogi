@@ -11,7 +11,7 @@ Follow the [root instructions](../../AGENTS.md) and [architecture map](../../doc
 | Goal | Command |
 |---|---|
 | Start web with a running API on port 8080 | `pnpm --filter @planetlogi/web dev` |
-| Focus on school onboarding | `pnpm test:admin AdminSchoolsOnboarding` |
+| Focus on school onboarding (moved to `apps/admin`, see [apps/admin/AGENTS.md](../admin/AGENTS.md)) | `pnpm test:admin AdminSchoolsOnboarding` |
 | Check JS/TS imports and test fixtures | `pnpm check:boundaries` |
 | Check translations | `pnpm i18n:check` |
 | Build and verify the web PWA | `pnpm --filter @planetlogi/web build && pnpm pwa:verify` (set `VITE_ADMIN_URL` to emit and test `dist/_worker.js` + `dist/_routes.json`; `dist/_redirects` is removed) |
