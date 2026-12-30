@@ -34,7 +34,7 @@ The PNGs are full-bleed renders of each portal's `icon.svg`. Render them again i
 
 ## Rollback
 
-- **Stop moving students:** delete `VITE_STUDENT_URL` and rerun every deploy in step 5. Deleting the variable changes nothing until then. Afterwards, check that the student link on the public site, Parent and Teacher no longer opens Learn.
+- **Stop moving students:** delete `VITE_STUDENT_URL` and rerun every deploy in step 5. Deleting the variable changes nothing until then. Afterwards, check that the public site's portal chooser marks the student card as unavailable, and that Parent and Teacher no longer link to Learn. This does not bring student pages back to the public site: students can then only use the Learn address directly.
 - **Bad Learn release:** promote the previous deployment of `planetlogi-student` in Cloudflare Pages, or redeploy the `portal-student-bundle-<sha>` artifact. Other portals are unaffected.
 - **Isolation failure:** delete `VITE_STUDENT_URL`, then restrict the Pages project. Keep host-only cookies in place.
 
