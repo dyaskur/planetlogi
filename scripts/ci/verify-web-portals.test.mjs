@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 import {
   buildRollbackManifest,
@@ -53,6 +55,26 @@ test("verifies valid public dist and rejects leaked PWA, missing worker, or scop
   });
   assert.equal(verifyPortalDist("public", dir).ok, true);
   assert.equal(verifyPortalDist("public", dir, { allowPreviewNoindex: true }).ok, false);
+
+  for (const badRoutes of [
+    { version: 1, include: ["/api/*"], exclude: ["/api/*"] },
+    { version: 1, include: ["/api/*"], exclude: ["/*"] },
+    { version: 1, include: ["/api/*"], exclude: "/api/*" },
+  ]) {
+    writeFiles(dir, { "_routes.json": JSON.stringify(badRoutes) });
+    const badRouteRes = verifyPortalDist("public", dir);
+    assert.equal(badRouteRes.ok, false, `should reject ${JSON.stringify(badRoutes)}`);
+    assert.ok(badRouteRes.errors.some((e) => e.includes("_routes.json")));
+  }
+  writeFiles(dir, {
+    "_routes.json": JSON.stringify({
+      version: 1,
+      include: ["/api/*", "/en/admin", "/en/admin/*", "/id/admin", "/id/admin/*"],
+      exclude: [],
+    }),
+  });
+  assert.equal(verifyPortalDist("public", dir).ok, true);
+  writeFiles(dir, { "_routes.json": GOOD_ROUTES });
 
   writeFiles(dir, {
     "_headers": `${GOOD_HEADERS}\n/private/*\n  X-Robots-Tag: noindex, nofollow\n`,
@@ -177,5 +199,48 @@ test("prerender-marketing refuses private portals", () => {
         }),
       /refusing to prerender private portal/
     );
+  }
+});
+
+test("isolated portal Vite build ignores exported VITE_API_BASE_URL", async (t) => {
+  const outDir = createTempDir(t);
+  const webDir = resolve("apps/web");
+  const prevPortal = process.env.VITE_PORTAL;
+  const prevApiBase = process.env.VITE_API_BASE_URL;
+  process.env.VITE_PORTAL = "teacher";
+  process.env.VITE_API_BASE_URL = "https://leaked-shared-api.example.test";
+  try {
+    const requireFromWeb = createRequire(join(webDir, "package.json"));
+    const { build } = await import(pathToFileURL(requireFromWeb.resolve("vite")).href);
+    await build({
+      root: webDir,
+      configFile: join(webDir, "vite.config.ts"),
+      build: { outDir },
+      logLevel: "error",
+    });
+    const collectJs = (dir) => {
+      const files = [];
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = join(dir, entry.name);
+        if (entry.isDirectory()) files.push(...collectJs(full));
+        else if (entry.name.endsWith(".js")) files.push(full);
+      }
+      return files;
+    };
+    const jsFiles = collectJs(outDir);
+    assert.ok(jsFiles.length > 0, "expected emitted JS files");
+    for (const file of jsFiles) {
+      const content = readFileSync(file, "utf8");
+      assert.equal(
+        content.includes("leaked-shared-api.example.test"),
+        false,
+        `VITE_API_BASE_URL leaked into ${file}`
+      );
+    }
+  } finally {
+    if (prevPortal === undefined) delete process.env.VITE_PORTAL;
+    else process.env.VITE_PORTAL = prevPortal;
+    if (prevApiBase === undefined) delete process.env.VITE_API_BASE_URL;
+    else process.env.VITE_API_BASE_URL = prevApiBase;
   }
 });

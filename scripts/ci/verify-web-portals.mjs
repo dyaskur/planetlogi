@@ -140,14 +140,35 @@ export function verifyPortalDist(portal, distDir, options = {}) {
     } catch (err) {
       record("_routes.json parses as JSON", false, String(err));
     }
-    const hasApiRoute =
-      routesJson &&
-      typeof routesJson === "object" &&
-      !Array.isArray(routesJson) &&
-      routesJson.version === 1 &&
-      Array.isArray(routesJson.include) &&
-      routesJson.include.includes("/api/*");
-    record('_routes.json version 1 includes "/api/*"', Boolean(hasApiRoute));
+    const isPlainRoutesObject =
+      routesJson !== null && typeof routesJson === "object" && !Array.isArray(routesJson);
+    const includeList = isPlainRoutesObject && Array.isArray(routesJson.include) ? routesJson.include : null;
+    const excludeList = isPlainRoutesObject && Array.isArray(routesJson.exclude) ? routesJson.exclude : null;
+    const allStrings = (list) => list !== null && list.every((item) => typeof item === "string");
+    const matchesExactSet = (list, expected) =>
+      list !== null &&
+      allStrings(list) &&
+      list.length === expected.length &&
+      new Set(list).size === expected.length &&
+      expected.every((entry) => list.includes(entry));
+
+    const validInclude =
+      portal === "public"
+        ? matchesExactSet(includeList, ["/api/*"]) ||
+          matchesExactSet(includeList, ["/api/*", "/en/admin", "/en/admin/*", "/id/admin", "/id/admin/*"])
+        : matchesExactSet(includeList, ["/api/*"]);
+
+    record(
+      '_routes.json version 1 has expected include rules and empty exclude',
+      Boolean(
+        isPlainRoutesObject &&
+          routesJson.version === 1 &&
+          validInclude &&
+          allStrings(excludeList) &&
+          excludeList.length === 0
+      ),
+      `got ${JSON.stringify(routesJson)}`
+    );
   }
 
   // Prerendering check (public only)

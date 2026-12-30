@@ -100,6 +100,13 @@ export default defineConfig({
     portalConfig.portal === "all"
       ? "node_modules/.vite"
       : `node_modules/.vite-${portalConfig.portal}`,
+  ...(portalConfig.portal !== "all"
+    ? {
+        define: {
+          "import.meta.env.VITE_API_BASE_URL": "undefined",
+        },
+      }
+    : {}),
   plugins: [
     ...(portalConfig.portal !== "all" ? [createPortalBuildPlugin(portalConfig)] : []),
     react(),

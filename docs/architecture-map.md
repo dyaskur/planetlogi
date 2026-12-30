@@ -27,7 +27,7 @@ Start at [apps/web/src/main.tsx](../apps/web/src/main.tsx) and [apps/web/src/rou
 
 ## Root commands and local hosts
 
-Start the shared Go API on `http://localhost:8080` with host-only cookies (`COOKIE_DOMAIN=` empty, matching `.env.example`), then run one or both frontends on distinct hostnames so cookies stay isolated per RFC 6265. In non-production environments (`APP_ENV != production`), Go's default `ALLOWED_ORIGINS` allows `WEB_ORIGIN` (`http://localhost:5173`), `ADMIN_ORIGIN` (`http://127.0.0.1:5174`), and the 4 distinct local portal origins (`PUBLIC_ORIGIN` `http://public.localhost:5175`, `STUDENT_ORIGIN` `http://learn.localhost:5176`, `PARENT_ORIGIN` `http://parent.localhost:5177`, `TEACHER_ORIGIN` `http://teacher.localhost:5178`); production keeps only `WEB_ORIGIN` unless `ALLOWED_ORIGINS` is explicitly configured. Keep `VITE_API_BASE_URL` empty locally so Vite's `/api` proxy stays first-party (`apps/admin` always uses same-origin `/api` in the browser):
+Start the shared Go API on `http://localhost:8080` with host-only cookies (`COOKIE_DOMAIN=` empty, matching `.env.example`), then run one or both frontends on distinct hostnames so cookies stay isolated per RFC 6265. In non-production environments (`APP_ENV != production`), Go's default `ALLOWED_ORIGINS` allows `WEB_ORIGIN` (`http://localhost:5173`), `ADMIN_ORIGIN` (`http://127.0.0.1:5174`), and the 4 distinct local portal origins (`PUBLIC_ORIGIN` `http://public.localhost:5175`, `STUDENT_ORIGIN` `http://learn.localhost:5176`, `PARENT_ORIGIN` `http://parent.localhost:5177`, `TEACHER_ORIGIN` `http://teacher.localhost:5178`); production keeps only `WEB_ORIGIN` unless `ALLOWED_ORIGINS` is explicitly configured. Keep `VITE_API_BASE_URL` empty locally so Vite's `/api` proxy stays first-party (`apps/admin` and the 4 isolated web portals `public`, `student`, `parent`, `teacher` always use same-origin `/api` in the browser and never inherit `VITE_API_BASE_URL`):
 
 - `apps/web`: `http://localhost:5173` (`pnpm dev:web`)
 - `apps/admin`: `http://127.0.0.1:5174` (`pnpm dev:admin`)
@@ -95,11 +95,11 @@ Zero PWA artifacts (`sw.js`, `manifest.webmanifest`), zero `apps/web` or `@plane
 
 | Portal | Out dir | Entry JS raw (gzip) | All JS raw (gzip) | CSS raw (gzip) | PWA / Prerender / Edge worker | Forbidden modules |
 |---|---|---:|---:|---:|---|---|
-| `public` | `dist-portals/public` | 739,614 (233,827) | 739,614 (233,827) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
-| `student` | `dist-portals/student` | 1,310,566 (351,075) | 1,748,323 (472,285) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,846,449 B · No prerender · `/api/*` worker | `[]` |
-| `parent` | `dist-portals/parent` | 923,075 (264,827) | 939,878 (271,051) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,038,461 B · No prerender · `/api/*` worker | `[]` |
-| `teacher` | `dist-portals/teacher` | 807,005 (239,405) | 807,005 (239,405) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
-| Combined (`all`) | `dist` | 1,392,028 (363,389) | 1,829,719 (484,540) | — | Existing root PWA, 20 URLs / 1,928,077 B · EN/ID prerender | `cms: []` |
+| `public` | `dist-portals/public` | 739,817 (233,907) | 739,817 (233,907) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
+| `student` | `dist-portals/student` | 1,310,763 (351,177) | 1,748,520 (472,389) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,846,646 B · No prerender · `/api/*` worker | `[]` |
+| `parent` | `dist-portals/parent` | 923,279 (264,894) | 940,082 (271,117) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,038,665 B · No prerender · `/api/*` worker | `[]` |
+| `teacher` | `dist-portals/teacher` | 807,220 (239,477) | 807,220 (239,477) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
+| Combined (`all`) | `dist` | 1,392,228 (363,453) | 1,829,919 (484,603) | — | Existing root PWA, 20 URLs / 1,928,277 B · EN/ID prerender | `cms: []` |
 
 ## Phase 6 Audit, Plan C Deferral & Release 2 Handoff
 

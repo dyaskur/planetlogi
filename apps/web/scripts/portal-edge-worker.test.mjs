@@ -208,3 +208,43 @@ test("public worker combines admin redirects (strip query, # fragment, 405 POST)
   );
   assert.equal(pricingRes.status, 200);
 });
+
+test("rejects raw API traversal before redirect dispatch or ASSETS.fetch fallback", async () => {
+  const worker = await loadWorker({
+    portal: "public",
+    prodApiUpstreamOrigin: "https://api.planetlogi.example",
+    previewApiUpstreamOrigin: "https://staging-api.planetlogi.example",
+    adminRedirectOrigin: "https://admin.planetlogi.example",
+    expectedOrigin: "https://planetlogi.example",
+  });
+
+  const env = {
+    ASSETS: {
+      fetch: async () => {
+        throw new Error("should not reach ASSETS.fetch");
+      },
+    },
+  };
+  const failFetch = async () => {
+    throw new Error("should not reach upstream fetch");
+  };
+
+  for (const rawUrl of [
+    "https://learn.planetlogi.yaskur.net/api/%2e%2e/x",
+    "https://learn.planetlogi.yaskur.net/api/../x",
+    "https://learn.planetlogi.yaskur.net/api%2f..%2fx",
+    "https://planetlogi.example/api/%2e%2e/en/admin",
+  ]) {
+    const res = await worker.handlePortalEdgeRequest(
+      {
+        url: rawUrl,
+        method: "GET",
+        headers: new Headers(),
+        body: null,
+      },
+      env,
+      failFetch
+    );
+    assert.equal(res.status, 400, `expected 400 for ${rawUrl}`);
+  }
+});

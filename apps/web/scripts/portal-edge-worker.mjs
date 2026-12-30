@@ -214,16 +214,19 @@ function jsonError(status, detail) {
   return new Response(JSON.stringify({ detail }), { status, headers });
 }
 
-function hasUnsafeRawPath(rawUrl) {
+function extractRawPath(rawUrl) {
   const schemeEnd = rawUrl.indexOf("://");
   const pathStart = schemeEnd === -1 ? rawUrl.indexOf("/") : rawUrl.indexOf("/", schemeEnd + 3);
-  if (pathStart === -1) return false;
+  if (pathStart === -1) return "";
   const queryStart = rawUrl.indexOf("?", pathStart);
   const hashStart = rawUrl.indexOf("#", pathStart);
   let pathEnd = rawUrl.length;
   if (queryStart !== -1 && queryStart < pathEnd) pathEnd = queryStart;
   if (hashStart !== -1 && hashStart < pathEnd) pathEnd = hashStart;
-  const rawPath = rawUrl.slice(pathStart, pathEnd);
+  return rawUrl.slice(pathStart, pathEnd);
+}
+
+function isRawPathUnsafe(rawPath) {
   const lower = rawPath.toLowerCase();
   return (
     rawPath.includes("..") ||
@@ -334,6 +337,19 @@ export async function handlePortalEdgeRequest(request, env = {}, fetchImpl = fet
     return jsonError(400, "invalid request URL");
   }
 
+  // Validate raw API paths BEFORE redirect dispatch or static asset fallback so
+  // dot-segment traversal like /api/%2e%2e/x cannot escape the /api/* check.
+  const rawPath = extractRawPath(request.url);
+  const lowerRawPath = rawPath.toLowerCase();
+  const isRawApiPath =
+    lowerRawPath.startsWith("/api/") ||
+    lowerRawPath === "/api" ||
+    lowerRawPath.startsWith("/api%2f") ||
+    requestUrl.pathname.startsWith("/api/");
+  if (isRawApiPath && isRawPathUnsafe(rawPath)) {
+    return jsonError(400, "invalid request path");
+  }
+
   if (ADMIN_ORIGIN) {
     const match = ADMIN_PATH_RE.exec(requestUrl.pathname);
     if (match && requestUrl.origin.toLowerCase() !== ADMIN_ORIGIN.toLowerCase()) {
@@ -355,10 +371,6 @@ export async function handlePortalEdgeRequest(request, env = {}, fetchImpl = fet
 
   if (!requestUrl.pathname.startsWith("/api/")) {
     return env.ASSETS.fetch(request);
-  }
-
-  if (hasUnsafeRawPath(request.url)) {
-    return jsonError(400, "invalid request path");
   }
 
   const method = request.method.toUpperCase();

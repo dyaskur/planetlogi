@@ -38,7 +38,7 @@
         "!src/routes/*/help/HelpTicketsPage*"
       ],
       "outputs": ["dist-portals/public/**"],
-      "env": ["SITE_ORIGIN", "PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_API_BASE_URL", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+      "env": ["SITE_ORIGIN", "PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
     },
     "build:student": {
       "dependsOn": ["^build"],
@@ -54,7 +54,7 @@
         "!src/routes/*/(auth)/register/**"
       ],
       "outputs": ["dist-portals/student/**"],
-      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_API_BASE_URL", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
     },
     "build:parent": {
       "dependsOn": ["^build"],
@@ -85,7 +85,7 @@
         "!src/routes/*/leaderboard/**"
       ],
       "outputs": ["dist-portals/parent/**"],
-      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_API_BASE_URL", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
     },
     "build:teacher": {
       "dependsOn": ["^build"],
@@ -121,7 +121,7 @@
         "!src/routes/*/pricing/**"
       ],
       "outputs": ["dist-portals/teacher/**"],
-      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_API_BASE_URL", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
+      "env": ["PORTAL_SITE_ORIGIN", "PORTAL_API_UPSTREAM_ORIGIN", "PORTAL_PREVIEW_API_UPSTREAM_ORIGIN", "VITE_APP_NAME", "VITE_ADMIN_URL", "VITE_PUBLIC_URL", "VITE_STUDENT_URL", "VITE_PARENT_URL", "VITE_TEACHER_URL"]
     },
     "typecheck": {
       "dependsOn": ["^build"]

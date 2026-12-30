@@ -6,12 +6,36 @@ import {
 } from "@planetlogi/auth";
 import { queryClient } from "./queryClient";
 
+const ISOLATED_PORTALS = new Set(["public", "student", "parent", "teacher"]);
+
 // Default to same-origin relative URLs in the browser so Vite's /api proxy and
 // reverse-proxied deployments keep HttpOnly SameSite=Lax cookies first-party
-// across localhost, 127.0.0.1, and LAN tablet/mobile devices.
-const API_BASE =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
-  (typeof window !== "undefined" ? "" : "http://localhost:8080");
+// across localhost, 127.0.0.1, *.localhost, and LAN tablet/mobile devices.
+// Isolated portal builds always ignore shared VITE_API_BASE_URL (mirroring apps/admin)
+// so exporting combined-web env vars cannot bypass each portal's /api/* edge proxy.
+export function resolveWebApiBase(options?: {
+  portal?: string;
+  rawApiBaseUrl?: string;
+  isBrowser?: boolean;
+}): string {
+  const portal = (
+    options?.portal ??
+    (import.meta.env.VITE_PORTAL as string | undefined) ??
+    "all"
+  )
+    .trim()
+    .toLowerCase();
+  const isBrowser = options?.isBrowser ?? typeof window !== "undefined";
+  const fallback = isBrowser ? "" : "http://localhost:8080";
+  if (ISOLATED_PORTALS.has(portal)) {
+    return fallback;
+  }
+  const raw =
+    options?.rawApiBaseUrl ?? (import.meta.env.VITE_API_BASE_URL as string | undefined);
+  return raw ?? fallback;
+}
+
+const API_BASE = resolveWebApiBase();
 
 // Billing, subscription, children, and portal queries hold one account's private data.
 const ACCOUNT_SCOPED_QUERY_PREFIXES = [

@@ -7,6 +7,7 @@ import {
   configureWebSessionPolicy,
   currentSessionGeneration,
   getWebSessionPolicy,
+  resolveWebApiBase,
   useAuthStore,
 } from "./authStore";
 import { queryClient } from "./queryClient";
@@ -909,4 +910,61 @@ describe("web session policy expiry eviction", () => {
       }
     }
   );
+});
+
+describe("resolveWebApiBase portal proxy isolation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("preserves VITE_API_BASE_URL for combined web and falls back by runtime", () => {
+    expect(
+      resolveWebApiBase({ portal: "all", rawApiBaseUrl: "https://api.yaskur.net", isBrowser: true })
+    ).toBe("https://api.yaskur.net");
+    expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: undefined, isBrowser: true })).toBe("");
+    expect(resolveWebApiBase({ portal: "all", rawApiBaseUrl: undefined, isBrowser: false })).toBe(
+      "http://localhost:8080"
+    );
+  });
+
+  it.each(["public", "student", "parent", "teacher"] as const)(
+    "ignores shared rawApiBaseUrl for isolated %s portal",
+    (portal) => {
+      expect(
+        resolveWebApiBase({ portal, rawApiBaseUrl: "https://api.yaskur.net", isBrowser: true })
+      ).toBe("");
+      expect(
+        resolveWebApiBase({ portal, rawApiBaseUrl: "https://api.yaskur.net", isBrowser: false })
+      ).toBe("http://localhost:8080");
+    }
+  );
+
+  it("uses relative /api URL when VITE_PORTAL=student even with VITE_API_BASE_URL set", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_PORTAL", "student");
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.yaskur.net");
+    vi.stubGlobal("window", {});
+    const isolatedStore = await import("./authStore");
+    expect(isolatedStore.resolveApiUrl("/api/v1/auth/me")).toBe("/api/v1/auth/me");
+
+    vi.resetModules();
+    vi.unstubAllGlobals();
+    const isolatedNodeStore = await import("./authStore");
+    expect(isolatedNodeStore.resolveApiUrl("/api/v1/auth/me")).toBe(
+      "http://localhost:8080/api/v1/auth/me"
+    );
+  });
+
+  it("keeps VITE_API_BASE_URL when VITE_PORTAL is unset (combined web)", async () => {
+    vi.resetModules();
+    vi.stubEnv("VITE_PORTAL", "");
+    vi.stubEnv("VITE_API_BASE_URL", "https://api.yaskur.net");
+    vi.stubGlobal("window", {});
+    const combinedStore = await import("./authStore");
+    expect(combinedStore.resolveApiUrl("/api/v1/auth/me")).toBe(
+      "https://api.yaskur.net/api/v1/auth/me"
+    );
+  });
 });

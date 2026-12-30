@@ -453,9 +453,11 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
     const parentWorker = await import(pathToFileURL(join(parentDist, "_worker.js")).href);
 
     const sessions = new Map<string, MockUser>();
+    const refreshSessions = new Map<string, MockUser>();
     let tokenSeq = 0;
     const allowedOrigins = new Set<string>();
     const prodWrites: Array<{ origin: string | undefined; user: string; path: string }> = [];
+    const logoutCalls: Array<{ origin: string | undefined; user: string | null }> = [];
     const previewHits: string[] = [];
 
     const makeApiServer = (isPreview: boolean) =>
@@ -484,28 +486,57 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
             body.identifier === "parent@iso.test"
               ? { id: "par-iso", role: "PARENT", displayName: "Parent ISO", preferredLocale: "en", timezone: "Asia/Jakarta" }
               : { id: "stu-iso", role: "STUDENT", displayName: "Student ISO", preferredLocale: "en", timezone: "Asia/Jakarta", grade: 3 };
-          const token = `tok-${++tokenSeq}`;
+          const seq = ++tokenSeq;
+          const token = `tok-${seq}`;
+          const refreshToken = `ref-${seq}`;
           sessions.set(token, user);
+          refreshSessions.set(refreshToken, user);
           sendJson(
             200,
             { user },
             {
               "Set-Cookie": [
                 `pl_access=${token}; Path=/; HttpOnly; SameSite=Lax`,
-                `pl_refresh=ref-${tokenSeq}; Path=/api/v1/auth; HttpOnly; SameSite=Lax`,
+                `pl_refresh=${refreshToken}; Path=/api/v1/auth; HttpOnly; SameSite=Lax`,
               ],
             }
           );
           return;
+        }
+        if (url.pathname === "/api/v1/auth/refresh" && method === "POST") {
+          const refreshToken = cookies.get("pl_refresh");
+          const refreshedUser = refreshToken ? refreshSessions.get(refreshToken) ?? null : null;
+          if (!refreshedUser) return sendJson(401, { error: "unauthorized" });
+          const nextToken = `tok-${++tokenSeq}`;
+          sessions.set(nextToken, refreshedUser);
+          return sendJson(
+            200,
+            { user: refreshedUser },
+            {
+              "Set-Cookie": [`pl_access=${nextToken}; Path=/; HttpOnly; SameSite=Lax`],
+            }
+          );
         }
         if (url.pathname === "/api/v1/auth/me") {
           if (!currentUser) return sendJson(401, { error: "unauthorized" });
           return sendJson(200, { user: currentUser });
         }
         if (url.pathname === "/api/v1/auth/logout" && method === "POST") {
+          logoutCalls.push({ origin, user: currentUser?.id ?? null });
           const tok = cookies.get("pl_access");
+          const refTok = cookies.get("pl_refresh");
           if (tok) sessions.delete(tok);
-          return sendJson(200, { ok: true }, { "Set-Cookie": ["pl_access=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax"] });
+          if (refTok) refreshSessions.delete(refTok);
+          return sendJson(
+            200,
+            { ok: true },
+            {
+              "Set-Cookie": [
+                "pl_access=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax",
+                "pl_refresh=; Path=/api/v1/auth; Max-Age=0; HttpOnly; SameSite=Lax",
+              ],
+            }
+          );
         }
         if (url.pathname === "/api/v1/profile/digest-preferences" && method === "PATCH") {
           if (!currentUser) return sendJson(401, { error: "unauthorized" });
@@ -647,6 +678,15 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
       await studentPage.fill("#password", "pw");
       await studentPage.locator('button[type="submit"]').click();
       await expect(studentPage).toHaveURL(/learn\.localhost:\d+\/en\/dashboard/);
+      await expect(studentPage.getByText("Student ISO").first()).toBeVisible();
+      const studentMeBefore = await studentPage.evaluate(async () => {
+        const r = await fetch("/api/v1/auth/me");
+        return { status: r.status, body: await r.json() };
+      });
+      expect(studentMeBefore).toEqual({
+        status: 200,
+        body: { user: expect.objectContaining({ id: "stu-iso", role: "STUDENT" }) },
+      });
 
       const parentPage = await context.newPage();
       await parentPage.goto(`${parentOrigin}/en/login`);
@@ -654,6 +694,14 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
       await parentPage.fill("#password", "pw");
       await parentPage.locator('button[type="submit"]').click();
       await expect(parentPage).toHaveURL(/parent\.localhost:\d+\/en\/parent/);
+      const parentMeBefore = await parentPage.evaluate(async () => {
+        const r = await fetch("/api/v1/auth/me");
+        return { status: r.status, body: await r.json() };
+      });
+      expect(parentMeBefore).toEqual({
+        status: 200,
+        body: { user: expect.objectContaining({ id: "par-iso", role: "PARENT" }) },
+      });
 
       // Authenticated write on parent host succeeds with its own origin & cookie
       const writeStatus = await parentPage.evaluate(async () => {
@@ -667,14 +715,40 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
       expect(writeStatus).toBe(200);
       expect(prodWrites).toEqual([{ origin: parentOrigin, user: "par-iso", path: "/api/v1/profile/digest-preferences" }]);
 
-      // Cross-origin logout attempt from student origin to parent proxy is blocked (403)
+      // Cross-origin credentialed logout attempt from student origin to parent proxy is blocked and never reaches upstream
       const crossOriginLogout = await studentPage.evaluate(async (targetOrigin) => {
-        const r = await fetch(`${targetOrigin}/api/v1/auth/logout`, { method: "POST" }).catch(() => null);
+        const r = await fetch(`${targetOrigin}/api/v1/auth/logout`, {
+          method: "POST",
+          credentials: "include",
+        }).catch(() => null);
         return r ? r.status : 0;
       }, parentOrigin);
       expect([0, 403]).toContain(crossOriginLogout);
 
-      // Logging out parent does not disturb student session on learn.localhost
+      const directCrossOriginLogout = await parentWorker.handlePortalEdgeRequest(
+        new Request(`${parentOrigin}/api/v1/auth/logout`, {
+          method: "POST",
+          headers: { Origin: studentOrigin, "Sec-Fetch-Site": "cross-site" },
+        }),
+        {
+          ALLOW_LOOPBACK_UPSTREAM: "true",
+          PARENT_API_UPSTREAM_ORIGIN: prodApiOrigin,
+          PARENT_PREVIEW_API_UPSTREAM_ORIGIN: previewApiOrigin,
+          PARENT_EXPECTED_ORIGIN: parentOrigin,
+        }
+      );
+      expect(directCrossOriginLogout.status).toBe(403);
+      expect(logoutCalls).toHaveLength(0);
+      const parentMeAfterBlocked = await parentPage.evaluate(async () => {
+        const r = await fetch("/api/v1/auth/me");
+        return { status: r.status, body: await r.json() };
+      });
+      expect(parentMeAfterBlocked).toEqual({
+        status: 200,
+        body: { user: expect.objectContaining({ id: "par-iso", role: "PARENT" }) },
+      });
+
+      // Logging out parent revokes parent session without disturbing student session on learn.localhost
       await expect(parentPage.getByText("PlanetLogi Parent")).toBeVisible();
       await expect(parentPage.getByText("Something went wrong!")).toHaveCount(0);
       const logoutBtn = parentPage.getByRole("button", { name: /Sign Out/i });
@@ -685,10 +759,33 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
         await parentPage.getByRole("button", { name: /Sign Out/i }).click();
       }
       await expect(parentPage).toHaveURL(/parent\.localhost:\d+\/en\/login/);
+      expect(logoutCalls).toEqual([{ origin: parentOrigin, user: "par-iso" }]);
 
-      await studentPage.reload();
+      const parentStatusAfterLogout = await parentPage.evaluate(async () => {
+        const me = await fetch("/api/v1/auth/me");
+        const refresh = await fetch("/api/v1/auth/refresh", { method: "POST" });
+        return { me: me.status, refresh: refresh.status };
+      });
+      expect(parentStatusAfterLogout).toEqual({ me: 401, refresh: 401 });
+
+      const [studentMeReloadRes] = await Promise.all([
+        studentPage.waitForResponse(
+          (res) => res.url().endsWith("/api/v1/auth/me") && res.status() === 200
+        ),
+        studentPage.reload(),
+      ]);
+      expect(studentMeReloadRes.status()).toBe(200);
       await expect(studentPage).toHaveURL(/learn\.localhost:\d+\/en\/dashboard/);
+      await expect(studentPage.getByText("Student ISO").first()).toBeVisible();
       await expect(studentPage.getByText("Something went wrong!")).toHaveCount(0);
+      const studentMeAfter = await studentPage.evaluate(async () => {
+        const r = await fetch("/api/v1/auth/me");
+        return { status: r.status, body: await r.json() };
+      });
+      expect(studentMeAfter).toEqual({
+        status: 200,
+        body: { user: expect.objectContaining({ id: "stu-iso", role: "STUDENT" }) },
+      });
 
       // Preview worker isolation check
       const prevRes = await parentWorker.handlePortalEdgeRequest(
