@@ -119,6 +119,7 @@ cd apps/api && go test -v -race -run "TestLoadAllowedOrigins|TestEnvExampleCompa
 2. **Emergency restriction (session isolation or RBAC issue):** Immediately enable a Cloudflare Access block rule (or WAF rule returning `503`) on `admin.planetlogi.yaskur.net`, remove `https://admin.planetlogi.yaskur.net` from VPS `ALLOWED_ORIGINS`, restart the Go API, and verify `apps/web` stays operational.
 3. **Rehearsal record (Phase 5 / #270):**
    - Previous known-good `planetlogi-admin` deployment ID: `33289a35-9e55-4d6e-bd18-fb5cbf4760a2` (`3bd0e0a`)
-   - Previous known-good `planetlogi` web deployment ID: `f9d95f69-3f1a-42df-a0e4-8a9168c23ccc` (`dc4003c`)
+   - Verified post-cutover `planetlogi` web deployment (retains `/en/admin` and `/id/admin` redirects to `apps/admin`): `18053876.planetlogi.pages.dev` (`3e3c657`, live edge redirects verified 5/5)
+   - Pre-cutover `planetlogi` web rollback target: `f9d95f69-3f1a-42df-a0e4-8a9168c23ccc` (`dc4003c`) — **warning:** restoring this pre-cutover build re-enables the legacy web admin UI instead of the `/en/admin` and `/id/admin` redirects to `apps/admin`.
    - Operator: `dyaskur` (automated via Cloudflare Pages API), `2026-12-29T22:32:57Z–22:33:07Z` (`2026-12-30 05:32:57–05:33:07 WIB`)
    - Result: Rolled `planetlogi` `f9d95f69-3f1a-42df-a0e4-8a9168c23ccc` → `e4620318-6588-4859-9b0f-54dab98fae60` (`12a7cd0`) → restored `f9d95f69-3f1a-42df-a0e4-8a9168c23ccc`, confirming `canonical_deployment.id` transitions and HTTP `200` on `planetlogi.yaskur.net/`, `/en/landing`, and unaffected `admin.planetlogi.yaskur.net/` (zero secrets or cookie values recorded).

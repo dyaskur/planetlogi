@@ -6,6 +6,7 @@ import test from "node:test";
 import { checkBoundaries } from "./check-boundaries.mjs";
 import {
   ADMIN_WORKSPACE_PACKAGES,
+  assertDeclaredAdminIndependence,
   listLockfileImporters,
   pruneLockfileImporters,
   stageAdminOnlyWorkspace,
@@ -140,5 +141,60 @@ test("checkBoundaries rejects cross-app imports when apps/web exists in an isola
         line.includes("private package path")
     ),
     `expected private package error, got: ${JSON.stringify(errors)}`
+  );
+});
+
+test("assertDeclaredAdminIndependence rejects forbidden dependencies and missing package exports", (t) => {
+  const makeRoot = (adminPkg, uiPkg = { name: "@planetlogi/ui", exports: { ".": "./src/index.ts" } }) => {
+    const dir = mkdtempSync(join(tmpdir(), "planetlogi-admin-indep-guard-"));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    mkdirSync(join(dir, "apps/admin"), { recursive: true });
+    mkdirSync(join(dir, "packages/ui"), { recursive: true });
+    writeFileSync(join(dir, "apps/admin/package.json"), JSON.stringify(adminPkg), "utf8");
+    writeFileSync(join(dir, "packages/ui/package.json"), JSON.stringify(uiPkg), "utf8");
+    return dir;
+  };
+
+  assert.doesNotThrow(() =>
+    assertDeclaredAdminIndependence(
+      makeRoot({ name: "@planetlogi/admin", dependencies: { "@planetlogi/ui": "workspace:*" } })
+    )
+  );
+  assert.throws(
+    () =>
+      assertDeclaredAdminIndependence(
+        makeRoot({ name: "@planetlogi/admin", dependencies: { "@planetlogi/web": "workspace:*" } })
+      ),
+    /forbidden dependencies entry: @planetlogi\/web/
+  );
+  assert.throws(
+    () =>
+      assertDeclaredAdminIndependence(
+        makeRoot({
+          name: "@planetlogi/admin",
+          devDependencies: { "@planetlogi/brain-games": "workspace:*" },
+        })
+      ),
+    /forbidden devDependencies entry: @planetlogi\/brain-games/
+  );
+  assert.throws(
+    () =>
+      assertDeclaredAdminIndependence(
+        makeRoot(
+          { name: "@planetlogi/admin", dependencies: { "@planetlogi/ui": "workspace:*" } },
+          { name: "@planetlogi/ui" }
+        )
+      ),
+    /must declare explicit package\.json exports/
+  );
+  assert.throws(
+    () =>
+      assertDeclaredAdminIndependence(
+        makeRoot(
+          { name: "@planetlogi/admin", dependencies: { "@planetlogi/ui": "workspace:*" } },
+          { name: "@planetlogi/ui", exports: {} }
+        )
+      ),
+    /must declare explicit package\.json exports/
   );
 });

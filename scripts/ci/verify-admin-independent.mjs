@@ -39,7 +39,7 @@ function readJson(filePath) {
   return JSON.parse(readFileSync(filePath, "utf8"));
 }
 
-function assertDeclaredAdminIndependence(repoRoot) {
+export function assertDeclaredAdminIndependence(repoRoot) {
   const adminPkg = readJson(join(repoRoot, "apps/admin/package.json"));
   const forbiddenNames = new Set(["@planetlogi/web", "@planetlogi/brain-games"]);
   const depSections = ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"];
