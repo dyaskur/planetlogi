@@ -425,7 +425,9 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
       if (url.endsWith("/auth/logout")) return route.fulfill({ json: { ok: true } });
       if (!account) return route.fulfill({ status: 401, json: {} });
       const user = { id: account, role: "ADMIN", displayName: `Staff ${account}`, preferredLocale: "en", grade: 0, timezone: "Asia/Jakarta" };
-      return url.includes("/auth/") ? route.fulfill({ json: { user } }) : route.fulfill({ status: 404, json: {} });
+      return route.fulfill({
+        json: url.includes("/auth/") ? { user } : { questions: [], templates: [], feedback: [], auditLogs: [] },
+      });
     });
     const signIn = async (tab: Page, id: string) => {
       await tab.locator("#admin-identifier").fill(id);
@@ -448,6 +450,8 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     for (const tab of [page, other, kept]) {
       await tab.goto("/en");
       await expect(signOut(tab)).toBeVisible();
+      // A request that is answered after the sign-out would lock the tab by itself.
+      await tab.waitForLoadState("networkidle");
     }
 
     // Nothing changed, so the page stays as it was.
