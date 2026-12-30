@@ -31,9 +31,9 @@ The PNGs are full-bleed renders of each portal's `icon.svg`. Render them again i
 
 1. (Done 2026-12-30.) Create the Pages project, custom domain and DNS record. Set `STUDENT_API_UPSTREAM_ORIGIN`, `STUDENT_EXPECTED_ORIGIN` and `STUDENT_DEPLOY_ENV=production` on it.
 2. (Done 2026-12-30.) Add the host to `ALLOWED_ORIGINS` on the VPS and recreate the API container.
-3. Set the GitHub variables `CF_STUDENT_PAGES_PROJECT`, `STUDENT_SITE_ORIGIN` and `STUDENT_API_UPSTREAM_ORIGIN`. Run `deploy-portals.yml` for `student`.
-4. Test the new host with a throwaway account.
-5. Set `VITE_STUDENT_URL`. Run `deploy-web.yml`, then `deploy-portals.yml` for `parent`. This moves the public links.
+3. (Done 2026-12-30.) Set the GitHub variables `CF_STUDENT_PAGES_PROJECT`, `STUDENT_SITE_ORIGIN` and `STUDENT_API_UPSTREAM_ORIGIN`. Run `deploy-portals.yml` for `student`.
+4. (Done 2026-12-30.) Test the new host with a throwaway account.
+5. (Done 2026-12-30.) Set `VITE_STUDENT_URL`. Run `deploy-web.yml`, then `deploy-portals.yml` for `parent`. This moves the public links.
 
 ## Rollback
 
@@ -49,3 +49,9 @@ Run against the first Learn deploy (`f8944e6`) with a throwaway family, deleted 
 - Cookies are host-only, `HttpOnly` and `Secure`. A student gets 403 from the parent overview. Foreign and sibling origins get 403.
 - Ten student pages open in Indonesian at 820 px without overflow.
 - The offline cache holds 20 static files and no API responses. Opening offline shows the retry message and recovers.
+
+Repeated on `a83fd45` after the links moved:
+
+- Old student and parent bookmarks open on the new hosts, and unknown parameters are dropped. The old site still signs a student in and shows the link to Learn. The parent site links to Learn.
+- A browser holding the previous release of the old site opened it, updated through its service worker, then followed a student bookmark to Learn.
+- Learn recovers by itself on reconnecting.

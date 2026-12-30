@@ -47,10 +47,12 @@ const servers = [
 
 export default defineConfig({
   testDir: ".",
-  testMatch: /(portal-entries|parent-pilot|portal-move)\.spec\.ts/,
+  testMatch: /(portal-entries|parent-pilot|portal-move|school-teacher|teacher-portal)\.spec\.ts/,
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,
   use: {
+    // school-teacher.spec.ts uses relative paths, so here it exercises the teacher portal.
+    baseURL: `http://${teacherHost}:${teacherPort}`,
     trace: "on-first-retry",
   },
   webServer: servers,
