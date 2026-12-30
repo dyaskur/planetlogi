@@ -1,0 +1,85 @@
+apps/api/db/migrations/202612310101_profile_check_later.sql
+  s_bfaa015b39861a::t_b9c0c6446e5652 10,12,17-18
+apps/api/db/profile_check_later_test.go
+  s_839ca929aabe7a::t_b544930ff7fb2e 63,76-78
+apps/api/internal/modules/auth/store.go
+  s_839ca929aabe7a::t_8defc02fea38ea 142-149,157,183,267,282
+apps/api/internal/modules/auth/types.go
+  s_839ca929aabe7a::t_314736ddb8ef10 18-31
+apps/api/internal/modules/profile/issue307_test.go
+  s_839ca929aabe7a::t_90ec2a6f6c65a9 79-99
+apps/api/internal/modules/profile/onboarding.go
+  s_bfaa015b39861a::t_1d3bb411146d83 312,323-326
+apps/api/internal/modules/profile/service.go
+  s_bfaa015b39861a::t_43bd8b1ab2420d 1077
+apps/api/internal/modules/reports/overall_test.go
+  s_839ca929aabe7a::t_66676cf50cce8d 40-41,44,60-65,100-132
+apps/api/internal/modules/reports/report_card.go
+  s_839ca929aabe7a::t_295d7a85f0b7e4 83-86,88-99,547-570,724-725,732,736-739,789-790,799
+apps/api/internal/modules/reports/reports_pg_test.go
+  s_839ca929aabe7a::t_6e00f79d22cb6f 329-333,351-357
+apps/api/internal/modules/school/report_access.go
+  s_839ca929aabe7a::t_413026eda1ec14 24-25,199
+apps/web/src/routes/$locale/dashboard/DashboardPreviewPage.test.tsx
+  s_839ca929aabe7a::t_35d41520758478 141,150-172
+apps/web/src/routes/$locale/dashboard/DashboardPreviewPage.tsx
+  s_839ca929aabe7a::t_d7c3a12edbbf38 23,36-43,54-55,57,63-64,85-86,103-104,204
+apps/web/src/routes/$locale/dashboard/OnboardingTourModal.tsx
+  s_bfaa015b39861a::t_7b878d65bb626d 1,4,51
+apps/web/src/routes/$locale/dashboard/QuickProfileCheckModal.tsx
+  s_bfaa015b39861a::t_892422524f70e6 1,7-8,42,65,121,204
+apps/web/src/routes/$locale/dashboard/useDialogFocus.ts
+  s_bfaa015b39861a::t_ad099e0f2902ee 1-88
+apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx
+  s_bfaa015b39861a::t_bad56b2e675072 255,271
+apps/web/src/routes/$locale/report/reportsExport.test.tsx
+  s_bfaa015b39861a::t_db61538c142cd0 533-534,583
+apps/web/src/routes/$locale/showcase/GalaxyShowcaseIssue212.test.tsx
+  s_839ca929aabe7a::t_9fbb5ba311abae 40-41,74
+apps/web/src/routes/$locale/showcase/GalaxyShowcasePage.tsx
+  s_bfaa015b39861a::t_0bba27d69a1148 27-35,41,80
+docs/architecture-map.md
+  s_839ca929aabe7a::t_3b2d2bcb6cc072 13
+packages/api-client/openapi.json
+  s_839ca929aabe7a::t_b9bef52b5b566d 6607-6609,8907-8910,8912,8982
+packages/api-client/src/index.ts
+  s_bfaa015b39861a::t_24a9882575c7ce 27-28,474,476-477
+packages/api-client/src/schema.d.ts
+  s_839ca929aabe7a::t_a59e2799df17d3 4768,5555-5559
+packages/i18n/locales/en/dashboard.json
+  s_bfaa015b39861a::t_00dbab7349bcde 66
+packages/i18n/locales/en/reports.json
+  s_bfaa015b39861a::t_15b12b0cc2d929 91,108,132
+packages/i18n/locales/id/dashboard.json
+  s_bfaa015b39861a::t_e3c7ac94f5e08d 66
+packages/i18n/locales/id/reports.json
+  s_bfaa015b39861a::t_9678caf6e71e1c 91,108,132
+scripts/ci/report-shots.mjs
+  s_bfaa015b39861a::t_9fb03a3c4a61bd 95-96
+tests/e2e/reports-export.spec.ts
+  s_bfaa015b39861a::t_416653c0254d9e 34-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8482a4c937ca43552ca63f93edc514a239ee4cf0",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_bfaa015b39861a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ab34325-7b54-485f-84e3-8ac176f4affb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
