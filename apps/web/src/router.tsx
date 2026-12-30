@@ -28,7 +28,7 @@ import { StreakPage } from "./routes/$locale/streak/StreakPage";
 import { TrainingPage } from "./routes/$locale/training/TrainingPage";
 import { parseAcademySearch, parseTrainingSearch } from "./routes/$locale/training/practiceContext";
 import {
-  PARENT_ALLOWED_RETURN_PREFIXES,
+  PARENT_RETURN_ROUTES,
   parseLoginSearch,
   parseParentAssignChildId,
   parseParentAssignSkill,
@@ -117,7 +117,7 @@ function ShellLayout() {
       );
     }
     if (!hydrated) return null;
-    if (!user) return <LoginRedirect locale={locale} returnPrefixes={PARENT_ALLOWED_RETURN_PREFIXES} />;
+    if (!user) return <LoginRedirect locale={locale} returnRoutes={PARENT_RETURN_ROUTES} />;
   }
 
   return (

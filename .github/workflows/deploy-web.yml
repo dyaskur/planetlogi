@@ -168,6 +168,7 @@ jobs:
           RAW_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
           RAW_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
           RAW_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
+          ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
           PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
           STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
           TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
@@ -183,7 +184,8 @@ jobs:
             if (!result.adminUrl) {
               process.stderr.write("::notice::VITE_ADMIN_URL not configured; building PR preview without legacy /admin edge redirects.\n");
             }
-            // A preview must not send reviewers to production.
+            // A preview must not send reviewers to the production portals. /admin is the exception:
+            // each preview deploy also checks that redirect live.
             const urls = mode === "preview" ? {} : {
               ADMIN: result.adminUrl,
               PARENT: process.env.RAW_PARENT_URL,
@@ -191,6 +193,7 @@ jobs:
               TEACHER: process.env.RAW_TEACHER_URL,
             };
             const siteOrigins = {
+              ADMIN: process.env.ADMIN_SITE_ORIGIN,
               PARENT: process.env.PARENT_SITE_ORIGIN,
               STUDENT: process.env.STUDENT_SITE_ORIGIN,
               TEACHER: process.env.TEACHER_SITE_ORIGIN,

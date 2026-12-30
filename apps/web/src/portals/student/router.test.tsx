@@ -19,7 +19,7 @@ vi.mock("../../i18n/init", () => ({
   setAppLocale: vi.fn(async () => {}),
 }));
 
-vi.mock("../../store/signedInThisVisit", () => ({ wasSignedInThisVisit: () => false }));
+vi.mock("../../store/signedOutInTab", () => ({ wasSignedOutInTab: () => false }));
 
 vi.mock("../../store/authStore", () => ({
   apiClient: {

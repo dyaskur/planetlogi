@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { Locale } from "@planetlogi/i18n/config";
 import { sanitizeReturnPath } from "../../config/returnPath";
-import { wasSignedInThisVisit } from "../../store/signedInThisVisit";
+import { wasSignedOutInTab } from "../../store/signedOutInTab";
 
 /**
  * Sends a signed-out visitor to login once, remembering the page they opened. After signing out
@@ -13,18 +13,18 @@ import { wasSignedInThisVisit } from "../../store/signedInThisVisit";
  */
 export function LoginRedirect({
   locale,
-  returnPrefixes,
+  returnRoutes,
 }: {
   locale: Locale;
-  returnPrefixes: readonly string[];
+  returnRoutes: readonly string[];
 }) {
   const navigate = useNavigate();
   const [next] = useState(() =>
-    wasSignedInThisVisit()
+    wasSignedOutInTab()
       ? null
       : sanitizeReturnPath(`${window.location.pathname}${window.location.search}`, {
           locale,
-          allowedPrefixes: returnPrefixes,
+          allowedRoutes: returnRoutes,
         })
   );
   useEffect(() => {

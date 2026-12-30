@@ -6,16 +6,16 @@ import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { buildCurrentStudentUrl, buildPortalUrl, type PortalKey } from "../../config/portalUrls";
 import { LoginRedirect } from "../../components/auth/LoginRedirect";
 import {
-  PARENT_ALLOWED_RETURN_PREFIXES,
-  STUDENT_ALLOWED_RETURN_PREFIXES,
-  TEACHER_ALLOWED_RETURN_PREFIXES,
+  PARENT_RETURN_ROUTES,
+  STUDENT_RETURN_ROUTES,
+  TEACHER_RETURN_ROUTES,
 } from "../../config/returnPath";
 import { useAuthStore } from "../../store/authStore";
 
-const RETURN_PREFIXES = {
-  student: STUDENT_ALLOWED_RETURN_PREFIXES,
-  parent: PARENT_ALLOWED_RETURN_PREFIXES,
-  teacher: TEACHER_ALLOWED_RETURN_PREFIXES,
+const RETURN_ROUTES = {
+  student: STUDENT_RETURN_ROUTES,
+  parent: PARENT_RETURN_ROUTES,
+  teacher: TEACHER_RETURN_ROUTES,
 } as const;
 
 function resolveExpectedPortalForRole(role: string): PortalKey | null {
@@ -92,7 +92,7 @@ export function PortalRoleGate({
   }
   if (!hydrated) return null;
   if (!user) {
-    return <LoginRedirect locale={locale} returnPrefixes={RETURN_PREFIXES[portal]} />;
+    return <LoginRedirect locale={locale} returnRoutes={RETURN_ROUTES[portal]} />;
   }
   if (hideOnExpiry && sessionExpired) {
     return (

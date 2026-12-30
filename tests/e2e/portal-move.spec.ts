@@ -12,7 +12,7 @@ const TEACHER_PORTAL = at(process.env.E2E_TEACHER_HOST ?? "teacher.localhost", p
 const LEARN = "https://learn.planetlogi.example";
 const TEACHER = "https://teacher.planetlogi.example";
 
-type Role = "STUDENT" | "TEACHER" | "ADMIN";
+type Role = "STUDENT" | "PARENT" | "TEACHER" | "ADMIN";
 
 /** Answers as the given account until it signs out. */
 async function mockSession(page: Page, role: Role | null, locale: "en" | "id" = "en") {
@@ -218,6 +218,65 @@ test.describe("bookmarks opened while signed out", () => {
   }
 });
 
+test.describe("two people sharing a device", () => {
+  test.use({ serviceWorkers: "block" });
+
+  for (const [name, origin, role, path, home] of [
+    ["Parent", PARENT, "PARENT", "/parent/assignments/new?skill=add&childId=child-one", "/parent"],
+    ["Teacher", TEACHER_PORTAL, "TEACHER", "/teacher/classes/c1/report/print", "/teacher"],
+    ["Learn", STUDENT, "STUDENT", "/training?grade=3", "/dashboard"],
+  ] as const) {
+    test(`${name} never opens the first person's page for the second`, async ({ page }) => {
+      await mockSession(page, null);
+      let account: string | null = null;
+      await page.context().route("**/api/v1/auth/**", (route) => {
+        const url = route.request().url();
+        if (url.endsWith("/auth/login")) account = route.request().postDataJSON().identifier ?? "someone";
+        if (url.endsWith("/auth/logout")) account = null;
+        const user = { id: account, role, displayName: "Bima", preferredLocale: "en", timezone: "Asia/Jakarta", grade: 3 };
+        return account || url.endsWith("/auth/logout")
+          ? route.fulfill({ json: { user, ok: true } })
+          : route.fulfill({ status: 401, json: {} });
+      });
+      const signIn = async (id: string) => {
+        await page.locator("#loginId").fill(id);
+        await page.locator("#password").fill("not-a-real-password");
+        await page.locator("#password").press("Enter");
+      };
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(/login\?next=/);
+      await signIn("first");
+      await expect(page).toHaveURL(`${origin}/en${path}`);
+
+      // The first person signs out, and the browser is reloaded on the login form.
+      await page.evaluate(() => {
+        history.pushState({}, "", "/en/help/tickets");
+      });
+      const logout = page
+        .getByRole("button", { name: /^(Logout|Sign Out)$/ })
+        .or(page.getByRole("menuitem", { name: "Logout" }))
+        .filter({ visible: true });
+      const menu = page.getByRole("button", { name: /^(Account menu|Open navigation menu)$/ }).filter({ visible: true }).last();
+      await expect(logout.or(menu).first()).toBeVisible();
+      if ((await logout.count()) === 0) await menu.click();
+      await logout.first().click();
+      await expect(page).toHaveURL(`${origin}/en/login`);
+      await page.reload();
+      let visited = 0;
+      for (; visited < 4; visited += 1) {
+        await page.goBack();
+        if (page.url() === "about:blank") break;
+        await expect(page).toHaveURL(`${origin}/en/login`);
+      }
+      expect(visited).toBeGreaterThan(0);
+      // An old link to the login form does not bring the page back either.
+      await page.goto(`${origin}/en/login?next=${encodeURIComponent(`/en${path}`)}`);
+      await signIn("second");
+      await expect(page).toHaveURL(`${origin}/en${home}`);
+    });
+  }
+});
+
 const TYPES: Record<string, string> = {
   ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
   ".png": "image/png", ".webmanifest": "application/manifest+json",
@@ -253,19 +312,22 @@ async function serveReleases(slug: string) {
 test.describe("updating an installed app", () => {
   for (const [slug, role, home] of [
     ["student", "STUDENT", "/en/dashboard"],
+    ["student", "STUDENT", "/id/dashboard"],
     ["parent", "PARENT", "/en/parent"],
+    ["parent", "PARENT", "/id/parent"],
   ] as const) {
-    test(`${slug} app moves to the next release and keeps saved work`, async ({ page, browserName }) => {
+    test(`${slug} app moves to the next release and keeps saved work (${home})`, async ({ page, browserName }) => {
       test.skip(browserName !== "chromium", "Service workers are only controllable in Chromium");
       const site = await serveReleases(slug);
       try {
-        await mockSession(page, role);
-        await page.goto(`${site.origin}/`);
+        await mockSession(page, role, home.startsWith("/id") ? "id" : "en");
+        await page.goto(`${site.origin}${home}`);
         await expect(page).toHaveURL(`${site.origin}${home}`);
-        await page.evaluate(async () => {
-          localStorage.setItem("pl_duel_u1_d1", "draft");
+        const saved = JSON.stringify({ savedAt: Date.now(), answers: { 0: { value: "7" } } });
+        await page.evaluate(async (value) => {
+          localStorage.setItem("pl_duel_u1_d1", value);
           await navigator.serviceWorker.ready;
-        });
+        }, saved);
         await page.reload();
         await expect(page.locator('meta[name="release"]')).toHaveAttribute("content", "1");
         expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
@@ -276,12 +338,12 @@ test.describe("updating an installed app", () => {
         });
         await expect
           .poll(async () => {
-            await page.goto(`${site.origin}/`);
+            await page.goto(`${site.origin}${home}`);
             return page.locator('meta[name="release"]').getAttribute("content");
           })
           .toBe("2");
         await expect(page).toHaveURL(`${site.origin}${home}`);
-        expect(await page.evaluate(() => localStorage.getItem("pl_duel_u1_d1"))).toBe("draft");
+        expect(await page.evaluate(() => localStorage.getItem("pl_duel_u1_d1"))).toBe(saved);
 
         const cached = await page.evaluate(async () => {
           await fetch("/api/v1/auth/logout", { method: "POST" });

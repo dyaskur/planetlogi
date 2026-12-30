@@ -44,6 +44,13 @@ permissions:
   deployments: write
   pull-requests: write
 
+# Where each portal is deployed. A link must never point at another portal's address.
+env:
+  LINK_ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
+  LINK_STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
+  LINK_PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
+  LINK_TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
+
 jobs:
   changes:
     name: Detect Affected Portals
@@ -130,11 +137,8 @@ jobs:
           PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
-          LINK_STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
           VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
-          LINK_PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
           VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
-          LINK_TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -260,9 +264,7 @@ jobs:
           VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
-          LINK_PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
           VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
-          LINK_TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -381,9 +383,7 @@ jobs:
           VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
-          LINK_STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
           VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
-          LINK_TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -502,9 +502,7 @@ jobs:
           VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
-          LINK_STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
           VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
-          LINK_PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then

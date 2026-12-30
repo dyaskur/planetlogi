@@ -122,4 +122,11 @@ test("rejects portal links that share an address or miss their portal", () => {
   assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT, PARENT: STUDENT } }), /same address/);
   assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT: siteOrigin } }), /same address/);
   assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT: PARENT }, siteOrigins }), /must match/);
+  // The student portal has no address yet, and the teacher link is switched off.
+  assert.throws(
+    () => validatePortalUrls({ siteOrigin, urls: { STUDENT, TEACHER: "" }, siteOrigins: { TEACHER: STUDENT } }),
+    /must differ from TEACHER_SITE_ORIGIN/
+  );
+  // Rolling back one link leaves the others valid.
+  assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { STUDENT: "", PARENT }, siteOrigins }), { STUDENT: "", PARENT });
 });

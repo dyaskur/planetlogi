@@ -8,6 +8,7 @@ const PROJECT_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 /**
  * Checks the addresses that link one site to the others. Two sites sharing an address, or an
  * address that is not where that portal is deployed, would send people to the wrong place.
+ * siteOrigins lists every deployed portal, including those whose link is switched off.
  */
 export function validatePortalUrls({ siteOrigin, urls, siteOrigins = {} }) {
   const seen = new Map([[siteOrigin.toLowerCase(), "this site"]]);
@@ -21,9 +22,13 @@ export function validatePortalUrls({ siteOrigin, urls, siteOrigins = {} }) {
     const url = validateHttpsOrigin(value, `VITE_${name}_URL`);
     const taken = seen.get(url.toLowerCase());
     if (taken) throw new Error(`VITE_${name}_URL has the same address as ${taken}: ${url}`);
-    const deployed = String(siteOrigins[name] ?? "").trim();
-    if (deployed && validateHttpsOrigin(deployed, `${name}_SITE_ORIGIN`).toLowerCase() !== url.toLowerCase()) {
-      throw new Error(`VITE_${name}_URL (${url}) must match ${name}_SITE_ORIGIN (${deployed})`);
+    for (const [owner, rawOrigin] of Object.entries(siteOrigins)) {
+      const deployed = String(rawOrigin ?? "").trim();
+      if (!deployed) continue;
+      const matches = validateHttpsOrigin(deployed, `${owner}_SITE_ORIGIN`).toLowerCase() === url.toLowerCase();
+      if (matches !== (owner === name)) {
+        throw new Error(`VITE_${name}_URL (${url}) must ${matches ? "differ from" : "match"} ${owner}_SITE_ORIGIN (${deployed})`);
+      }
     }
     seen.set(url.toLowerCase(), `VITE_${name}_URL`);
     result[name] = url;
