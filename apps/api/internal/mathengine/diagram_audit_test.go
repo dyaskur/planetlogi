@@ -3,6 +3,7 @@ package mathengine
 import (
 	"encoding/json"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -39,6 +40,16 @@ func TestRegistryQuestionDiagrams(t *testing.T) {
 					}
 				}
 				switch m.Code {
+				case "g1_count_objects_10", "g1_equal_groups_mul":
+					if q.Diagram == nil || q.Diagram.Params["count"] != nil {
+						t.Fatalf("%s must not supply a count", m.Code)
+					}
+					if m.Code == "g1_count_objects_10" {
+						objects, ok := q.Diagram.Params["objects"].([]string)
+						if !ok || strconv.Itoa(len(objects)) != p.Solution.CorrectAnswers["answer"] {
+							t.Fatal("incorrect object collection")
+						}
+					}
 				case "g1_place_value_tens_ones":
 					if q.Diagram != nil || p.Solution.Steps[0].Diagram == nil || p.Solution.Steps[0].Diagram.Type != "place_value_blocks" {
 						t.Fatal("place values belong only in the solution")

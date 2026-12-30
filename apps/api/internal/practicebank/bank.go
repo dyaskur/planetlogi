@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"strconv"
 	"strings"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
@@ -123,8 +124,8 @@ func Pick(items []Item, code string, seed int64, used map[string]bool) *Item {
 }
 
 // Published bar models can store the answer as the width of a "?" bar.
-// Send relative widths only. Keep the original snapshot for solution review.
-func questionDiagram(d *mathengine.DiagramSpec) *mathengine.DiagramSpec {
+// Replace that length before scaling, or even the given bars can reveal it.
+func questionDiagram(d *mathengine.DiagramSpec, answer string) *mathengine.DiagramSpec {
 	if d == nil || d.Type != "bar_model" {
 		return d
 	}
@@ -133,7 +134,8 @@ func questionDiagram(d *mathengine.DiagramSpec) *mathengine.DiagramSpec {
 		return nil
 	}
 	bars := make([]map[string]any, len(rows))
-	var longest float64
+	target, _ := strconv.ParseFloat(answer, 64)
+	var lower, upper float64
 	for j, r := range rows {
 		b, ok := r.(map[string]any)
 		if !ok {
@@ -143,8 +145,33 @@ func questionDiagram(d *mathengine.DiagramSpec) *mathengine.DiagramSpec {
 		if !ok || n <= 0 {
 			return nil
 		}
-		longest = max(longest, n)
+		if n < target {
+			lower = max(lower, n)
+		}
+		if n > target && (upper == 0 || n < upper) {
+			upper = n
+		}
 		bars[j] = maps.Clone(b)
+	}
+	// Keep the ordering and the ratios of given bars. Equal unknowns
+	// receive the same illustrative length, independent of their exact value.
+	var longest float64
+	for _, b := range bars {
+		n := b["units"].(float64)
+		if b["value"] == "?" && n == target {
+			switch {
+			case upper == 0 && lower == 0:
+				n = 1
+			case upper == 0:
+				n = lower * 1.4
+			case lower == 0:
+				n = upper * 0.75
+			default:
+				n = (lower + upper) / 2
+			}
+			b["units"] = n
+		}
+		longest = max(longest, n)
 	}
 	for _, b := range bars {
 		b["relativeWidth"] = b["units"].(float64) / longest
@@ -161,7 +188,7 @@ func (i *Item) Problem(code string, version int, seed int64, locale string) (mat
 		ID: i.Code, TemplateCode: i.Code, Seed: seed,
 		Grade: i.Grade, SkillCode: i.Skill, Difficulty: i.Difficulty,
 		Locale: locale, InputType: i.Input, HeuristicCode: i.Heuristic,
-		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: questionDiagram(i.Media.Diagram),
+		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: questionDiagram(i.Media.Diagram, i.Rule.Answer),
 	}
 	for _, m := range mathengine.Registry() {
 		if m.Code == code || (code == i.Code && m.SkillCode == i.Skill) {

@@ -103,6 +103,26 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it.each(["en", "id"] as const)("lets students count individual objects in %s", async (locale) => {
+    const i18n = await makePlayerI18n(locale);
+    const root = createRoot(container);
+    for (const params of [{ objects: ["star", "star", "star"] }, { icon: "star", count: 3 }]) {
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <DiagramRenderer diagram={{ type: "object_count", params }} />
+          </I18nextProvider>
+        );
+      });
+      const group = container.querySelector('[role="group"]')!;
+      expect(group.getAttribute("aria-label")).toBe(locale === "en" ? "Objects to count" : "Benda untuk dihitung");
+      const items = group.querySelectorAll('[role="img"]');
+      expect(items).toHaveLength(3);
+      items.forEach(item => expect(item.getAttribute("aria-label")).toBe(locale === "en" ? "Cosmic object" : "Benda kosmik"));
+    }
+    act(() => root.unmount());
+  });
+
   function renderNumberLine(end?: string | number) {
     const root = createRoot(container);
     const params: Record<string, unknown> = { start: 7, jump: 8 };
@@ -285,7 +305,7 @@ describe("DiagramRenderer", () => {
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "object_count", params: { icon: "star", count: 7 } }} />);
     });
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("7 objects");
+    expect(container.querySelectorAll('[role="group"] [role="img"]')).toHaveLength(7);
 
     act(() => {
       root.render(

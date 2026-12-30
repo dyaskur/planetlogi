@@ -65,7 +65,7 @@ function question(extra: Partial<RenderedQuestion>): RenderedQuestion {
 const COUNT_OBJECTS = question({
   diagram: { type: "object_count", params: { count: 5, icon: "planet" } },
 });
-const PICTURE_LABEL = resources.id.player.diagram.objectCount.replace("{{count}}", "5");
+const PICTURE_LABEL = resources.id.player.diagram.objectCount;
 const TENS_ONES = question({
   id: "q2",
   inputType: "multi_numeric",
@@ -149,7 +149,7 @@ async function type(selector: string, value: string) {
 
 async function expectPicture() {
   await vi.waitFor(() => expect(container.textContent).toContain(COUNT_OBJECTS.stem));
-  const pictures = Array.from(container.querySelectorAll('[role="img"]'));
+  const pictures = Array.from(container.querySelectorAll('[role="group"]'));
   expect(pictures.filter((el) => el.getAttribute("aria-label") === PICTURE_LABEL)).toHaveLength(1);
 }
 
@@ -384,7 +384,7 @@ const REQUIRED_PICTURES: Record<string, DiagramSpec> = {
 it.each(Object.entries(REQUIRED_PICTURES))("draws the picture of %s", async (_code, diagram) => {
   await render(<QuestionStem question={question({ stem: "Lihat gambarnya.", diagram })} />);
   expect(container.textContent).toContain("Lihat gambarnya.");
-  const picture = container.querySelector('[role="img"]');
+  const picture = container.querySelector('[role="group"][aria-label], [role="img"]');
   expect(picture).toBeTruthy();
   expect(picture!.children.length).toBeGreaterThan(0);
   expect(picture!.getAttribute("aria-label")).toBeTruthy();

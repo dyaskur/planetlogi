@@ -403,18 +403,19 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         </div>
       );
     }
+    const objects = Array.isArray(diagram.params.objects)
+      ? diagram.params.objects.slice(0, 40)
+      : Array.from({ length: count }, () => iconKey);
     return (
       <div
         className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
-        role="img"
-        aria-label={t("diagram.objectCount", {
-          count,
-          defaultValue: `${count} objects to count`,
-        })}
+        role="group"
+        aria-label={t("diagram.objectCount")}
       >
-        {Array.from({ length: count }).map((_, i) => (
-          <span key={i} className="text-2xl leading-none text-amber-500" aria-hidden="true">
-            {glyph}
+        {objects.map((icon, i) => (
+          <span key={i} className="text-2xl leading-none text-amber-500" role="img"
+            aria-label={t("diagram.singleObject")}>
+            {ICON_GLYPHS[String(icon)] ?? "★"}
           </span>
         ))}
       </div>

@@ -78,7 +78,11 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					EN: "Count the cosmic objects shown below. How many objects are there?",
 					ID: "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
 				}.For(locale)
-				diag := &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": icon, "count": count}}
+				objects := make([]string, count)
+				for i := range objects {
+					objects[i] = icon
+				}
+				diag := &DiagramSpec{Type: "object_count", Params: map[string]any{"objects": objects}}
 				return buildSingleNumeric("g1_count_objects_10", seed, 1, "num-count-objects-10",
 					LocaleText{EN: "Count Objects up to 10", ID: "Menghitung Benda sampai 10"}, "SINGAPORE_MOE", 1, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", count), LocaleText{EN: "objects", ID: "benda"}.For(locale),
@@ -898,7 +902,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 				groups := 2 + rng.Intn(3)
 				perGroup := 2 + rng.Intn(3)
 				total := groups * perGroup
-				diag := &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": "star", "count": total, "groups": groups, "perGroup": perGroup}}
+				diag := &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": "star", "groups": groups, "perGroup": perGroup}}
 				stem := LocaleText{
 					EN: fmt.Sprintf("There are %d equal pods with %d stars in each pod. How many stars are there altogether?", groups, perGroup),
 					ID: fmt.Sprintf("Ada %d kapsul sama besar yang masing-masing berisi %d bintang. Berapa jumlah bintang seluruhnya?", groups, perGroup),
@@ -925,7 +929,7 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					{"cube", LocaleText{EN: "cubes", ID: "kubus"}},
 				}
 				it := items[rng.Intn(len(items))]
-				diag := &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "count": total, "groups": groups, "perGroup": perGroup}}
+				diag := &DiagramSpec{Type: "object_count", Params: map[string]any{"icon": it.icon, "groups": groups, "perGroup": perGroup}}
 				stem := LocaleText{
 					EN: fmt.Sprintf("There are %d equal pods with %d %s in each pod. How many %s are there altogether?", groups, perGroup, it.name.EN, it.name.EN),
 					ID: fmt.Sprintf("Ada %d kapsul sama besar yang masing-masing berisi %d %s. Berapa jumlah %s seluruhnya?", groups, perGroup, it.name.ID, it.name.ID),

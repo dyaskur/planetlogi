@@ -2,6 +2,8 @@ package practicebank
 
 import (
 	"encoding/json"
+	"math"
+	"os"
 	"strings"
 	"testing"
 
@@ -47,22 +49,51 @@ func TestOrderedBlanks(t *testing.T) {
 }
 
 func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
-	var item Item
-	if err := json.Unmarshal([]byte(`{"media":{"diagram":{"type":"bar_model","params":{"bars":[{"label":"Alya","units":96,"value":"96"},{"label":"Budi","units":89,"value":"?"},{"label":"Total","units":185,"value":"185"}]}}},"rule":{"answer":"89"}}`), &item); err != nil {
+	raw, err := os.ReadFile("../../../../content/questions/g1-g6-curated-pack.json")
+	if err != nil {
 		t.Fatal(err)
 	}
-	for _, lang := range []string{"en", "id"} {
-		p, ok := item.Problem("", 1, 1, lang)
-		if !ok || p.Question.Diagram == nil {
-			t.Fatal("missing model")
+	var pack struct {
+		Questions []struct {
+			Code    string
+			Answer  any
+			Diagram *mathengine.DiagramSpec
 		}
-		bars := p.Question.Diagram.Params["bars"].([]map[string]any)
-		if bars[1]["units"] != nil || bars[1]["relativeWidth"] != 89.0/185 || bars[0]["value"] != "96" {
-			t.Fatal(bars)
+	}
+	if err := json.Unmarshal(raw, &pack); err != nil {
+		t.Fatal(err)
+	}
+	checked := map[string]bool{}
+	for _, q := range pack.Questions {
+		if q.Code != "PL-CUR-G2-073" && q.Code != "PL-CUR-G6-223" {
+			continue
 		}
-		original := p.Solution.Steps[0].Diagram.Params["bars"].([]any)
-		if original[1].(map[string]any)["units"] != float64(89) {
-			t.Fatal("lost original solution")
+		item := Item{Code: q.Code}
+		item.Media.Diagram = q.Diagram
+		item.Rule.Answer = q.Answer.(string)
+		for _, lang := range []string{"en", "id"} {
+			p, ok := item.Problem("", 1, 1, lang)
+			if !ok || p.Question.Diagram == nil {
+				t.Fatal("missing model")
+			}
+			bars := p.Question.Diagram.Params["bars"].([]map[string]any)
+			original := p.Solution.Steps[0].Diagram.Params["bars"].([]any)
+			unknown, given, other, want := 1, 0, 2, 89.0
+			if q.Code == "PL-CUR-G6-223" {
+				unknown, given, other, want = 2, 1, 0, 60
+			}
+			units := func(i int) float64 { return original[i].(map[string]any)["units"].(float64) }
+			width := func(i int) float64 { return bars[i]["relativeWidth"].(float64) }
+			if units(unknown) != want || bars[unknown]["units"] != nil || math.Abs(width(unknown)/width(given)*units(given)-want) < 0.5 {
+				t.Fatalf("%s exposes answer or changed solution: %v", q.Code, bars)
+			}
+			if math.Abs(width(given)/width(other)-units(given)/units(other)) > 1e-9 {
+				t.Fatal("given proportions changed")
+			}
 		}
+		checked[q.Code] = true
+	}
+	if len(checked) != 2 {
+		t.Fatal("missing curated examples")
 	}
 }
