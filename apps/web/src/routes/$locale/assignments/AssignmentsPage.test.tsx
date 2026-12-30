@@ -186,3 +186,122 @@ it("does not fall back to a cached first child when initialChildId is missing an
   );
   expect(assignBtn?.hasAttribute("disabled")).toBe(true);
 });
+
+it("requires re-selection instead of falling back to children[0] when a manually selected child is unlinked", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT", grade: 0 } as User);
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const twoChildren = [
+    {
+      studentId: "child-alya",
+      firstName: "Alya",
+      displayName: "Alya",
+      grade: 3,
+      loginId: "alya3",
+      curriculum: "KURIKULUM_MERDEKA",
+      schoolName: "SD Bintang",
+      isSchoolManaged: false,
+    },
+    {
+      studentId: "child-bima",
+      firstName: "Bima",
+      displayName: "Bima",
+      grade: 4,
+      loginId: "bima4",
+      curriculum: "KURIKULUM_MERDEKA",
+      schoolName: "SD Bintang",
+      isSchoolManaged: false,
+    },
+  ];
+  vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+    children: twoChildren,
+  } as unknown as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+  vi.spyOn(apiClient, "getAssignments").mockResolvedValue({
+    assignments: [],
+  } as Awaited<ReturnType<typeof apiClient.getAssignments>>);
+  vi.spyOn(apiClient, "getSkills").mockResolvedValue({
+    skills: [
+      {
+        code: "frac-compare",
+        templateCode: "frac-compare",
+        name: "Compare Fractions",
+        proficiencyTier: "BEGINNING",
+        proficiencyPct: 40,
+      },
+    ],
+  } as unknown as Awaited<ReturnType<typeof apiClient.getSkills>>);
+  const createSpy = vi
+    .spyOn(apiClient, "createCustomAssignment")
+    .mockResolvedValue({ assignmentId: "a-1" } as unknown as Awaited<
+      ReturnType<typeof apiClient.createCustomAssignment>
+    >);
+
+  const container = await renderPage(
+    {
+      portalMode: "parent",
+      initialOpenBuilder: true,
+    },
+    qc
+  );
+
+  await vi.waitFor(() =>
+    expect(container.querySelector('select option[value="child-bima"]')).not.toBeNull()
+  );
+  const childSelect = container.querySelector<HTMLSelectElement>(
+    'select option[value="child-bima"]'
+  )!.parentElement as HTMLSelectElement;
+  await act(async () => {
+    childSelect.value = "child-bima";
+    childSelect.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("Compare Fractions")
+  );
+  const skillCheckbox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+  await act(async () => {
+    skillCheckbox.click();
+  });
+
+  // Remove child-bima from the children query result.
+  await act(async () => {
+    qc.setQueryData(["profile-children", "parent-1"], {
+      children: [twoChildren[0]!],
+    });
+  });
+
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.portals.assignments.requestedChildUnavailable)
+  );
+  const assignBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+    b.textContent?.includes(resources.en.portals.assignments.assignNow)
+  );
+  expect(assignBtn?.hasAttribute("disabled")).toBe(true);
+  expect(createSpy).not.toHaveBeenCalled();
+
+  // Explicit selection of child-alya clears the warning; re-selecting a skill enables submission for child-alya.
+  const reselect = container.querySelector<HTMLSelectElement>(
+    'select option[value="child-alya"]'
+  )!.parentElement as HTMLSelectElement;
+  await act(async () => {
+    reselect.value = "child-alya";
+    reselect.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  expect(container.textContent).not.toContain(
+    resources.en.portals.assignments.requestedChildUnavailable
+  );
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("Compare Fractions")
+  );
+  const recheckedBox = container.querySelector('input[type="checkbox"]') as HTMLInputElement;
+  await act(async () => {
+    recheckedBox.click();
+  });
+  expect(assignBtn?.hasAttribute("disabled")).toBe(false);
+  await act(async () => {
+    assignBtn!.click();
+  });
+  await vi.waitFor(() => expect(createSpy).toHaveBeenCalledTimes(1));
+  expect(createSpy).toHaveBeenCalledWith(
+    expect.objectContaining({ studentId: "child-alya", templateCodes: ["frac-compare"] })
+  );
+});

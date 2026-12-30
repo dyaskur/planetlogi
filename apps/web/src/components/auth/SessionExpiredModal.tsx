@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,66 +30,16 @@ export function SessionExpiredModal({
   portalMode = "all",
   onSignedOut,
 }: SessionExpiredModalProps) {
-  const { t } = useTranslation(["auth", "common"]);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const user = useAuthStore((s) => s.user);
-  const setUser = useAuthStore((s) => s.setUser);
-  const logout = useAuthStore((s) => s.logout);
-
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const identifierInputRef = useRef<HTMLInputElement | null>(null);
-  const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const lastOutsideFocusRef = useRef<HTMLElement | null>(null);
   const lastAnswerFieldRef = useRef<HTMLElement | null>(null);
   const shouldRestoreFocusRef = useRef(false);
   const wasOpenRef = useRef(false);
-
-  const clearPasswordField = useCallback((sync = false, clearId = false) => {
-    if (passwordInputRef.current) {
-      passwordInputRef.current.value = "";
-      passwordInputRef.current.type = "password";
-    }
-    if (sync) {
-      flushSync(() => {
-        if (clearId) setIdentifier("");
-        setPassword("");
-        setShowPassword(false);
-      });
-    } else {
-      if (clearId) setIdentifier("");
-      setPassword("");
-      setShowPassword(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!sessionExpired) return;
-    const onPageHide = () => {
-      clearPasswordField();
-    };
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        clearPasswordField();
-      }
-    };
-    window.addEventListener("pagehide", onPageHide);
-    window.addEventListener("pageshow", onPageShow);
-    return () => {
-      window.removeEventListener("pagehide", onPageHide);
-      window.removeEventListener("pageshow", onPageShow);
-    };
-  }, [sessionExpired, clearPasswordField]);
 
   // Continuously track page focus BEFORE the modal ever mounts so auto-focusing
   // the dialog input or submit-button disabling can never erase the real field.
@@ -152,8 +110,96 @@ export function SessionExpiredModal({
     }
   }, [sessionExpired]);
 
+  if (!sessionExpired) {
+    return null;
+  }
+
+  return (
+    <SessionExpiredModalDialog
+      key={user?.id ?? "guest"}
+      locale={locale}
+      portalMode={portalMode}
+      onSignedOut={onSignedOut}
+      dialogRef={dialogRef}
+      identifierInputRef={identifierInputRef}
+      shouldRestoreFocusRef={shouldRestoreFocusRef}
+    />
+  );
+}
+
+function SessionExpiredModalDialog({
+  locale,
+  portalMode,
+  onSignedOut,
+  dialogRef,
+  identifierInputRef,
+  shouldRestoreFocusRef,
+}: {
+  locale: Locale;
+  portalMode: "all" | "student" | "parent" | "teacher";
+  onSignedOut?: (previousUserId: string | null) => void;
+  dialogRef: RefObject<HTMLDivElement | null>;
+  identifierInputRef: RefObject<HTMLInputElement | null>;
+  shouldRestoreFocusRef: RefObject<boolean>;
+}) {
+  const { t } = useTranslation(["auth", "common"]);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
+  const logout = useAuthStore((s) => s.logout);
+
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
+
+  const clearPasswordField = useCallback((sync = false, clearId = false) => {
+    if (passwordInputRef.current) {
+      passwordInputRef.current.value = "";
+      passwordInputRef.current.type = "password";
+    }
+    if (sync) {
+      flushSync(() => {
+        if (clearId) setIdentifier("");
+        setPassword("");
+        setShowPassword(false);
+      });
+    } else {
+      if (clearId) setIdentifier("");
+      setPassword("");
+      setShowPassword(false);
+    }
+  }, []);
+
   useEffect(() => {
-    if (!sessionExpired) return;
+    const input = passwordInputRef.current;
+    const onPageHide = () => {
+      clearPasswordField();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        clearPasswordField();
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      if (input) {
+        input.value = "";
+        input.type = "password";
+      }
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [clearPasswordField]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return;
       const root = dialogRef.current;
@@ -182,11 +228,7 @@ export function SessionExpiredModal({
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [sessionExpired]);
-
-  if (!sessionExpired) {
-    return null;
-  }
+  }, [dialogRef]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

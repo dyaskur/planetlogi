@@ -67,6 +67,7 @@ export function ParentLockScreen({
   }, []);
 
   useEffect(() => {
+    const input = passwordInputRef.current;
     const onPageHide = () => clearPasswordField();
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) clearPasswordField();
@@ -74,6 +75,10 @@ export function ParentLockScreen({
     window.addEventListener("pagehide", onPageHide);
     window.addEventListener("pageshow", onPageShow);
     return () => {
+      if (input) {
+        input.value = "";
+        input.type = "password";
+      }
       window.removeEventListener("pagehide", onPageHide);
       window.removeEventListener("pageshow", onPageShow);
     };
@@ -84,9 +89,11 @@ export function ParentLockScreen({
     setErrorMsg(null);
     setSubmitting(true);
     try {
-      await unlockParentWithPassword(password);
+      const result = await unlockParentWithPassword(password);
       clearPasswordField(true);
-      void hydrate();
+      if (result.applied) {
+        void hydrate();
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.sessionExpired) {

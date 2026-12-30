@@ -9,7 +9,7 @@ import {
   PARENT_INACTIVITY_TIMEOUT_MS,
   PARENT_LOCK_CHANNEL_NAME,
   PARENT_LOCK_STORAGE_KEY,
-  applyParentSignedOutLocally,
+  applyParentLockBroadcastMessage,
   clearParentSensitiveDomAndCaches,
   flushPendingParentLock,
   lockParentNow,
@@ -85,38 +85,13 @@ export function ParentLockGate({
     };
   }, [trackInactivity, isParent, user?.id]);
 
-  // Cross-tab lock/unlock sync so stale tabs on shared devices lock immediately.
-  // Unlock events keep protected content closed until hydrate() confirms the server snapshot
-  // and no newer lock or logout superseded the unlock request.
+  // Cross-tab lock/unlock sync for standalone gate routes (when trackInactivity=false,
+  // ParentShell's useParentSessionGuard owns cross-tab sync for the whole shell).
   useEffect(() => {
-    if (!isParent) return;
+    if (!trackInactivity || !isParent) return;
 
     const applyMessage = (msg: ReturnType<typeof parseParentLockBroadcast>) => {
-      if (!msg) return;
-      if (msg.userId && user?.id && msg.userId !== user.id) return;
-      if (msg.type === "locked") {
-        clearParentSensitiveDomAndCaches();
-        useParentLockStore.getState().lock(msg.reason ?? "manual", msg.userId ?? user?.id ?? null);
-      } else if (msg.type === "signed_out") {
-        applyParentSignedOutLocally(msg.userId ?? user?.id ?? null);
-      } else if (msg.type === "unlocked") {
-        const expectedUserId = msg.userId ?? user?.id ?? null;
-        const startLockVersion = useParentLockStore.getState().lockVersion;
-        void Promise.resolve(hydrate()).then(() => {
-          if (useParentLockStore.getState().lockVersion !== startLockVersion) return;
-          const st = useAuthStore.getState();
-          if (
-            st.hydrateVerified &&
-            !st.hydrationError &&
-            st.user?.role === "PARENT" &&
-            (!expectedUserId || st.user.id === expectedUserId) &&
-            !st.user.sessionLocked &&
-            !readPendingParentLock(st.user.id)
-          ) {
-            useParentLockStore.getState().unlock();
-          }
-        });
-      }
+      applyParentLockBroadcastMessage(msg, user?.id ?? null, hydrate);
     };
 
     let channel: BroadcastChannel | null = null;
@@ -141,7 +116,7 @@ export function ParentLockGate({
       if (channel) channel.close();
       window.removeEventListener("storage", onStorage);
     };
-  }, [isParent, user?.id, hydrate]);
+  }, [trackInactivity, isParent, user?.id, hydrate]);
 
   // Inactivity timer locks the session both locally and server-side after 15 minutes.
   useEffect(() => {
@@ -234,6 +209,7 @@ export function ParentLockGate({
         </GalaxyCard>
       ) : effectiveLocked ? (
         <ParentLockScreen
+          key={user?.id ?? "guest"}
           locale={locale}
           reason={
             pendingLockReason !== null

@@ -82,9 +82,9 @@ COOKIE_SAME_SITE=lax
 3. **Emergency isolation failure**: restrict the `planetlogi-parent` Pages project immediately while keeping `ALLOWED_ORIGINS` and host-only cookies intact.
 
 ### Local Rollback Rehearsal
-- Executed `2026-12-30T07:16:49.154Z` (`2026-12-30 14:16:49 WIB`) against `apps/web/dist-portals/parent` using `node scripts/ci/verify-web-portals.mjs --portal parent --write-manifest /tmp/parent-rollback-rehearsal/parent-rollback.json`:
+- Executed `2026-12-30T07:26:22.405Z` (`2026-12-30 14:26:22 WIB`) against `apps/web/dist-portals/parent` using `node scripts/ci/verify-web-portals.mjs --portal parent --write-manifest /tmp/parent-rollback-rehearsal/parent-rollback.json`:
   - **131 files** verified by both byte size and SHA-256 (`initial` mismatch count `0`).
   - Appending `/*mutated*/` to `_headers` in the staged copy produced a single expected mismatch on `_headers`.
   - Restoring from the saved `v1` snapshot returned all **131/131** files to exact byte + SHA-256 parity and passed `node scripts/ci/verify-web-portals.mjs --portal parent`.
-  - Key restored hashes: `assets/index-3fkWwrnv.js` (`947,825 B`, `sha256:3653a46eae56594ed79c8beb0584fffa41d39517553d0210c146489a0d19e04a`), `assets/index-BkmYthVC.css` (`106,135 B`, `sha256:b79631fc550c0cd12fb259aef02d43976b98bf170ae30e612f7138d7583adfa3`).
-  - Combined web `apps/web/dist/index.html` remained untouched (`sha256:1b7030a76d0ff3a197f5c0b7bb94b741e7c0bedb3f0545cc347672477c47fef4`). Temporary rehearsal artifacts were deleted after verification.
+  - Key restored hashes: `assets/index-CMsTuxce.js` (`948,259 B`, `sha256:345b08978d55a2ee5f052381d04532aafd6df73846032335aaddfb903cde670c`), `assets/index-BkmYthVC.css` (`106,135 B`, `sha256:b79631fc550c0cd12fb259aef02d43976b98bf170ae30e612f7138d7583adfa3`).
+  - Combined web `apps/web/dist/index.html` remained untouched (`sha256:6f480b18eda2934f84eda40985ed7fbc2b71e87d2d1b1b498a89dc5e56198524`). Temporary rehearsal artifacts were deleted after verification.

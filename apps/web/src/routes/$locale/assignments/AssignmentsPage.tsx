@@ -65,15 +65,14 @@ export function AssignmentsPage({
   });
   const children = childrenQuery.data?.children ?? [];
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
-  const hasMissingInitialChild =
-    Boolean(initialChildId) &&
-    selectedChildId === null &&
+  const requestedChildId = selectedChildId ?? initialChildId ?? null;
+  const hasMissingRequestedChild =
+    Boolean(requestedChildId) &&
     (children.length > 0 || childrenQuery.isSuccess) &&
-    !children.some((child) => child.studentId === initialChildId);
-  const linkedChild =
-    initialChildId && selectedChildId === null
-      ? children.find((child) => child.studentId === initialChildId)
-      : children.find((child) => child.studentId === selectedChildId) ?? children[0];
+    !children.some((child) => child.studentId === requestedChildId);
+  const linkedChild = requestedChildId
+    ? children.find((child) => child.studentId === requestedChildId)
+    : children[0];
   const grade = linkedChild?.grade ?? user?.grade ?? 1;
   const isParent = user?.role === "PARENT";
 
@@ -318,7 +317,7 @@ export function AssignmentsPage({
                   grade: linkedChild.grade,
                 })}
               </p>
-            ) : hasMissingInitialChild ? (
+            ) : hasMissingRequestedChild ? (
               <p role="alert" className="text-xs font-bold text-amber-200">
                 {t("portals:assignments.requestedChildUnavailable")}
               </p>
@@ -329,7 +328,7 @@ export function AssignmentsPage({
             ) : null}
           </div>
 
-          {children.length > 1 || hasMissingInitialChild ? (
+          {children.length > 1 || hasMissingRequestedChild ? (
             <div>
               <label className="block text-xs font-bold text-slate-200">
                 {t("portals:assignments.childLabel")}
@@ -342,7 +341,7 @@ export function AssignmentsPage({
                 }}
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white sm:w-80"
               >
-                {hasMissingInitialChild ? (
+                {hasMissingRequestedChild ? (
                   <option value="">{t("portals:assignments.selectChildPlaceholder")}</option>
                 ) : null}
                 {children.map((child) => (

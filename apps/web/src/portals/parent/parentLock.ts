@@ -275,9 +275,56 @@ export async function lockParentNow(
   }
 }
 
+export function applyParentLockBroadcastMessage(
+  msg: LockBroadcastMessage | null,
+  currentUserId: string | null,
+  hydrate: () => Promise<void> | void
+): void {
+  if (!msg) return;
+  if (msg.userId && currentUserId && msg.userId !== currentUserId) return;
+  if (msg.type === "locked") {
+    clearParentSensitiveDomAndCaches();
+    useParentLockStore.getState().lock(msg.reason ?? "manual", msg.userId ?? currentUserId);
+    const currentUser = useAuthStore.getState().user;
+    if (
+      currentUser &&
+      currentUser.role === "PARENT" &&
+      (!currentUserId || currentUser.id === currentUserId)
+    ) {
+      useAuthStore.setState({
+        user: {
+          ...currentUser,
+          sessionLocked: true,
+          reauthExpiresAt: null,
+        },
+      });
+    }
+  } else if (msg.type === "signed_out") {
+    applyParentSignedOutLocally(msg.userId ?? currentUserId);
+  } else if (msg.type === "unlocked") {
+    const expectedUserId = msg.userId ?? currentUserId;
+    const startLockVersion = useParentLockStore.getState().lockVersion;
+    void Promise.resolve(hydrate()).then(() => {
+      if (useParentLockStore.getState().lockVersion !== startLockVersion) return;
+      const st = useAuthStore.getState();
+      if (
+        st.hydrateVerified &&
+        !st.hydrationError &&
+        st.user?.role === "PARENT" &&
+        (!expectedUserId || st.user.id === expectedUserId) &&
+        !st.user.sessionLocked &&
+        !readPendingParentLock(st.user.id)
+      ) {
+        useParentLockStore.getState().unlock();
+      }
+    });
+  }
+}
+
 export async function unlockParentWithPassword(password: string): Promise<{
   verified: boolean;
   reauthExpiresAt: string;
+  applied: boolean;
 }> {
   const requestUserId = useAuthStore.getState().user?.id ?? null;
   const startLockVersion = useParentLockStore.getState().lockVersion;
@@ -287,7 +334,7 @@ export async function unlockParentWithPassword(password: string): Promise<{
     (currentUser?.id ?? null) !== requestUserId ||
     useParentLockStore.getState().lockVersion !== startLockVersion
   ) {
-    return res;
+    return { ...res, applied: false };
   }
   clearPendingParentLock(requestUserId);
   if (currentUser) {
@@ -301,7 +348,7 @@ export async function unlockParentWithPassword(password: string): Promise<{
   }
   useParentLockStore.getState().unlock();
   broadcastParentLockEvent("unlocked", currentUser?.id ?? null);
-  return res;
+  return { ...res, applied: true };
 }
 
 /**
@@ -333,17 +380,15 @@ export function useParentSessionGuard(inactivityTimeoutMs = PARENT_INACTIVITY_TI
         void flushPendingParentLock(userId);
       }
     };
-    const handleSignedOutMessage = (msg: LockBroadcastMessage | null) => {
-      if (!msg || msg.type !== "signed_out") return;
-      if (msg.userId && msg.userId !== userId) return;
-      applyParentSignedOutLocally(msg.userId ?? userId);
+    const handleBroadcastMessage = (msg: LockBroadcastMessage | null) => {
+      applyParentLockBroadcastMessage(msg, userId, useAuthStore.getState().hydrate);
     };
     let channel: BroadcastChannel | null = null;
     try {
       if (typeof BroadcastChannel !== "undefined") {
         channel = new BroadcastChannel(PARENT_LOCK_CHANNEL_NAME);
         channel.onmessage = (event) => {
-          handleSignedOutMessage(parseParentLockBroadcast(JSON.stringify(event.data)));
+          handleBroadcastMessage(parseParentLockBroadcast(JSON.stringify(event.data)));
         };
       }
     } catch {
@@ -351,7 +396,7 @@ export function useParentSessionGuard(inactivityTimeoutMs = PARENT_INACTIVITY_TI
     }
     const onStorage = (event: StorageEvent) => {
       if (event.key !== PARENT_LOCK_STORAGE_KEY) return;
-      handleSignedOutMessage(parseParentLockBroadcast(event.newValue));
+      handleBroadcastMessage(parseParentLockBroadcast(event.newValue));
     };
     window.addEventListener("online", onOnline);
     window.addEventListener("storage", onStorage);

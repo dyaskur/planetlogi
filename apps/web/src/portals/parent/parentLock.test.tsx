@@ -116,6 +116,7 @@ import {
   readPendingParentLock,
   unlockParentWithPassword,
   useParentLockStore,
+  useParentSessionGuard,
 } from "./parentLock";
 
 describe("ParentLockGate and ParentLockScreen", () => {
@@ -391,7 +392,8 @@ describe("ParentLockGate and ParentLockScreen", () => {
     };
     useParentLockStore.getState().lock("manual", "par-2");
     resolveUnlock({ verified: true, reauthExpiresAt: "2026-12-30T12:00:00Z" });
-    await unlockPromise;
+    const res = await unlockPromise;
+    expect(res.applied).toBe(false);
     expect(useParentLockStore.getState().locked).toBe(true);
     expect(authMock.user.sessionLocked).toBe(true);
   });
@@ -581,5 +583,215 @@ describe("ParentLockGate and ParentLockScreen", () => {
       loginInsteadBtn.click();
     });
     expect(onSignedOut).toHaveBeenCalledWith("par-1");
+  });
+
+  it("handles sibling lock broadcasts on unprotected parent-shell routes via useParentSessionGuard", async () => {
+    function GuardOnlyPage() {
+      useParentSessionGuard(60_000);
+      return <div>Help Page</div>;
+    }
+    queryClient.setQueryData(["profile-children", "par-1"], [{ studentId: "child-1" }]);
+    await act(async () => {
+      root.render(<GuardOnlyPage />);
+    });
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "locked", userId: "par-1", reason: "manual", ts: Date.now() }),
+        })
+      );
+    });
+    expect(queryClient.getQueryData(["profile-children", "par-1"])).toBeUndefined();
+    expect(useParentLockStore.getState().locked).toBe(true);
+    expect(authMock.user?.sessionLocked).toBe(true);
+
+    // Navigating back to a protected route shows lock screen immediately.
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({
+      resources: structuredClone(resources),
+      lng: "en",
+      fallbackLng: "en",
+      defaultNS: "common",
+    });
+    const rootRoute = createRootRoute({
+      component: () => (
+        <ParentLockGate locale="en" trackInactivity={false}>
+          <div data-testid="secret">Private Child Data</div>
+        </ParentLockGate>
+      ),
+    });
+    const router = createRouter({
+      routeTree: rootRoute,
+      history: createMemoryHistory({ initialEntries: ["/en"] }),
+    });
+    await router.load();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <I18nextProvider i18n={i18n}>
+            <RouterProvider router={router} />
+          </I18nextProvider>
+        </QueryClientProvider>
+      );
+    });
+    expect(container.textContent).not.toContain("Private Child Data");
+    expect(container.textContent).toContain(resources.en.portals.parentLock.title);
+  });
+
+  it("clears ParentLockScreen password and visibility state when parent account switches", async () => {
+    authMock.user = { ...authMock.user!, id: "par-1", sessionLocked: true };
+    await renderGate(60_000, "en");
+    const inputA = container.querySelector("#parent-lock-password") as HTMLInputElement;
+    const toggleBtnA = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.auth.showPassword)
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        inputA,
+        "ParentASecret!"
+      );
+      inputA.dispatchEvent(new Event("input", { bubbles: true }));
+      toggleBtnA.click();
+    });
+    expect(inputA.value).toBe("ParentASecret!");
+    expect(inputA.type).toBe("text");
+
+    await act(async () => {
+      authMock.user = {
+        id: "par-2",
+        role: "PARENT",
+        displayName: "Parent Two",
+        preferredLocale: "en",
+        sessionLocked: true,
+        reauthExpiresAt: null,
+      };
+      useParentLockStore.getState().lock("manual", "par-2");
+    });
+    // Notify the auth store subscriber via the mocked setState helper.
+    const { useAuthStore } = await import("../../store/authStore");
+    await act(async () => {
+      useAuthStore.setState({ user: authMock.user as never });
+    });
+
+    const inputB = container.querySelector("#parent-lock-password") as HTMLInputElement;
+    expect(inputB.value).toBe("");
+    expect(inputB.type).toBe("password");
+  });
+
+  it("clears SessionExpiredModal credentials when account changes or modal reopens", async () => {
+    const { SessionExpiredModal } = await import("../../components/auth/SessionExpiredModal");
+    const { useAuthStore } = await import("../../store/authStore");
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({
+      resources: structuredClone(resources),
+      lng: "en",
+      fallbackLng: "en",
+      defaultNS: "common",
+    });
+    authMock.sessionExpired = true;
+    const rootRoute = createRootRoute({
+      component: () => <SessionExpiredModal locale="en" portalMode="parent" />,
+    });
+    const router = createRouter({
+      routeTree: rootRoute,
+      history: createMemoryHistory({ initialEntries: ["/en"] }),
+    });
+    await router.load();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <I18nextProvider i18n={i18n}>
+            <RouterProvider router={router} />
+          </I18nextProvider>
+        </QueryClientProvider>
+      );
+    });
+
+    const idInput = container.querySelector("#relogin-identifier") as HTMLInputElement;
+    const pwInput = container.querySelector("#relogin-password") as HTMLInputElement;
+    const toggleBtn = container.querySelector(
+      `button[aria-label="${resources.en.auth.showPassword}"]`
+    ) as HTMLButtonElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        idInput,
+        "parent-a@example.com"
+      );
+      idInput.dispatchEvent(new Event("input", { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        pwInput,
+        "ParentASecret!"
+      );
+      pwInput.dispatchEvent(new Event("input", { bubbles: true }));
+      toggleBtn.click();
+    });
+    expect(idInput.value).toBe("parent-a@example.com");
+    expect(pwInput.value).toBe("ParentASecret!");
+    expect(pwInput.type).toBe("text");
+
+    await act(async () => {
+      useAuthStore.setState({
+        user: {
+          id: "par-2",
+          role: "PARENT",
+          displayName: "Parent Two",
+          preferredLocale: "en",
+          timezone: "Asia/Jakarta",
+          sessionLocked: false,
+          reauthExpiresAt: null,
+        },
+        sessionExpired: true,
+      });
+    });
+    const idInputB = container.querySelector("#relogin-identifier") as HTMLInputElement;
+    const pwInputB = container.querySelector("#relogin-password") as HTMLInputElement;
+    expect(idInputB.value).toBe("");
+    expect(pwInputB.value).toBe("");
+    expect(pwInputB.type).toBe("password");
+  });
+
+  it("skips hydrate after a sibling signed_out discards an in-flight unlock response", async () => {
+    authMock.user = { ...authMock.user!, sessionLocked: true };
+    let resolveUnlock!: (v: { verified: boolean; reauthExpiresAt: string }) => void;
+    authMock.reauthenticateParent.mockImplementationOnce(
+      () =>
+        new Promise((res) => {
+          resolveUnlock = res;
+        })
+    );
+    await renderGate(60_000, "en");
+    const input = container.querySelector("#parent-lock-password") as HTMLInputElement;
+    const form = container.querySelector("form") as HTMLFormElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        input,
+        "parent-a-pw"
+      );
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    // Sibling logout arrives before /reauthenticate resolves.
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "signed_out", userId: "par-1", ts: Date.now() }),
+        })
+      );
+    });
+    expect(authMock.user).toBeNull();
+    authMock.hydrate.mockClear();
+
+    await act(async () => {
+      resolveUnlock({ verified: true, reauthExpiresAt: "2026-12-30T12:00:00Z" });
+    });
+    expect(authMock.hydrate).not.toHaveBeenCalled();
+    expect(authMock.user).toBeNull();
   });
 });
