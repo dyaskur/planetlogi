@@ -82,8 +82,11 @@ export function clearParentSensitiveDomAndCaches(): void {
   queryClient.removeQueries();
   queryClient.getMutationCache().clear();
   if (typeof document !== "undefined") {
-    for (const input of document.querySelectorAll<HTMLInputElement>('input[type="password"]')) {
+    for (const input of document.querySelectorAll<HTMLInputElement>(
+      'input[type="password"], input[autocomplete="current-password"], #parent-lock-password, #relogin-password, #parent-reauth-password'
+    )) {
       input.value = "";
+      input.type = "password";
     }
   }
 }

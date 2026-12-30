@@ -794,4 +794,160 @@ describe("ParentLockGate and ParentLockScreen", () => {
     expect(authMock.hydrate).not.toHaveBeenCalled();
     expect(authMock.user).toBeNull();
   });
+
+  it("clears revealed password on same-account sibling lock in ParentLockScreen and SessionExpiredModal", async () => {
+    const { SessionExpiredModal } = await import("../../components/auth/SessionExpiredModal");
+    authMock.user = { ...authMock.user!, id: "par-1", sessionLocked: true };
+    await renderGate(60_000, "en");
+    const lockInput = container.querySelector("#parent-lock-password") as HTMLInputElement;
+    const lockToggle = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes(resources.en.auth.showPassword)
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        lockInput,
+        "RevealedSecret!"
+      );
+      lockInput.dispatchEvent(new Event("input", { bubbles: true }));
+      lockToggle.click();
+    });
+    expect(lockInput.type).toBe("text");
+    expect(lockInput.value).toBe("RevealedSecret!");
+
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "locked", userId: "par-1", reason: "manual", ts: Date.now() }),
+        })
+      );
+    });
+    const lockInputAfter = container.querySelector("#parent-lock-password") as HTMLInputElement;
+    expect(lockInputAfter.value).toBe("");
+    expect(lockInputAfter.type).toBe("password");
+
+    // Also verify SessionExpiredModal clears revealed password when lockVersion (resetKey) increments.
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({
+      resources: structuredClone(resources),
+      lng: "en",
+      fallbackLng: "en",
+      defaultNS: "common",
+    });
+    authMock.sessionExpired = true;
+    function Wrapper() {
+      const lockVersion = useParentLockStore((s) => s.lockVersion);
+      return <SessionExpiredModal locale="en" portalMode="parent" resetKey={lockVersion} />;
+    }
+    const rootRoute = createRootRoute({ component: Wrapper });
+    const router = createRouter({
+      routeTree: rootRoute,
+      history: createMemoryHistory({ initialEntries: ["/en"] }),
+    });
+    await router.load();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <I18nextProvider i18n={i18n}>
+            <RouterProvider router={router} />
+          </I18nextProvider>
+        </QueryClientProvider>
+      );
+    });
+    const reloginPw = container.querySelector("#relogin-password") as HTMLInputElement;
+    const reloginToggle = container.querySelector(
+      `button[aria-label="${resources.en.auth.showPassword}"]`
+    ) as HTMLButtonElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        reloginPw,
+        "RevealedExpiry!"
+      );
+      reloginPw.dispatchEvent(new Event("input", { bubbles: true }));
+      reloginToggle.click();
+    });
+    expect(reloginPw.type).toBe("text");
+    await act(async () => {
+      useParentLockStore.getState().lock("manual", "par-1");
+    });
+    const reloginPwAfter = container.querySelector("#relogin-password") as HTMLInputElement;
+    expect(reloginPwAfter.value).toBe("");
+    expect(reloginPwAfter.type).toBe("password");
+  });
+
+  it("does not restore user when SessionExpiredModal login resolves after sibling signed_out", async () => {
+    const { SessionExpiredModal } = await import("../../components/auth/SessionExpiredModal");
+    const { apiClient, useAuthStore } = await import("../../store/authStore");
+    let resolveLogin!: (v: { user: Record<string, unknown> }) => void;
+    apiClient.login = vi.fn(
+      () =>
+        new Promise((res) => {
+          resolveLogin = res;
+        })
+    ) as never;
+
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({
+      resources: structuredClone(resources),
+      lng: "en",
+      fallbackLng: "en",
+      defaultNS: "common",
+    });
+    authMock.sessionExpired = true;
+    const rootRoute = createRootRoute({
+      component: () => <SessionExpiredModal locale="en" portalMode="parent" />,
+    });
+    const router = createRouter({
+      routeTree: rootRoute,
+      history: createMemoryHistory({ initialEntries: ["/en"] }),
+    });
+    await router.load();
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={qc}>
+          <I18nextProvider i18n={i18n}>
+            <RouterProvider router={router} />
+          </I18nextProvider>
+        </QueryClientProvider>
+      );
+    });
+
+    const idInput = container.querySelector("#relogin-identifier") as HTMLInputElement;
+    const pwInput = container.querySelector("#relogin-password") as HTMLInputElement;
+    const form = container.querySelector("form") as HTMLFormElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        idInput,
+        "parent-a@example.com"
+      );
+      idInput.dispatchEvent(new Event("input", { bubbles: true }));
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+        pwInput,
+        "parent-a-pw"
+      );
+      pwInput.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+
+    // Sibling logout clears user before login resolves.
+    await act(async () => {
+      useAuthStore.getState().setUser(null);
+    });
+    await act(async () => {
+      resolveLogin({
+        user: {
+          id: "par-1",
+          role: "PARENT",
+          displayName: "Parent One",
+          preferredLocale: "en",
+          timezone: "Asia/Jakarta",
+        },
+      });
+    });
+    expect(authMock.user).toBeNull();
+  });
 });

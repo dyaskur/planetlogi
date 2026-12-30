@@ -20,6 +20,7 @@ export function ParentShell() {
   const { t } = useTranslation("portals");
   const user = useAuthStore((s) => s.user);
   const locked = useParentLockStore((s) => s.locked);
+  const lockVersion = useParentLockStore((s) => s.lockVersion);
   const studentLoginUrl = buildCurrentStudentUrl(locale, "login");
   useParentSessionGuard();
 
@@ -85,6 +86,7 @@ export function ParentShell() {
         <SessionExpiredModal
           locale={locale}
           portalMode="parent"
+          resetKey={lockVersion}
           onSignedOut={(previousUserId) => {
             broadcastParentSignedOut(previousUserId);
           }}

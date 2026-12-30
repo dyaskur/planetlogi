@@ -36,6 +36,7 @@ export function ParentLockGate({
   const hydrate = useAuthStore((s) => s.hydrate);
   const locked = useParentLockStore((s) => s.locked);
   const lockReason = useParentLockStore((s) => s.lockReason);
+  const lockVersion = useParentLockStore((s) => s.lockVersion);
   const restoreState = useParentLockStore((s) => s.restoreState);
   const restoreUserId = useParentLockStore((s) => s.restoreUserId);
   const timerRef = useRef<number | null>(null);
@@ -209,7 +210,7 @@ export function ParentLockGate({
         </GalaxyCard>
       ) : effectiveLocked ? (
         <ParentLockScreen
-          key={user?.id ?? "guest"}
+          key={`${user?.id ?? "guest"}-${lockVersion}`}
           locale={locale}
           reason={
             pendingLockReason !== null

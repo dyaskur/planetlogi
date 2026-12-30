@@ -22,12 +22,14 @@ import { apiClient, useAuthStore } from "../../store/authStore";
 interface SessionExpiredModalProps {
   locale: Locale;
   portalMode?: "all" | "student" | "parent" | "teacher";
+  resetKey?: string | number;
   onSignedOut?: (previousUserId: string | null) => void;
 }
 
 export function SessionExpiredModal({
   locale,
   portalMode = "all",
+  resetKey,
   onSignedOut,
 }: SessionExpiredModalProps) {
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
@@ -116,7 +118,7 @@ export function SessionExpiredModal({
 
   return (
     <SessionExpiredModalDialog
-      key={user?.id ?? "guest"}
+      key={`${user?.id ?? "guest"}-${resetKey ?? 0}`}
       locale={locale}
       portalMode={portalMode}
       onSignedOut={onSignedOut}
@@ -149,6 +151,14 @@ function SessionExpiredModalDialog({
   const user = useAuthStore((s) => s.user);
   const setUser = useAuthStore((s) => s.setUser);
   const logout = useAuthStore((s) => s.logout);
+
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -237,6 +247,12 @@ function SessionExpiredModalDialog({
     try {
       const previousUserId = user?.id ?? null;
       const res = await apiClient.login(identifier.trim(), password);
+      if (
+        !mountedRef.current ||
+        (useAuthStore.getState().user?.id ?? null) !== previousUserId
+      ) {
+        return;
+      }
       const isDifferentAccount = previousUserId !== null && res.user.id !== previousUserId;
       shouldRestoreFocusRef.current = !isDifferentAccount;
       clearPasswordField(true, true);
