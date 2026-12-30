@@ -186,7 +186,6 @@ test("runs the family browser tests for the old site's entry files and for the s
 
 test("keeps legacy combined web files scoped to web track without redeploying isolated portals", () => {
   for (const path of [
-    ".github/workflows/deploy-web.yml",
     "scripts/ci/verify-pwa-dist.mjs",
     "tests/e2e/admin-redirect.spec.ts",
     "tests/e2e/pwa-admin-cutover.spec.ts",

@@ -63,6 +63,13 @@ export function createPortalBuildPlugin(config) {
       });
     },
     generateBundle() {
+      if (config.portal === "public") {
+        this.emitFile({
+          type: "asset",
+          fileName: "sw.js",
+          source: readFileSync(resolve(webDir, "src/portals/public/sw.js")),
+        });
+      }
       for (const icon of icons) {
         this.emitFile({
           type: "asset",

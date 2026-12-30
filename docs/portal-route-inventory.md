@@ -4,7 +4,7 @@
 
 This document inventories every route currently served by `apps/web`, its owning portal (`public`, `student`, `parent`, `teacher`, or retired `admin`), allowed path/query parameters, recovery/notification links, print views, ambiguous legacy URLs, and origin-scoped browser storage keys.
 
-**Phases 9–10 (#274, #275):** students, parents and teachers have their own hosts. Students and parents also have their own apps. The combined build stays live on `planetlogi.yaskur.net` as the compatible old launcher. See [learn-portal-runbook.md](./learn-portal-runbook.md) for how each old URL moves, and [teacher-portal-runbook.md](./teacher-portal-runbook.md) for when the old site can be retired.
+**Phases 9–10 (#274, #275):** students, parents and teachers have their own hosts. Students and parents also have their own apps. `planetlogi.yaskur.net` serves the `public` build. The combined build is only used for local development and tests. See [the old site](./learn-portal-runbook.md#the-old-site).
 
 All four independent entry points live under `apps/web/src/portals/{public,student,parent,teacher}/` and build to isolated directories (`apps/web/dist-portals/{public,student,parent,teacher}/`).
 
@@ -78,7 +78,7 @@ All four independent entry points live under `apps/web/src/portals/{public,stude
 
 ## 4. Ambiguous Legacy URLs (`PortalChooserPage`)
 
-On `public` (`planetlogi.yaskur.net` after future cutover), these URLs cannot infer a single role/portal when opened cold and render `PortalChooserPage` (`apps/web/src/portals/public/PortalChooserPage.tsx`) with `ambiguous={true}` and four locale-only portal cards (`student`, `parent`, `teacher`, `admin`):
+On `public` (`planetlogi.yaskur.net`), these URLs cannot infer a single role/portal when opened cold and render `PortalChooserPage` (`apps/web/src/portals/public/PortalChooserPage.tsx`) with `ambiguous={true}` and four locale-only portal cards (`student`, `parent`, `teacher`, `admin`):
 
 - `/$locale/assignments`
 - `/$locale/profile-settings`
@@ -96,7 +96,7 @@ Because `localStorage` is **origin-specific** (scheme + hostname + port) and hos
 
 | Key / Cookie | Mechanism | Owner file | Purpose | Migration impact |
 |---|---|---|---|---|
-| `pl_duel_<accountId>_<duelId>` | `localStorage` | `routes/$locale/star-duels/duelAnswers.ts` | Unsubmitted Star Duel draft answers (8-day TTL) | Not copied. The old site warns the student and never redirects a device that still holds unsent answers |
+| `pl_duel_<accountId>_<duelId>` | `localStorage` | `routes/$locale/star-duels/duelAnswers.ts` | Unsubmitted Star Duel draft answers (8-day TTL) | Not copied from the old site |
 | `pl_training_curriculum:<userId>` | `localStorage` | `routes/$locale/training/practiceContext.ts` | Last selected Galaxy Training curriculum filter | Re-selected cleanly on Learn host |
 | `pl_training_difficulty` | `localStorage` | `routes/$locale/training/practiceContext.ts` | Last selected Galaxy Training difficulty filter | Re-selected cleanly on Learn host |
 | `planetlogi:academy-curriculum:<accountId>` | `localStorage` | `routes/$locale/academy/curriculumPreference.ts` | Optional Space Academy curriculum preference | Re-selected cleanly on Learn host |

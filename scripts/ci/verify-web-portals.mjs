@@ -241,8 +241,15 @@ export function verifyPortalDist(portal, distDir, options = {}) {
       record("sw.js excludes _worker.js", !swJs.includes("_worker.js"));
     }
   } else {
-    for (const forbidden of ["sw.js", "manifest.webmanifest", "registerSW.js"]) {
+    for (const forbidden of ["manifest.webmanifest", "registerSW.js"]) {
       record(`${portal} omits ${forbidden}`, !existsSync(filePath(forbidden)));
+    }
+    if (portal === "public") {
+      // Removes the old combined site's worker from browsers that still have it.
+      const swJs = readRequired("sw.js");
+      record("public sw.js only removes itself", Boolean(swJs?.includes("registration.unregister()")) && !/precache|addEventListener\(["']fetch/.test(swJs ?? ""));
+    } else {
+      record(`${portal} omits sw.js`, !existsSync(filePath("sw.js")));
     }
   }
 

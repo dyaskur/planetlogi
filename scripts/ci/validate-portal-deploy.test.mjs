@@ -33,10 +33,11 @@ test("rejects project collisions, malformed origins, and shared prod preview API
         portal: "parent",
         mode: "production",
         project: "planetlogi",
+        siblingProjects: ["planetlogi"],
         siteOrigin: "https://parent.planetlogi.example",
         apiUpstreamOrigin: "https://api.planetlogi.example",
       }),
-    /must not collide with web/
+    /must not collide with sibling/
   );
   assert.throws(
     () =>
@@ -127,16 +128,9 @@ test("rejects portal links that share an address or miss their portal", () => {
     () => validatePortalUrls({ siteOrigin, urls: { STUDENT, TEACHER: "" }, siteOrigins: { TEACHER: STUDENT } }),
     /must differ from TEACHER_SITE_ORIGIN/
   );
-  // The public link may open either the combined site or the public portal; nothing else may.
-  const web = { COMBINED: "https://combined.example", PUBLIC: "https://public.example" };
-  for (const PUBLIC of Object.values(web)) {
-    assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { PUBLIC }, siteOrigins: web }), { PUBLIC });
-    assert.throws(
-      () => validatePortalUrls({ siteOrigin, urls: { STUDENT: PUBLIC }, siteOrigins: web }),
-      /must differ from/
-    );
-  }
-  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { PUBLIC: PARENT }, siteOrigins: web }), /match PUBLIC_\S+ \S+ or COMBINED_/);
+  const PUBLIC = "https://public.example";
+  assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { PUBLIC }, siteOrigins: { PUBLIC } }), { PUBLIC });
+  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { PUBLIC: PARENT }, siteOrigins: { PUBLIC } }), /must match PUBLIC_SITE_ORIGIN/);
   // Rolling back one link leaves the others valid.
   assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { STUDENT: "", PARENT }, siteOrigins }), { STUDENT: "", PARENT });
 });

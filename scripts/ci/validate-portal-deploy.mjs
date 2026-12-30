@@ -27,13 +27,10 @@ export function validatePortalUrls({ siteOrigin, urls, siteOrigins = {} }) {
     const url = validateHttpsOrigin(value, `VITE_${name}_URL`);
     const taken = seen.get(url.toLowerCase());
     if (taken) throw new Error(`VITE_${name}_URL has the same address as ${taken}: ${url}`);
-    // Until the public portal is live, the public link may also open the combined site.
-    const owners = name === "PUBLIC" ? ["PUBLIC", "COMBINED"] : [name];
-    const isDeployedAs = (owner) => deployed[owner] === url.toLowerCase();
-    const other = Object.keys(deployed).find((owner) => !owners.includes(owner) && isDeployedAs(owner));
+    const other = Object.keys(deployed).find((owner) => owner !== name && deployed[owner] === url.toLowerCase());
     if (other) throw new Error(`VITE_${name}_URL (${url}) must differ from ${other}_SITE_ORIGIN`);
-    if (owners.some((owner) => deployed[owner]) && !owners.some(isDeployedAs)) {
-      throw new Error(`VITE_${name}_URL (${url}) must match ${owners.filter((o) => deployed[o]).map((o) => `${o}_SITE_ORIGIN (${deployed[o]})`).join(" or ")}`);
+    if (deployed[name] && deployed[name] !== url.toLowerCase()) {
+      throw new Error(`VITE_${name}_URL (${url}) must match ${name}_SITE_ORIGIN (${deployed[name]})`);
     }
     seen.set(url.toLowerCase(), `VITE_${name}_URL`);
     result[name] = url;
@@ -45,7 +42,6 @@ export function validatePortalDeployConfig({
   portal,
   mode,
   project,
-  webProject = "planetlogi",
   siblingProjects = [],
   siteOrigin,
   apiUpstreamOrigin,
@@ -59,14 +55,6 @@ export function validatePortalDeployConfig({
   }
   if (typeof project !== "string" || !PROJECT_SLUG_RE.test(project)) {
     throw new Error(`Invalid ${portal} Pages project slug: ${String(project)}`);
-  }
-  if (typeof webProject !== "string" || !PROJECT_SLUG_RE.test(webProject)) {
-    throw new Error(`Invalid web Pages project slug: ${String(webProject)}`);
-  }
-  if (project.toLowerCase() === webProject.toLowerCase()) {
-    throw new Error(
-      `${portal} Pages project "${project}" must not collide with web Pages project "${webProject}"`
-    );
   }
   for (const sibling of siblingProjects) {
     if (!sibling) continue;
@@ -97,7 +85,6 @@ export function validatePortalDeployConfig({
       portal,
       mode,
       project,
-      webProject,
       siteOrigin: normalizedSiteOrigin,
       apiUpstreamOrigin: normalizedProdUpstream,
       previewApiUpstreamOrigin: normalizedPreviewUpstream,
@@ -108,7 +95,6 @@ export function validatePortalDeployConfig({
     portal,
     mode,
     project,
-    webProject,
     siteOrigin: normalizedSiteOrigin,
     apiUpstreamOrigin: normalizedProdUpstream,
     previewApiUpstreamOrigin: null,
@@ -120,7 +106,6 @@ function main() {
     portal: process.env.PORTAL_NAME,
     mode: process.env.DEPLOY_MODE,
     project: process.env.CF_PROJECT,
-    webProject: process.env.CF_WEB_PAGES_PROJECT || "planetlogi",
     siblingProjects: (process.env.CF_SIBLING_PROJECTS || "").split(",").filter(Boolean),
     siteOrigin: process.env.PORTAL_SITE_ORIGIN,
     apiUpstreamOrigin: process.env.PORTAL_API_UPSTREAM_ORIGIN,
@@ -130,7 +115,7 @@ function main() {
   validatePortalUrls({
     siteOrigin: result.siteOrigin,
     urls: Object.fromEntries(names.map((name) => [name, process.env[`VITE_${name}_URL`]])),
-    siteOrigins: Object.fromEntries([...names, "COMBINED"].map((name) => [name, process.env[`LINK_${name}_SITE_ORIGIN`]])),
+    siteOrigins: Object.fromEntries(names.map((name) => [name, process.env[`LINK_${name}_SITE_ORIGIN`]])),
   });
   console.log(JSON.stringify(result, null, 2));
 }

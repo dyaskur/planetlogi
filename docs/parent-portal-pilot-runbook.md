@@ -7,7 +7,7 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
 ## 1. Architecture & Pilot Topology
 
 - **Parent Portal (`planetlogi-parent`)**: `https://parent.planetlogi.yaskur.net` → first-party `/api/*` Cloudflare Pages Edge Worker (`dist-portals/parent/_worker.js`) → `https://api.yaskur.net` (shared Go API).
-- **Student Portal (Phase 8 pilot)**: remains on `https://planetlogi.yaskur.net` until Phase 9 (`learn.planetlogi.yaskur.net`). Cross-host links use `buildCurrentStudentUrl(locale, "login")`, which falls back to `VITE_PUBLIC_URL` (`https://planetlogi.yaskur.net`) until `VITE_STUDENT_URL` is configured in Phase 9.
+- **Student Portal**: `https://learn.planetlogi.yaskur.net` since Phase 9. Cross-host links use `buildCurrentStudentUrl(locale, "login")`, which falls back to `VITE_PUBLIC_URL` (`https://planetlogi.yaskur.net`) when `VITE_STUDENT_URL` is not set.
 - **Admin Portal (`planetlogi-admin`)**: unchanged on `https://admin.planetlogi.yaskur.net`.
 - **Cookies**: host-only (`COOKIE_DOMAIN=` empty), `HttpOnly; Secure; SameSite=Lax`.
 - **Edge proxy hardening (`portal-edge-worker.mjs`)**:
@@ -57,7 +57,7 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
 - `PARENT_SITE_ORIGIN=https://parent.planetlogi.yaskur.net`
 - `PARENT_API_UPSTREAM_ORIGIN=https://api.yaskur.net`
 - `PARENT_PREVIEW_API_UPSTREAM_ORIGIN=https://<staging-api-host>`
-- `VITE_PARENT_URL=https://parent.planetlogi.yaskur.net` (set only after `parent.planetlogi.yaskur.net` passes smoke tests. Then run `deploy-web.yml`, and `deploy-portals.yml` for `student` and `teacher`, plus `public` once it is deployed. Every one of these builds contains the link, and none changes until it is redeployed.)
+- `VITE_PARENT_URL=https://parent.planetlogi.yaskur.net` (set only after `parent.planetlogi.yaskur.net` passes smoke tests. Then run `deploy-portals.yml` for `public`, `student` and `teacher`. Every one of these builds contains the link, and none changes until it is redeployed.)
 - `VITE_PUBLIC_URL=https://planetlogi.yaskur.net` (passed into `deploy-portal-parent` automatically via fallback to `vars.SITE_ORIGIN`)
 
 ### Go API & Worker (`.env.prod` on VPS)
@@ -72,15 +72,15 @@ COOKIE_SECURE=true
 COOKIE_SAME_SITE=lax
 ```
 
-> **Routing prerequisite for `DIGEST_UNSUBSCRIBE_ORIGIN`:** The combined web bundle (`apps/web/dist`) emits only `/admin` edge redirects and contains **no** `/api/*` proxy worker. Point `DIGEST_UNSUBSCRIBE_ORIGIN` directly at the Go API origin (`https://api.yaskur.net`), or at `https://parent.planetlogi.yaskur.net` (whose `_worker.js` proxies `/api/v1/parent/digest/unsubscribe` with stripped `Cookie`/`Authorization`). Use `https://planetlogi.yaskur.net` only if an external reverse proxy routes `/api/*` to the Go API and has been verified live for `GET` and `POST`.
+> **Routing prerequisite for `DIGEST_UNSUBSCRIBE_ORIGIN`:** Point it at the Go API origin (`https://api.yaskur.net`), or at a portal host, whose `_worker.js` proxies `/api/v1/parent/digest/unsubscribe` with stripped `Cookie`/`Authorization`.
 
 ---
 
 ## 5. Rollback Procedure & Local Rehearsal Evidence
 
 ### Reverting a Parent Pilot or Registration Cutover
-1. **Pause registration cutover (optional, zero downtime)**: unset `VITE_PARENT_URL`, re-run `deploy-web.yml`, and re-run `deploy-portals.yml` for `student` and `teacher`, plus `public` once it is deployed, which also contain the link, so `https://planetlogi.yaskur.net` serves local `/en/register` and `/id/register` links again.
-2. **Rollback `planetlogi-parent` independently**: redeploy the archived `portal-parent-bundle-<previous-sha>` artifact (or promote the prior deployment ID in Cloudflare Pages) and verify every file hash against `parent-rollback.json`. Combined `planetlogi` and `planetlogi-admin` remain untouched.
+1. **Pause registration cutover (optional, zero downtime)**: unset `VITE_PARENT_URL` and re-run `deploy-portals.yml` for `public`, `student` and `teacher`, which contain the link. The public site then has no registration link.
+2. **Rollback `planetlogi-parent` independently**: redeploy the archived `portal-parent-bundle-<previous-sha>` artifact (or promote the prior deployment ID in Cloudflare Pages) and verify every file hash against `parent-rollback.json`. `planetlogi` and `planetlogi-admin` remain untouched.
 3. **Emergency isolation failure**: restrict the `planetlogi-parent` Pages project immediately while keeping `ALLOWED_ORIGINS` and host-only cookies intact.
 
 ### Local Rollback Rehearsal

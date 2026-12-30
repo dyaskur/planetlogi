@@ -212,7 +212,6 @@ export function classifyChangedPaths(files) {
       file === "apps/web/src/main.tsx" ||
       file === "apps/web/src/router.tsx" ||
       file === "apps/web/scripts/measure-portal.mjs" ||
-      file === ".github/workflows/deploy-web.yml" ||
       file === "scripts/ci/verify-pwa-dist.mjs" ||
       file === "tests/e2e/admin-redirect.spec.ts" ||
       file === "tests/e2e/pwa-admin-cutover.spec.ts"
