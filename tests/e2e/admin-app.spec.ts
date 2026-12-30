@@ -436,8 +436,8 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     };
     const signOut = (tab: Page) => tab.getByRole("button", { name: "Sign Out", exact: true });
     const other = await context.newPage();
-    // Playwright's browsers never restore pages from memory. This tab misses the storage event,
-    // as a page kept in memory does, and only learns that it is shown again.
+    // Playwright turns off restoring pages from memory. This tab misses the storage event, as a
+    // page kept in memory does, and only learns that it is shown again.
     const kept = await context.newPage();
     await kept.addInitScript(() =>
       window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true)
@@ -459,8 +459,36 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await kept.waitForTimeout(300);
     await expect(kept.locator("html")).toHaveAttribute("data-kept", "yes");
 
+    // This tab's first session check is answered only after the sign-out, and before the tab has
+    // loaded again. The old answer must not undo the sign-out for the other tabs.
+    const slow = await context.newPage();
+    let answer = () => {};
+    let reload = () => {};
+    let late = true;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await slow.route("**/api/v1/auth/me", async (route) => {
+      if (!late) return route.fallback();
+      await answered;
+      await route.fulfill({ json: { user: { id: "adm-1", role: "ADMIN", displayName: "Late", preferredLocale: "en", grade: 0, timezone: "Asia/Jakarta" } } }).catch(() => {});
+    });
+    const checking = slow.waitForRequest("**/api/v1/auth/me");
+    await slow.goto("/en");
+    await checking;
+    const reloading = slow.waitForRequest((request) => request.isNavigationRequest());
+    await slow.route("**/en", async (route) => {
+      await new Promise<void>((resolve) => (reload = resolve));
+      await route.continue();
+    });
+
     await signOut(page).click();
     await expect(page).toHaveURL(/\/en\/login$/);
+    await reloading;
+    answer();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => localStorage.getItem("planetlogi-admin:account"))).toMatch(/^ \d+$/);
+    late = false;
+    reload();
+    await expect(slow).toHaveURL(/\/en\/login$/);
     await expect(other).toHaveURL(/\/en\/login$/);
     await expect(signOut(kept)).toBeVisible();
     await showAgain();

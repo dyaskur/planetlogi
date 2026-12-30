@@ -6,6 +6,7 @@ import {
   isUnauthenticatedError,
   type AuthState,
 } from "@planetlogi/auth";
+import type { Principal } from "@planetlogi/api-client";
 import { queryClient } from "./queryClient";
 
 // Always use same-origin relative `/api` in the browser so Vite's dev proxy and the
@@ -27,7 +28,10 @@ const auth = createAuthStore({
   apiBaseUrl: API_BASE,
   onAccountChanged: clearAdminQueries,
   onSessionExpired: clearAdminQueries,
-  onLogout: clearAdminQueries,
+  onLogout: () => {
+    rememberAccount("");
+    clearAdminQueries();
+  },
 });
 
 export const {
@@ -38,29 +42,44 @@ export const {
   resolveApiUrl,
 } = auth;
 
-/** Which account this browser is signed in with. Empty after signing out. */
+/**
+ * Who last signed in or out in this browser: the account ID, empty after signing out, then the
+ * time, so that every change reaches the other tabs. Only signing in or out may change it. The
+ * answer to a session check can be older than the last sign-out.
+ */
 const ACCOUNT_KEY = "planetlogi-admin:account";
 
-useAuthStore.subscribe(({ user }, previous) => {
-  if (user?.id === previous.user?.id) return;
+function rememberAccount(id: string) {
   try {
-    window.localStorage.setItem(ACCOUNT_KEY, user?.id ?? "");
+    window.localStorage.setItem(ACCOUNT_KEY, `${id} ${Date.now()}`);
   } catch {
     // Other tabs then find out from their next request.
   }
+}
+
+function lastAccount(): string | null {
+  try {
+    return window.localStorage.getItem(ACCOUNT_KEY)?.split(" ")[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Use this, not setUser(), when someone signs in with their password. */
+export function signIn(user: Principal) {
+  rememberAccount(user.id);
+  useAuthStore.getState().setUser(user);
+}
+
+// Someone who signed in before this record existed.
+useAuthStore.subscribe(({ user }) => {
+  if (user && lastAccount() === null) rememberAccount(user.id);
 });
 
-/** Loads the page again if it belongs to another session than the browser's current one. */
+/** Loads the page again if it may belong to another session than the browser's current one. */
 function leaveIfReplaced() {
   const { user, hydrated } = useAuthStore.getState();
-  if (hydrated && !user) return;
-  let account: string | null = null;
-  try {
-    account = window.localStorage.getItem(ACCOUNT_KEY);
-  } catch {
-    // Unknown, so check with the server.
-  }
-  if (hydrated && account === user?.id) return;
+  if (hydrated && (!user || user.id === lastAccount())) return;
   document.documentElement.style.visibility = "hidden";
   window.location.reload();
 }
