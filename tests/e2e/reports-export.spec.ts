@@ -271,6 +271,9 @@ for (const vp of [
           json: { children: [{ studentId: "child-1", firstName: "Raka", grade: 3 }] },
         });
       }
+      if (url.pathname === "/api/v1/profile/bundle") {
+        return route.fulfill({ json: { settings: { otpEnabled: false } } });
+      }
       if (url.pathname === "/api/v1/parent/overview") {
         return route.fulfill({
           json: {

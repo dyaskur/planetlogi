@@ -180,16 +180,16 @@ test.describe("Question Player 4 Modes & 4 Input Types", () => {
     await expect(page.getByText("5 + 4 = 9")).toBeVisible();
 
     // 2. multi_numeric slot
-    await page.getByRole("button", { name: /\bQ2\b/ }).click();
+    await page.getByRole("button", { name: /^Question 2,/ }).click();
     await expect(page.locator("#ans-m")).toBeVisible();
     await expect(page.locator("#ans-cm")).toBeVisible();
 
     // 3. mcq slot
-    await page.getByRole("button", { name: /\bQ3\b/ }).click();
+    await page.getByRole("button", { name: /^Question 3,/ }).click();
     await expect(page.getByRole("button", { name: /42/ })).toBeVisible();
 
     // 4. fraction slot
-    await page.getByRole("button", { name: /\bQ4\b/ }).click();
+    await page.getByRole("button", { name: /^Question 4,/ }).click();
     await expect(page.locator("#ans-numerator")).toBeVisible();
     await expect(page.locator("#ans-denominator")).toBeVisible();
   });

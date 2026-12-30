@@ -144,7 +144,7 @@ it.each(["en", "id"] as const)("shows localized disabled reminder and window in 
   const container = await renderPage(false, locale);
   await vi.waitFor(() => expect(container.textContent).toContain(resources[locale].portals.profile.reminderOff));
   expect(container.textContent).toContain(resources[locale].portals.profile.brainOpenLabel);
-  expect(container.textContent).toContain("08:00 – 20:00");
+  expect(container.textContent).toContain(locale === "id" ? "08.00 – 20.00" : "08:00 – 20:00");
   expect(container.querySelector("input, select")).toBeNull();
 });
 
@@ -181,7 +181,7 @@ it("refreshes a cached reminder when the student returns to their profile", asyn
 
 it.each([
   ["en", "Brain Galaxy opening hours: 08:00 – 18:00 (limited by the school)"],
-  ["id", "Jam buka Galaksi Otak: 08:00 – 18:00 (dibatasi oleh sekolah)"],
+  ["id", "Jam buka Galaksi Otak: 08.00 – 18.00 (dibatasi oleh sekolah)"],
 ] as const)("shows the hours that really apply in %s", async (locale, text) => {
   type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
   useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT" } as User);

@@ -439,7 +439,7 @@ func windowNotice(policy resolvedPolicy, locale string) string {
 	}
 	return mathengine.LocaleText{
 		EN: fmt.Sprintf("Open %s–%s local time • Healthy cap: %d min/day", policy.WindowStart, policy.WindowEnd, policy.CapSec/60),
-		ID: fmt.Sprintf("Buka %s–%s waktu lokal • Batas sehat: %d menit/hari", policy.WindowStart, policy.WindowEnd, policy.CapSec/60),
+		ID: fmt.Sprintf("Buka %s–%s waktu lokal • Batas sehat: %d menit/hari", strings.ReplaceAll(policy.WindowStart, ":", "."), strings.ReplaceAll(policy.WindowEnd, ":", "."), policy.CapSec/60),
 	}.For(locale)
 }
 

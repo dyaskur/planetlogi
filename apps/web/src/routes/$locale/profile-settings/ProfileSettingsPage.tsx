@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { KeyRound, ShieldCheck, UserPlus } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
-import type { Locale } from "@planetlogi/i18n";
+import { formatClockTime, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { setAppLocale } from "../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../store/authStore";
@@ -407,7 +407,7 @@ export function ProfileSettingsPage({
             {t("portals:profile.brainOpenLabel")}:{" "}
             {bundle.settings.brainGalaxyAlwaysClosed
               ? t("portals:profile.brainAlwaysClosed")
-              : `${bundle.settings.brainGalaxyOpenStart ?? bundle.settings.brainGalaxyWindowStart} – ${bundle.settings.brainGalaxyOpenEnd ?? bundle.settings.brainGalaxyWindowEnd}`}
+              : `${formatClockTime(bundle.settings.brainGalaxyOpenStart ?? bundle.settings.brainGalaxyWindowStart, locale)} – ${formatClockTime(bundle.settings.brainGalaxyOpenEnd ?? bundle.settings.brainGalaxyWindowEnd, locale)}`}
             {bundle.settings.brainGalaxyLimitedBySchool ? ` (${t("portals:profile.brainLimitedBySchool")})` : null}
           </p>
           <p>{t("portals:profile.readOnlyNotice")}</p>
