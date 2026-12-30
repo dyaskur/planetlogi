@@ -7,6 +7,16 @@ const VISIT_KEY = "planetlogi:visit-at";
 let signedOutAt = 0;
 /** When this tab's visit began. 0 means unknown, which counts as before any sign-out. */
 let visitAt = 0;
+/** Whose pages this tab shows, once known. */
+let visitorId: string | undefined;
+let leaving = false;
+
+/** Hides the previous person's page and loads another. */
+function leave(go: () => void) {
+  leaving = true;
+  document.documentElement.style.visibility = "hidden";
+  go();
+}
 
 function setVisit(at: number) {
   visitAt = at;
@@ -38,8 +48,9 @@ export function recordSignOut() {
   }
 }
 
-/** Starts a new visit. Call it when someone signs in. */
+/** Starts a new visit. Call it when someone signs in, before changing the user. */
 export function startVisit() {
+  visitorId = undefined;
   // Later than a sign-out in the same millisecond, when one person replaces another.
   setVisit(Math.max(Date.now(), lastSignOut() + 1));
 }
@@ -52,6 +63,16 @@ export function startVisit() {
 export function openedBeforeSignOut(): boolean {
   const at = lastSignOut();
   return at > 0 && at >= visitAt;
+}
+
+/**
+ * Called with every change of the session's user. A different person without a new visit has
+ * signed in from another tab. Take them to their home, not to this page.
+ */
+export function followUser(id: string | undefined) {
+  if (!id || leaving || typeof document === "undefined") return;
+  visitorId ??= id;
+  if (id !== visitorId) leave(() => window.location.replace("/"));
 }
 
 const [load] = performance.getEntriesByType?.("navigation") ?? [];
@@ -79,19 +100,27 @@ if (typeof document !== "undefined") {
     const { user, hydrated, hydrate } = useAuthStore.getState();
     if (!user && hydrated) return;
     await hydrate();
-    const now = useAuthStore.getState().user;
-    if (now && now.id !== user?.id) {
-      // Someone else has already signed in. Take them to their home, not to this page.
-      document.documentElement.style.visibility = "hidden";
-      window.location.replace("/");
+    // followUser() handles a different person. If the check failed, it may be anyone.
+    const now = useAuthStore.getState();
+    if (now.user && !now.hydrateVerified && !leaving && openedBeforeSignOut()) {
+      leave(() => window.location.replace("/"));
     }
   });
+
+  // Unsaved work of the previous person must not keep the page open. This module loads before
+  // the router, so it hears the event first.
+  window.addEventListener(
+    "beforeunload",
+    (event) => {
+      if (leaving) event.stopImmediatePropagation();
+    },
+    { capture: true },
+  );
 
   // The Back button can restore a page exactly as it was, with the previous person's data on it.
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted || !openedBeforeSignOut()) return;
-    document.documentElement.style.visibility = "hidden";
     setVisit(0);
-    window.location.reload();
+    leave(() => window.location.reload());
   });
 }

@@ -32,6 +32,7 @@ const authMock = vi.hoisted(() => ({
 }));
 
 vi.mock("../../store/signOutMarker", () => ({
+  followUser: () => {},
   openedBeforeSignOut: () => false,
   recordSignOut: () => {},
   startVisit: () => {},

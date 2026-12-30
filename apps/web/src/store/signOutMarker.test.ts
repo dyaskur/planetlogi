@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const KEY = "planetlogi:signed-out-at";
 const user = { id: "u1", role: "STUDENT", displayName: "Bima" } as never;
+const other = { id: "u2", role: "STUDENT", displayName: "Sari" } as never;
 
 /** Loads the page again, as the browser would. */
 async function load(type: string, at: number) {
@@ -21,6 +22,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   localStorage.clear();
   sessionStorage.clear();
+  document.documentElement.style.visibility = "";
 });
 
 it("drops a page once its visitor signs out, until someone signs in", async () => {
@@ -84,4 +86,36 @@ it("keeps a bookmark opened after the sign-out, also when reloaded, but not afte
   expect((await load("reload", 3000)).openedBeforeSignOut()).toBe(false);
   expect((await load("back_forward", 4000)).openedBeforeSignOut()).toBe(true);
   expect((await load("reload", 5000)).openedBeforeSignOut()).toBe(true);
+});
+
+const hidden = () => document.documentElement.style.visibility === "hidden";
+const signOutElsewhere = async () => {
+  localStorage.setItem(KEY, "2000");
+  window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: "2000" }));
+  await new Promise((resolve) => setTimeout(resolve));
+};
+
+it("leaves when someone else has signed in from another tab, whichever check finds out", async () => {
+  const { useAuthStore, startVisit } = await load("navigate", 1000);
+  const { setUser, syncRefreshedUser } = useAuthStore.getState();
+  setUser(user);
+  syncRefreshedUser({ ...(user as object), displayName: "Renamed" } as never);
+  setUser(null);
+  setUser(user);
+  startVisit();
+  setUser(other);
+  expect(hidden()).toBe(false);
+  syncRefreshedUser(user);
+  expect(hidden()).toBe(true);
+});
+
+it.each([
+  ["the same person", true, false],
+  ["an unknown person, because the check failed", false, true],
+])("after a sign-out elsewhere, with %s", async (_name, hydrateVerified, leaves) => {
+  const { useAuthStore } = await load("navigate", 1000);
+  useAuthStore.getState().setUser(user);
+  useAuthStore.setState({ hydrate: async () => useAuthStore.setState({ hydrateVerified }) });
+  await signOutElsewhere();
+  expect(hidden()).toBe(leaves);
 });

@@ -317,11 +317,11 @@ test.describe("two people sharing a device", () => {
     });
   }
 
-  for (const [name, origin, role, theirs, home] of [
-    ["Parent", PARENT, "PARENT", "/en/parent/assignments/new?skill=add&childId=child-one", "/en/parent"],
-    ["Teacher", TEACHER_PORTAL, "TEACHER", "/en/teacher/classes/c1/report/print", "/en/teacher"],
-    ["Learn", STUDENT, "STUDENT", "/en/training?grade=3", "/en/dashboard"],
-    ["the old site", COMBINED, "STUDENT", "/en/training?grade=3", "/en/dashboard"],
+  for (const [name, origin, role, theirs, home, after] of [
+    ["Parent", PARENT, "PARENT", "/en/parent/assignments/new?skill=add&childId=child-one", "/en/parent", /\/en\/(parent|login)$/],
+    ["Teacher", TEACHER_PORTAL, "TEACHER", "/en/teacher/classes/c1/report/print", "/en/teacher", /\/en\/teacher$/],
+    ["Learn", STUDENT, "STUDENT", "/en/training?grade=3", "/en/dashboard", /\/en\/dashboard$/],
+    ["the old site", COMBINED, "STUDENT", "/en/training?grade=3", "/en/dashboard", /\/en\/login$/],
   ] as const) {
     test(`${name}: after a session expires, only the same person keeps the pages in other tabs`, async ({ page, context }) => {
       await mockSession(page, null);
@@ -357,18 +357,70 @@ test.describe("two people sharing a device", () => {
         await page.locator("#relogin-password").press("Enter");
         await expect(page.locator("#relogin-identifier")).toHaveCount(0);
       };
+      await other.evaluate(() => {
+        document.documentElement.dataset.kept = "yes";
+      });
       await expireAndSignIn("first");
       await page.waitForTimeout(500);
       await expect(other).toHaveURL(`${origin}${theirs}`);
+      await expect(other.locator("html")).toHaveAttribute("data-kept", "yes");
 
       await page.goto(`${origin}${home}`);
       await expect(page.locator("header").first()).toBeVisible();
       await expireAndSignIn("second");
       await expect(page).toHaveURL(`${origin}${home}`);
-      await expect(other).toHaveURL(new RegExp(`^${origin}/en(/login|/landing|${home.slice(3)})?/?$`));
+      await expect(other).toHaveURL(after);
+      expect(new URL(other.url()).origin).toBe(origin);
       await expect(other.locator("html")).toBeVisible();
     });
   }
+
+  test("another tab leaves the first person's page despite unsaved work or a failed check", async ({ context }) => {
+    let account = "first";
+    let failing = false;
+    await context.route("**/api/v1/**", (route) => {
+      if (!route.request().url().includes("/auth/")) return route.fulfill({ status: 404, json: {} });
+      if (failing) return route.fulfill({ status: 503, json: {} });
+      const user = { id: account, role: "STUDENT", displayName: "Bima", preferredLocale: "en", timezone: "Asia/Jakarta", grade: 3 };
+      return route.fulfill({ json: { user } });
+    });
+    await context.addInitScript(() => {
+      for (const id of ["first", "second"]) {
+        localStorage.setItem(`planetlogi:onboarding:v1:${id}`, "done");
+        localStorage.setItem(`planetlogi:profile-check:v1:${id}`, "dismissed");
+      }
+    });
+    const open = async (path: string) => {
+      const tab = await context.newPage();
+      const checked = tab.waitForResponse("**/api/v1/auth/me");
+      await tab.goto(`${STUDENT}${path}`);
+      await checked;
+      return tab;
+    };
+    const signal = await open("/en/help/tickets");
+    const signOutElsewhere = () => signal.evaluate(() => localStorage.setItem("planetlogi:signed-out-at", String(Date.now())));
+
+    const unsaved = await open("/en/astro-buddy");
+    const dialogs: string[] = [];
+    unsaved.on("dialog", (dialog) => {
+      dialogs.push(dialog.type());
+      void dialog.dismiss();
+    });
+    await unsaved.locator("main button[aria-pressed=false], main [role=radio][aria-checked=false]").first().click();
+    account = "second";
+    await signOutElsewhere();
+    await expect(unsaved).toHaveURL(`${STUDENT}/en/dashboard`);
+    await expect(unsaved.locator("html")).toBeVisible();
+    expect(dialogs).toEqual([]);
+    await unsaved.close();
+
+    const unchecked = await open("/en/training?grade=3");
+    await expect(unchecked.locator("header").first()).toBeVisible();
+    failing = true;
+    await signOutElsewhere();
+    await expect(unchecked).not.toHaveURL(/training/);
+    await expect(unchecked.locator("html")).toBeVisible();
+  });
 
   test("Back does not restore a page as it was before signing out", async ({ page, context }) => {
     await mockSession(page, "TEACHER");

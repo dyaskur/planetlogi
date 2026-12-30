@@ -20,6 +20,7 @@ vi.mock("../../i18n/init", () => ({
 }));
 
 vi.mock("../../store/signOutMarker", () => ({
+  followUser: () => {},
   openedBeforeSignOut: () => false,
   recordSignOut: () => {},
   startVisit: () => {},

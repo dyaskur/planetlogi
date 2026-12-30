@@ -5,7 +5,7 @@ import {
   type AuthState,
 } from "@planetlogi/auth";
 import { queryClient } from "./queryClient";
-import { recordSignOut } from "./signOutMarker";
+import { followUser, recordSignOut } from "./signOutMarker";
 
 const ISOLATED_PORTALS = new Set(["public", "student", "parent", "teacher"]);
 
@@ -143,6 +143,8 @@ const auth = createAuthStore({
     resetAccountQueries();
   },
 });
+
+auth.useAuthStore.subscribe(({ user }) => followUser(user?.id));
 
 export const {
   apiClient,
