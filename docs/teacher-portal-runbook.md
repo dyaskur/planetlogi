@@ -37,7 +37,7 @@ Run against `f8944e6` with a throwaway school, deleted afterwards. Row counts ma
 - A teacher and a school admin each got 403 from school onboarding. A teacher without membership was refused the class. A student saw no class report and got 403 from class data.
 - Cookies are host-only, `HttpOnly` and `Secure`. Foreign and sibling origins get 403.
 
-Repeated on `a83fd45` after the links moved. Old teacher bookmarks and old report links open on the new host. The old site still signs a teacher in and links to the new one. `ADMIN` access was not checked live, because that needs a platform admin account. The browser tests cover it.
+Repeated on `a83fd45` after the links moved. Old teacher bookmarks and old report links open on the new host. The old site still signs a teacher in and links to the new one. An `ADMIN` can also sign in and open the teacher page. That was checked live later the same day, and its session is separate from the admin site.
 
 ## When to split a portal into its own app
 
@@ -53,7 +53,7 @@ Before extracting, the portal must pass the same browser tests on the same hostn
 
 The combined build on `planetlogi.yaskur.net` still serves signed-in visitors, old installed apps, pages shared by several roles, and unsent duel answers. Remove its routes one portal at a time, when all of these hold for that portal:
 
-- Its new host has been the public link for at least 30 days.
+- Its new host has been the public link for at least 30 days. The links moved on 2026-12-30, so not before 2027-01-29.
 - Signed-in use of its old routes is near zero for 14 days. The old site calls the API directly, so its `Origin` header identifies all of its requests. Count them as shown below.
 - Login failures and errors on the new host are no higher than on the old one.
 - A rollback of the new host has been rehearsed, and the last combined build is kept.
@@ -67,7 +67,8 @@ journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR '
        (if $r == "/auth/me" then "session check"
         elif $r | test("^/teacher/|^/reports/classes/") then "teacher read"
         elif $r == "/parent/digest/unsubscribe" then "other read"
-        elif $r | test("^/parent/|^/reports/parent-insights") then "parent read"
+        elif $r | test("^/parent/|^/reports/parent-insights|^/billing/subscription$|^/profile/digest-preferences$") then "parent read"
+        elif $r != "/leaderboards/challenges" and ($r | test("^/(badges|brain-galaxy|crew|customization|daily-orbit|duels|events|leaderboards|stories)(/|$)|^/(bonus-gift|notifications|practice/mistakes|training/sessions/active)$|^/astro-quiz/papers/[^/]+$")) then "student read"
         else "other read" end)
      elif .method | IN("POST", "PUT", "PATCH", "DELETE") then
        (if $r == "/auth/login" or $r == "/auth/refresh" then $r else "change" end)
@@ -77,9 +78,9 @@ journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR '
 
 These are numbers of requests, not of people.
 
-- **Use of the old site:** `session check` and `/auth/refresh` with status `200` mean that someone of any role was signed in. A renewed session shows only as a refresh. `teacher read` and `parent read` load data that belongs to those portals. `other read` is shared by several roles or public, for example the activity feed on the login page, so do not count it as signed-in use.
+- **Use of the old site:** `session check` and `/auth/refresh` with status `200` mean that someone of any role was signed in. A renewed session shows only as a refresh. `teacher read`, `parent read` and `student read` load data that belongs to those portals. The API refuses `student read` routes to parents and teachers. `other read` is shared by several roles or public, for example the activity feed on the login page, so do not count it as signed-in use.
 - **Login failures:** for `/auth/login` and `/auth/refresh`, compare the share of each status between sites, not the totals. A `401` on refresh is normal for a signed-out visitor.
-- **Errors:** compare the share of `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. Redirects happen in the browser and are not in these logs either.
+- **Errors:** compare the share of `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. A request that never reaches the API, such as a `502` from a portal's proxy, is not in these logs at all. Look for those in the Pages project's function logs in Cloudflare. Redirects happen in the browser and are not in these logs either.
 
 The journal keeps API logs across deploys, but it is shared with the rest of the server, drops the oldest entries at its size limit, and can skip entries during a flood. Before relying on 14 days, check the date of the oldest entry (`journalctl CONTAINER_NAME=planetlogi-api-prod -o short | head -1`) and that `journalctl -u systemd-journald --grep Suppressed` lists nothing for that time.
 
