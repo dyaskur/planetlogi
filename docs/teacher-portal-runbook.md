@@ -58,14 +58,23 @@ The combined build on `planetlogi.yaskur.net` still serves signed-in visitors, o
 - Login failures and errors on the new host are no higher than on the old one.
 - A rollback of the new host has been rehearsed, and the last combined build is kept.
 
-Run this on the API server for sign-ins, session refreshes and errors per site. Raise `--since` to 14 days once the logs go back that far:
+Run this on the API server. Raise `--since` to 14 days once the logs go back that far:
 
 ```bash
-journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR 'fromjson? | select(.origin)
-  | [.origin, (if .route == "/api/v1/auth/login" or .route == "/api/v1/auth/refresh" then .route
-     elif .status >= 500 then "errors" else "other requests" end), .status] | @tsv' | sort | uniq -c
+journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR 'fromjson?
+  | select(.origin and .method != "OPTIONS" and (.method != "GET" or .status < 400))
+  | (.route // .path) as $r
+  | [.origin,
+     (if .method == "GET" then "read \($r | split("/")[3] // "other")"
+      elif $r == "/api/v1/auth/login" or $r == "/api/v1/auth/refresh" then $r
+      else "change" end),
+     .status] | @tsv' | sort | uniq -c
 ```
 
-The new sites are named only on requests that change something, such as a sign-in. Browsers do not send `Origin` when a page reads from its own host, so those requests have no `origin` field. Redirects happen in the browser and are not in these logs. The journal keeps API logs across deploys, and drops the oldest entries when it reaches the server's size limit.
+- **Use of the old site:** its `read` lines, by area. `read auth` is every visit with a valid session, and `read teacher` or `read parent` is use of that portal's pages. Some areas are shared by several roles.
+- **Login failures:** compare the statuses of `/api/v1/auth/login` and `/api/v1/auth/refresh` between sites. A `401` on refresh is normal for a signed-out visitor.
+- **Errors:** compare `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. Redirects happen in the browser and are not in these logs either.
+
+The journal keeps API logs across deploys, but it is shared with the rest of the server, drops the oldest entries at its size limit, and can skip entries during a flood. Before relying on 14 days, check the date of the oldest entry (`journalctl CONTAINER_NAME=planetlogi-api-prod -o short | head -1`) and that `journalctl -u systemd-journald --grep Suppressed` lists nothing for that time.
 
 Keep redirects for old bookmarks after the routes go. Then `planetlogi.yaskur.net` can switch to the `public` build. Retirement is not part of #275.

@@ -303,33 +303,73 @@ func TestServerAccessLoggingOmitsSensitiveData(t *testing.T) {
 	}
 }
 
-func TestServerAccessLoggingNamesOnlyAllowedOrigins(t *testing.T) {
+func TestServerAccessLoggingNamesOnlyKnownOrigins(t *testing.T) {
 	cfg := config.Load()
 	cfg.AllowedOrigins = []string{"https://learn.example.com"}
+	cfg.PreviewAllowedOriginSuffix = "planetlogi.pages.dev"
+	const learn = "https://learn.example.com"
 	for _, tc := range []struct {
-		method, origin string
-		want           any
+		name, method, path, origin, cookie string
+		want                               any
+		status                             float64
 	}{
-		{http.MethodPost, "https://Learn.example.com", "https://learn.example.com"},
-		{http.MethodPost, "https://evil.example.com", "other"},
-		{http.MethodPost, "null", "other"},
-		{http.MethodGet, "", nil},
+		{"allowed", http.MethodPost, "/ok", "https://Learn.example.com", "", learn, 200},
+		{"preview", http.MethodPost, "/ok", "https://pr-12345678901234567890.planetlogi.pages.dev", "", "preview", 200},
+		{"unknown", http.MethodPost, "/ok", "https://evil.example.com", "", "other", 200},
+		{"null", http.MethodPost, "/ok", "null", "", "other", 200},
+		{"missing", http.MethodGet, "/ok", "", "", nil, 200},
+		{"blocked", http.MethodPost, "/ok", "https://evil.example.com", "pl_access=x", "other", 403},
+		{"preflight", http.MethodOptions, "/ok", learn, "", learn, 200},
+		{"panic", http.MethodPost, "/panic", learn, "", learn, 500},
+		{"timeout", http.MethodPost, "/slow", learn, "", learn, 504},
 	} {
-		app, _, logBuf := newObservedTestApp(t, cfg, 5*time.Second, "", nil, func(r chi.Router, _ huma.API) {
-			r.HandleFunc("/api/v1/ping", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		t.Run(tc.name, func(t *testing.T) {
+			done := make(chan struct{})
+			limit := 5 * time.Second
+			if tc.path == "/slow" {
+				limit = 50 * time.Millisecond
+			}
+			app, _, logBuf := newObservedTestApp(t, cfg, limit, "", nil, func(r chi.Router, _ huma.API) {
+				r.HandleFunc("/ok", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+				r.HandleFunc("/panic", func(http.ResponseWriter, *http.Request) { panic("boom") })
+				r.HandleFunc("/slow", func(_ http.ResponseWriter, r *http.Request) {
+					defer close(done)
+					<-r.Context().Done()
+					// With -race, this fails if the headers are read after the timeout.
+					for i := 0; i < 1000; i++ {
+						r.Header.Set("X-Late", "1")
+					}
+				})
+			})
+			req := httptest.NewRequest(tc.method, tc.path, nil)
+			if tc.origin != "" {
+				req.Header.Set("Origin", tc.origin)
+			}
+			if tc.cookie != "" {
+				req.Header.Set("Cookie", tc.cookie)
+			}
+			if tc.method == http.MethodOptions {
+				req.Header.Set("Access-Control-Request-Method", http.MethodPost)
+			}
+			app.Router.ServeHTTP(httptest.NewRecorder(), req)
+			if tc.path == "/slow" {
+				<-done
+			}
+			for _, line := range strings.Split(strings.TrimSpace(logBuf.String()), "\n") {
+				var entry map[string]any
+				if err := json.Unmarshal([]byte(line), &entry); err != nil {
+					t.Fatalf("expected valid JSON log line, got %v: %s", err, line)
+				}
+				if entry["msg"] != "http request completed" {
+					continue
+				}
+				if got, found := entry["origin"]; got != tc.want || found != (tc.want != nil) || entry["status"] != tc.status {
+					t.Errorf("logged origin %v (present: %v) and status %v, want %v and %v", got, found, entry["status"], tc.want, tc.status)
+				}
+				return
+			}
+			t.Fatalf("no access log line in:\n%s", logBuf.String())
 		})
-		req := httptest.NewRequest(tc.method, "/api/v1/ping", nil)
-		if tc.origin != "" {
-			req.Header.Set("Origin", tc.origin)
-		}
-		app.Router.ServeHTTP(httptest.NewRecorder(), req)
-		var entry map[string]any
-		if err := json.Unmarshal([]byte(strings.TrimSpace(logBuf.String())), &entry); err != nil {
-			t.Fatalf("expected valid JSON log line, got %v: %s", err, logBuf.String())
-		}
-		if entry["origin"] != tc.want {
-			t.Errorf("%s from %q: logged origin %v, want %v", tc.method, tc.origin, entry["origin"], tc.want)
-		}
 	}
 }
 

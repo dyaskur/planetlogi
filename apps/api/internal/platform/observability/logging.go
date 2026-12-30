@@ -219,10 +219,10 @@ func scrubAttr(a slog.Attr) slog.Attr {
 
 // RequestLogger emits structured JSON access logs containing only non-sensitive metadata
 // and a scrubbed URL path (never query strings, Cookie, Authorization, or request bodies).
-// The site a request came from is logged only when allowsOrigin accepts its Origin header, and
-// as "other" when not, so that a caller cannot write its own text to the logs. Browsers leave
-// the header out when a page reads from its own host, so such requests have no origin field.
-func RequestLogger(logger *slog.Logger, allowsOrigin func(string) bool) func(http.Handler) http.Handler {
+// originLabel turns a non-empty Origin header into the logged origin. It must return only known
+// values, so that a caller cannot write its own text to the logs. Browsers leave the header out
+// when a page reads from its own host, so such requests have no origin field.
+func RequestLogger(logger *slog.Logger, originLabel func(string) string) func(http.Handler) http.Handler {
 	safeLogger := NewScrubbingLogger(logger)
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -230,6 +230,11 @@ func RequestLogger(logger *slog.Logger, allowsOrigin func(string) bool) func(htt
 			start := time.Now()
 			aborted := false
 			panicked := false
+			// Read now: a handler that outlives its timeout may still change the headers later.
+			origin := r.Header.Get("Origin")
+			if origin != "" {
+				origin = originLabel(origin)
+			}
 
 			defer func() {
 				if rvr := recover(); rvr != nil {
@@ -238,10 +243,10 @@ func RequestLogger(logger *slog.Logger, allowsOrigin func(string) bool) func(htt
 					} else {
 						panicked = true
 					}
-					logAccess(safeLogger, r, sw, allowsOrigin, time.Since(start), panicked, aborted)
+					logAccess(safeLogger, r, sw, origin, time.Since(start), panicked, aborted)
 					panic(rvr)
 				}
-				logAccess(safeLogger, r, sw, allowsOrigin, time.Since(start), false, false)
+				logAccess(safeLogger, r, sw, origin, time.Since(start), false, false)
 			}()
 
 			next.ServeHTTP(sw, r)
@@ -249,7 +254,7 @@ func RequestLogger(logger *slog.Logger, allowsOrigin func(string) bool) func(htt
 	}
 }
 
-func logAccess(logger *slog.Logger, r *http.Request, sw *StatusWriter, allowsOrigin func(string) bool, duration time.Duration, panicked, aborted bool) {
+func logAccess(logger *slog.Logger, r *http.Request, sw *StatusWriter, origin string, duration time.Duration, panicked, aborted bool) {
 	if aborted {
 		return
 	}
@@ -273,10 +278,7 @@ func logAccess(logger *slog.Logger, r *http.Request, sw *StatusWriter, allowsOri
 	if route != "" {
 		attrs = append(attrs, slog.String("route", route))
 	}
-	if origin := strings.ToLower(strings.TrimSpace(r.Header.Get("Origin"))); origin != "" {
-		if !allowsOrigin(origin) {
-			origin = "other"
-		}
+	if origin != "" {
 		attrs = append(attrs, slog.String("origin", origin))
 	}
 	durationMS := float64(duration.Microseconds()) / 1000.0
