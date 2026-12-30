@@ -7,7 +7,6 @@ import (
 	"math"
 	"math/rand"
 	"sort"
-	"strings"
 )
 
 const (
@@ -141,12 +140,12 @@ var sightCatalog = []sightCatalogItem{
 
 // sightPuzzle holds the complete generated puzzle for a session.
 type sightPuzzle struct {
-	id      string
-	seed    int64
-	sceneA  []SceneObject
-	sceneB  []SceneObject
-	targets []DiffTarget
-	spotSig string
+	id             string
+	seed           int64
+	sceneA         []SceneObject
+	sceneB         []SceneObject
+	targets        []DiffTarget
+	practiceLayout bool
 }
 
 // challengeSightSeed derives a fair deterministic seed shared by every student
@@ -174,6 +173,21 @@ func practiceSightSeed(raw int64) int64 {
 // generateSightPuzzle builds a deterministic Super Sight puzzle with two
 // complete object lists and 5 well-spaced difference targets.
 func generateSightPuzzle(seed int64, isPractice bool, puzzleID string) sightPuzzle {
+	// Each catalog index has a unique position. The parity of their sum
+	// partitions whole layouts independently of order, week and attempt.
+	// Persist the accepted seed so resuming never repeats the selection.
+	for range 64 {
+		puzzle := sightPuzzleFromSeed(seed, isPractice, puzzleID)
+		if len(puzzle.targets) == SuperSightDiffCount && puzzle.practiceLayout == isPractice {
+			return puzzle
+		}
+		seed++
+	}
+	// Fail closed if catalog changes make a partition unreachable.
+	return sightPuzzle{}
+}
+
+func sightPuzzleFromSeed(seed int64, isPractice bool, puzzleID string) sightPuzzle {
 	rng := rand.New(rand.NewSource(seed))
 	n := len(sightCatalog)
 
@@ -212,7 +226,7 @@ func generateSightPuzzle(seed int64, isPractice bool, puzzleID string) sightPuzz
 
 	diffSet := make(map[int]sightChangeSpec, len(picked))
 	targets := make([]DiffTarget, 0, len(picked))
-	sigParts := make([]string, 0, len(picked))
+	indexSum := 0
 	sortedIdx := append([]int(nil), picked...)
 	sort.Ints(sortedIdx)
 	for i, idx := range sortedIdx {
@@ -229,7 +243,7 @@ func generateSightPuzzle(seed int64, isPractice bool, puzzleID string) sightPuzz
 			Radius: sightTargetRadius,
 			Found:  false,
 		})
-		sigParts = append(sigParts, fmt.Sprintf("%d", idx))
+		indexSum += idx
 	}
 
 	// Build two complete object lists (SceneA original, SceneB modified).
@@ -275,11 +289,11 @@ func generateSightPuzzle(seed int64, isPractice bool, puzzleID string) sightPuzz
 	// Deterministic shuffle of SceneB order? No, keeping catalog order keeps
 	// SVG layering consistent so an unpicked object never occludes differently.
 	return sightPuzzle{
-		id:      puzzleID,
-		seed:    seed,
-		sceneA:  sceneA,
-		sceneB:  sceneB,
-		targets: targets,
-		spotSig: strings.Join(sigParts, ","),
+		id:             puzzleID,
+		seed:           seed,
+		sceneA:         sceneA,
+		sceneB:         sceneB,
+		targets:        targets,
+		practiceLayout: indexSum%2 != 0,
 	}
 }
