@@ -76,22 +76,30 @@ useAuthStore.subscribe(({ user }) => {
   if (user && lastAccount() === null) rememberAccount(user.id);
 });
 
-/** Loads the page again if it may belong to another session than the browser's current one. */
-function leaveIfReplaced() {
-  const { user, hydrated } = useAuthStore.getState();
-  if (hydrated && (!user || user.id === lastAccount())) return;
-  document.documentElement.style.visibility = "hidden";
-  window.location.reload();
+function hidePage(hidden: boolean) {
+  document.documentElement.style.visibility = hidden ? "hidden" : "";
 }
 
 if (typeof document !== "undefined") {
   // Someone signed out, or signed in with another account, in another tab.
   window.addEventListener("storage", (event) => {
-    if (event.key === ACCOUNT_KEY) leaveIfReplaced();
+    if (event.key !== ACCOUNT_KEY) return;
+    const { user, hydrated } = useAuthStore.getState();
+    if (hydrated && (!user || user.id === lastAccount())) return;
+    hidePage(true);
+    window.location.reload();
   });
+
   // The Back button can restore a page exactly as it was, with the previous person's data on it.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) leaveIfReplaced();
+  // Show it, with any unsaved text, only once the server confirms that the same person is signed in.
+  window.addEventListener("pageshow", async (event) => {
+    if (!event.persisted) return;
+    hidePage(true);
+    const { user, hydrate } = useAuthStore.getState();
+    await hydrate();
+    const now = useAuthStore.getState();
+    if (now.hydrateVerified && !now.sessionExpired && now.user?.id === user?.id) hidePage(false);
+    else window.location.reload();
   });
 }
 

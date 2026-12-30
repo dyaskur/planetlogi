@@ -458,6 +458,7 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await showAgain();
     await kept.waitForTimeout(300);
     await expect(kept.locator("html")).toHaveAttribute("data-kept", "yes");
+    await expect(signOut(kept)).toBeVisible();
 
     // This tab's first session check is answered only after the sign-out, and before the tab has
     // loaded again. The old answer must not undo the sign-out for the other tabs.
@@ -491,6 +492,8 @@ test.describe("apps/admin bilingual responsive & security flows", () => {
     await expect(slow).toHaveURL(/\/en\/login$/);
     await expect(other).toHaveURL(/\/en\/login$/);
     await expect(signOut(kept)).toBeVisible();
+    // The server decides, even if a sign-in that was answered late has changed the record.
+    await page.evaluate(() => localStorage.setItem("planetlogi-admin:account", `adm-1 ${Date.now()}`));
     await showAgain();
     await expect(kept).toHaveURL(/\/en\/login$/);
     await expect(kept.locator("#admin-identifier")).toBeVisible();
