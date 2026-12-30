@@ -99,8 +99,10 @@ test("verifies valid student/parent PWA dist and rejects null/array manifests, c
     ["parent", "PlanetLogi Parent", "/?portal=parent", "planetlogi-parent", "icons/planetlogi-parent-icon.svg", "icons/planetlogi-student-icon.svg"],
   ]) {
     const dir = createTempDir(t);
+    const pngs = [180, 512].map((size) => `icons/planetlogi-${portal}-${size}.png`);
+    const icons = [icon, ...pngs].map((path) => ({ src: `/${path}` }));
     writeFiles(dir, {
-      "index.html": '<!doctype html><html><head><meta name="theme-color" content="#0B1026" /><link rel="manifest" href="/manifest.webmanifest" /></head><body><div id="root"></div></body></html>',
+      "index.html": `<!doctype html><html><head><meta name="theme-color" content="#0B1026" /><link rel="manifest" href="/manifest.webmanifest" /><link rel="apple-touch-icon" href="/${pngs[0]}" /></head><body><div id="root"></div></body></html>`,
       "_headers": `${GOOD_HEADERS}  X-Robots-Tag: noindex, nofollow\n`,
       "_worker.js": GOOD_WORKER,
       "_routes.json": GOOD_ROUTES,
@@ -111,12 +113,17 @@ test("verifies valid student/parent PWA dist and rejects null/array manifests, c
         start_url: "/",
         scope: "/",
         display: "standalone",
-        icons: [{ src: `/${icon}`, sizes: "any", type: "image/svg+xml" }],
+        icons,
       }),
-      [icon]: "<svg></svg>",
+      ...Object.fromEntries([icon, ...pngs].map((path) => [path, "icon"])),
       "sw.js": `const cacheId="${cacheId}"; new NavigationRoute(createHandlerBoundToURL("/index.html"), { denylist: [/^\\/api\\//] });`,
     });
     assert.equal(verifyPortalDist(portal, dir).ok, true, portal);
+
+    const ownIndex = readFileSync(join(dir, "index.html"), "utf8");
+    writeFiles(dir, { "index.html": ownIndex.replace(pngs[0], "icons/apple-touch-icon.png") });
+    assert.equal(verifyPortalDist(portal, dir).ok, false, `${portal} must not share a home-screen icon`);
+    writeFiles(dir, { "index.html": ownIndex });
 
     for (const badManifest of ["null", "[]"]) {
       writeFiles(dir, { "manifest.webmanifest": badManifest });
@@ -133,7 +140,7 @@ test("verifies valid student/parent PWA dist and rejects null/array manifests, c
         start_url: "/",
         scope: "/",
         display: "standalone",
-        icons: [{ src: `/${icon}`, sizes: "any", type: "image/svg+xml" }],
+        icons,
       }),
       [siblingIcon]: "<svg></svg>",
       "en/landing.html": landingHtml("en"),

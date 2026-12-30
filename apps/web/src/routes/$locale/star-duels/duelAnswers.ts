@@ -71,3 +71,21 @@ export function isAnswered(question: RenderedQuestion, values: Record<string, st
       : answerParts(question).map((part) => part.key);
   return keys.every((key) => Boolean(values[key]?.trim()));
 }
+
+/** Whether this device still holds unsent duel answers, for one account or for anyone. */
+export function hasSavedDuelAnswers(account?: string): boolean {
+  try {
+    const storage = window.localStorage;
+    return Object.keys(storage).some((key) => {
+      if (!key.startsWith(account ? `${PREFIX}${account}_` : PREFIX)) return false;
+      const saved = parse(storage.getItem(key));
+      return (
+        saved !== null &&
+        Date.now() - saved.savedAt <= MAX_AGE_MS &&
+        Object.values(saved.answers).some((fields) => Object.values(fields).some((v) => v.trim()))
+      );
+    });
+  } catch {
+    return false;
+  }
+}

@@ -164,6 +164,8 @@ jobs:
           SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
           RAW_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
           RAW_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
+          RAW_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
+          RAW_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
         run: |
           set -euo pipefail
           VALIDATED="$(node --input-type=module -e '
@@ -171,27 +173,32 @@ jobs:
             const mode = process.env.DEPLOY_MODE;
             const siteOrigin = process.env.SITE_ORIGIN;
             const adminUrl = process.env.RAW_ADMIN_URL ?? "";
-            const rawParentUrl = (process.env.RAW_PARENT_URL ?? "").trim();
             const result = validateWebAdminRedirectConfig({ mode, siteOrigin, adminUrl });
             if (!result.adminUrl) {
               process.stderr.write("::notice::VITE_ADMIN_URL not configured; building PR preview without legacy /admin edge redirects.\n");
             }
-            let parentUrl = "";
-            if (rawParentUrl !== "") {
-              parentUrl = validateHttpsOrigin(rawParentUrl, "VITE_PARENT_URL");
-              if (parentUrl.toLowerCase() === result.siteOrigin.toLowerCase()) {
-                throw new Error("VITE_PARENT_URL must differ from SITE_ORIGIN");
+            const portalUrls = {};
+            for (const name of ["PARENT", "STUDENT", "TEACHER"]) {
+              const raw = (process.env[`RAW_${name}_URL`] ?? "").trim();
+              const url = raw === "" ? "" : validateHttpsOrigin(raw, `VITE_${name}_URL`);
+              if (url !== "" && url.toLowerCase() === result.siteOrigin.toLowerCase()) {
+                throw new Error(`VITE_${name}_URL must differ from SITE_ORIGIN`);
               }
+              portalUrls[`${name.toLowerCase()}Url`] = url;
             }
-            process.stdout.write(JSON.stringify({ ...result, parentUrl }));
+            process.stdout.write(JSON.stringify({ ...result, ...portalUrls }));
           ')"
           SITE_ORIGIN_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).siteOrigin)' "$VALIDATED")"
           ADMIN_URL_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).adminUrl)' "$VALIDATED")"
           PARENT_URL_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).parentUrl)' "$VALIDATED")"
+          STUDENT_URL_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).studentUrl)' "$VALIDATED")"
+          TEACHER_URL_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).teacherUrl)' "$VALIDATED")"
           {
             echo "site_origin=${SITE_ORIGIN_CANON}"
             echo "admin_url=${ADMIN_URL_CANON}"
             echo "parent_url=${PARENT_URL_CANON}"
+            echo "student_url=${STUDENT_URL_CANON}"
+            echo "teacher_url=${TEACHER_URL_CANON}"
           } >> "$GITHUB_OUTPUT"
 
       - name: Install dependencies
@@ -218,6 +225,8 @@ jobs:
           VITE_API_BASE_URL: ${{ steps.target.outputs.api_base_url }}
           VITE_ADMIN_URL: ${{ steps.admin_url.outputs.admin_url }}
           VITE_PARENT_URL: ${{ steps.admin_url.outputs.parent_url }}
+          VITE_STUDENT_URL: ${{ steps.admin_url.outputs.student_url }}
+          VITE_TEACHER_URL: ${{ steps.admin_url.outputs.teacher_url }}
           VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'PlanetLogi' }}
         run: |
           set -euo pipefail

@@ -2,13 +2,10 @@ import { useEffect } from "react";
 import { Outlet, useParams } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n/config";
 import { setAppLocale } from "../../i18n/init";
-import { useAuthStore } from "../../store/authStore";
+import { useHydrateSession } from "../../store/useHydrateSession";
 
 export function PortalRootLayout() {
-  const hydrate = useAuthStore((s) => s.hydrate);
-  useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+  useHydrateSession();
   return <Outlet />;
 }
 

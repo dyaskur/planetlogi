@@ -5,9 +5,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, Globe, Rocket, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyButton, GalaxyCard, CurrencyPill } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard, CurrencyPill, galaxyButtonClass } from "@planetlogi/ui";
 import { ApiError, type LiveFeedItem } from "@planetlogi/api-client";
 import { navigateToAdminPortal } from "../../../../config/adminUrl";
+import { MOVED_PORTALS, movedLoginUrl } from "../../../../config/portalMove";
 import { buildPortalUrl } from "../../../../config/portalUrls";
 import {
   PARENT_ALLOWED_RETURN_PREFIXES,
@@ -26,6 +27,30 @@ const FALLBACK_FEED: LiveFeedItem[] = [
   { id: "f4", maskedName: "Siti R.", grade: 2, avatarId: "star_owl", points: 2, sourceLabel: "Daily Orbit", submittedAt: "" },
   { id: "f5", maskedName: "Lucas W.", grade: 6, avatarId: "mecha_pilot", points: 3, sourceLabel: "Daily Orbit", submittedAt: "" },
 ];
+
+function MovedLoginLinks({ locale }: { locale: Locale }) {
+  const { t } = useTranslation("portals");
+  const links = MOVED_PORTALS.map((portal) => ({ portal, href: movedLoginUrl(portal, locale) })).filter(
+    (link) => link.href !== null
+  );
+  if (links.length === 0) return null;
+  return (
+    <nav
+      aria-label={t("portalMove.loginTitle")}
+      className="space-y-3 rounded-xl border border-cyan-400/35 bg-cyan-500/10 p-4"
+    >
+      <p className="text-sm font-bold text-white">{t("portalMove.loginTitle")}</p>
+      <div className="flex flex-col gap-2">
+        {links.map(({ portal, href }) => (
+          <a key={portal} href={href ?? undefined} className={galaxyButtonClass("secondary", "md", "min-h-12 w-full")}>
+            {t(`portalMove.${portal}Login`)}
+          </a>
+        ))}
+      </div>
+      <p className="text-xs text-slate-300">{t("portalMove.loginBody")}</p>
+    </nav>
+  );
+}
 
 export function LoginPage({
   locale,
@@ -241,6 +266,8 @@ export function LoginPage({
               <h1 className="text-2xl font-extrabold text-white">{t("auth:title")}</h1>
               <p className="mt-1 text-sm text-slate-300">{t("auth:subtitle")}</p>
             </div>
+
+            {portalMode === "all" ? <MovedLoginLinks locale={locale} /> : null}
 
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>

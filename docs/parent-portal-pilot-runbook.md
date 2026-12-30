@@ -42,6 +42,8 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
 
 ---
 
+> **Status:** live since 2026-12-30. Every step below is done except the preview API, which needs a separate staging host.
+
 ## 4. Provisioning Prerequisites (Operator Steps)
 
 ### Cloudflare Pages (`planetlogi-parent`)

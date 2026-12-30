@@ -22,7 +22,7 @@ export function getActivePortalBuildConfig() {
 }
 
 export function createPortalBuildPlugin(config) {
-  const iconSourcePath = config.customIcon ? resolve(webDir, config.customIcon.source) : null;
+  const icons = config.customIcon ? [config.customIcon, ...config.customIcon.pngs] : [];
 
   return {
     name: "planetlogi-portal-build",
@@ -46,29 +46,30 @@ export function createPortalBuildPlugin(config) {
             'href="/icons/planetlogi-icon.svg"',
             `href="/${config.customIcon.dest}"`
           );
+          updated = updated.replace(
+            'href="/icons/apple-touch-icon.png"',
+            `href="/${config.customIcon.pngs[0].dest}"`
+          );
         }
         return updated;
       },
     },
     configureServer(server) {
-      if (!config.customIcon || !iconSourcePath) return;
-      const urlPath = `/${config.customIcon.dest}`;
       server.middlewares.use((req, res, next) => {
-        if (req.url?.split("?")[0] === urlPath) {
-          res.setHeader("Content-Type", "image/svg+xml");
-          res.end(readFileSync(iconSourcePath));
-          return;
-        }
-        next();
+        const icon = icons.find(({ dest }) => req.url?.split("?")[0] === `/${dest}`);
+        if (!icon) return next();
+        res.setHeader("Content-Type", icon.dest.endsWith(".svg") ? "image/svg+xml" : "image/png");
+        res.end(readFileSync(resolve(webDir, icon.source)));
       });
     },
     generateBundle() {
-      if (!config.customIcon || !iconSourcePath) return;
-      this.emitFile({
-        type: "asset",
-        fileName: config.customIcon.dest,
-        source: readFileSync(iconSourcePath),
-      });
+      for (const icon of icons) {
+        this.emitFile({
+          type: "asset",
+          fileName: icon.dest,
+          source: readFileSync(resolve(webDir, icon.source)),
+        });
+      }
     },
     writeBundle(options) {
       const outDir = options?.dir || resolve(webDir, config.outDir);

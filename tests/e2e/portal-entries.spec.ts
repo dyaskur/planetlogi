@@ -380,10 +380,9 @@ test.describe("isolated web portal entry points", () => {
     await mockApi(page, null);
     await page.route("**/api/v1/auth/refresh", (route) => route.fulfill({ status: 401, json: {} }));
     for (const [path, expected] of [
-      ["/en/dashboard", "/en/login"],
-      ["/id/star-duels", "/id/login"],
-      ["/en/teacher", "/en/login"],
+      // Pages that moved to another host are covered in portal-move.spec.ts.
       ["/en/assignments", "/en/login?next=%2Fen%2Fassignments"],
+      ["/id/assignments", "/id/login?next=%2Fid%2Fassignments"],
       ["/id/parent/assignments/new?skill=frac-compare", "/id/login?next=%2Fid%2Fparent%2Fassignments%2Fnew%3Fskill%3Dfrac-compare"],
     ]) {
       await page.goto(`${COMBINED_URL}${path}`);

@@ -497,5 +497,22 @@
     "studentSeparateSignIn": "Siswa masuk secara terpisah di portal siswa — membuka kunci di sini tidak masuk sebagai akun anak.",
     "openStudentLogin": "Masuk Siswa",
     "policyNote": "Perubahan sensitif orang tua memerlukan konfirmasi kata sandi setiap 15 menit. Membuka portal siswa tidak membuka kunci tab ini."
+  },
+  "portalMove": {
+    "title": "{{portal}} punya alamat baru",
+    "studentBody": "Bintang, koin, dan progresmu sudah ada di sana. Masuk dengan nama pengguna dan kata sandi yang sama. Selesaikan dulu aktivitas yang masih terbuka di sini.",
+    "parentBody": "Data keluarga, laporan, dan pengaturan Anda sudah ada di sana. Masuk dengan email dan kata sandi yang sama.",
+    "teacherBody": "Kelas, tugas, dan laporan Anda sudah ada di sana. Masuk dengan akun yang sama.",
+    "unsentDuel": "Ada jawaban Duel Bintang di perangkat ini yang belum kamu kirim. Kirim dulu di sini sebelum pindah.",
+    "installTitle": "Cara memasang aplikasi baru di layar utama",
+    "installOpen": "Buka {{portal}} di browser.",
+    "installAdd": "iPad atau iPhone: ketuk Bagikan, lalu Tambah ke Layar Utama. Android atau komputer: buka menu browser, lalu pilih Instal aplikasi.",
+    "installRemove": "Masuk ke aplikasi baru, lalu hapus ikon PlanetLogi yang lama.",
+    "later": "Nanti saja",
+    "loginTitle": "PlanetLogi punya halaman masuk baru",
+    "loginBody": "Akunmu tetap sama. Untuk saat ini kamu masih bisa masuk di bawah.",
+    "studentLogin": "Saya siswa",
+    "parentLogin": "Saya orang tua",
+    "teacherLogin": "Saya guru"
   }
 }

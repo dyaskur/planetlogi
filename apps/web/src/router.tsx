@@ -16,6 +16,8 @@ import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { useTranslation } from "react-i18next";
 import { detectInitialLocale, setAppLocale } from "./i18n/init";
 import { TopNavShell } from "./components/shell/TopNavShell";
+import { PortalMoveGate } from "./components/portal-move/PortalMoveGate";
+import { PortalMoveNotice } from "./components/portal-move/PortalMoveNotice";
 import { ParentReauthModal, openParentReauthModal } from "./components/auth/ParentReauthModal";
 import { LoginPage } from "./routes/$locale/(auth)/login/LoginPage";
 import { RegisterPage } from "./routes/$locale/(auth)/register/RegisterPage";
@@ -64,12 +66,10 @@ import { LandingPage } from "./routes/$locale/(marketing)/LandingPage";
 import { PricingPage } from "./routes/$locale/pricing/PricingPage";
 import { SubscriptionPage } from "./routes/$locale/profile-settings/subscription/SubscriptionPage";
 import { useAuthStore } from "./store/authStore";
+import { useHydrateSession } from "./store/useHydrateSession";
 
 function RootLayout() {
-  const hydrate = useAuthStore((s) => s.hydrate);
-  useEffect(() => {
-    void hydrate();
-  }, [hydrate]);
+  useHydrateSession();
   return <Outlet />;
 }
 
@@ -81,7 +81,11 @@ function LocaleLayout() {
     void setAppLocale(locale);
   }, [locale]);
 
-  return <Outlet />;
+  return (
+    <PortalMoveGate>
+      <Outlet />
+    </PortalMoveGate>
+  );
 }
 
 // Shell pages a signed-out visitor may open. Every other shell page shows personal student,
@@ -139,6 +143,7 @@ function ShellLayout() {
 
   return (
     <TopNavShell locale={locale}>
+      <PortalMoveNotice locale={locale} />
       <Outlet />
       <ParentReauthModal />
     </TopNavShell>

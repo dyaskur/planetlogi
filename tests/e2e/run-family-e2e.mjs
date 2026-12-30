@@ -38,6 +38,9 @@ function runPnpm(pnpmArgs) {
 
 if (!skipBuild) {
   runPnpm(["build:portals"]);
+  // The combined build ships production links only, so its specs intercept these hosts.
+  process.env.VITE_STUDENT_URL = "https://learn.planetlogi.example";
+  process.env.VITE_TEACHER_URL = "https://teacher.planetlogi.example";
   runPnpm(["--filter", "@planetlogi/web", "build"]);
 }
 

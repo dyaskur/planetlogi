@@ -278,7 +278,7 @@ jobs:
           PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_API_UPSTREAM_ORIGIN }}
           PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_PREVIEW_API_UPSTREAM_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
-          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
           VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
           VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
         run: |
@@ -508,7 +508,7 @@ jobs:
           PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_API_UPSTREAM_ORIGIN }}
           PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_PREVIEW_API_UPSTREAM_ORIGIN }}
           VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
-          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
           VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
           VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
         run: |

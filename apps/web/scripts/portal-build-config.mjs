@@ -57,6 +57,11 @@ export const PORTAL_BUILD_CONFIGS = {
     customIcon: {
       source: "src/portals/student/icon.svg",
       dest: "icons/planetlogi-student-icon.svg",
+      pngs: [180, 512].map((size) => ({
+        size,
+        source: `src/portals/student/icon-${size}.png`,
+        dest: `icons/planetlogi-student-${size}.png`,
+      })),
     },
   },
   parent: {
@@ -83,6 +88,11 @@ export const PORTAL_BUILD_CONFIGS = {
     customIcon: {
       source: "src/portals/parent/icon.svg",
       dest: "icons/planetlogi-parent-icon.svg",
+      pngs: [180, 512].map((size) => ({
+        size,
+        source: `src/portals/parent/icon-${size}.png`,
+        dest: `icons/planetlogi-parent-${size}.png`,
+      })),
     },
   },
   teacher: {
