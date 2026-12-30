@@ -5,6 +5,7 @@ import { AlertTriangle, Eye, Gem, History, Lock, Pause, Play, RotateCcw, Zap } f
 import type { Locale } from "@planetlogi/i18n";
 import { ApiError, type SuperSightSession, type SuperWarpStart } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AnswerFields, answerParts } from "../../../components/question-player/AnswerFields";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient } from "../../../store/authStore";
@@ -38,6 +39,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const [sightPractice, setSightPractice] = useState(false);
   const [sightFeedback, setSightFeedback] = useState<"hit" | "miss" | null>(null);
   const [sightTimeLeft, setSightTimeLeft] = useState(300);
+  const [sightLeaveAsked, setSightLeaveAsked] = useState(false);
 
   const [warpSess, setWarpSess] = useState<SuperWarpStart | null>(null);
   const [warpIdx, setWarpIdx] = useState(0);
@@ -96,6 +98,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const warpLocaleRef = useRef<Locale>(locale);
   const activeWarpSessionIdRef = useRef<string | null>(null);
   const activeSightSessionIdRef = useRef<string | null>(null);
+  const sightEndsAtRef = useRef(0);
   const frozenWarpRef = useRef<FrozenWarpSubmission | null>(null);
 
   const hubQuery = useQuery({
@@ -111,6 +114,9 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       setSightSess(s);
       setSightPractice(practice);
       setSightTimeLeft(s.timeLimitSec);
+      sightEndsAtRef.current = Date.now() + s.timeLimitSec * 1000;
+      setSightLeaveAsked(false);
+      finishSightMut.reset();
       setSightFeedback(null);
       setSightTapError(null);
       setSightSessionLost(false);
@@ -127,9 +133,12 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     onMutate: () => setSightTapError(null),
     onSuccess: (res, vars) => {
       if (activeSightSessionIdRef.current !== vars.sessionId) return;
-      setSightSess(res.session);
+      // A reply that was overtaken by the end of the round must not reopen it.
+      setSightSess((shown) => (shown?.completed ? shown : res.session));
       setSightPractice(vars.practice);
-      setSightFeedback(res.hit ? "hit" : "miss");
+      // A tap on a round that was already over counts for nothing, right or wrong.
+      const wasOver = res.session.endReason === "time_up" || res.session.endReason === "left";
+      setSightFeedback(res.hit ? "hit" : wasOver ? null : "miss");
       setSightTapError(null);
       if (res.session.completed) {
         void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
@@ -146,8 +155,43 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     },
   });
 
+  // Ends the round on the server, which records the score that was reached.
+  const finishSightMut = useMutation({
+    retry: false,
+    // Offline, fail at once so that the student can try again.
+    networkMode: "always",
+    mutationFn: ({ sessionId }: { sessionId: string; leave: boolean }) =>
+      withWarpFinishTimeout(apiClient.finishSuperSight(sessionId, locale)),
+    onSuccess: (session, { sessionId, leave }) => {
+      void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
+      if (activeSightSessionIdRef.current !== sessionId) return;
+      if (leave) {
+        leaveSightSession();
+        return;
+      }
+      setSightSess(session);
+      setSightFeedback(null);
+      setSightTapError(null);
+    },
+    onError: (err, { sessionId, leave }) => {
+      if (activeSightSessionIdRef.current !== sessionId || !isSessionNotFoundError(err)) return;
+      void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
+      if (leave) leaveSightSession();
+      else setSightSessionLost(true);
+    },
+  });
+
+  const sightRunning = sightSess !== null && !sightSess.completed && !sightSessionLost;
+  const sightTimeUp = sightRunning && sightTimeLeft <= 0;
+
+  function askToLeaveSight() {
+    finishSightMut.reset();
+    setSightLeaveAsked(true);
+  }
+
   function leaveSightSession() {
     activeSightSessionIdRef.current = null;
+    setSightLeaveAsked(false);
     setSightPractice(false);
     setSightFeedback(null);
     setSightSessionLost(false);
@@ -409,12 +453,29 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     pauseWarpRef.current = pauseWarp;
   });
 
-  // Super Sight countdown
+  // Super Sight countdown. It reads the clock instead of counting ticks, because
+  // a phone that sleeps stops the ticks but not the server's deadline.
   useEffect(() => {
-    if (!sightSess || sightSess.completed || sightTimeLeft <= 0) return;
-    const id = window.setInterval(() => setSightTimeLeft((s) => Math.max(0, s - 1)), 1000);
+    if (!sightRunning || sightTimeUp) return;
+    const id = window.setInterval(() => {
+      setSightTimeLeft(Math.max(0, Math.ceil((sightEndsAtRef.current - Date.now()) / 1000)));
+    }, 1000);
     return () => window.clearInterval(id);
-  }, [sightSess, sightTimeLeft]);
+  }, [sightRunning, sightTimeUp]);
+
+  // At 0:00 the round ends by itself.
+  const finishSightAtZeroRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    finishSightAtZeroRef.current = () => {
+      setSightLeaveAsked(false);
+      if (sightSess && !finishSightMut.isPending) {
+        finishSightMut.mutate({ sessionId: sightSess.sessionId, leave: false });
+      }
+    };
+  });
+  useEffect(() => {
+    if (sightTimeUp) finishSightAtZeroRef.current();
+  }, [sightTimeUp]);
 
   // Super Warp dual timer (2-min global + 10s per question)
   useEffect(() => {
@@ -539,12 +600,17 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       );
     }
 
+    const sightRanOut =
+      sightSess.endReason === "time_up" || (sightSess.endReason === "left" && sightTimeLeft <= 0);
+
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-2xl font-extrabold text-white">{sightSess.title}</h1>
-            <p className="text-sm text-cyan-200">{t("superNova.sightTapHint")}</p>
+            {sightRunning && !sightTimeUp ? (
+              <p className="text-sm text-cyan-200">{t("superNova.sightTapHint")}</p>
+            ) : null}
           </div>
           <div className="flex items-center gap-3">
             <span className="rounded-xl bg-emerald-500/20 px-3 py-2 text-sm font-bold text-emerald-200">
@@ -602,7 +668,12 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
               sceneTestId="super-sight-scene-b"
               targetLabel={(id) => t("superNova.sightTarget", { n: id })}
               onTapNormalized={(x, y) => {
-                if (!sightSess.completed && !tapSightMut.isPending) {
+                if (
+                  sightRunning &&
+                  !sightTimeUp &&
+                  !tapSightMut.isPending &&
+                  !finishSightMut.isPending
+                ) {
                   tapSightMut.mutate({
                     sessionId: sightSess.sessionId,
                     x,
@@ -617,8 +688,15 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
         {sightSess.completed ? (
           <GalaxyCard className="flex flex-wrap items-center justify-between gap-4 border-emerald-400/40 bg-emerald-500/10">
-            <div>
-              <h2 className="text-xl font-extrabold text-emerald-200">{t("superNova.sightComplete")}</h2>
+            <div role="status">
+              <h2 className="text-xl font-extrabold text-emerald-200">
+                {sightRanOut ? t("superNova.sightTimeUp") : t("superNova.sightComplete")}
+              </h2>
+              {sightRanOut ? (
+                <p className="text-sm text-white">
+                  {t("superNova.sightTimeUpFound", { found: sightSess.foundCount })}
+                </p>
+              ) : null}
               <p className="text-sm text-white">
                 {sightPractice
                   ? t("superNova.sightPracticeScore", { score: sightSess.score })
@@ -627,11 +705,78 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
             </div>
             <GalaxyButton onClick={leaveSightSession}>{t("superNova.backToHub")}</GalaxyButton>
           </GalaxyCard>
+        ) : sightTimeUp ? (
+          <GalaxyCard className="flex flex-wrap items-center justify-between gap-4 border-amber-400/40 bg-amber-500/10">
+            <div>
+              <h2 className="text-xl font-extrabold text-amber-100">{t("superNova.sightTimeUp")}</h2>
+              {finishSightMut.isError ? (
+                <p role="alert" className="text-sm text-amber-50/90">
+                  {t("superNova.sightFinishError")}
+                </p>
+              ) : (
+                <p role="status" className="text-sm text-amber-50/90">
+                  {t("superNova.sightSaving")}
+                </p>
+              )}
+            </div>
+            {finishSightMut.isError ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <GalaxyButton
+                  onClick={() =>
+                    finishSightMut.mutate({ sessionId: sightSess.sessionId, leave: false })
+                  }
+                >
+                  <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  {t("superNova.retry")}
+                </GalaxyButton>
+                {/* The hub records a round whose time is up, so leaving loses nothing. */}
+                <GalaxyButton
+                  variant="secondary"
+                  onClick={() => {
+                    leaveSightSession();
+                    void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
+                  }}
+                >
+                  {t("superNova.backToHub")}
+                </GalaxyButton>
+              </div>
+            ) : null}
+          </GalaxyCard>
         ) : (
-          <GalaxyButton variant="secondary" onClick={leaveSightSession}>
+          <GalaxyButton variant="secondary" onClick={askToLeaveSight}>
             {t("superNova.backToHub")}
           </GalaxyButton>
         )}
+
+        <ConfirmDialog
+          open={sightLeaveAsked && sightRunning && !sightTimeUp}
+          title={t("superNova.sightLeaveTitle")}
+          description={
+            sightSess.foundCount === 0
+              ? t("superNova.sightLeaveBodyEmpty")
+              : sightPractice
+                ? t("superNova.sightLeaveBodyPractice", { score: sightSess.score })
+                : t("superNova.sightLeaveBody", { score: sightSess.score })
+          }
+          confirmVariant="primary"
+          confirmLabel={
+            finishSightMut.isPending
+              ? t("superNova.sightSaving")
+              : finishSightMut.isError
+                ? t("superNova.retry")
+                : t("superNova.sightLeaveConfirm")
+          }
+          confirmDisabled={finishSightMut.isPending}
+          cancelLabel={t("superNova.sightLeaveCancel")}
+          onConfirm={() => finishSightMut.mutate({ sessionId: sightSess.sessionId, leave: true })}
+          onCancel={() => setSightLeaveAsked(false)}
+        >
+          {finishSightMut.isError ? (
+            <p role="alert" className="text-sm font-semibold text-rose-200">
+              {t("superNova.sightFinishError")}
+            </p>
+          ) : null}
+        </ConfirmDialog>
       </div>
     );
   }

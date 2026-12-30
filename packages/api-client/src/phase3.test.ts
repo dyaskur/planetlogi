@@ -23,6 +23,13 @@ describe("Phase 3 API client", () => {
       body: { sessionId: "sight-1", x: 0, y: 0.75 },
     },
     {
+      name: "finish a Super Sight round",
+      call: () => client.finishSuperSight("sight-1", "id"),
+      path: "/api/v1/super-nova/super-sight/finish?locale=id",
+      method: "POST",
+      body: { sessionId: "sight-1" },
+    },
+    {
       name: "submit indexed duel answers without changing their values",
       call: () => client.submitDuel("duel/01", { 0: { answer: "0" }, 4: { answer: "1,5" } }, "id"),
       path: "/api/v1/duels/duel%2F01/submit?locale=id",

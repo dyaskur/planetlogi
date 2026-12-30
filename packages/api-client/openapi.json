@@ -9108,6 +9108,16 @@
           "completed": {
             "type": "boolean"
           },
+          "endReason": {
+            "description": "Why the round ended. Absent while it is running.",
+            "enum": [
+              "completed",
+              "too_many_wrong",
+              "time_up",
+              "left"
+            ],
+            "type": "string"
+          },
           "foundCount": {
             "format": "int64",
             "type": "integer"
@@ -9228,6 +9238,27 @@
           "autoSkipSec",
           "pausesLeft",
           "questions"
+        ],
+        "type": "object"
+      },
+      "Supernova-sight-finishRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/Supernova-sight-finishRequest.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
         ],
         "type": "object"
       },
@@ -20489,6 +20520,72 @@
           }
         },
         "summary": "Get Super Nova weekly diamond S score and score history",
+        "tags": [
+          "SuperNova"
+        ]
+      }
+    },
+    "/api/v1/super-nova/super-sight/finish": {
+      "post": {
+        "operationId": "supernova-sight-finish",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Supernova-sight-finishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuperSightSession"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "End a Super Sight round and record the score it has reached, once",
         "tags": [
           "SuperNova"
         ]

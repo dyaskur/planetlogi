@@ -466,6 +466,120 @@ it("shows ended-game message and Start Again without safely-locked copy on Warp 
   expect(container.textContent).not.toContain("safely locked");
 });
 
+function sight(over: Partial<SuperSightSession> = {}): SuperSightSession {
+  return {
+    sessionId: "sight-1",
+    puzzleId: "p1",
+    title: "Cosmic Observatory",
+    foundCount: 0,
+    wrongCount: 0,
+    maxWrong: 5,
+    score: 0,
+    completed: false,
+    foundPoints: [],
+    sceneA: [{ id: "o1", kind: "star", x: 0.5, y: 0.5, scale: 1, rotation: 0, color: "#FBBF24", accent: "#FEF08A" }],
+    sceneB: [{ id: "o1", kind: "star", x: 0.5, y: 0.5, scale: 1, rotation: 90, color: "#FBBF24", accent: "#FEF08A" }],
+    timeLimitSec: 300,
+    ...over,
+  };
+}
+
+async function startSight(session: SuperSightSession): Promise<HTMLElement> {
+  vi.spyOn(apiClient, "getSuperNovaHub").mockResolvedValue({
+    isOpen: true,
+    weeklyDiamondScore: 0,
+    history: [],
+  } as SuperNovaHubSummary);
+  vi.spyOn(apiClient, "startSuperSight").mockResolvedValue(session);
+  const container = await renderPage();
+  await vi.waitFor(() => expect(findButton(container, ui.sightStart)).toBeTruthy());
+  await press(container, ui.sightStart);
+  await vi.waitFor(() => expect(container.querySelector('rect[role="button"]')).toBeTruthy());
+  return container;
+}
+
+async function tapSight(container: HTMLElement) {
+  await act(async () => {
+    container
+      .querySelector('rect[role="button"]')!
+      .dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+}
+
+const sightTimeUp = sight({ foundCount: 2, score: 20, completed: true, endReason: "time_up" });
+
+it("ends a Super Sight round at 0:00, once, and shows the score", async () => {
+  const finish = vi.spyOn(apiClient, "finishSuperSight").mockResolvedValue(sightTimeUp);
+  const tap = vi.spyOn(apiClient, "tapSuperSight");
+  const container = await startSight(sight({ foundCount: 2, score: 20, timeLimitSec: 1 }));
+  expect(container.textContent).toContain(ui.sightTapHint);
+
+  await vi.waitFor(() => expect(container.textContent).toContain(ui.sightTimeUp), { timeout: 3000 });
+  await vi.waitFor(() => expect(container.textContent).toContain("+20 S"));
+  expect(container.textContent).toContain(ui.sightTimeUpFound.replace("{{found}}", "2"));
+  expect(container.textContent).not.toContain(ui.sightTapHint);
+  expect(container.textContent).not.toContain(ui.sightComplete);
+
+  await tapSight(container);
+  expect(tap).not.toHaveBeenCalled();
+  expect(finish).toHaveBeenCalledTimes(1);
+  expect(finish).toHaveBeenCalledWith("sight-1", "en");
+});
+
+it("ends the round as soon as a phone wakes up after the deadline", async () => {
+  const finish = vi.spyOn(apiClient, "finishSuperSight").mockResolvedValue(sightTimeUp);
+  const container = await startSight(sight({ foundCount: 2, score: 20 }));
+  const awakeAt = Date.now() + 10 * 60_000;
+  vi.spyOn(Date, "now").mockReturnValue(awakeAt);
+  await vi.waitFor(() => expect(container.textContent).toContain("+20 S"), { timeout: 3000 });
+  expect(finish).toHaveBeenCalledTimes(1);
+});
+
+it("offers a retry when the score could not be saved at 0:00", async () => {
+  const finish = vi
+    .spyOn(apiClient, "finishSuperSight")
+    .mockRejectedValueOnce(new ApiError(503, "try again"))
+    .mockResolvedValue(sightTimeUp);
+  const container = await startSight(sight({ foundCount: 2, score: 20, timeLimitSec: 1 }));
+  await vi.waitFor(() => expect(container.textContent).toContain(ui.sightFinishError), { timeout: 3000 });
+  expect(findButton(container, ui.backToHub)).toBeTruthy();
+  await press(container, ui.retry);
+  await vi.waitFor(() => expect(container.textContent).toContain("+20 S"));
+  expect(finish).toHaveBeenCalledTimes(2);
+});
+
+it("asks before leaving a running Super Sight round, then saves its score", async () => {
+  const finish = vi
+    .spyOn(apiClient, "finishSuperSight")
+    .mockRejectedValueOnce(new Error("offline"))
+    .mockResolvedValue(sight({ foundCount: 2, score: 20, completed: true, endReason: "left" }));
+  const container = await startSight(sight({ foundCount: 2, score: 20 }));
+
+  await press(container, ui.backToHub);
+  expect(container.textContent).toContain(ui.sightLeaveBody.replace("{{score}}", "20"));
+  await press(container, ui.sightLeaveCancel);
+  expect(container.querySelector('[role="dialog"]')).toBeNull();
+  expect(finish).not.toHaveBeenCalled();
+
+  await press(container, ui.backToHub);
+  await press(container, ui.sightLeaveConfirm);
+  await vi.waitFor(() => expect(container.textContent).toContain(ui.sightFinishError));
+  const hubLoads = vi.mocked(apiClient.getSuperNovaHub).mock.calls.length;
+  await press(container, ui.retry);
+  await vi.waitFor(() => expect(findButton(container, ui.sightStart)).toBeTruthy());
+  expect(finish).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(apiClient.getSuperNovaHub).mock.calls.length).toBeGreaterThan(hubLoads);
+});
+
+it("never calls a tap after the deadline wrong", async () => {
+  vi.spyOn(apiClient, "tapSuperSight").mockResolvedValue({ hit: false, session: sightTimeUp });
+  const container = await startSight(sight({ foundCount: 2, score: 20 }));
+  await tapSight(container);
+  await vi.waitFor(() => expect(container.textContent).toContain(ui.sightTimeUp));
+  expect(container.textContent).toContain("+20 S");
+  expect(container.textContent).not.toContain(ui.sightMiss);
+});
+
 it("renders two procedural object lists and handles Sight SESSION_NOT_FOUND cleanly", async () => {
   vi.spyOn(apiClient, "getSuperNovaHub").mockResolvedValue({
     isOpen: true,

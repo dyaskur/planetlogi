@@ -1979,6 +1979,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/super-nova/super-sight/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End a Super Sight round and record the score it has reached, once */
+        post: operations["supernova-sight-finish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/super-nova/super-sight/start": {
         parameters: {
             query?: never;
@@ -5567,6 +5584,11 @@ export interface components {
              */
             readonly $schema?: string;
             completed: boolean;
+            /**
+             * @description Why the round ended. Absent while it is running.
+             * @enum {string}
+             */
+            endReason?: "completed" | "too_many_wrong" | "time_up" | "left";
             /** Format: int64 */
             foundCount: number;
             foundPoints: components["schemas"]["DiffTarget"][] | null;
@@ -5599,6 +5621,15 @@ export interface components {
             /** Format: int64 */
             pausesLeft: number;
             questions: components["schemas"]["WarpQuestion"][] | null;
+            sessionId: string;
+        };
+        "Supernova-sight-finishRequest": {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/Supernova-sight-finishRequest.json
+             */
+            readonly $schema?: string;
             sessionId: string;
         };
         "Supernova-sight-startRequest": {
@@ -11774,6 +11805,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HubSummary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "supernova-sight-finish": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Supernova-sight-finishRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuperSightSession"];
                 };
             };
             /** @description Error */

@@ -124,6 +124,7 @@ type persistedSightState struct {
 	Score      int           `json:"score"`
 	Completed  bool          `json:"completed"`
 	Ending     bool          `json:"ending"`
+	EndReason  string        `json:"endReason,omitempty"`
 	IsPractice bool          `json:"isPractice"`
 	Deadline   time.Time     `json:"deadline"`
 	WeekKey    string        `json:"weekKey,omitempty"`
@@ -175,6 +176,7 @@ type SuperSightSession struct {
 	MaxWrong    int           `json:"maxWrong"`
 	Score       int           `json:"score"`
 	Completed   bool          `json:"completed"`
+	EndReason   string        `json:"endReason,omitempty" enum:"completed,too_many_wrong,time_up,left" doc:"Why the round ended. Absent while it is running."`
 	FoundPoints []DiffTarget  `json:"foundPoints"`
 	SceneA      []SceneObject `json:"sceneA"`
 	SceneB      []SceneObject `json:"sceneB"`
@@ -240,6 +242,7 @@ type sightState struct {
 	// score record is still pending (ledger failure): no further tap may
 	// change the score, retries only attempt to persist the frozen score.
 	ending     bool
+	endReason  string // one of the SightEnd* reasons once the round has ended
 	isPractice bool
 	deadline   time.Time
 	weekKey    string
@@ -262,6 +265,7 @@ func (st *sightState) toPersisted() *persistedSightState {
 		Score:      st.score,
 		Completed:  st.completed,
 		Ending:     st.ending,
+		EndReason:  st.endReason,
 		IsPractice: st.isPractice,
 		Deadline:   st.deadline,
 		WeekKey:    st.weekKey,
@@ -301,6 +305,7 @@ func sightFromPersisted(ps *persistedSightState) *sightState {
 		score:      ps.Score,
 		completed:  ps.Completed,
 		ending:     ps.Ending,
+		endReason:  ps.EndReason,
 		isPractice: ps.IsPractice,
 		deadline:   ps.Deadline,
 		weekKey:    ps.WeekKey,
@@ -498,9 +503,12 @@ func (s *Service) weekKey(tz string) string {
 	return timewindow.ISOWeekKey(s.nowClock(), tz)
 }
 
+// pruneStaleSessions drops the sessions that nobody needs any more. A Super
+// Sight round stays until its score is recorded, however old it is:
+// settleOverdueSightLocked records it and removes it.
 func pruneStaleSessions(doc *supernovaSessionsDoc, now time.Time) {
 	for id, st := range doc.Sight {
-		if st == nil || st.Completed || now.After(st.Deadline.Add(staleSessionRetention)) {
+		if st == nil || st.Completed {
 			delete(doc.Sight, id)
 		}
 	}
@@ -570,10 +578,14 @@ func (s *Service) persistWarpLocked(ctx context.Context, studentID string, ws *w
 func (s *Service) loadSightLocked(ctx context.Context, studentID, sessionID string) (*sightState, bool, error) {
 	now := s.nowClock()
 	if st, ok := s.sightSess[sessionID]; ok {
-		if st.studentID != studentID || now.After(st.deadline.Add(staleSessionRetention)) {
-			if st.studentID == studentID && now.After(st.deadline.Add(staleSessionRetention)) {
-				delete(s.sightSess, sessionID)
+		if st.studentID != studentID {
+			return nil, false, nil
+		}
+		if now.After(st.deadline.Add(staleSessionRetention)) {
+			if err := s.closeSightLocked(ctx, st, true); err != nil {
+				return nil, false, err
 			}
+			delete(s.sightSess, sessionID)
 			return nil, false, nil
 		}
 		return st, true, nil
@@ -593,12 +605,10 @@ func (s *Service) loadSightLocked(ctx context.Context, studentID, sessionID stri
 	if !ok || ps == nil || ps.StudentID != studentID {
 		return nil, false, nil
 	}
-	if now.After(ps.Deadline.Add(staleSessionRetention)) {
-		// Best-effort cleanup of expired stale session.
-		_ = s.persistSightLocked(ctx, studentID, &sightState{id: sessionID}, true)
-		return nil, false, nil
-	}
 	st := sightFromPersisted(ps)
+	if now.After(st.deadline.Add(staleSessionRetention)) {
+		return nil, false, s.closeSightLocked(ctx, st, true)
+	}
 	s.sightSess[sessionID] = st
 	return st, true, nil
 }
@@ -642,6 +652,8 @@ func (s *Service) GetHub(ctx context.Context, studentID, tz string, page int) Hu
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.ensureProgressLocked(ctx, studentID)
+	// Best effort: a round that can't be recorded now stays for the next visit.
+	_ = s.settleOverdueSightLocked(ctx, studentID)
 	now := s.nowClock()
 	eval := timewindow.Evaluate(now, tz, timewindow.SuperNovaWindow)
 	isOpen := !s.enforceOpen || eval.IsOpen
@@ -743,6 +755,7 @@ func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale str
 	}
 	week := s.weekKey(tz)
 	s.ensureProgressLocked(ctx, studentID)
+	_ = s.settleOverdueSightLocked(ctx, studentID)
 	s.seq++
 	id := newSessionID("sight")
 
@@ -812,34 +825,11 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 		return false, renderSight(st, locale), ErrSessionEnded
 	}
 
-	// The session reached its end condition (or deadline) but the frozen
-	// score is still pending in the ledger: no further tap may change the
-	// score — this attempt only retries recording it.
-	if st.ending {
-		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
-			return false, renderSight(st, locale), err
-		}
-		st.completed = true
-		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
-			return false, renderSight(st, locale), err
-		}
-		return false, renderSight(st, locale), ErrSessionEnded
-	}
-
-	// Server-side 5-minute deadline: a tap after the deadline completes the
-	// session with whatever score was reached, and no further taps count.
-	if now := s.nowClock(); now.After(st.deadline) {
-		st.ending = true
-		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
-			if pErr := s.persistSightLocked(ctx, studentID, st, false); pErr != nil {
-				return false, renderSight(st, locale), pErr
-			}
-			// The score was not recorded; the session stays frozen on its
-			// reached score and the next tap retries the record only.
-			return false, renderSight(st, locale), err
-		}
-		st.completed = true
-		if err := s.persistSightLocked(ctx, studentID, st, true); err != nil {
+	// The round is over, by the 5-minute deadline or because its frozen score
+	// is still pending in the ledger: this tap counts for nothing and only
+	// (re)tries to record the score that was reached.
+	if st.ending || s.nowClock().After(st.deadline) {
+		if err := s.closeSightLocked(ctx, st, false); err != nil {
 			return false, renderSight(st, locale), err
 		}
 		return false, renderSight(st, locale), ErrSessionEnded
@@ -872,13 +862,15 @@ func (s *Service) TapSuperSight(ctx context.Context, studentID, sessionID string
 		}
 		st.found, st.score, st.wrong = prevFound, prevScore, prevWrong
 		st.ending, st.completed = prevEnding, prevCompleted
+		st.endReason = ""
 	}
 
 	if st.found >= SuperSightDiffCount || st.wrong >= SuperSightMaxWrong {
 		// End condition reached: freeze the session first so a failed record
 		// cannot be extended by further taps, then try to record.
 		st.ending = true
-		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey); err != nil {
+		st.endReason = st.reasonToEnd(s.nowClock())
+		if err := s.recordScore(ctx, studentID, "SUPER_SIGHT", st.isPractice, st.score, st.id, st.timezone, st.weekKey, s.nowClock()); err != nil {
 			if pErr := s.persistSightLocked(ctx, studentID, st, false); pErr != nil {
 				rollbackTap()
 				return false, renderSight(st, locale), pErr
@@ -1069,7 +1061,7 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	// Already graded (on time or expired): the score is frozen and new input
 	// is no longer accepted — this attempt only (re)records the ledger entry.
 	if ws.graded {
-		if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id, ws.timezone, week); err != nil {
+		if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id, ws.timezone, week, s.nowClock()); err != nil {
 			return 0, HubSummary{}, err
 		}
 		ws.finished = true
@@ -1124,7 +1116,7 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	ws.graded = true
 	ws.onTime = true
 	ws.score = score
-	if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, score, ws.id, ws.timezone, week); err != nil {
+	if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, score, ws.id, ws.timezone, week, s.nowClock()); err != nil {
 		if pErr := s.persistWarpLocked(ctx, studentID, ws, false); pErr != nil {
 			return 0, HubSummary{}, pErr
 		}
@@ -1152,7 +1144,7 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 // The durable write is itself idempotent per session (Recorded set): if a
 // previous attempt applied the ledger reward but failed to persist, a retry
 // writes the score/history exactly once instead of double-counting.
-func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID, tz, sessionWeekKey string) error {
+func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID, tz, sessionWeekKey string, endedAt time.Time) error {
 	// Practice mode NEVER alters weekly diamond S score or the ledger!
 	duplicated := false
 	if !isPractice && score > 0 && s.ledger != nil {
@@ -1183,7 +1175,7 @@ func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPra
 		Mode:       mode,
 		IsPractice: isPractice,
 		Score:      score,
-		RecordedAt: s.nowClock().UTC(),
+		RecordedAt: endedAt.UTC(),
 	}
 	week := sessionWeekKey
 	if week == "" {
@@ -1272,6 +1264,7 @@ func renderSight(st *sightState, locale string) SuperSightSession {
 		MaxWrong:    SuperSightMaxWrong,
 		Score:       st.score,
 		Completed:   st.completed,
+		EndReason:   st.endReason,
 		FoundPoints: foundOnly,
 		SceneA:      sceneA,
 		SceneB:      sceneB,
@@ -1396,6 +1389,35 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		out.Body.Hit = hit
 		out.Body.Session = sess
 		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "supernova-sight-finish",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/super-nova/super-sight/finish",
+		Summary:     "End a Super Sight round and record the score it has reached, once",
+		Tags:        []string{"SuperNova"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		Body struct {
+			SessionID string `json:"sessionId"`
+		}
+	}) (*struct{ Body SuperSightSession }, error) {
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		sess, err := h.svc.FinishSuperSight(ctx, ident.ID, in.Body.SessionID, locale)
+		if errors.Is(err, ErrSightNotFound) {
+			return nil, errSessionNotFound(err.Error())
+		}
+		if errors.Is(err, ErrRewardPending) {
+			return nil, huma.Error503ServiceUnavailable(err.Error())
+		}
+		if err != nil {
+			return nil, huma.Error500InternalServerError(err.Error())
+		}
+		return &struct{ Body SuperSightSession }{Body: sess}, nil
 	})
 
 	huma.Register(api, huma.Operation{
