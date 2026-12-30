@@ -1,0 +1,41 @@
+docs/diagram-audit-59.md
+  s_da82b0f2999e18::t_eda6b768eb8574 62
+apps/api/internal/mathengine/diagram_audit_test.go
+  s_da82b0f2999e18::t_efce12ac0b66f3 6,43-52
+apps/api/internal/mathengine/templates_g1.go
+  s_da82b0f2999e18::t_b6831ccb4d0aa0 81-85,905,932
+apps/api/internal/practicebank/bank.go
+  s_da82b0f2999e18::t_e2ac4237abc84d 8,127-128,137-138,148-153,156-175,191
+apps/api/internal/practicebank/bank_test.go
+  s_da82b0f2999e18::t_9c81fd37f9d0bf 5-6,52-53,56-60,62-69,71-92,94-97
+apps/web/src/components/question-player/DiagramRenderer.test.tsx
+  s_da82b0f2999e18::t_6e35f5ac825eed 106-125,308
+apps/web/src/components/question-player/DiagramRenderer.tsx
+  s_da82b0f2999e18::t_6d63b01a007769 406-408,412-413,415-418
+apps/web/src/components/question-player/quickGames.test.tsx
+  s_da82b0f2999e18::t_679e8cc8bb2eb1 68,152,387
+apps/web/src/routes/$locale/academy/examples/data/en/g1.json
+  s_da82b0f2999e18::t_5445b38cde7ecc 119-124
+apps/web/src/routes/$locale/academy/examples/data/id/g1.json
+  s_da82b0f2999e18::t_98576e42880d14 119-124
+packages/i18n/locales/en/player.json
+  s_da82b0f2999e18::t_fca5e015b5b338 89-90
+packages/i18n/locales/id/player.json
+  s_da82b0f2999e18::t_2aa8276dea252e 89-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fcc7de9173f0b388c31b4e25f4007c37f1bc4d2b",
+  "prompts": {},
+  "sessions": {
+    "s_da82b0f2999e18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c899-2e8b-7642-8c88-d393d9226ce4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
