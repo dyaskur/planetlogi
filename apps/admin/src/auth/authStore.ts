@@ -57,9 +57,13 @@ function rememberAccount(id: string) {
   }
 }
 
+function accountIn(record: string | null): string | null {
+  return record?.split(" ")[0] ?? null;
+}
+
 function lastAccount(): string | null {
   try {
-    return window.localStorage.getItem(ACCOUNT_KEY)?.split(" ")[0] ?? null;
+    return accountIn(window.localStorage.getItem(ACCOUNT_KEY));
   } catch {
     return null;
   }
@@ -81,22 +85,29 @@ function hidePage(hidden: boolean) {
 }
 
 if (typeof document !== "undefined") {
-  // Someone signed out, or signed in with another account, in another tab.
+  // Safari sends storage events only to pages that have already used storage.
+  lastAccount();
+
+  // Someone signed out, or signed in with another account, in another tab. The event's own value
+  // counts: the record may have changed again since.
   window.addEventListener("storage", (event) => {
     if (event.key !== ACCOUNT_KEY) return;
     const { user, hydrated } = useAuthStore.getState();
-    if (hydrated && (!user || user.id === lastAccount())) return;
+    if (hydrated && (!user || user.id === accountIn(event.newValue))) return;
     hidePage(true);
     window.location.reload();
   });
 
   // The Back button can restore a page exactly as it was, with the previous person's data on it.
   // Show it, with any unsaved text, only once the server confirms that the same person is signed in.
+  let restores = 0;
   window.addEventListener("pageshow", async (event) => {
     if (!event.persisted) return;
+    const restore = ++restores;
     hidePage(true);
     const { user, hydrate } = useAuthStore.getState();
     await hydrate();
+    if (restore !== restores) return; // Restored again meanwhile. The newer check decides.
     const now = useAuthStore.getState();
     if (now.hydrateVerified && !now.sessionExpired && now.user?.id === user?.id) hidePage(false);
     else window.location.reload();
