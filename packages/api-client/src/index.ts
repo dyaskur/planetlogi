@@ -1883,7 +1883,9 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
           credentials: "include",
           signal: controller.signal,
         });
-        return res.ok ? ((await res.json()) as { user: Principal }).user : null;
+        // Always read the reply. The browser keeps the request open until then.
+        const reply = await res.text();
+        return res.ok ? (JSON.parse(reply) as { user: Principal }).user : null;
       };
       const timeout = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
       try {

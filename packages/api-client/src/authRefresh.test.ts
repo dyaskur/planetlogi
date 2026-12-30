@@ -176,11 +176,15 @@ describe("createApiClient per-instance refresh isolation", () => {
       },
     });
     const paths: string[] = [];
+    const replies: Response[] = [];
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       paths.push(String(input));
-      return paths.length < 3
-        ? new Response("{}", { status: 401 })
-        : new Response(JSON.stringify({ user: userA, currentStreak: 4 }), { status: 200 });
+      const reply =
+        paths.length < 3
+          ? new Response("{}", { status: 401 })
+          : new Response(JSON.stringify({ user: userA, currentStreak: 4 }), { status: 200 });
+      replies.push(reply);
+      return reply;
     });
 
     expect((await createApiClient("").getStreakStatus()).currentStreak).toBe(4);
@@ -190,6 +194,8 @@ describe("createApiClient per-instance refresh isolation", () => {
       "/api/v1/auth/refresh",
       "/api/v1/streak/status",
     ]);
+    // An unread reply keeps the browser's request open.
+    expect(replies[1]?.bodyUsed).toBe(true);
     vi.unstubAllGlobals();
   });
 
