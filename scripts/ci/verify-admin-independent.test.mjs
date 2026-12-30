@@ -6,6 +6,7 @@ import test from "node:test";
 import { checkBoundaries } from "./check-boundaries.mjs";
 import {
   ADMIN_WORKSPACE_PACKAGES,
+  listLockfileImporters,
   pruneLockfileImporters,
   stageAdminOnlyWorkspace,
 } from "./verify-admin-independent.mjs";
@@ -28,21 +29,17 @@ test("stageAdminOnlyWorkspace stages admin and its 5 workspace packages without 
   const workspaceYaml = readFileSync(join(tempDir, "pnpm-workspace.yaml"), "utf8");
   assert.match(workspaceYaml, /"apps\/admin"/);
   assert.doesNotMatch(workspaceYaml, /apps\/web/);
-  const rootLockfile = readFileSync(join(REPO_ROOT, "pnpm-lock.yaml"), "utf8");
   const lockfile = readFileSync(join(tempDir, "pnpm-lock.yaml"), "utf8");
-  assert.match(lockfile, /^  apps\/admin:$/m);
-  assert.doesNotMatch(lockfile, /^  apps\/web:$/m);
-  assert.doesNotMatch(lockfile, /^  packages\/brain-games:$/m);
-  for (const pkgPath of ADMIN_WORKSPACE_PACKAGES) {
-    const pattern = new RegExp(`^  ${pkgPath}:$`, "m");
-    if (pattern.test(rootLockfile)) {
-      assert.match(lockfile, pattern, pkgPath);
-    }
-  }
+  assert.deepEqual(listLockfileImporters(lockfile), [
+    ".",
+    "apps/admin",
+    ...ADMIN_WORKSPACE_PACKAGES,
+  ]);
+  assert.match(lockfile, /^  packages\/config: \{\}$/m);
   assert.deepEqual(checkBoundaries(tempDir), []);
 });
 
-test("pruneLockfileImporters removes quoted and unquoted omitted importers without altering other sections", () => {
+test("pruneLockfileImporters handles inline empty mappings and quoted or unquoted omitted importers", () => {
   const input = [
     "lockfileVersion: '9.0'",
     "importers:",
@@ -50,12 +47,11 @@ test("pruneLockfileImporters removes quoted and unquoted omitted importers witho
     "    devDependencies: {}",
     "  apps/admin:",
     "    dependencies: {}",
-    "  'apps/web':",
-    "    dependencies:",
-    "      react: 19.3.1",
+    "  'apps/web': {}",
     '  "packages/brain-games":',
     "    dependencies:",
     "      lucide-react: 1.82.0",
+    "  packages/config: {}",
     "  packages/ui:",
     "    dependencies: {}",
     "packages:",
@@ -65,10 +61,14 @@ test("pruneLockfileImporters removes quoted and unquoted omitted importers witho
   ].join("\n");
 
   const output = pruneLockfileImporters(input);
-  assert.match(output, /^  \.:$/m);
-  assert.match(output, /^  apps\/admin:$/m);
-  assert.match(output, /^  packages\/ui:$/m);
-  assert.doesNotMatch(output, /^  'apps\/web':$/m);
+  assert.deepEqual(listLockfileImporters(output), [
+    ".",
+    "apps/admin",
+    "packages/config",
+    "packages/ui",
+  ]);
+  assert.match(output, /^  packages\/config: \{\}$/m);
+  assert.doesNotMatch(output, /^  'apps\/web': \{\}$/m);
   assert.doesNotMatch(output, /^  "packages\/brain-games":$/m);
   assert.match(output, /^packages:\n  apps\/web:\n    resolution: \{\}$/m);
 });

@@ -65,6 +65,34 @@ function assertDeclaredAdminIndependence(repoRoot) {
   }
 }
 
+function extractLockfileImporterKey(line) {
+  const match = /^  ('(?:[^']|'')*'|"(?:[^"\\]|\\.)*"|[^:\s][^:]*):(?:\s.*)?$/.exec(line);
+  if (!match) return null;
+  const raw = match[1];
+  if (raw.startsWith("'") && raw.endsWith("'")) {
+    return raw.slice(1, -1).replace(/''/g, "'");
+  }
+  if (raw.startsWith('"') && raw.endsWith('"')) {
+    return raw.slice(1, -1).replace(/\\(["\\])/g, "$1");
+  }
+  return raw.trim();
+}
+
+export function listLockfileImporters(lockfileText) {
+  const importers = [];
+  let inImporters = false;
+  for (const line of lockfileText.split(/\r?\n/)) {
+    if (/^[^#\s]/.test(line)) {
+      inImporters = line.trim() === "importers:";
+      continue;
+    }
+    if (!inImporters) continue;
+    const key = extractLockfileImporterKey(line);
+    if (key !== null) importers.push(key);
+  }
+  return importers;
+}
+
 export function pruneLockfileImporters(
   lockfileText,
   omittedImporters = new Set(["apps/web", "packages/brain-games"])
@@ -76,19 +104,21 @@ export function pruneLockfileImporters(
   let skippingImporter = false;
 
   for (const line of lines) {
-    if (/^[a-zA-Z]/.test(line)) {
-      inImporters = line === "importers:";
+    if (/^[^#\s]/.test(line)) {
+      inImporters = line.trim() === "importers:";
       skippingImporter = false;
       out.push(line);
       continue;
     }
-    if (inImporters && /^  [^\s][^:]*:$/.test(line)) {
-      const key = line.trim().slice(0, -1).replace(/^['"]|['"]$/g, "");
-      skippingImporter = omittedImporters.has(key);
-      if (!skippingImporter) out.push(line);
-      continue;
+    if (inImporters) {
+      const key = extractLockfileImporterKey(line);
+      if (key !== null) {
+        skippingImporter = omittedImporters.has(key);
+        if (!skippingImporter) out.push(line);
+        continue;
+      }
+      if (skippingImporter) continue;
     }
-    if (inImporters && skippingImporter) continue;
     out.push(line);
   }
   return out.join(eol);
