@@ -17,9 +17,20 @@ function setVisit(at: number) {
   }
 }
 
+/** Reads the last sign-out, which may have happened in another tab. */
+function lastSignOut(): number {
+  try {
+    signedOutAt = Math.max(signedOutAt, Number(window.localStorage.getItem(SIGN_OUT_KEY)) || 0);
+  } catch {
+    // Without storage, only sign-outs in this page are known.
+  }
+  return signedOutAt;
+}
+
 /** Call this only in the tab where someone signs out or is replaced. The other tabs follow it. */
 export function recordSignOut() {
-  signedOutAt = Date.now();
+  // Always after this visit, and always a new value, so that the other tabs are told.
+  signedOutAt = Math.max(Date.now(), visitAt, lastSignOut() + 1);
   try {
     window.localStorage.setItem(SIGN_OUT_KEY, String(signedOutAt));
   } catch {
@@ -30,7 +41,7 @@ export function recordSignOut() {
 /** Starts a new visit. Call it when someone signs in. */
 export function startVisit() {
   // Later than a sign-out in the same millisecond, when one person replaces another.
-  setVisit(Math.max(Date.now(), signedOutAt + 1));
+  setVisit(Math.max(Date.now(), lastSignOut() + 1));
 }
 
 /**
@@ -39,12 +50,8 @@ export function startVisit() {
  * to an unknown earlier one.
  */
 export function openedBeforeSignOut(): boolean {
-  try {
-    signedOutAt = Math.max(signedOutAt, Number(window.localStorage.getItem(SIGN_OUT_KEY)) || 0);
-  } catch {
-    // Without storage, only sign-outs in this page are known.
-  }
-  return signedOutAt > 0 && signedOutAt >= visitAt;
+  const at = lastSignOut();
+  return at > 0 && at >= visitAt;
 }
 
 const [load] = performance.getEntriesByType?.("navigation") ?? [];
@@ -63,11 +70,21 @@ if (loadType === "navigate") {
 
 // The session store is also loaded outside a browser.
 if (typeof document !== "undefined") {
+  // Safari sends storage events only to pages that have already used storage.
+  lastSignOut();
+
   // Someone signed out in another tab. Checking again also discards an answer still on its way.
-  window.addEventListener("storage", (event) => {
+  window.addEventListener("storage", async (event) => {
     if (event.key !== SIGN_OUT_KEY || !event.newValue) return;
     const { user, hydrated, hydrate } = useAuthStore.getState();
-    if (user || !hydrated) void hydrate();
+    if (!user && hydrated) return;
+    await hydrate();
+    const now = useAuthStore.getState().user;
+    if (now && now.id !== user?.id) {
+      // Someone else has already signed in. Take them to their home, not to this page.
+      document.documentElement.style.visibility = "hidden";
+      window.location.replace("/");
+    }
   });
 
   // The Back button can restore a page exactly as it was, with the previous person's data on it.

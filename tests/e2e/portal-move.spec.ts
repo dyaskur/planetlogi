@@ -317,32 +317,58 @@ test.describe("two people sharing a device", () => {
     });
   }
 
-  test("someone else signing in after a session expired does not inherit pages in other tabs", async ({ page, context }) => {
-    await mockSession(page, null);
-    let account: string | null = "first";
-    await context.route("**/api/v1/**", (route) => {
-      const url = route.request().url();
-      if (url.endsWith("/auth/login")) account = "second";
-      if (!account) return route.fulfill({ status: 401, json: {} });
-      const user = { id: account, role: "PARENT", displayName: "Bima", preferredLocale: "en", timezone: "Asia/Jakarta" };
-      return url.includes("/auth/") ? route.fulfill({ json: { user } }) : route.fulfill({ status: 404, json: {} });
-    });
-    const other = await context.newPage();
-    const theirs = `${PARENT}/en/parent/assignments/new?skill=add&childId=child-one`;
-    await other.goto(theirs);
-    await page.goto(`${PARENT}/en/parent`);
-    await expect(page.getByRole("heading").first()).toBeVisible();
+  for (const [name, origin, role, theirs, home] of [
+    ["Parent", PARENT, "PARENT", "/en/parent/assignments/new?skill=add&childId=child-one", "/en/parent"],
+    ["Teacher", TEACHER_PORTAL, "TEACHER", "/en/teacher/classes/c1/report/print", "/en/teacher"],
+    ["Learn", STUDENT, "STUDENT", "/en/training?grade=3", "/en/dashboard"],
+    ["the old site", COMBINED, "STUDENT", "/en/training?grade=3", "/en/dashboard"],
+  ] as const) {
+    test(`${name}: after a session expires, only the same person keeps the pages in other tabs`, async ({ page, context }) => {
+      await mockSession(page, null);
+      await page.addInitScript(() => {
+        for (const id of ["first", "second"]) {
+          localStorage.setItem(`planetlogi:onboarding:v1:${id}`, "done");
+          localStorage.setItem(`planetlogi:profile-check:v1:${id}`, "dismissed");
+        }
+      });
+      let account: string | null = "first";
+      await context.route("**/api/v1/**", (route) => {
+        const url = route.request().url();
+        if (url.endsWith("/auth/login")) account = route.request().postDataJSON().identifier;
+        if (!account) return route.fulfill({ status: 401, json: {} });
+        const user = { id: account, role, displayName: "Bima", preferredLocale: "en", timezone: "Asia/Jakarta", grade: 3 };
+        return url.includes("/auth/") ? route.fulfill({ json: { user } }) : route.fulfill({ status: 404, json: {} });
+      });
+      const other = await context.newPage();
+      const checked = other.waitForResponse("**/api/v1/auth/me");
+      await other.goto(`${origin}${theirs}`);
+      await checked;
+      await page.goto(`${origin}${home}`);
+      await expect(page.locator("header").first()).toBeVisible();
 
-    account = null;
-    await page.evaluate(() => {
-      history.pushState({}, "", "/en/help/tickets");
+      const expireAndSignIn = async (id: string) => {
+        account = null;
+        // Opening a page that needs account data shows that the session has ended.
+        await page.evaluate(() => {
+          history.pushState({}, "", "/en/help/tickets");
+        });
+        await page.locator("#relogin-identifier").fill(id);
+        await page.locator("#relogin-password").fill("not-a-real-password");
+        await page.locator("#relogin-password").press("Enter");
+        await expect(page.locator("#relogin-identifier")).toHaveCount(0);
+      };
+      await expireAndSignIn("first");
+      await page.waitForTimeout(500);
+      await expect(other).toHaveURL(`${origin}${theirs}`);
+
+      await page.goto(`${origin}${home}`);
+      await expect(page.locator("header").first()).toBeVisible();
+      await expireAndSignIn("second");
+      await expect(page).toHaveURL(`${origin}${home}`);
+      await expect(other).toHaveURL(new RegExp(`^${origin}/en(/login|/landing|${home.slice(3)})?/?$`));
+      await expect(other.locator("html")).toBeVisible();
     });
-    await page.locator("#relogin-identifier").fill("second");
-    await page.locator("#relogin-password").fill("not-a-real-password");
-    await page.locator("#relogin-password").press("Enter");
-    await expect(page).toHaveURL(`${PARENT}/en/parent`);
-    await expect(other).toHaveURL(`${PARENT}/en/login`);
-  });
+  }
 
   test("Back does not restore a page as it was before signing out", async ({ page, context }) => {
     await mockSession(page, "TEACHER");

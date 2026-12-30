@@ -40,6 +40,9 @@ it("drops a page once its visitor signs out, until someone signs in", async () =
   recordSignOut();
   startVisit();
   expect(openedBeforeSignOut()).toBe(false);
+  recordSignOut();
+  expect(openedBeforeSignOut()).toBe(true);
+  startVisit();
   expect((await load("reload", 4000)).openedBeforeSignOut()).toBe(false);
 });
 
