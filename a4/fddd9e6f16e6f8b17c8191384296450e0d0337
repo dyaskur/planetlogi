@@ -1,0 +1,25 @@
+apps/api/internal/modules/supernova/persistence_and_puzzle_test.go
+  s_da82b0f2999e18::t_91804a808c0fc7 287-288,388-396
+  s_da82b0f2999e18::t_cc8ab913941ef5 4,8,11,386-387,397-435,444,449
+  s_da82b0f2999e18::t_00c52b16722429 436-443,445-448,450
+apps/api/internal/modules/supernova/service.go
+  s_da82b0f2999e18::t_75700733ce48c5 273-274,753-754,769-771
+apps/api/internal/modules/supernova/sight_puzzle.go
+  s_da82b0f2999e18::t_824e49a5028435 143-148,176-190,229,246,292-297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4fddd9e6f16e6f8b17c8191384296450e0d0337",
+  "prompts": {},
+  "sessions": {
+    "s_da82b0f2999e18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c899-2e8b-7642-8c88-d393d9226ce4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
