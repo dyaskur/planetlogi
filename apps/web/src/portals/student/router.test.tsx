@@ -113,6 +113,8 @@ describe("student portal router", () => {
 
   it("blocks parent accounts on student routes with sign-out control", async () => {
     authMock.user = { id: "par-1", role: "PARENT", displayName: "Parent", preferredLocale: "id" };
+    await renderAt("/id/leaderboard", "id");
+    expect(container.textContent).toContain(resources.id.portals.portalShell.wrongPortalTitle);
     await renderAt("/id/dashboard", "id");
     expect(container.textContent).toContain(resources.id.portals.portalShell.wrongPortalTitle);
     const btn = Array.from(container.querySelectorAll("button")).find((b) =>
