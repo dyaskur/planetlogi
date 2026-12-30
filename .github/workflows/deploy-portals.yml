@@ -1,0 +1,500 @@
+name: Deploy Isolated Web Portals to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "scripts/ci/detect-changed-tracks.mjs"
+      - "scripts/ci/verify-web-portals.mjs"
+      - "scripts/ci/validate-portal-deploy.mjs"
+      - "package.json"
+      - "turbo.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-portals.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "packages/**"
+      - "scripts/ci/detect-changed-tracks.mjs"
+      - "scripts/ci/verify-web-portals.mjs"
+      - "scripts/ci/validate-portal-deploy.mjs"
+      - "package.json"
+      - "turbo.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-portals.yml"
+  workflow_dispatch:
+    inputs:
+      portal:
+        description: "Portal target to deploy (all, public, student, parent, teacher)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - public
+          - student
+          - parent
+          - teacher
+
+permissions:
+  contents: read
+  deployments: write
+  pull-requests: write
+
+jobs:
+  changes:
+    name: Detect Affected Portals
+    runs-on: ubuntu-latest
+    outputs:
+      portal_public: ${{ steps.filter.outputs.portal_public }}
+      portal_student: ${{ steps.filter.outputs.portal_student }}
+      portal_parent: ${{ steps.filter.outputs.portal_parent }}
+      portal_teacher: ${{ steps.filter.outputs.portal_teacher }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Classify changed paths
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        run: node scripts/ci/detect-changed-tracks.mjs
+
+  deploy-portal-public:
+    name: Deploy Public Portal
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      ((github.event_name == 'workflow_dispatch' && (inputs.portal == 'all' || inputs.portal == 'public')) ||
+       (github.event_name != 'workflow_dispatch' && needs.changes.outputs.portal_public == 'true'))
+    concurrency:
+      group: deploy-portal-public-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check public portal provisioning
+        id: check
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_PUBLIC_PAGES_PROJECT }}
+          SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_PROJECT" ] || [ -z "$SITE_ORIGIN" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Public portal target (CF_PUBLIC_PAGES_PROJECT / PUBLIC_SITE_ORIGIN) not provisioned yet; skipping deploy."
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Validate public portal deploy config
+        id: target
+        if: steps.check.outputs.configured == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CF_PROJECT: ${{ vars.CF_PUBLIC_PAGES_PROJECT }}
+          CF_WEB_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          CF_SIBLING_PROJECTS: ${{ vars.CF_STUDENT_PAGES_PROJECT }},${{ vars.CF_PARENT_PAGES_PROJECT }},${{ vars.CF_TEACHER_PAGES_PROJECT }},${{ vars.CF_ADMIN_PAGES_PROJECT || 'planetlogi-admin' }}
+          PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            MODE="preview"
+            BRANCH="pr-${PR_NUMBER}"
+            SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
+          else
+            MODE="production"
+            BRANCH="main"
+            SITE_ORIGIN="$PUBLIC_SITE_ORIGIN"
+          fi
+          PORTAL_NAME=public DEPLOY_MODE="$MODE" PORTAL_SITE_ORIGIN="$SITE_ORIGIN" node scripts/ci/validate-portal-deploy.mjs
+          {
+            echo "mode=${MODE}"
+            echo "branch=${BRANCH}"
+            echo "site_origin=${SITE_ORIGIN}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Install, build, verify, and archive rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        env:
+          DEPLOY_MODE: ${{ steps.target.outputs.mode }}
+          SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
+          VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
+          VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build:public --filter=@planetlogi/web...
+          if [ "$DEPLOY_MODE" = "preview" ]; then
+            node -e 'const fs = require("node:fs"); const p = "apps/web/dist-portals/public/_headers"; const s = fs.readFileSync(p, "utf8"); if (!/x-robots-tag:\s*noindex/i.test(s)) { const next = /^\/\*\s*$/m.test(s) ? s.replace(/^(\/\*\s*)$/m, "$1\n  X-Robots-Tag: noindex, nofollow") : `${s.trimEnd()}\n  X-Robots-Tag: noindex, nofollow\n`; fs.writeFileSync(p, next, "utf8"); }'
+            node scripts/ci/verify-web-portals.mjs --portal public --audit-modules --allow-preview-noindex --write-manifest apps/web/portal-artifacts/public-rollback.json
+          else
+            node scripts/ci/verify-web-portals.mjs --portal public --audit-modules --write-manifest apps/web/portal-artifacts/public-rollback.json
+          fi
+      - name: Upload rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-public-bundle-${{ github.sha }}
+          path: |
+            apps/web/dist-portals/public
+            apps/web/portal-artifacts/public-rollback.json
+          retention-days: 30
+      - name: Deploy public portal
+        if: steps.check.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_PUBLIC_PAGES_PROJECT }}
+          CF_BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/public \
+            --project-name="$CF_PROJECT" \
+            --branch="$CF_BRANCH" \
+            --commit-hash="${{ github.sha }}"
+
+  deploy-portal-student:
+    name: Deploy Student Portal
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      ((github.event_name == 'workflow_dispatch' && (inputs.portal == 'all' || inputs.portal == 'student')) ||
+       (github.event_name != 'workflow_dispatch' && needs.changes.outputs.portal_student == 'true'))
+    concurrency:
+      group: deploy-portal-student-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check student portal provisioning
+        id: check
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_STUDENT_PAGES_PROJECT }}
+          SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
+          API_UPSTREAM: ${{ vars.STUDENT_API_UPSTREAM_ORIGIN }}
+          PREVIEW_API_UPSTREAM: ${{ vars.STUDENT_PREVIEW_API_UPSTREAM_ORIGIN }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_PROJECT" ] || [ -z "$SITE_ORIGIN" ] || [ -z "$API_UPSTREAM" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Student portal target not provisioned yet; skipping deploy."
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -z "$PREVIEW_API_UPSTREAM" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::STUDENT_PREVIEW_API_UPSTREAM_ORIGIN not configured; skipping isolated student preview deploy."
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Validate student portal deploy config
+        id: target
+        if: steps.check.outputs.configured == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CF_PROJECT: ${{ vars.CF_STUDENT_PAGES_PROJECT }}
+          CF_WEB_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          CF_SIBLING_PROJECTS: ${{ vars.CF_PUBLIC_PAGES_PROJECT }},${{ vars.CF_PARENT_PAGES_PROJECT }},${{ vars.CF_TEACHER_PAGES_PROJECT }},${{ vars.CF_ADMIN_PAGES_PROJECT || 'planetlogi-admin' }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_PREVIEW_API_UPSTREAM_ORIGIN }}
+          STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            MODE="preview"
+            BRANCH="pr-${PR_NUMBER}"
+            SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
+          else
+            MODE="production"
+            BRANCH="main"
+            SITE_ORIGIN="$STUDENT_SITE_ORIGIN"
+          fi
+          PORTAL_NAME=student DEPLOY_MODE="$MODE" PORTAL_SITE_ORIGIN="$SITE_ORIGIN" node scripts/ci/validate-portal-deploy.mjs
+          {
+            echo "mode=${MODE}"
+            echo "branch=${BRANCH}"
+            echo "site_origin=${SITE_ORIGIN}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Install, build, verify, and archive rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        env:
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
+          VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
+          VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build:student --filter=@planetlogi/web...
+          node scripts/ci/verify-web-portals.mjs --portal student --audit-modules --write-manifest apps/web/portal-artifacts/student-rollback.json
+      - name: Upload rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-student-bundle-${{ github.sha }}
+          path: |
+            apps/web/dist-portals/student
+            apps/web/portal-artifacts/student-rollback.json
+          retention-days: 30
+      - name: Deploy student portal
+        if: steps.check.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_STUDENT_PAGES_PROJECT }}
+          CF_BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/student \
+            --project-name="$CF_PROJECT" \
+            --branch="$CF_BRANCH" \
+            --commit-hash="${{ github.sha }}"
+
+  deploy-portal-parent:
+    name: Deploy Parent Portal
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      ((github.event_name == 'workflow_dispatch' && (inputs.portal == 'all' || inputs.portal == 'parent')) ||
+       (github.event_name != 'workflow_dispatch' && needs.changes.outputs.portal_parent == 'true'))
+    concurrency:
+      group: deploy-portal-parent-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check parent portal provisioning
+        id: check
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_PARENT_PAGES_PROJECT }}
+          SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
+          API_UPSTREAM: ${{ vars.PARENT_API_UPSTREAM_ORIGIN }}
+          PREVIEW_API_UPSTREAM: ${{ vars.PARENT_PREVIEW_API_UPSTREAM_ORIGIN }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_PROJECT" ] || [ -z "$SITE_ORIGIN" ] || [ -z "$API_UPSTREAM" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Parent portal target not provisioned yet; skipping deploy."
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -z "$PREVIEW_API_UPSTREAM" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::PARENT_PREVIEW_API_UPSTREAM_ORIGIN not configured; skipping isolated parent preview deploy."
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Validate parent portal deploy config
+        id: target
+        if: steps.check.outputs.configured == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CF_PROJECT: ${{ vars.CF_PARENT_PAGES_PROJECT }}
+          CF_WEB_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          CF_SIBLING_PROJECTS: ${{ vars.CF_PUBLIC_PAGES_PROJECT }},${{ vars.CF_STUDENT_PAGES_PROJECT }},${{ vars.CF_TEACHER_PAGES_PROJECT }},${{ vars.CF_ADMIN_PAGES_PROJECT || 'planetlogi-admin' }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.PARENT_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.PARENT_PREVIEW_API_UPSTREAM_ORIGIN }}
+          PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            MODE="preview"
+            BRANCH="pr-${PR_NUMBER}"
+            SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
+          else
+            MODE="production"
+            BRANCH="main"
+            SITE_ORIGIN="$PARENT_SITE_ORIGIN"
+          fi
+          PORTAL_NAME=parent DEPLOY_MODE="$MODE" PORTAL_SITE_ORIGIN="$SITE_ORIGIN" node scripts/ci/validate-portal-deploy.mjs
+          {
+            echo "mode=${MODE}"
+            echo "branch=${BRANCH}"
+            echo "site_origin=${SITE_ORIGIN}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Install, build, verify, and archive rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        env:
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
+          VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
+          VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build:parent --filter=@planetlogi/web...
+          node scripts/ci/verify-web-portals.mjs --portal parent --audit-modules --write-manifest apps/web/portal-artifacts/parent-rollback.json
+      - name: Upload rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-parent-bundle-${{ github.sha }}
+          path: |
+            apps/web/dist-portals/parent
+            apps/web/portal-artifacts/parent-rollback.json
+          retention-days: 30
+      - name: Deploy parent portal
+        if: steps.check.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_PARENT_PAGES_PROJECT }}
+          CF_BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/parent \
+            --project-name="$CF_PROJECT" \
+            --branch="$CF_BRANCH" \
+            --commit-hash="${{ github.sha }}"
+
+  deploy-portal-teacher:
+    name: Deploy Teacher Portal
+    needs: changes
+    if: >-
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      ((github.event_name == 'workflow_dispatch' && (inputs.portal == 'all' || inputs.portal == 'teacher')) ||
+       (github.event_name != 'workflow_dispatch' && needs.changes.outputs.portal_teacher == 'true'))
+    concurrency:
+      group: deploy-portal-teacher-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check teacher portal provisioning
+        id: check
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_TEACHER_PAGES_PROJECT }}
+          SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
+          API_UPSTREAM: ${{ vars.TEACHER_API_UPSTREAM_ORIGIN }}
+          PREVIEW_API_UPSTREAM: ${{ vars.TEACHER_PREVIEW_API_UPSTREAM_ORIGIN }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_PROJECT" ] || [ -z "$SITE_ORIGIN" ] || [ -z "$API_UPSTREAM" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Teacher portal target not provisioned yet; skipping deploy."
+            exit 0
+          fi
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -z "$PREVIEW_API_UPSTREAM" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::TEACHER_PREVIEW_API_UPSTREAM_ORIGIN not configured; skipping isolated teacher preview deploy."
+            exit 0
+          fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        if: steps.check.outputs.configured == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.configured == 'true'
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Validate teacher portal deploy config
+        id: target
+        if: steps.check.outputs.configured == 'true'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          CF_PROJECT: ${{ vars.CF_TEACHER_PAGES_PROJECT }}
+          CF_WEB_PAGES_PROJECT: ${{ vars.CF_PAGES_PROJECT || 'planetlogi' }}
+          CF_SIBLING_PROJECTS: ${{ vars.CF_PUBLIC_PAGES_PROJECT }},${{ vars.CF_STUDENT_PAGES_PROJECT }},${{ vars.CF_PARENT_PAGES_PROJECT }},${{ vars.CF_ADMIN_PAGES_PROJECT || 'planetlogi-admin' }}
+          PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_API_UPSTREAM_ORIGIN }}
+          PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_PREVIEW_API_UPSTREAM_ORIGIN }}
+          TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            MODE="preview"
+            BRANCH="pr-${PR_NUMBER}"
+            SITE_ORIGIN="https://${BRANCH}.${CF_PROJECT}.pages.dev"
+          else
+            MODE="production"
+            BRANCH="main"
+            SITE_ORIGIN="$TEACHER_SITE_ORIGIN"
+          fi
+          PORTAL_NAME=teacher DEPLOY_MODE="$MODE" PORTAL_SITE_ORIGIN="$SITE_ORIGIN" node scripts/ci/validate-portal-deploy.mjs
+          {
+            echo "mode=${MODE}"
+            echo "branch=${BRANCH}"
+            echo "site_origin=${SITE_ORIGIN}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Install, build, verify, and archive rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        env:
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL }}
+          VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
+          VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec turbo run build:teacher --filter=@planetlogi/web...
+          node scripts/ci/verify-web-portals.mjs --portal teacher --audit-modules --write-manifest apps/web/portal-artifacts/teacher-rollback.json
+      - name: Upload rollback bundle
+        if: steps.check.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: portal-teacher-bundle-${{ github.sha }}
+          path: |
+            apps/web/dist-portals/teacher
+            apps/web/portal-artifacts/teacher-rollback.json
+          retention-days: 30
+      - name: Deploy teacher portal
+        if: steps.check.outputs.configured == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ vars.CF_TEACHER_PAGES_PROJECT }}
+          CF_BRANCH: ${{ steps.target.outputs.branch }}
+        run: |
+          pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/teacher \
+            --project-name="$CF_PROJECT" \
+            --branch="$CF_BRANCH" \
+            --commit-hash="${{ github.sha }}"

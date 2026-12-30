@@ -1,3 +1,4 @@
 # Review the new portal and the shared session implementation.
 /apps/admin/ @dyaskur
+/apps/web/src/portals/ @dyaskur
 /packages/auth/ @dyaskur

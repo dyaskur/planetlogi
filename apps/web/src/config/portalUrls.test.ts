@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { buildPortalUrl, resolvePortalOrigin } from "./portalUrls";
+
+describe("portalUrls", () => {
+  it("resolves distinct loopback dev defaults when unset in dev", () => {
+    expect(resolvePortalOrigin("public", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
+      "http://localhost:5175"
+    );
+    expect(resolvePortalOrigin("student", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
+      "http://localhost:5176"
+    );
+    expect(resolvePortalOrigin("parent", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
+      "http://localhost:5177"
+    );
+    expect(resolvePortalOrigin("teacher", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
+      "http://localhost:5178"
+    );
+    expect(resolvePortalOrigin("admin", { isDev: true, rawEnv: "", currentOrigin: "http://localhost:5173" })).toBe(
+      "http://127.0.0.1:5174"
+    );
+  });
+
+  it("fails closed in production when missing or malformed", () => {
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: "" })).toBeNull();
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: "http://parent.planetlogi.example" })).toBeNull();
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: " https://parent.planetlogi.example" })).toBeNull();
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: "https://parent.planetlogi.example." })).toBeNull();
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: "https://parent.planetlogi.example/en" })).toBeNull();
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: "https://parent.planetlogi.example?x=1" })).toBeNull();
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: "https://user:pass@parent.planetlogi.example" })).toBeNull();
+    expect(resolvePortalOrigin("parent", { isDev: false, rawEnv: "https://parent.planetlogi.example\n" })).toBeNull();
+  });
+
+  it("rejects self-origin loops", () => {
+    expect(
+      resolvePortalOrigin("parent", {
+        isDev: false,
+        rawEnv: "https://parent.planetlogi.example",
+        currentOrigin: "https://parent.planetlogi.example",
+      })
+    ).toBeNull();
+  });
+
+  it("builds allowlisted locale-scoped portal URLs in both en and id", () => {
+    expect(
+      buildPortalUrl("parent", "en", "register", {
+        isDev: false,
+        rawEnv: "https://parent.planetlogi.example",
+        currentOrigin: "https://planetlogi.example",
+      })
+    ).toBe("https://parent.planetlogi.example/en/register");
+    expect(
+      buildPortalUrl("student", "id", "home", {
+        isDev: false,
+        rawEnv: "https://learn.planetlogi.example/",
+        currentOrigin: "https://planetlogi.example",
+      })
+    ).toBe("https://learn.planetlogi.example/id");
+    expect(
+      buildPortalUrl("teacher", "id", "login", {
+        isDev: false,
+        rawEnv: "https://teacher.planetlogi.example",
+        currentOrigin: "https://planetlogi.example",
+      })
+    ).toBe("https://teacher.planetlogi.example/id/login");
+    expect(
+      buildPortalUrl("admin", "en", "home", {
+        isDev: false,
+        rawEnv: "https://admin.planetlogi.example",
+        currentOrigin: "https://planetlogi.example",
+      })
+    ).toBe("https://admin.planetlogi.example/en");
+  });
+});

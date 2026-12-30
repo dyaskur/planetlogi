@@ -1,7 +1,14 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QueryObserver } from "@tanstack/react-query";
 import { ApiError, createApiClient, type Principal } from "@planetlogi/api-client";
-import { apiClient, currentSessionGeneration, useAuthStore } from "./authStore";
+import {
+  apiClient,
+  clearAccountScopedQueries,
+  configureWebSessionPolicy,
+  currentSessionGeneration,
+  getWebSessionPolicy,
+  useAuthStore,
+} from "./authStore";
 import { queryClient } from "./queryClient";
 
 const demoStudent: Principal = {
@@ -26,6 +33,7 @@ describe("useAuthStore session resilience", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     queryClient.clear();
+    configureWebSessionPolicy({});
     useAuthStore.setState({
       user: null,
       hydrated: false,
@@ -826,4 +834,79 @@ describe("useAuthStore session resilience", () => {
       queryClient.removeQueries({ queryKey });
     }
   });
+});
+
+describe("web session policy expiry eviction", () => {
+  beforeEach(() => {
+    queryClient.clear();
+    configureWebSessionPolicy({});
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    configureWebSessionPolicy({});
+  });
+
+  it("defaults to combined web policy preserving observed assignment-detail", () => {
+    expect(getWebSessionPolicy()).toEqual({
+      portal: "all",
+      preserveObservedAssignmentDetailOnExpiry: true,
+      clearAllQueriesOnExpiry: false,
+    });
+  });
+
+  it("student policy preserves actively observed assignment-detail but clears private queries", () => {
+    configureWebSessionPolicy({
+      portal: "student",
+      preserveObservedAssignmentDetailOnExpiry: true,
+      clearAllQueriesOnExpiry: false,
+    });
+
+    queryClient.setQueryData(["parent-overview", "u1"], { secret: true });
+    queryClient.setQueryData(["assignment-detail", "u1", "a1", "en"], { id: "a1" });
+    queryClient.setQueryData(["public-catalog"], { plans: [] });
+    const observer = new QueryObserver(queryClient, {
+      queryKey: ["assignment-detail", "u1", "a1", "en"],
+      enabled: false,
+    });
+    const unsubscribe = observer.subscribe(() => {});
+
+    try {
+      clearAccountScopedQueries();
+      expect(queryClient.getQueryData(["parent-overview", "u1"])).toBeUndefined();
+      expect(queryClient.getQueryData(["assignment-detail", "u1", "a1", "en"])).toEqual({ id: "a1" });
+      expect(queryClient.getQueryData(["public-catalog"])).toEqual({ plans: [] });
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it.each(["parent", "teacher", "public"] as const)(
+    "%s policy clears all cached queries on expiry",
+    (portal) => {
+      configureWebSessionPolicy({
+        portal,
+        preserveObservedAssignmentDetailOnExpiry: false,
+        clearAllQueriesOnExpiry: true,
+      });
+
+      queryClient.setQueryData(["parent-overview", "u1"], { secret: true });
+      queryClient.setQueryData(["assignment-detail", "u1", "a1", "en"], { id: "a1" });
+      queryClient.setQueryData(["public-catalog"], { plans: [] });
+      const observer = new QueryObserver(queryClient, {
+        queryKey: ["assignment-detail", "u1", "a1", "en"],
+        enabled: false,
+      });
+      const unsubscribe = observer.subscribe(() => {});
+
+      try {
+        clearAccountScopedQueries();
+        expect(queryClient.getQueryData(["parent-overview", "u1"])).toBeUndefined();
+        expect(queryClient.getQueryData(["assignment-detail", "u1", "a1", "en"])).toBeUndefined();
+        expect(queryClient.getQueryData(["public-catalog"])).toBeUndefined();
+      } finally {
+        unsubscribe();
+      }
+    }
+  );
 });

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
 import { formatShortDate, type Locale } from "@planetlogi/i18n";
+import { buildPortalUrl } from "../../../config/portalUrls";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "./downloadCsv";
 import { bestScoreText } from "./bestScore";
@@ -58,9 +59,11 @@ function tierBadgeClass(tier: string): string {
 export function StudentReportCardPrintPage({
   locale,
   search,
+  portalMode = "all",
 }: {
   locale: Locale;
   search: StudentReportPrintSearch;
+  portalMode?: "all" | "student" | "parent";
 }) {
   const { t } = useTranslation(["reports", "common", "training"]);
   const account = useAccountScope();
@@ -69,6 +72,8 @@ export function StudentReportCardPrintPage({
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const privateAccessBlocked = sessionExpired || (hydrated && !user);
   const canLoadReport = Boolean(user) && !sessionExpired;
+  const studentPortalUrl =
+    portalMode === "parent" ? buildPortalUrl("student", locale, "home") : null;
   const [downloading, setDownloading] = useState(false);
   const [exportErr, setExportErr] = useState<string | null>(null);
   const [exportOk, setExportOk] = useState(false);
@@ -76,7 +81,14 @@ export function StudentReportCardPrintPage({
   const curriculum = search.curriculum ?? "ALL";
   const grade = search.grade ?? 0;
   const childId = search.childId;
-  const backTo = search.from === "parent" || user?.role === "PARENT" ? "/$locale/parent" : "/$locale/report";
+  const backTo =
+    portalMode === "student"
+      ? "/$locale/report"
+      : portalMode === "parent"
+        ? "/$locale/parent"
+        : search.from === "parent" || user?.role === "PARENT"
+          ? "/$locale/parent"
+          : "/$locale/report";
   const backLabel =
     backTo === "/$locale/parent"
       ? t("reports:actions.backToParent")
@@ -469,17 +481,39 @@ export function StudentReportCardPrintPage({
                         {t("reports:studentCard.lessonProgress", { pct: lesson.completionPct })}
                       </p>
                     </div>
-                    <Link
-                      to="/$locale/academy"
-                      params={{ locale }}
-                      search={{ grade: lesson.grade, lesson: lesson.lessonCode }}
-                      className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-indigo-700 bg-white px-3 text-xs font-bold text-indigo-900 hover:bg-indigo-50 print:hidden"
-                    >
-                      {t("reports:studentCard.openLesson")}
-                    </Link>
-                    <span className="hidden font-mono text-[10px] text-slate-600 print:inline">
-                      {lesson.lessonCode}
-                    </span>
+                    {portalMode === "parent" ? (
+                      studentPortalUrl ? (
+                        <>
+                          <a
+                            href={studentPortalUrl}
+                            className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-indigo-700 bg-white px-3 text-xs font-bold text-indigo-900 hover:bg-indigo-50 print:hidden"
+                          >
+                            {t("reports:studentCard.openLesson")}
+                          </a>
+                          <span className="hidden font-mono text-[10px] text-slate-600 print:inline">
+                            {lesson.lessonCode}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="font-mono text-[10px] text-slate-600">
+                          {lesson.lessonCode}
+                        </span>
+                      )
+                    ) : (
+                      <>
+                        <Link
+                          to="/$locale/academy"
+                          params={{ locale }}
+                          search={{ grade: lesson.grade, lesson: lesson.lessonCode }}
+                          className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-indigo-700 bg-white px-3 text-xs font-bold text-indigo-900 hover:bg-indigo-50 print:hidden"
+                        >
+                          {t("reports:studentCard.openLesson")}
+                        </Link>
+                        <span className="hidden font-mono text-[10px] text-slate-600 print:inline">
+                          {lesson.lessonCode}
+                        </span>
+                      </>
+                    )}
                   </li>
                 ))}
               </ol>

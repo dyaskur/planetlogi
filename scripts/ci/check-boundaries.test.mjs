@@ -259,3 +259,87 @@ test("matches Node exports semantics for wildcards, strings, arrays, null maps a
     "apps/web/src/exports.ts:12 @planetlogi/cond-pkg/src/secret — private package path",
   ]);
 });
+
+test("enforces web portal import boundaries across portals, shared code, routes, and brain-games", (t) => {
+  const { root, put } = fixture(t);
+  put("packages/brain-games/package.json", JSON.stringify({
+    name: "@planetlogi/brain-games",
+    exports: { ".": "./src/index.ts" },
+  }));
+  put("packages/brain-games/src/index.ts", "export const game = {};");
+  put("apps/web/src/portals/shared/shell.ts", "export const shell = {};");
+  put("apps/web/src/portals/public/entry.ts", "export const pub = {};");
+  put("apps/web/src/portals/student/entry.ts", "export const stu = {};");
+  put("apps/web/src/portals/parent/entry.ts", "export const par = {};");
+  put("apps/web/src/portals/teacher/entry.ts", "export const tch = {};");
+  put("apps/web/src/routes/$locale/parent/ParentPortalPage.tsx", "export const P = () => null;");
+  put("apps/web/src/routes/$locale/teacher/TeacherPortalPage.tsx", "export const T = () => null;");
+  put("apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx", "export const B = () => null;");
+  put("apps/web/src/routes/$locale/assignments/AssignmentsPage.tsx", "export const A = () => null;");
+  put("apps/web/src/routes/$locale/(marketing)/LandingPage.tsx", "export const L = () => null;");
+  put("apps/web/src/routes/$locale/pricing/PricingPage.tsx", "export const Pr = () => null;");
+  put("apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx", "export const Lb = () => null;");
+  put("apps/web/src/routes/$locale/report/ReportPage.tsx", "export const R = () => null;");
+  put("apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx", "export const SRP = () => null;");
+
+  put("apps/web/src/portals/parent/bad.ts", [
+    'import "../shared/shell";',
+    'import "../../routes/$locale/parent/ParentPortalPage";',
+    'import "../../routes/$locale/assignments/AssignmentsPage";',
+    'import "../../routes/$locale/report/StudentReportCardPrintPage";',
+    'import "../student/entry";',
+    'import "../../routes/$locale/teacher/TeacherPortalPage";',
+    'import "../../routes/$locale/brain-galaxy/BrainGalaxyPage";',
+    'import "../../routes/$locale/report/ReportPage";',
+    'import "../../routes/$locale/leaderboard/LeaderboardPage";',
+    'import "@planetlogi/brain-games";',
+    'const g = import.meta.glob("../teacher/*.ts");',
+  ].join("\n"));
+
+  put("apps/web/src/portals/public/bad.ts", [
+    'import "../../routes/$locale/(marketing)/LandingPage";',
+    'import "../../routes/$locale/pricing/PricingPage";',
+    'import "../../routes/$locale/assignments/AssignmentsPage";',
+    'import "@planetlogi/brain-games";',
+  ].join("\n"));
+
+  put("apps/web/src/portals/student/ok-and-bad.ts", [
+    'import "@planetlogi/brain-games";',
+    'import "../../routes/$locale/brain-galaxy/BrainGalaxyPage";',
+    'import "../../routes/$locale/parent/ParentPortalPage";',
+    'import "../parent/entry";',
+  ].join("\n"));
+
+  put("apps/web/src/portals/teacher/bad.ts", [
+    'import "../../routes/$locale/teacher/TeacherPortalPage";',
+    'import "../../routes/$locale/assignments/AssignmentsPage";',
+    'import "../../routes/$locale/report/StudentReportCardPrintPage";',
+    'import "../../routes/$locale/leaderboard/LeaderboardPage";',
+    'import "../../routes/$locale/pricing/PricingPage";',
+    'import "@planetlogi/brain-games";',
+  ].join("\n"));
+
+  put("apps/web/src/portals/shared/bad.ts", 'import "../parent/entry";');
+  put("apps/web/src/routes/$locale/pricing/bad.ts", 'import "../../../portals/public/entry";');
+
+  assert.deepEqual(checkBoundaries(root), [
+    "apps/web/src/portals/parent/bad.ts:5 ../student/entry — cannot import another web portal",
+    "apps/web/src/portals/parent/bad.ts:6 ../../routes/$locale/teacher/TeacherPortalPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/parent/bad.ts:7 ../../routes/$locale/brain-galaxy/BrainGalaxyPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/parent/bad.ts:8 ../../routes/$locale/report/ReportPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/parent/bad.ts:9 ../../routes/$locale/leaderboard/LeaderboardPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/parent/bad.ts:10 @planetlogi/brain-games — portal cannot import @planetlogi/brain-games",
+    "apps/web/src/portals/parent/bad.ts:11 ../teacher/*.ts — cannot import another web portal",
+    "apps/web/src/portals/public/bad.ts:3 ../../routes/$locale/assignments/AssignmentsPage — portal cannot import private route outside its ownership",
+    "apps/web/src/portals/public/bad.ts:4 @planetlogi/brain-games — portal cannot import @planetlogi/brain-games",
+    "apps/web/src/portals/shared/bad.ts:1 ../parent/entry — shared portal code cannot import a specific portal",
+    "apps/web/src/portals/student/ok-and-bad.ts:3 ../../routes/$locale/parent/ParentPortalPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/student/ok-and-bad.ts:4 ../parent/entry — cannot import another web portal",
+    "apps/web/src/portals/teacher/bad.ts:2 ../../routes/$locale/assignments/AssignmentsPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/teacher/bad.ts:3 ../../routes/$locale/report/StudentReportCardPrintPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/teacher/bad.ts:4 ../../routes/$locale/leaderboard/LeaderboardPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/teacher/bad.ts:5 ../../routes/$locale/pricing/PricingPage — portal cannot import route owned by another portal",
+    "apps/web/src/portals/teacher/bad.ts:6 @planetlogi/brain-games — portal cannot import @planetlogi/brain-games",
+    "apps/web/src/routes/$locale/pricing/bad.ts:1 ../../../portals/public/entry — cannot import portal-specific entry code",
+  ]);
+});

@@ -401,5 +401,78 @@
     "reissueCredentialFor": "Terbitkan ulang sandi sementara untuk {{name}}",
     "reissueCredentialSuccess": "Sandi sementara baru diterbitkan untuk {{name}}. Ditampilkan satu kali di tab Slip Login.",
     "reissueCredentialError": "Sandi sementara tidak dapat diterbitkan ulang. Silakan coba lagi."
+  },
+  "portalShell": {
+    "publicBadge": "Situs Publik",
+    "studentBadge": "Portal Siswa",
+    "parentBadge": "Portal Orang Tua",
+    "teacherBadge": "Portal Guru",
+    "learnTitle": "PlanetLogi Learn",
+    "parentTitle": "PlanetLogi Parent",
+    "teacherTitle": "PlanetLogi Teacher",
+    "publicTitle": "PlanetLogi",
+    "overview": "Ringkasan",
+    "assignments": "Tugas",
+    "settings": "Pengaturan",
+    "subscription": "Langganan",
+    "classes": "Kelas",
+    "help": "Bantuan",
+    "whatsNew": "Apa yang Baru",
+    "pricing": "Harga",
+    "leaderboard": "Papan Peringkat",
+    "portals": "Portal",
+    "signIn": "Masuk",
+    "signOut": "Keluar",
+    "openMenu": "Buka menu navigasi",
+    "closeMenu": "Tutup menu navigasi",
+    "switchAccount": "Keluar & Ganti Akun",
+    "wrongPortalTitle": "Akun ini untuk portal yang berbeda",
+    "wrongPortalBody": "Anda masuk sebagai {{role}} di {{portal}}. Keluar untuk mengganti akun, atau buka portal yang sesuai.",
+    "wrongPortalStudentHint": "Siswa masuk di PlanetLogi Learn untuk mengakses misi, pelajaran, dan gim.",
+    "wrongPortalParentHint": "Orang tua masuk di PlanetLogi Parent untuk mengelola anak, tugas, dan laporan.",
+    "wrongPortalTeacherHint": "Guru dan admin sekolah masuk di PlanetLogi Teacher untuk mengelola kelas dan daftar siswa.",
+    "openExpectedPortal": "Buka {{portal}}",
+    "openAdminPortal": "Buka CMS Admin",
+    "backToLanding": "Kembali ke PlanetLogi",
+    "registerParent": "Buat akun orang tua",
+    "parentRegistrationNote": "Akun orang tua dibuat melalui PlanetLogi Parent.",
+    "teacherOnboardingNote": "Akun guru dan admin sekolah dibuat oleh administrator sekolah Anda.",
+    "offlineNotice": "Anda sedang offline. Sambungkan kembali untuk menyinkronkan perubahan.",
+    "sessionExpiredTitle": "Sesi berakhir"
+  },
+  "portalChooser": {
+    "badge": "Pilih Portal",
+    "title": "Mau menuju ke portal mana?",
+    "subtitle": "Setiap portal PlanetLogi menggunakan proses masuk tersendiri agar sesi keluarga dan staf tetap terpisah rapi.",
+    "ambiguousNotice": "Tautan lama ini dapat merujuk ke lebih dari satu portal. Pilih portal sesuai akun Anda untuk melanjutkan.",
+    "selectPrompt": "Pilih salah satu portal di bawah:",
+    "continueLabel": "Lanjutkan",
+    "unavailableNote": "Alamat portal ini belum dikonfigurasi pada build ini.",
+    "cards": {
+      "student": {
+        "title": "PlanetLogi Learn",
+        "audience": "Siswa (Kelas 1–6)",
+        "subtitle": "Orbit Harian, Akademi Antariksa, Latihan Galaksi, Galaksi Otak, kuis, dan Duel Bintang.",
+        "cta": "Buka Portal Siswa"
+      },
+      "parent": {
+        "title": "PlanetLogi Parent",
+        "audience": "Orang Tua & Wali",
+        "subtitle": "Buat akun keluarga, tautkan anak, kirim tugas, lihat laporan, dan atur kontrol sehat.",
+        "cta": "Buka Portal Orang Tua"
+      },
+      "teacher": {
+        "title": "PlanetLogi Teacher",
+        "audience": "Guru & Admin Sekolah",
+        "subtitle": "Kelola kelas, impor daftar siswa, lihat peta penguasaan, kirim tugas kelas, dan cetak laporan.",
+        "cta": "Buka Portal Guru"
+      },
+      "admin": {
+        "title": "PlanetLogi Admin",
+        "audience": "Staf Platform",
+        "subtitle": "CMS konten, tiket bantuan, triase masukan, dan onboarding sekolah di host admin terpisah.",
+        "cta": "Buka Portal Admin"
+      }
+    }
   }
 }

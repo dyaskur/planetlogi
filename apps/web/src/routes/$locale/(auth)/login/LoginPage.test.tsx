@@ -23,9 +23,13 @@ const { mockLogin, mockGetLiveFeed, mockNavigateToAdminPortal, mockSetUser } = v
   mockSetUser: vi.fn(),
 }));
 
-vi.mock("../../../../config/adminUrl", () => ({
-  navigateToAdminPortal: mockNavigateToAdminPortal,
-}));
+vi.mock("../../../../config/adminUrl", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../../config/adminUrl")>();
+  return {
+    ...actual,
+    navigateToAdminPortal: mockNavigateToAdminPortal,
+  };
+});
 
 vi.mock("../../../../i18n/init", () => ({
   setAppLocale: vi.fn(async () => {}),

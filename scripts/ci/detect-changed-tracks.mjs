@@ -3,18 +3,59 @@ import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
+const STUDENT_ONLY_ROUTE_PREFIXES = [
+  "apps/web/src/routes/$locale/dashboard/",
+  "apps/web/src/routes/$locale/daily-orbit/",
+  "apps/web/src/routes/$locale/streak/",
+  "apps/web/src/routes/$locale/training/",
+  "apps/web/src/routes/$locale/exp-level/",
+  "apps/web/src/routes/$locale/academy/",
+  "apps/web/src/routes/$locale/astro-quiz/",
+  "apps/web/src/routes/$locale/super-nova/",
+  "apps/web/src/routes/$locale/stories/",
+  "apps/web/src/routes/$locale/astro-buddy/",
+  "apps/web/src/routes/$locale/showcase/",
+  "apps/web/src/routes/$locale/achievement/",
+  "apps/web/src/routes/$locale/star-duels/",
+  "apps/web/src/routes/$locale/star-crew/",
+  "apps/web/src/routes/$locale/events/",
+  "apps/web/src/routes/$locale/brain-galaxy/",
+  "apps/web/src/routes/$locale/report/ReportPage",
+];
+
+function enableAllPortals(tracks) {
+  tracks.web = true;
+  tracks.portalPublic = true;
+  tracks.portalStudent = true;
+  tracks.portalParent = true;
+  tracks.portalTeacher = true;
+}
+
+function enableAll(tracks) {
+  tracks.go = true;
+  tracks.contract = true;
+  tracks.admin = true;
+  enableAllPortals(tracks);
+}
+
 export function classifyChangedPaths(files) {
-  const tracks = { go: false, contract: false, web: false, admin: false };
+  const tracks = {
+    go: false,
+    contract: false,
+    web: false,
+    admin: false,
+    portalPublic: false,
+    portalStudent: false,
+    portalParent: false,
+    portalTeacher: false,
+  };
 
   for (const raw of files) {
     const file = raw.trim();
     if (!file) continue;
 
     if (file === ".github/workflows/ci.yml" || file === "scripts/ci/detect-changed-tracks.mjs") {
-      tracks.go = true;
-      tracks.contract = true;
-      tracks.web = true;
-      tracks.admin = true;
+      enableAll(tracks);
       continue;
     }
 
@@ -31,14 +72,12 @@ export function classifyChangedPaths(files) {
       tracks.go = true;
       tracks.contract = true;
       tracks.web = true;
+      tracks.portalStudent = true;
       continue;
     }
 
     if (file.startsWith("packages/api-client/")) {
-      tracks.go = true;
-      tracks.contract = true;
-      tracks.web = true;
-      tracks.admin = true;
+      enableAll(tracks);
       continue;
     }
 
@@ -57,17 +96,127 @@ export function classifyChangedPaths(files) {
       continue;
     }
 
+    // Isolated portal-specific paths
     if (
-      file.startsWith("apps/web/") ||
+      file.startsWith("apps/web/src/portals/parent/") ||
+      file.startsWith("apps/web/src/routes/$locale/parent/") ||
+      file.startsWith("apps/web/src/routes/$locale/profile-settings/subscription/") ||
+      file.startsWith("apps/web/src/routes/$locale/(auth)/register/")
+    ) {
+      tracks.web = true;
+      tracks.portalParent = true;
+      continue;
+    }
+
+    if (
+      file.startsWith("apps/web/src/portals/teacher/") ||
+      file.startsWith("apps/web/src/routes/$locale/teacher/")
+    ) {
+      tracks.web = true;
+      tracks.portalTeacher = true;
+      continue;
+    }
+
+    if (
+      file.startsWith("apps/web/src/portals/public/") ||
+      file.startsWith("apps/web/src/routes/$locale/(marketing)/") ||
+      file === "apps/web/scripts/prerender-marketing.mjs" ||
+      file.startsWith("apps/web/scripts/admin-redirect-worker") ||
+      file === "scripts/ci/verify-web-admin-redirect-live.mjs" ||
+      file === "scripts/ci/verify-web-admin-redirect-live.test.mjs"
+    ) {
+      tracks.web = true;
+      tracks.portalPublic = true;
+      continue;
+    }
+
+    if (file.startsWith("apps/web/src/components/astro-buddy/")) {
+      tracks.web = true;
+      tracks.portalPublic = true;
+      tracks.portalStudent = true;
+      continue;
+    }
+
+    if (
+      file.startsWith("apps/web/src/portals/student/") ||
       file.startsWith("packages/brain-games/") ||
+      file.startsWith("apps/web/src/components/shell/") ||
+      file.startsWith("apps/web/src/components/ttsAudio") ||
+      STUDENT_ONLY_ROUTE_PREFIXES.some((prefix) => file.startsWith(prefix))
+    ) {
+      tracks.web = true;
+      tracks.portalStudent = true;
+      continue;
+    }
+
+    // Multi-portal shared web modules
+    if (
+      file.startsWith("apps/web/src/routes/$locale/assignments/") ||
+      file.startsWith("apps/web/src/components/question-player/") ||
+      file.startsWith("apps/web/src/routes/$locale/report/StudentReportCardPrintPage") ||
+      file.startsWith("apps/web/src/routes/$locale/report/bestScore")
+    ) {
+      tracks.web = true;
+      tracks.portalStudent = true;
+      tracks.portalParent = true;
+      continue;
+    }
+
+    if (
+      file.startsWith("apps/web/src/routes/$locale/report/downloadCsv") ||
+      file.startsWith("apps/web/src/routes/$locale/profile-settings/") ||
+      file.startsWith("apps/web/src/routes/$locale/help/HelpTicketsPage") ||
+      file.startsWith("apps/web/src/routes/$locale/(auth)/login/") ||
+      file.startsWith("apps/web/src/routes/$locale/(auth)/forgot-password/") ||
+      file.startsWith("apps/web/src/components/auth/")
+    ) {
+      tracks.web = true;
+      tracks.portalStudent = true;
+      tracks.portalParent = true;
+      tracks.portalTeacher = true;
+      continue;
+    }
+
+    if (file.startsWith("apps/web/src/routes/$locale/leaderboard/")) {
+      tracks.web = true;
+      tracks.portalPublic = true;
+      tracks.portalStudent = true;
+      continue;
+    }
+
+    if (file.startsWith("apps/web/src/routes/$locale/pricing/")) {
+      tracks.web = true;
+      tracks.portalPublic = true;
+      tracks.portalStudent = true;
+      tracks.portalParent = true;
+      continue;
+    }
+
+    // Combined legacy web entry/deploy checks (leave isolated portals untouched)
+    if (
+      file === "apps/web/src/main.tsx" ||
+      file === "apps/web/src/router.tsx" ||
+      file === "apps/web/scripts/measure-portal.mjs" ||
       file === ".github/workflows/deploy-web.yml" ||
       file === "scripts/ci/verify-pwa-dist.mjs" ||
-      file === "scripts/ci/verify-web-admin-redirect-live.mjs" ||
-      file === "scripts/ci/verify-web-admin-redirect-live.test.mjs" ||
       file === "tests/e2e/admin-redirect.spec.ts" ||
       file === "tests/e2e/pwa-admin-cutover.spec.ts"
     ) {
       tracks.web = true;
+      continue;
+    }
+
+    // Shared across all 4 web portals (not admin)
+    if (
+      file.startsWith("apps/web/") ||
+      file.startsWith("scripts/ci/verify-web-portals") ||
+      file.startsWith("scripts/ci/validate-portal-deploy") ||
+      file === ".github/workflows/deploy-portals.yml" ||
+      file === "tests/e2e/portal-entries.spec.ts" ||
+      file === "tests/e2e/playwright.family.config.ts" ||
+      file === "tests/e2e/family-global-setup.ts"
+    ) {
+      enableAllPortals(tracks);
       continue;
     }
 
@@ -92,8 +241,8 @@ export function classifyChangedPaths(files) {
       file === "turbo.json" ||
       file === "tsconfig.json"
     ) {
-      tracks.web = true;
       tracks.admin = true;
+      enableAllPortals(tracks);
     }
   }
 
@@ -116,6 +265,10 @@ function writeOutputs(tracks, outputPath) {
     `contract=${tracks.contract}`,
     `web=${tracks.web}`,
     `admin=${tracks.admin}`,
+    `portal_public=${tracks.portalPublic}`,
+    `portal_student=${tracks.portalStudent}`,
+    `portal_parent=${tracks.portalParent}`,
+    `portal_teacher=${tracks.portalTeacher}`,
   ].join("\n");
   if (outputPath) {
     appendFileSync(outputPath, `${lines}\n`, "utf8");
@@ -134,7 +287,19 @@ function main() {
   const outputPath = process.env.GITHUB_OUTPUT;
 
   if (!hasCommit(base)) {
-    writeOutputs({ go: true, contract: true, web: true, admin: true }, outputPath);
+    writeOutputs(
+      {
+        go: true,
+        contract: true,
+        web: true,
+        admin: true,
+        portalPublic: true,
+        portalStudent: true,
+        portalParent: true,
+        portalTeacher: true,
+      },
+      outputPath
+    );
     console.log("Fallback: running all CI jobs.");
     return;
   }

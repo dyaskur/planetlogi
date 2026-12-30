@@ -5,13 +5,22 @@ import { Eye, EyeOff, Globe, Rocket, ShieldCheck, UserPlus } from "lucide-react"
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { ApiError } from "@planetlogi/api-client";
+import { buildPortalUrl } from "../../../../config/portalUrls";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
 
-export function RegisterPage({ locale }: { locale: Locale }) {
+export function RegisterPage({
+  locale,
+  portalMode = "all",
+}: {
+  locale: Locale;
+  portalMode?: "all" | "parent";
+}) {
   const { t } = useTranslation(["auth", "common"]);
   const navigate = useNavigate();
   const setUser = useAuthStore((s) => s.setUser);
+  const publicHomeUrl =
+    portalMode === "all" ? null : buildPortalUrl("public", locale, "home");
 
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -106,15 +115,37 @@ export function RegisterPage({ locale }: { locale: Locale }) {
   return (
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       <div className="mx-auto flex w-full max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
-        <Link to="/$locale/landing" params={{ locale }} className="flex items-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] shadow">
-            <Rocket className="h-5 w-5 text-white" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="text-xl font-extrabold tracking-tight text-white">{t("common:brand")}</p>
-            <p className="text-xs text-slate-300">{t("common:tagline")}</p>
-          </div>
-        </Link>
+        {portalMode === "all" ? (
+          <Link to="/$locale/landing" params={{ locale }} className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] shadow">
+              <Rocket className="h-5 w-5 text-white" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xl font-extrabold tracking-tight text-white">{t("common:brand")}</p>
+              <p className="text-xs text-slate-300">{t("common:tagline")}</p>
+            </div>
+          </Link>
+        ) : publicHomeUrl ? (
+          <a href={publicHomeUrl} className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] shadow">
+              <Rocket className="h-5 w-5 text-white" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xl font-extrabold tracking-tight text-white">{t("common:brand")}</p>
+              <p className="text-xs text-slate-300">{t("common:tagline")}</p>
+            </div>
+          </a>
+        ) : (
+          <Link to="/$locale/login" params={{ locale }} className="flex items-center gap-2.5">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] shadow">
+              <Rocket className="h-5 w-5 text-white" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="text-xl font-extrabold tracking-tight text-white">{t("common:brand")}</p>
+              <p className="text-xs text-slate-300">{t("common:tagline")}</p>
+            </div>
+          </Link>
+        )}
 
         <button
           type="button"

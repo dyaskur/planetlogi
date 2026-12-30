@@ -5,12 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:public": "VITE_PORTAL=public vite --bypass-lock",
+    "dev:student": "VITE_PORTAL=student vite --bypass-lock",
+    "dev:parent": "VITE_PORTAL=parent vite --bypass-lock",
+    "dev:teacher": "VITE_PORTAL=teacher vite --bypass-lock",
     "build": "tsc --noEmit && vite build && node ./scripts/prerender-marketing.mjs",
+    "build:public": "tsc --noEmit && VITE_PORTAL=public vite build && VITE_PORTAL=public node ./scripts/prerender-marketing.mjs",
+    "build:student": "tsc --noEmit && VITE_PORTAL=student vite build",
+    "build:parent": "tsc --noEmit && VITE_PORTAL=parent vite build",
+    "build:teacher": "tsc --noEmit && VITE_PORTAL=teacher vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run --exclude \"scripts/**\"",
-    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+    "clean": "node -e \"for (const d of ['dist', 'dist-portals', 'portal-artifacts']) require('node:fs').rmSync(d, { recursive: true, force: true })\""
   },
   "dependencies": {
     "@planetlogi/api-client": "workspace:*",

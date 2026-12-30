@@ -38,7 +38,7 @@ const webServers = [
 
 export default defineConfig({
   testDir: ".",
-  testIgnore: /admin-(app|cms-durable|session-isolation)\.spec\.ts/,
+  testIgnore: /(?:admin-(app|cms-durable|session-isolation)|portal-entries)\.spec\.ts/,
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,
   use: {

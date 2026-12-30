@@ -17,6 +17,7 @@ import type { NotificationItem } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { buildAdminPortalUrl } from "../../config/adminUrl";
+import { buildPortalUrl } from "../../config/portalUrls";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
 import { confirmLocaleSwitch } from "../../store/navigationGuard";
@@ -25,6 +26,7 @@ import { NotificationList, knownNotifications } from "./NotificationList";
 
 interface TopNavShellProps {
   locale: Locale;
+  portalMode?: "all" | "student";
   children: ReactNode;
 }
 
@@ -43,7 +45,7 @@ const LAUNCHER_APPS = [
   { key: "showcase", path: "showcase", icon: "🏆" },
 ] as const;
 
-export function TopNavShell({ locale, children }: TopNavShellProps) {
+export function TopNavShell({ locale, portalMode = "all", children }: TopNavShellProps) {
   const { t } = useTranslation(["common", "social", "auth"]);
   const qc = useQueryClient();
   const navigate = useNavigate();
@@ -51,6 +53,8 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const { user, hydrated, hydrationError, sessionExpired, logoutError, clearLogoutError, logout } = useAuthStore();
   const isStudent = user?.role === "STUDENT";
   const adminPortalUrl = buildAdminPortalUrl(locale);
+  const parentPortalUrl = portalMode === "student" ? buildPortalUrl("parent", locale, "home") : null;
+  const teacherPortalUrl = portalMode === "student" ? buildPortalUrl("teacher", locale, "home") : null;
 
   const [openMenu, setOpenMenu] = useState<
     "subject" | "notif" | "launcher" | "account" | "overflow" | null
@@ -532,24 +536,48 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                 {openMenu === "account" ? (
                   <div className="fixed inset-x-2 top-[4.25rem] z-50 max-h-[calc(100dvh-5rem)] overflow-y-auto sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 sm:w-56 rounded-2xl border border-indigo-400/25 bg-[#131B3A] p-2 shadow-2xl">
                     {user.role === "PARENT" ? (
-                      <Link
-                        to="/$locale/parent"
-                        params={{ locale }}
-                        onClick={() => setOpenMenu(null)}
-                        className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10 ${focusRing}`}
-                      >
-                        {t("nav.parentPortal")}
-                      </Link>
+                      portalMode === "student" ? (
+                        parentPortalUrl ? (
+                          <a
+                            href={parentPortalUrl}
+                            onClick={() => setOpenMenu(null)}
+                            className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10 ${focusRing}`}
+                          >
+                            {t("nav.parentPortal")}
+                          </a>
+                        ) : null
+                      ) : (
+                        <Link
+                          to="/$locale/parent"
+                          params={{ locale }}
+                          onClick={() => setOpenMenu(null)}
+                          className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-amber-200 hover:bg-white/10 ${focusRing}`}
+                        >
+                          {t("nav.parentPortal")}
+                        </Link>
+                      )
                     ) : null}
                     {user.role === "TEACHER" || user.role === "SCHOOL_ADMIN" || user.role === "ADMIN" ? (
-                      <Link
-                        to="/$locale/teacher"
-                        params={{ locale }}
-                        onClick={() => setOpenMenu(null)}
-                        className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10 ${focusRing}`}
-                      >
-                        {t("nav.teacherPortal")}
-                      </Link>
+                      portalMode === "student" ? (
+                        teacherPortalUrl ? (
+                          <a
+                            href={teacherPortalUrl}
+                            onClick={() => setOpenMenu(null)}
+                            className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10 ${focusRing}`}
+                          >
+                            {t("nav.teacherPortal")}
+                          </a>
+                        ) : null
+                      ) : (
+                        <Link
+                          to="/$locale/teacher"
+                          params={{ locale }}
+                          onClick={() => setOpenMenu(null)}
+                          className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-cyan-200 hover:bg-white/10 ${focusRing}`}
+                        >
+                          {t("nav.teacherPortal")}
+                        </Link>
+                      )
                     ) : null}
                     {user.role === "ADMIN" || user.role === "CONTENT_EDITOR" ? (
                       adminPortalUrl ? (
@@ -574,7 +602,11 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                     {[
                       { label: t("nav.editAvatar"), slug: "astro-buddy" },
                       { label: t("nav.profileSettings"), slug: "profile-settings" },
-                      ...(isStudent ? [{ label: t("apps.showcase"), slug: "showcase" }] : user.role === "PARENT" ? [{ label: t("nav.mySubscription"), slug: "profile-settings/subscription" }] : []),
+                      ...(isStudent
+                        ? [{ label: t("apps.showcase"), slug: "showcase" }]
+                        : user.role === "PARENT" && portalMode !== "student"
+                          ? [{ label: t("nav.mySubscription"), slug: "profile-settings/subscription" }]
+                          : []),
                       { label: t("nav.help"), slug: "help" },
                       { label: t("nav.whatsNew"), slug: "whats-new" },
                     ].map((item) => (
@@ -827,7 +859,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
         </div>
       ) : null}
       {/* Global Session Expired Re-Login Modal (preserves active page & unsaved drafts) */}
-      <SessionExpiredModal locale={locale} />
+      <SessionExpiredModal locale={locale} portalMode={portalMode} />
     </div>
   );
 }

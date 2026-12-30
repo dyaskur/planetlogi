@@ -2,12 +2,17 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { VitePWA } from "vite-plugin-pwa";
+import type { PortalBuildConfig } from "./scripts/portal-build-config.mjs";
+import {
+  createPortalBuildPlugin,
+  getActivePortalBuildConfig,
+} from "./scripts/portal-vite-plugin.mjs";
 
-export default defineConfig({
-  plugins: [
-    react(),
-    tailwindcss(),
-    VitePWA({
+const portalConfig = getActivePortalBuildConfig();
+
+function createPwaPlugin(config: PortalBuildConfig) {
+  if (config.portal === "all") {
+    return VitePWA({
       registerType: "autoUpdate",
       includeAssets: ["icons/planetlogi-icon.svg", "icons/apple-touch-icon.png"],
       manifest: {
@@ -41,10 +46,71 @@ export default defineConfig({
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/audio\//, /^\/(?:en|id)(?:\/landing)?(?:\.html)?\/?$/],
       },
-    }),
+    });
+  }
+
+  if (!config.pwa || !config.manifest || !config.cacheId || !config.customIcon) {
+    return null;
+  }
+
+  return VitePWA({
+    registerType: "autoUpdate",
+    includeAssets: ["icons/apple-touch-icon.png", config.customIcon.dest],
+    manifest: {
+      id: config.manifest.id,
+      name: config.manifest.name,
+      short_name: config.manifest.short_name,
+      description: config.description,
+      theme_color: "#0B1026",
+      background_color: "#0B1026",
+      display: "standalone",
+      orientation: "any",
+      start_url: config.manifest.start_url,
+      scope: config.manifest.scope,
+      icons: [
+        {
+          src: "/icons/apple-touch-icon.png",
+          sizes: "180x180",
+          type: "image/png",
+          purpose: "any",
+        },
+        {
+          src: `/${config.manifest.iconFile}`,
+          sizes: "any",
+          type: "image/svg+xml",
+          purpose: "any maskable",
+        },
+      ],
+    },
+    workbox: {
+      cacheId: config.cacheId,
+      cleanupOutdatedCaches: true,
+      globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+      globIgnores: ["icons/planetlogi-icon.svg"],
+      navigateFallback: "/index.html",
+      navigateFallbackDenylist: [/^\/api\//, /^\/audio\//],
+    },
+  });
+}
+
+const pwaPlugin = createPwaPlugin(portalConfig);
+
+export default defineConfig({
+  cacheDir:
+    portalConfig.portal === "all"
+      ? "node_modules/.vite"
+      : `node_modules/.vite-${portalConfig.portal}`,
+  plugins: [
+    ...(portalConfig.portal !== "all" ? [createPortalBuildPlugin(portalConfig)] : []),
+    react(),
+    tailwindcss(),
+    ...(pwaPlugin ? [pwaPlugin] : []),
   ],
+  build: {
+    outDir: portalConfig.outDir,
+  },
   server: {
-    port: 5173,
+    port: portalConfig.devPort,
     proxy: {
       "/api": {
         target: "http://localhost:8080",

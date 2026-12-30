@@ -2,66 +2,168 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { classifyChangedPaths } from "./detect-changed-tracks.mjs";
 
+const NONE = {
+  go: false,
+  contract: false,
+  web: false,
+  admin: false,
+  portalPublic: false,
+  portalStudent: false,
+  portalParent: false,
+  portalTeacher: false,
+};
+
+const ALL = {
+  go: true,
+  contract: true,
+  web: true,
+  admin: true,
+  portalPublic: true,
+  portalStudent: true,
+  portalParent: true,
+  portalTeacher: true,
+};
+
+const ALL_PORTALS = {
+  ...NONE,
+  web: true,
+  portalPublic: true,
+  portalStudent: true,
+  portalParent: true,
+  portalTeacher: true,
+};
+
 test("selects only admin track for admin-only changes", () => {
-  assert.deepEqual(classifyChangedPaths(["apps/admin/src/auth/AdminLoginPage.tsx"]), {
-    go: false,
-    contract: false,
-    web: false,
-    admin: true,
-  });
-  assert.deepEqual(classifyChangedPaths(["tests/e2e/admin-app.spec.ts"]), {
-    go: false,
-    contract: false,
-    web: false,
-    admin: true,
-  });
   for (const path of [
+    "apps/admin/src/auth/AdminLoginPage.tsx",
     "apps/admin/src/features/schools/AdminSchoolsOnboarding.tsx",
     ".github/workflows/deploy-admin.yml",
     "scripts/ci/verify-admin-independent.mjs",
     "scripts/ci/verify-admin-independent.test.mjs",
     "tests/e2e/admin-global-setup.ts",
+    "tests/e2e/admin-app.spec.ts",
     "tests/e2e/admin-cms-durable.spec.ts",
     "tests/e2e/admin-session-isolation.spec.ts",
   ]) {
-    assert.deepEqual(
-      classifyChangedPaths([path]),
-      { go: false, contract: false, web: false, admin: true },
-      path
-    );
+    assert.deepEqual(classifyChangedPaths([path]), { ...NONE, admin: true }, path);
   }
 });
 
-test("selects only web track for web-only, brain-games, and pwa script changes", () => {
-  assert.deepEqual(classifyChangedPaths(["apps/web/src/router.tsx"]), {
-    go: false,
-    contract: false,
-    web: true,
-    admin: false,
-  });
-  assert.deepEqual(classifyChangedPaths(["packages/brain-games/src/index.ts"]), {
-    go: false,
-    contract: false,
-    web: true,
-    admin: false,
-  });
+test("isolates parent-only, student-only, teacher-only, and public-only edits", () => {
   for (const path of [
-    ".github/workflows/deploy-web.yml",
-    "scripts/ci/verify-pwa-dist.mjs",
-    "scripts/ci/verify-web-admin-redirect-live.mjs",
-    "scripts/ci/verify-web-admin-redirect-live.test.mjs",
-    "tests/e2e/admin-redirect.spec.ts",
-    "tests/e2e/pwa-admin-cutover.spec.ts",
+    "apps/web/src/portals/parent/router.tsx",
+    "apps/web/src/routes/$locale/parent/ParentPortalPage.tsx",
+    "apps/web/src/routes/$locale/profile-settings/subscription/SubscriptionPage.tsx",
+    "apps/web/src/routes/$locale/(auth)/register/RegisterPage.tsx",
   ]) {
     assert.deepEqual(
       classifyChangedPaths([path]),
-      { go: false, contract: false, web: true, admin: false },
+      { ...NONE, web: true, portalParent: true },
+      path
+    );
+  }
+
+  for (const path of [
+    "apps/web/src/portals/student/router.tsx",
+    "packages/brain-games/src/index.ts",
+    "apps/web/src/routes/$locale/brain-galaxy/BrainGalaxyPage.tsx",
+    "apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.tsx",
+    "apps/web/src/routes/$locale/report/ReportPage.tsx",
+  ]) {
+    assert.deepEqual(
+      classifyChangedPaths([path]),
+      { ...NONE, web: true, portalStudent: true },
+      path
+    );
+  }
+
+  for (const path of [
+    "apps/web/src/portals/teacher/router.tsx",
+    "apps/web/src/routes/$locale/teacher/TeacherPortalPage.tsx",
+  ]) {
+    assert.deepEqual(
+      classifyChangedPaths([path]),
+      { ...NONE, web: true, portalTeacher: true },
+      path
+    );
+  }
+
+  for (const path of [
+    "apps/web/src/portals/public/PortalChooserPage.tsx",
+    "apps/web/src/routes/$locale/(marketing)/LandingPage.tsx",
+    "apps/web/scripts/prerender-marketing.mjs",
+    "apps/web/scripts/admin-redirect-worker.mjs",
+    "scripts/ci/verify-web-admin-redirect-live.mjs",
+    "scripts/ci/verify-web-admin-redirect-live.test.mjs",
+  ]) {
+    assert.deepEqual(
+      classifyChangedPaths([path]),
+      { ...NONE, web: true, portalPublic: true },
       path
     );
   }
 });
 
-test("selects both web and admin for shared frontend packages and root workspace config", () => {
+test("fans out multi-portal shared web files to the exact consuming portals", () => {
+  for (const path of [
+    "apps/web/src/routes/$locale/assignments/AssignmentsPage.tsx",
+    "apps/web/src/components/question-player/QuestionPlayer.tsx",
+    "apps/web/src/routes/$locale/report/StudentReportCardPrintPage.tsx",
+  ]) {
+    assert.deepEqual(
+      classifyChangedPaths([path]),
+      { ...NONE, web: true, portalStudent: true, portalParent: true },
+      path
+    );
+  }
+
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx"]),
+    { ...NONE, web: true, portalStudent: true, portalParent: true, portalTeacher: true }
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx"]),
+    { ...NONE, web: true, portalPublic: true, portalStudent: true }
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/routes/$locale/pricing/PricingPage.tsx"]),
+    { ...NONE, web: true, portalPublic: true, portalStudent: true, portalParent: true }
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/portals/shared/PortalShell.tsx"]),
+    ALL_PORTALS
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/store/authStore.ts"]),
+    ALL_PORTALS
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["scripts/ci/verify-web-portals.mjs"]),
+    ALL_PORTALS
+  );
+  assert.deepEqual(
+    classifyChangedPaths([".github/workflows/deploy-portals.yml"]),
+    ALL_PORTALS
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["tests/e2e/family-global-setup.ts"]),
+    ALL_PORTALS
+  );
+});
+
+test("keeps legacy combined web files scoped to web track without redeploying isolated portals", () => {
+  for (const path of [
+    "apps/web/src/router.tsx",
+    ".github/workflows/deploy-web.yml",
+    "scripts/ci/verify-pwa-dist.mjs",
+    "tests/e2e/admin-redirect.spec.ts",
+    "tests/e2e/pwa-admin-cutover.spec.ts",
+  ]) {
+    assert.deepEqual(classifyChangedPaths([path]), { ...NONE, web: true }, path);
+  }
+});
+
+test("selects both admin and all web portals for shared frontend packages and root config", () => {
   for (const path of [
     "packages/auth/src/createAuthStore.ts",
     "packages/auth/src/roles.ts",
@@ -77,11 +179,7 @@ test("selects both web and admin for shared frontend packages and root workspace
     "pnpm-workspace.yaml",
     "turbo.json",
   ]) {
-    assert.deepEqual(
-      classifyChangedPaths([path]),
-      { go: false, contract: false, web: true, admin: true },
-      path
-    );
+    assert.deepEqual(classifyChangedPaths([path]), { ...ALL_PORTALS, admin: true }, path);
   }
 });
 
@@ -91,31 +189,19 @@ test("selects all tracks for api-client and CI track classifier changes", () => 
     "scripts/ci/detect-changed-tracks.mjs",
     ".github/workflows/ci.yml",
   ]) {
-    assert.deepEqual(
-      classifyChangedPaths([path]),
-      { go: true, contract: true, web: true, admin: true },
-      path
-    );
+    assert.deepEqual(classifyChangedPaths([path]), ALL, path);
   }
 });
 
-test("selects go/contract (plus web for academy worked examples) for backend/content changes", () => {
+test("selects go/contract (plus student portal for academy worked examples) for backend/content changes", () => {
   assert.deepEqual(classifyChangedPaths(["apps/api/internal/modules/school/onboarding.go"]), {
+    ...NONE,
     go: true,
     contract: true,
-    web: false,
-    admin: false,
   });
-  assert.deepEqual(classifyChangedPaths(["apps/web/src/routes/$locale/academy/examples/data/en/g1.json"]), {
-    go: true,
-    contract: true,
-    web: true,
-    admin: false,
-  });
-  assert.deepEqual(classifyChangedPaths([".env.example"]), {
-    go: true,
-    contract: false,
-    web: false,
-    admin: false,
-  });
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/routes/$locale/academy/examples/data/en/g1.json"]),
+    { ...NONE, go: true, contract: true, web: true, portalStudent: true }
+  );
+  assert.deepEqual(classifyChangedPaths([".env.example"]), { ...NONE, go: true });
 });

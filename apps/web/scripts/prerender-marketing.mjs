@@ -11,9 +11,25 @@ import {
   ADMIN_REDIRECT_ROUTES,
   buildAdminRedirectWorkerSource,
 } from "./admin-redirect-worker.mjs";
+import { resolvePortalBuildConfig } from "./portal-build-config.mjs";
+
+const portalConfig = resolvePortalBuildConfig(process.env.VITE_PORTAL);
+if (!portalConfig.prerender) {
+  throw new Error(
+    `prerender-marketing: refusing to prerender private portal ${portalConfig.portal} (prerendering is public-only)`
+  );
+}
+
+function readOutDirArg(argv) {
+  const idx = argv.indexOf("--out-dir");
+  if (idx !== -1 && argv[idx + 1]) {
+    return argv[idx + 1];
+  }
+  return portalConfig.outDir;
+}
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));
-const distDir = resolve(webDir, "dist");
+const distDir = resolve(webDir, readOutDirArg(process.argv.slice(2)));
 const baseHtml = readFileSync(resolve(distDir, "index.html"), "utf8");
 const rawSiteOrigin = process.env.SITE_ORIGIN || "https://planetlogi.com";
 const siteOrigin = validateHttpsOrigin(rawSiteOrigin, "SITE_ORIGIN");
@@ -164,6 +180,7 @@ try {
   await vite.close();
 }
 
+const loggedOutDir = readOutDirArg(process.argv.slice(2));
 console.log(
-  "Generated prerendered SEO landing pages: dist/en/landing.html, dist/id/landing.html, dist/en.html, dist/id.html"
+  `Generated prerendered SEO landing pages: ${loggedOutDir}/en/landing.html, ${loggedOutDir}/id/landing.html, ${loggedOutDir}/en.html, ${loggedOutDir}/id.html`
 );

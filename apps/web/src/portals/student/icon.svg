@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-label="PlanetLogi Learn">
+  <defs>
+    <linearGradient id="learn-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B1026" />
+      <stop offset="100%" stop-color="#1E3A8A" />
+    </linearGradient>
+    <linearGradient id="learn-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+  </defs>
+  <rect width="192" height="192" rx="44" fill="url(#learn-bg)" />
+  <ellipse cx="96" cy="108" rx="64" ry="22" fill="none" stroke="#22D3EE" stroke-width="6" opacity="0.55" transform="rotate(-18 96 108)" />
+  <path d="M96 34 C118 58 124 88 118 116 L96 138 L74 116 C68 88 74 58 96 34 Z" fill="url(#learn-accent)" />
+  <circle cx="96" cy="84" r="14" fill="#0B1026" />
+  <circle cx="96" cy="84" r="8" fill="#FBBF24" />
+  <path d="M74 112 L56 128 L76 132 Z" fill="#38BDF8" />
+  <path d="M118 112 L136 128 L116 132 Z" fill="#38BDF8" />
+  <path d="M88 136 L96 158 L104 136 Z" fill="#FBBF24" />
+  <circle cx="42" cy="48" r="5" fill="#FDE68A" />
+  <circle cx="150" cy="44" r="4" fill="#67E8F9" />
+</svg>

@@ -8,8 +8,11 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, CurrencyPill } from "@planetlogi/ui";
 import { ApiError, type LiveFeedItem } from "@planetlogi/api-client";
 import { navigateToAdminPortal } from "../../../../config/adminUrl";
+import { buildPortalUrl } from "../../../../config/portalUrls";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
+
+export type LoginPortalMode = "all" | "student" | "parent" | "teacher";
 
 const FALLBACK_FEED: LiveFeedItem[] = [
   { id: "f1", maskedName: "Raka S.", grade: 1, avatarId: "astro_fox", points: 3, sourceLabel: "Daily Orbit", submittedAt: "" },
@@ -19,10 +22,18 @@ const FALLBACK_FEED: LiveFeedItem[] = [
   { id: "f5", maskedName: "Lucas W.", grade: 6, avatarId: "mecha_pilot", points: 3, sourceLabel: "Daily Orbit", submittedAt: "" },
 ];
 
-export function LoginPage({ locale }: { locale: Locale }) {
-  const { t } = useTranslation(["auth", "common"]);
+export function LoginPage({
+  locale,
+  portalMode = "all",
+}: {
+  locale: Locale;
+  portalMode?: LoginPortalMode;
+}) {
+  const { t } = useTranslation(["auth", "common", "portals"]);
   const navigate = useNavigate();
   const setUser = useAuthStore((s) => s.setUser);
+  const parentRegisterUrl =
+    portalMode === "student" ? buildPortalUrl("parent", locale, "register") : null;
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -89,7 +100,13 @@ export function LoginPage({ locale }: { locale: Locale }) {
       setUser(res.user);
       const targetLocale = res.user.preferredLocale ?? locale;
       await setAppLocale(targetLocale);
-      if (res.user.role === "PARENT") {
+      if (portalMode === "student") {
+        void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
+      } else if (portalMode === "parent") {
+        void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
+      } else if (portalMode === "teacher") {
+        void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
+      } else if (res.user.role === "PARENT") {
         void navigate({ to: "/$locale/parent", params: { locale: targetLocale } });
       } else if (res.user.role === "TEACHER" || res.user.role === "SCHOOL_ADMIN") {
         void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
@@ -177,6 +194,11 @@ export function LoginPage({ locale }: { locale: Locale }) {
         <section className="order-1 lg:order-2 lg:col-span-6">
           <GalaxyCard className="mx-auto max-w-md space-y-5 p-6 sm:p-8">
             <div>
+              {portalMode !== "all" ? (
+                <p className="mb-2 inline-flex rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cyan-200">
+                  {t(`portals:portalShell.${portalMode}Badge`)}
+                </p>
+              ) : null}
               <h1 className="text-2xl font-extrabold text-white">{t("auth:title")}</h1>
               <p className="mt-1 text-sm text-slate-300">{t("auth:subtitle")}</p>
             </div>
@@ -254,16 +276,34 @@ export function LoginPage({ locale }: { locale: Locale }) {
             </form>
 
             <div className="space-y-2.5 border-t border-indigo-400/20 pt-4 text-center text-xs text-slate-300">
-              <p>
-                {t("auth:noAccountPrompt")}{" "}
-                <Link
-                  to="/$locale/register"
-                  params={{ locale }}
-                  className="font-bold text-cyan-300 hover:underline"
-                >
-                  {t("auth:createParentAccountLink")}
-                </Link>
-              </p>
+              {portalMode === "all" || portalMode === "parent" ? (
+                <p>
+                  {t("auth:noAccountPrompt")}{" "}
+                  <Link
+                    to="/$locale/register"
+                    params={{ locale }}
+                    className="font-bold text-cyan-300 hover:underline"
+                  >
+                    {t("auth:createParentAccountLink")}
+                  </Link>
+                </p>
+              ) : portalMode === "student" ? (
+                <p>
+                  {t("auth:noAccountPrompt")}{" "}
+                  {parentRegisterUrl ? (
+                    <a
+                      href={parentRegisterUrl}
+                      className="font-bold text-cyan-300 hover:underline"
+                    >
+                      {t("portals:portalShell.registerParent")}
+                    </a>
+                  ) : (
+                    <span>{t("portals:portalShell.parentRegistrationNote")}</span>
+                  )}
+                </p>
+              ) : (
+                <p>{t("portals:portalShell.teacherOnboardingNote")}</p>
+              )}
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
                 <span>{t("auth:forgotPassword")}</span>
                 <Link
