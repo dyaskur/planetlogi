@@ -4,7 +4,11 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test from "node:test";
 import { checkBoundaries } from "./check-boundaries.mjs";
-import { ADMIN_WORKSPACE_PACKAGES, stageAdminOnlyWorkspace } from "./verify-admin-independent.mjs";
+import {
+  ADMIN_WORKSPACE_PACKAGES,
+  pruneLockfileImporters,
+  stageAdminOnlyWorkspace,
+} from "./verify-admin-independent.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
 
@@ -24,7 +28,49 @@ test("stageAdminOnlyWorkspace stages admin and its 5 workspace packages without 
   const workspaceYaml = readFileSync(join(tempDir, "pnpm-workspace.yaml"), "utf8");
   assert.match(workspaceYaml, /"apps\/admin"/);
   assert.doesNotMatch(workspaceYaml, /apps\/web/);
+  const rootLockfile = readFileSync(join(REPO_ROOT, "pnpm-lock.yaml"), "utf8");
+  const lockfile = readFileSync(join(tempDir, "pnpm-lock.yaml"), "utf8");
+  assert.match(lockfile, /^  apps\/admin:$/m);
+  assert.doesNotMatch(lockfile, /^  apps\/web:$/m);
+  assert.doesNotMatch(lockfile, /^  packages\/brain-games:$/m);
+  for (const pkgPath of ADMIN_WORKSPACE_PACKAGES) {
+    const pattern = new RegExp(`^  ${pkgPath}:$`, "m");
+    if (pattern.test(rootLockfile)) {
+      assert.match(lockfile, pattern, pkgPath);
+    }
+  }
   assert.deepEqual(checkBoundaries(tempDir), []);
+});
+
+test("pruneLockfileImporters removes quoted and unquoted omitted importers without altering other sections", () => {
+  const input = [
+    "lockfileVersion: '9.0'",
+    "importers:",
+    "  .:",
+    "    devDependencies: {}",
+    "  apps/admin:",
+    "    dependencies: {}",
+    "  'apps/web':",
+    "    dependencies:",
+    "      react: 19.3.1",
+    '  "packages/brain-games":',
+    "    dependencies:",
+    "      lucide-react: 1.82.0",
+    "  packages/ui:",
+    "    dependencies: {}",
+    "packages:",
+    "  apps/web:",
+    "    resolution: {}",
+    "",
+  ].join("\n");
+
+  const output = pruneLockfileImporters(input);
+  assert.match(output, /^  \.:$/m);
+  assert.match(output, /^  apps\/admin:$/m);
+  assert.match(output, /^  packages\/ui:$/m);
+  assert.doesNotMatch(output, /^  'apps\/web':$/m);
+  assert.doesNotMatch(output, /^  "packages\/brain-games":$/m);
+  assert.match(output, /^packages:\n  apps\/web:\n    resolution: \{\}$/m);
 });
 
 test("checkBoundaries rejects forbidden cross-app and private package imports in staged admin workspace", (t) => {

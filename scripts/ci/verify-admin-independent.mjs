@@ -65,6 +65,35 @@ function assertDeclaredAdminIndependence(repoRoot) {
   }
 }
 
+export function pruneLockfileImporters(
+  lockfileText,
+  omittedImporters = new Set(["apps/web", "packages/brain-games"])
+) {
+  const eol = lockfileText.includes("\r\n") ? "\r\n" : "\n";
+  const lines = lockfileText.split(/\r?\n/);
+  const out = [];
+  let inImporters = false;
+  let skippingImporter = false;
+
+  for (const line of lines) {
+    if (/^[a-zA-Z]/.test(line)) {
+      inImporters = line === "importers:";
+      skippingImporter = false;
+      out.push(line);
+      continue;
+    }
+    if (inImporters && /^  [^\s][^:]*:$/.test(line)) {
+      const key = line.trim().slice(0, -1).replace(/^['"]|['"]$/g, "");
+      skippingImporter = omittedImporters.has(key);
+      if (!skippingImporter) out.push(line);
+      continue;
+    }
+    if (inImporters && skippingImporter) continue;
+    out.push(line);
+  }
+  return out.join(eol);
+}
+
 export function stageAdminOnlyWorkspace(repoRoot, targetDir) {
   assertDeclaredAdminIndependence(repoRoot);
 
@@ -72,9 +101,13 @@ export function stageAdminOnlyWorkspace(repoRoot, targetDir) {
   mkdirSync(join(targetDir, "packages"), { recursive: true });
   mkdirSync(join(targetDir, "scripts/ci"), { recursive: true });
 
-  for (const rootFile of [".gitignore", "package.json", "pnpm-lock.yaml", "turbo.json"]) {
+  for (const rootFile of [".gitignore", "package.json", "turbo.json"]) {
     cpSync(join(repoRoot, rootFile), join(targetDir, rootFile));
   }
+  const prunedLockfile = pruneLockfileImporters(
+    readFileSync(join(repoRoot, "pnpm-lock.yaml"), "utf8")
+  );
+  writeFileSync(join(targetDir, "pnpm-lock.yaml"), prunedLockfile, "utf8");
   writeFileSync(
     join(targetDir, "pnpm-workspace.yaml"),
     ['packages:', '  - "apps/admin"', '  - "packages/*"', ""].join("\n"),
@@ -126,7 +159,7 @@ export function verifyAdminIndependent({ repoRoot = process.cwd(), keepTemp = fa
   const tempDir = mkdtempSync(join(tmpdir(), "planetlogi-admin-indep-"));
   try {
     stageAdminOnlyWorkspace(repoRoot, tempDir);
-    runPnpm(["install", "--offline", "--no-frozen-lockfile"], tempDir);
+    runPnpm(["install", "--offline", "--frozen-lockfile"], tempDir);
     runPnpm(["check:admin"], tempDir);
     execFileSync(process.execPath, ["scripts/ci/validate-admin-deploy.mjs", "--check-dist"], {
       cwd: tempDir,

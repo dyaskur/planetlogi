@@ -173,7 +173,7 @@ Managed via timestamped **`goose` SQL migrations** embedded by `apps/api/db/embe
 ### Primary Target (Phase 0–4 — Lean, Ultra-Fast, Zero Lock-In)
 | Component | Hosting Target | Region & Cost Profile |
 |---|---|---|
-| **Static Frontend & PWA (`apps/web`)** | **Cloudflare Pages** (`planetlogi`, `planetlogi.yaskur.net`) | Global Edge incl. Jakarta & Singapore PoPs — **`$0`/mo**, unlimited bandwidth, built-in SPA fallback, prerendered `/en` & `/id` marketing routes, edge `/admin` redirect worker |
+| **Static Frontend & PWA (`apps/web`)** | **Cloudflare Pages** (`planetlogi`, `planetlogi.yaskur.net`) | Global Edge incl. Jakarta & Singapore PoPs — **`$0`/mo**, unlimited bandwidth, built-in SPA fallback, prerendered `/en` & `/id` marketing routes, edge `/en/admin` and `/id/admin` (+ subpaths) redirect worker |
 | **Admin Portal SPA (`apps/admin`)** | **Cloudflare Pages** (`planetlogi-admin`, `admin.planetlogi.yaskur.net`) | Separate Pages project with no PWA, first-party `/api/*` Pages Function proxy, host-only cookies, and `X-Robots-Tag: noindex, nofollow` |
 | **Go API + Go `asynq` Worker + PostgreSQL + Redis** | **VPS Docker Compose** *(live deployment configured via `deploy.yml`; `api.planetlogi.com` planned; optional Coolify/Railway/Fly.io)* | **Singapore (`sin`) or Jakarta (`cgk`)** — ~\$15–\$35/mo on VPS (4–8 GB RAM handles 5,000+ CCU easily in Go!) |
 | **Media, Stories, TTS & Daily DB Backups** | **Cloudflare R2 + Cloudflare CDN** (`assets.planetlogi.com`) | **`$0` egress**, automated encrypted daily `pg_dump` uploaded via Coolify/cron to R2 |
