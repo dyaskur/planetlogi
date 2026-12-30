@@ -68,7 +68,8 @@ journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR '
         elif $r | test("^/teacher/|^/reports/classes/") then "teacher read"
         elif $r == "/parent/digest/unsubscribe" then "other read"
         elif $r | test("^/parent/|^/reports/parent-insights|^/billing/subscription$|^/profile/digest-preferences$") then "parent read"
-        elif $r != "/leaderboards/challenges" and ($r | test("^/(badges|brain-galaxy|crew|customization|daily-orbit|duels|events|leaderboards|stories)(/|$)|^/(bonus-gift|notifications|practice/mistakes|super-nova/hub|training/sessions/active)$|^/astro-quiz/papers/[^/]+$")) then "student read"
+        elif $r == "/notifications" or $r == "/bonus-gift" then "student menu"
+        elif $r != "/leaderboards/challenges" and ($r | test("^/(badges|brain-galaxy|crew|customization|daily-orbit|duels|events|leaderboards|stories)(/|$)|^/(practice/mistakes|super-nova/hub|training/sessions/active)$|^/astro-quiz/papers/[^/]+$")) then "student read"
         else "other read" end)
      elif .method | IN("POST", "PUT", "PATCH", "DELETE") then
        (if $r == "/auth/login" or $r == "/auth/refresh" then $r else "change" end)
@@ -78,9 +79,9 @@ journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR '
 
 These are numbers of requests, not of people.
 
-- **Use of the old site:** `session check` and `/auth/refresh` with status `200` mean that someone of any role was signed in. A renewed session shows only as a refresh. `teacher read`, `parent read` and `student read` load data that belongs to those portals. The API refuses `student read` routes to parents and teachers. `other read` is everything else, including public data such as the activity feed on the login page. It does not show which portal was used or that anyone was signed in.
+- **Use of the old site:** `session check` and `/auth/refresh` with status `200` mean that someone of any role was signed in. A renewed session shows only as a refresh. `teacher read`, `parent read` and `student read` load data that belongs to those portals. The API refuses `student read` routes to parents and teachers. `student menu` is the bell and gift button, which load on shared pages such as Help too. It means that a student was signed in, not that a student page was open. `other read` is everything else, including public data such as the activity feed on the login page. It does not show which portal was used or that anyone was signed in.
 - **Login failures:** for `/auth/login` and `/auth/refresh`, compare the share of each status between sites, not the totals. A `401` on refresh is normal for a signed-out visitor.
-- **Errors:** compare the share of `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. A request that never reaches the API, such as a `502` from a portal's proxy, is not in these logs at all. Look for those in the Pages project's function logs in Cloudflare. Redirects happen in the browser and are not in these logs either.
+- **Errors:** compare the share of `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. A request that never reaches the API, such as a `502` from a portal's proxy, is not in these logs at all. Cloudflare does not store the function logs that show them, so an empty list afterwards does not mean there were none. To catch them, save the output of `wrangler pages deployment tail --project-name <project> --environment production --format json` while measuring. It can miss events under heavy load, and must be restarted after each deploy. Redirects happen in the browser and are not in these logs either.
 
 The journal keeps API logs across deploys, but it is shared with the rest of the server, drops the oldest entries at its size limit, and can skip entries during a flood. Before relying on 14 days, check the date of the oldest entry (`journalctl CONTAINER_NAME=planetlogi-api-prod -o short | head -1`) and that `journalctl -u systemd-journald --grep Suppressed` lists nothing for that time.
 
