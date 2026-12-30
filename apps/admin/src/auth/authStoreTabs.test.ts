@@ -64,3 +64,13 @@ it("shows a restored page only once the server confirms the same person", async 
   await settle();
   expect(hidden()).toBe(true);
 });
+
+it("keeps the page hidden when someone signs out during the check of a restored page", async () => {
+  let answer: (value: unknown) => void = () => {};
+  vi.spyOn(apiClient, "me").mockReturnValue(new Promise((resolve) => (answer = resolve)) as never);
+  restored();
+  changedElsewhere(" 2");
+  answer({ user: admin });
+  await settle();
+  expect(hidden()).toBe(true);
+});
