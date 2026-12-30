@@ -61,19 +61,25 @@ The combined build on `planetlogi.yaskur.net` still serves signed-in visitors, o
 Run this on the API server. Raise `--since` to 14 days once the logs go back that far:
 
 ```bash
-journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR 'fromjson?
-  | select(.origin and .method != "OPTIONS" and (.method != "GET" or .status < 400))
-  | (.route // .path) as $r
-  | [.origin,
-     (if .method == "GET" then "read \($r | split("/")[3] // "other")"
-      elif $r == "/api/v1/auth/login" or $r == "/api/v1/auth/refresh" then $r
-      else "change" end),
-     .status] | @tsv' | sort | uniq -c
+journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR 'fromjson? | select(.origin)
+  | (.route // .path | ltrimstr("/api/v1")) as $r
+  | (if .method == "GET" and .status < 400 then
+       (if $r == "/auth/me" then "session check"
+        elif $r | test("^/teacher/|^/reports/classes/") then "teacher read"
+        elif $r == "/parent/digest/unsubscribe" then "other read"
+        elif $r | test("^/parent/|^/reports/parent-insights") then "parent read"
+        else "other read" end)
+     elif .method | IN("POST", "PUT", "PATCH", "DELETE") then
+       (if $r == "/auth/login" or $r == "/auth/refresh" then $r else "change" end)
+     else empty end) as $kind
+  | [.origin, $kind, .status] | @tsv' | sort | uniq -c
 ```
 
-- **Use of the old site:** its `read` lines, by area. `read auth` is every visit with a valid session, and `read teacher` or `read parent` is use of that portal's pages. Some areas are shared by several roles.
-- **Login failures:** compare the statuses of `/api/v1/auth/login` and `/api/v1/auth/refresh` between sites. A `401` on refresh is normal for a signed-out visitor.
-- **Errors:** compare `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. Redirects happen in the browser and are not in these logs either.
+These are numbers of requests, not of people.
+
+- **Use of the old site:** `session check` and `/auth/refresh` with status `200` mean that someone of any role was signed in. A renewed session shows only as a refresh. `teacher read` and `parent read` load data that belongs to those portals. `other read` is shared by several roles or public, for example the activity feed on the login page, so do not count it as signed-in use.
+- **Login failures:** for `/auth/login` and `/auth/refresh`, compare the share of each status between sites, not the totals. A `401` on refresh is normal for a signed-out visitor.
+- **Errors:** compare the share of `5xx` on `change` lines. Browsers do not send `Origin` when a page reads from its own host, so failed reads on the new sites have no `origin` field and cannot be compared this way. Redirects happen in the browser and are not in these logs either.
 
 The journal keeps API logs across deploys, but it is shared with the rest of the server, drops the oldest entries at its size limit, and can skip entries during a flood. Before relying on 14 days, check the date of the oldest entry (`journalctl CONTAINER_NAME=planetlogi-api-prod -o short | head -1`) and that `journalctl -u systemd-journald --grep Suppressed` lists nothing for that time.
 
