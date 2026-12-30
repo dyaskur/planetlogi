@@ -30,6 +30,7 @@ export const STUDENT_RETURN_ROUTES = [
   "/star-duels",
   "/star-crew",
   "/events",
+  "/leaderboard",
   "/brain-galaxy",
   "/assignments",
   "/profile-settings",

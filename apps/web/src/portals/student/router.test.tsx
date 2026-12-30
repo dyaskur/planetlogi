@@ -106,6 +106,11 @@ describe("student portal router", () => {
     expect(container.querySelector('a[href="/en/register"]')).toBeNull();
   });
 
+  it("asks a signed-out visitor to sign in before the leaderboard", async () => {
+    await renderAt("/en/leaderboard", "en");
+    await vi.waitFor(() => expect(container.querySelector("#loginId")).not.toBeNull());
+  });
+
   it("blocks parent accounts on student routes with sign-out control", async () => {
     authMock.user = { id: "par-1", role: "PARENT", displayName: "Parent", preferredLocale: "id" };
     await renderAt("/id/dashboard", "id");

@@ -7,7 +7,7 @@ import { LoginRedirect } from "../../components/auth/LoginRedirect";
 import { STUDENT_RETURN_ROUTES } from "../../config/returnPath";
 import { useAuthStore } from "../../store/authStore";
 
-const STUDENT_GUEST_SEGMENTS = new Set(["pricing", "help", "leaderboard", "whats-new"]);
+const STUDENT_GUEST_SEGMENTS = new Set(["pricing", "help", "whats-new"]);
 
 function isGuestSegment(pathname: string): boolean {
   const [, , segment] = pathname.split("/");
