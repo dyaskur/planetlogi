@@ -10,7 +10,7 @@ Follow the [root instructions](../../AGENTS.md) and [architecture map](../../doc
 
 ## Session invariants
 
-- All mutable counters (`sessionGeneration`, `loginGeneration`, `authEpoch`, `logoutInFlight`) and refresh locks stay strictly per store instance; never hoist them to module scope.
+- All mutable counters (`sessionGeneration`, `loginGeneration`, `authEpoch`, `logoutInFlight`) and refresh locks stay strictly per store instance; never hoist them to module scope. Between tabs, the API client uses one Web Lock per API base URL and must keep working without it.
 - `logout()` fails closed on API error: keep the local user intact, surface `logoutError: true`, block background refresh until retry succeeds or a new `setUser()` runs (`clearLogoutError()` only dismisses the UI error flag), and only fire `onLogout` after confirmed revocation.
 - Set `sessionExpired: true` before invoking `onSessionExpired` so callbacks observe the expired state and nested calls stay idempotent. Keep the user snapshot mounted on confirmed expiry so apps can preserve unsaved work.
 - Advance `authEpoch` whenever `syncRefreshedUser` observes a different account ID so `apiClient` skips replaying the previous account's request against the new cookie.

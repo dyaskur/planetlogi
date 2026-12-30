@@ -225,7 +225,7 @@ describe("CMS authenticated writes", () => {
   it.each([
     ["same account", 200, "A", 200, 3, 0],
     ["account changed", 200, "B", 200, 2, 0],
-    ["refresh denied", 403, "A", 200, 2, 1],
+    ["refresh denied", 403, "A", 401, 3, 1],
     ["transient failure", 503, "A", 200, 2, 0],
     ["retry denied", 200, "A", 401, 3, 1],
   ] as const)("%s", async (_, refreshStatus, id, retryStatus, calls, expiryCount) => {

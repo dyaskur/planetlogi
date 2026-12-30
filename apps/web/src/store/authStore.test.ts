@@ -1068,6 +1068,9 @@ describe("reauthenticateParent expired-access recovery", () => {
       if (url === "/api/v1/auth/refresh") {
         return makeJsonRes(401, { detail: "refresh expired" });
       }
+      if (url === "/api/v1/auth/me") {
+        return makeJsonRes(401, { detail: "unauthenticated" });
+      }
       throw new Error(`unexpected URL: ${url}`);
     });
     vi.stubGlobal("fetch", fetchMock);
