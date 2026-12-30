@@ -97,10 +97,10 @@ Zero PWA artifacts (`sw.js`, `manifest.webmanifest`), zero `apps/web` or `@plane
 | Portal | Out dir | Entry JS raw (gzip) | All JS raw (gzip) | CSS raw (gzip) | PWA / Prerender / Edge worker | Forbidden modules |
 |---|---|---:|---:|---:|---|---|
 | `public` | `dist-portals/public` | 744,462 (235,227) | 744,462 (235,227) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
-| `student` | `dist-portals/student` | 1,319,369 (353,616) | 1,757,126 (474,827) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,855,252 B · No prerender · `/api/*` worker | `[]` |
-| `parent` | `dist-portals/parent` | 948,615 (271,228) | 965,418 (277,452) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,064,001 B · No prerender · `/api/*` worker | `[]` |
-| `teacher` | `dist-portals/teacher` | 815,300 (241,758) | 815,300 (241,758) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
-| Combined (`all`) | `dist` | 1,407,520 (367,525) | 1,845,211 (488,674) | — | Existing root PWA, 20 URLs / 1,943,569 B · EN/ID prerender | `cms: []` |
+| `student` | `dist-portals/student` | 1,319,395 (353,627) | 1,757,152 (474,839) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,855,278 B · No prerender · `/api/*` worker | `[]` |
+| `parent` | `dist-portals/parent` | 948,641 (271,238) | 965,444 (277,462) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,064,027 B · No prerender · `/api/*` worker | `[]` |
+| `teacher` | `dist-portals/teacher` | 815,327 (241,771) | 815,327 (241,771) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
+| Combined (`all`) | `dist` | 1,407,546 (367,537) | 1,845,237 (488,689) | — | Existing root PWA, 20 URLs / 1,943,595 B · EN/ID prerender | `cms: []` |
 
 ## Phase 6 Audit, Plan C Deferral & Release 2 Handoff
 

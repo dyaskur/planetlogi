@@ -880,6 +880,8 @@ describe("ParentLockGate and ParentLockScreen", () => {
     const { SessionExpiredModal } = await import("../../components/auth/SessionExpiredModal");
     const { apiClient, useAuthStore } = await import("../../store/authStore");
     let resolveLogin!: (v: { user: Record<string, unknown> }) => void;
+    const apiLogoutSpy = vi.fn(async () => ({ ok: true }));
+    apiClient.logout = apiLogoutSpy as never;
     apiClient.login = vi.fn(
       () =>
         new Promise((res) => {
@@ -949,5 +951,6 @@ describe("ParentLockGate and ParentLockScreen", () => {
       });
     });
     expect(authMock.user).toBeNull();
+    expect(apiLogoutSpy).toHaveBeenCalledTimes(1);
   });
 });

@@ -251,6 +251,9 @@ function SessionExpiredModalDialog({
         !mountedRef.current ||
         (useAuthStore.getState().user?.id ?? null) !== previousUserId
       ) {
+        // The delayed login response already set fresh HttpOnly cookies in the browser;
+        // immediately revoke them so a reload cannot restore the discarded account.
+        void apiClient.logout().catch(() => {});
         return;
       }
       const isDifferentAccount = previousUserId !== null && res.user.id !== previousUserId;
