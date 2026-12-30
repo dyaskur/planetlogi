@@ -497,5 +497,22 @@
     "studentSeparateSignIn": "Students sign in separately on the student portal — unlocking here never signs in as a child.",
     "openStudentLogin": "Student Sign-In",
     "policyNote": "Sensitive parent actions require password confirmation every 15 minutes. Opening the student portal never unlocks this tab."
+  },
+  "portalMove": {
+    "title": "{{portal}} has a new home",
+    "studentBody": "Your stars, coins and saved progress are already there. Sign in with the same username and password. Finish any activity you have open here first.",
+    "parentBody": "Your family, reports and settings are already there. Sign in with the same email and password.",
+    "teacherBody": "Your classes, assignments and reports are already there. Sign in with the same account.",
+    "unsentDuel": "You have Star Duel answers on this device that you haven't sent yet. Send them here before you move.",
+    "installTitle": "How to put the new app on your home screen",
+    "installOpen": "Open {{portal}} in your browser.",
+    "installAdd": "iPad or iPhone: tap Share, then Add to Home Screen. Android or computer: open the browser menu, then choose Install app.",
+    "installRemove": "Sign in to the new app, then remove the old PlanetLogi icon.",
+    "later": "Not now",
+    "loginTitle": "PlanetLogi has new sign-in pages",
+    "loginBody": "Your account stays the same. You can still sign in below for now.",
+    "studentLogin": "I'm a student",
+    "parentLogin": "I'm a parent",
+    "teacherLogin": "I'm a teacher"
   }
 }

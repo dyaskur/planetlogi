@@ -13,6 +13,8 @@ export interface PortalManifestConfig {
 export interface PortalCustomIconConfig {
   source: string;
   dest: string;
+  /** Full-bleed PNGs. The 180 px file is also the iOS home-screen icon. */
+  pngs: { size: number; source: string; dest: string }[];
 }
 
 export interface PortalBuildConfig {

@@ -210,14 +210,15 @@ export function verifyPortalDist(portal, distDir, options = {}) {
         record("manifest.scope is /", manifest.scope === "/", `got ${JSON.stringify(manifest.scope)}`);
         record("manifest.display is standalone", manifest.display === "standalone", `got ${JSON.stringify(manifest.display)}`);
         const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
-        record(
-          `manifest references portal icon /${config.manifest.iconFile}`,
-          icons.some((icon) => icon?.src === `/${config.manifest.iconFile}`)
-        );
-        record(
-          `portal icon ${config.customIcon.dest} exists`,
-          existsSync(filePath(config.customIcon.dest)) && statSync(filePath(config.customIcon.dest)).size > 0
-        );
+        for (const icon of [config.customIcon, ...config.customIcon.pngs]) {
+          record(`manifest references portal icon /${icon.dest}`, icons.some(({ src } = {}) => src === `/${icon.dest}`));
+          record(
+            `portal icon ${icon.dest} exists`,
+            existsSync(filePath(icon.dest)) && statSync(filePath(icon.dest)).size > 0
+          );
+        }
+        const touchIcon = `href="/${config.customIcon.pngs[0].dest}"`;
+        record(`index.html uses its own home-screen icon ${touchIcon}`, Boolean(indexHtml?.includes(touchIcon)));
       }
     }
 
@@ -236,7 +237,7 @@ export function verifyPortalDist(portal, distDir, options = {}) {
       record("sw.js fallback targets /index.html", /createHandlerBoundToURL\(["']\/index\.html["']\)/.test(swJs) || /directoryIndex:\s*["']index\.html["']/.test(swJs));
       record("sw.js denylist excludes /api/", swJs.includes("\\/api\\/") || swJs.includes("/api/"));
       record("sw.js does not runtime-cache /api/", !/registerRoute\([^)]*\/api\//.test(swJs));
-      record("sw.js excludes sibling default icon", !swJs.includes("planetlogi-icon.svg"));
+      record("sw.js excludes sibling default icon", !/planetlogi-icon\.svg|apple-touch-icon\.png/.test(swJs));
       record("sw.js excludes _worker.js", !swJs.includes("_worker.js"));
     }
   } else {

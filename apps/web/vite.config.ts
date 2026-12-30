@@ -55,7 +55,7 @@ function createPwaPlugin(config: PortalBuildConfig) {
 
   return VitePWA({
     registerType: "autoUpdate",
-    includeAssets: ["icons/apple-touch-icon.png", config.customIcon.dest],
+    includeAssets: [config.customIcon.dest, ...config.customIcon.pngs.map((png) => png.dest)],
     manifest: {
       id: config.manifest.id,
       name: config.manifest.name,
@@ -68,12 +68,12 @@ function createPwaPlugin(config: PortalBuildConfig) {
       start_url: config.manifest.start_url,
       scope: config.manifest.scope,
       icons: [
-        {
-          src: "/icons/apple-touch-icon.png",
-          sizes: "180x180",
+        ...config.customIcon.pngs.map((png) => ({
+          src: `/${png.dest}`,
+          sizes: `${png.size}x${png.size}`,
           type: "image/png",
-          purpose: "any",
-        },
+          purpose: "any" as const,
+        })),
         {
           src: `/${config.manifest.iconFile}`,
           sizes: "any",
@@ -86,7 +86,7 @@ function createPwaPlugin(config: PortalBuildConfig) {
       cacheId: config.cacheId,
       cleanupOutdatedCaches: true,
       globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-      globIgnores: ["icons/planetlogi-icon.svg", "_worker.js"],
+      globIgnores: ["icons/planetlogi-icon.svg", "icons/apple-touch-icon.png", "_worker.js"],
       navigateFallback: "/index.html",
       navigateFallbackDenylist: [/^\/api\//, /^\/audio\//],
     },

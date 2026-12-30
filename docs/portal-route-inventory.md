@@ -4,6 +4,8 @@
 
 This document inventories every route currently served by `apps/web`, its owning portal (`public`, `student`, `parent`, `teacher`, or retired `admin`), allowed path/query parameters, recovery/notification links, print views, ambiguous legacy URLs, and origin-scoped browser storage keys.
 
+**Phase 9 (#274):** students and parents have their own hosts and apps. The combined build stays live on `planetlogi.yaskur.net` as the compatible old launcher. See [learn-portal-runbook.md](./learn-portal-runbook.md) for how each old URL moves.
+
 During Phase 7, the existing combined build (`apps/web/dist/`) remains live on `https://planetlogi.yaskur.net` and **no users are moved**. All four independent entry points live under `apps/web/src/portals/{public,student,parent,teacher}/` and build to isolated directories (`apps/web/dist-portals/{public,student,parent,teacher}/`).
 
 ---
@@ -94,7 +96,7 @@ Because `localStorage` is **origin-specific** (scheme + hostname + port) and hos
 
 | Key / Cookie | Mechanism | Owner file | Purpose | Migration impact |
 |---|---|---|---|---|
-| `pl_duel_<accountId>_<duelId>` | `localStorage` | `routes/$locale/star-duels/duelAnswers.ts` | Unsubmitted Star Duel draft answers (8-day TTL) | Warn students with active drafts before Phase 9 switch |
+| `pl_duel_<accountId>_<duelId>` | `localStorage` | `routes/$locale/star-duels/duelAnswers.ts` | Unsubmitted Star Duel draft answers (8-day TTL) | Not copied. The old site warns the student and never redirects a device that still holds unsent answers |
 | `pl_training_curriculum:<userId>` | `localStorage` | `routes/$locale/training/practiceContext.ts` | Last selected Galaxy Training curriculum filter | Re-selected cleanly on Learn host |
 | `pl_training_difficulty` | `localStorage` | `routes/$locale/training/practiceContext.ts` | Last selected Galaxy Training difficulty filter | Re-selected cleanly on Learn host |
 | `planetlogi:academy-curriculum:<accountId>` | `localStorage` | `routes/$locale/academy/curriculumPreference.ts` | Optional Space Academy curriculum preference | Re-selected cleanly on Learn host |
@@ -102,6 +104,7 @@ Because `localStorage` is **origin-specific** (scheme + hostname + port) and hos
 | `planetlogi:profile-check:v1:<accountId>` | `localStorage` | `routes/$locale/dashboard/QuickProfileCheckModal.tsx` | Quick profile check dismissed flag | Checks server state; dismissible once |
 | `planetlogi:parent-lock:v1` | `localStorage` + `BroadcastChannel` | `portals/parent/parentLock.ts` | Cross-tab shared-device lock/unlock signal (zero credentials or tokens) | Server-enforced via `POST /api/v1/auth/{lock,reauthenticate}` (`ParentReauthTTL = 15m`) |
 | `planetlogi:parent-pending-lock:v1` | `localStorage` | `portals/parent/parentLock.ts` | Persists failed offline server lock request (`{userId, reason, ts}`, zero credentials) | Keeps portal locked across reloads and retries `POST /api/v1/auth/lock` when online |
+| `planetlogi:portal-move-dismissed:v1` | `sessionStorage` | `components/portal-move/PortalMoveNotice.tsx` | Hides the "new home" notice for this visit | Old site only |
 | `PLANETLOGI_LOCALE` | Cookie (`Path=/`, `SameSite=Lax`, 1 yr) | `packages/i18n/src/config.ts` | Host-local preferred locale (`en`/`id`) | URL prefix `/en` or `/id` always takes precedence |
 | `pl_access` | `HttpOnly; Secure; SameSite=Lax` (host-only, `Path=/`) | Go API (`COOKIE_DOMAIN=` empty) | Access token cookie | Isolated per portal hostname via `/api/*` proxy |
 | `pl_refresh` | `HttpOnly; Secure; SameSite=Lax` (host-only, `Path=/api/v1/auth`) | Go API (`COOKIE_DOMAIN=` empty) | Refresh token cookie | Isolated per portal hostname via `/api/*` proxy |

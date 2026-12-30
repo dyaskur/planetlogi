@@ -37,7 +37,8 @@ const indexRoute = createRoute({
   path: "/",
   beforeLoad: () => {
     const locale = detectInitialLocale();
-    throw redirect({ to: "/$locale/login", params: { locale } });
+    // Installed apps start here. Home sends signed-out visitors on to login.
+    throw redirect({ to: "/$locale", params: { locale } });
   },
 });
 
