@@ -7,6 +7,8 @@ on:
       - "apps/web/**"
       - "packages/**"
       - "scripts/ci/verify-pwa-dist.mjs"
+      - "scripts/ci/validate-admin-deploy.mjs"
+      - "scripts/ci/verify-web-admin-redirect-live.mjs"
       - "turbo.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/deploy-web.yml"
@@ -16,6 +18,8 @@ on:
       - "apps/web/**"
       - "packages/**"
       - "scripts/ci/verify-pwa-dist.mjs"
+      - "scripts/ci/validate-admin-deploy.mjs"
+      - "scripts/ci/verify-web-admin-redirect-live.mjs"
       - "turbo.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/deploy-web.yml"
@@ -152,6 +156,33 @@ jobs:
           node-version: 24
           cache: pnpm
 
+      - name: Validate admin portal URL
+        id: admin_url
+        if: steps.check.outputs.configured == 'true'
+        env:
+          DEPLOY_MODE: ${{ steps.target.outputs.mode }}
+          SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          RAW_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+        run: |
+          set -euo pipefail
+          VALIDATED="$(node --input-type=module -e '
+            import { validateWebAdminRedirectConfig } from "./scripts/ci/validate-admin-deploy.mjs";
+            const mode = process.env.DEPLOY_MODE;
+            const siteOrigin = process.env.SITE_ORIGIN;
+            const adminUrl = process.env.RAW_ADMIN_URL ?? "";
+            const result = validateWebAdminRedirectConfig({ mode, siteOrigin, adminUrl });
+            if (!result.adminUrl) {
+              process.stderr.write("::notice::VITE_ADMIN_URL not configured; building PR preview without legacy /admin edge redirects.\n");
+            }
+            process.stdout.write(JSON.stringify(result));
+          ')"
+          SITE_ORIGIN_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).siteOrigin)' "$VALIDATED")"
+          ADMIN_URL_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).adminUrl)' "$VALIDATED")"
+          {
+            echo "site_origin=${SITE_ORIGIN_CANON}"
+            echo "admin_url=${ADMIN_URL_CANON}"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Install dependencies
         if: steps.check.outputs.configured == 'true'
         run: pnpm install --frozen-lockfile
@@ -172,8 +203,9 @@ jobs:
       - name: Build static Cloudflare Pages bundle
         if: steps.check.outputs.configured == 'true'
         env:
-          SITE_ORIGIN: ${{ steps.target.outputs.site_origin }}
+          SITE_ORIGIN: ${{ steps.admin_url.outputs.site_origin }}
           VITE_API_BASE_URL: ${{ steps.target.outputs.api_base_url }}
+          VITE_ADMIN_URL: ${{ steps.admin_url.outputs.admin_url }}
           VITE_APP_NAME: ${{ vars.VITE_APP_NAME || 'PlanetLogi' }}
         run: |
           set -euo pipefail
@@ -181,6 +213,8 @@ jobs:
 
       - name: Verify PWA bundle & SEO output
         if: steps.check.outputs.configured == 'true'
+        env:
+          VITE_ADMIN_URL: ${{ steps.admin_url.outputs.admin_url }}
         run: node scripts/ci/verify-pwa-dist.mjs
 
       - name: Prevent search indexing on PR preview deploys
@@ -222,6 +256,13 @@ jobs:
             echo "pages-deployment-alias-url=${ALIAS_URL}"
             echo "pages-deployment-id="
           } >> "$GITHUB_OUTPUT"
+
+      - name: Verify live edge /admin redirects strip query & fragment
+        if: steps.check.outputs.configured == 'true' && steps.admin_url.outputs.admin_url != '' && steps.cf_deploy.outputs.deployment-url != ''
+        env:
+          WEB_BASE_URL: ${{ steps.cf_deploy.outputs.deployment-url }}
+          EXPECTED_ADMIN_ORIGIN: ${{ steps.admin_url.outputs.admin_url }}
+        run: node scripts/ci/verify-web-admin-redirect-live.mjs
 
       - name: Write deployment summary
         if: steps.check.outputs.configured == 'true' && !cancelled()

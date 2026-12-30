@@ -45,11 +45,10 @@ export function classifyChangedPaths(files) {
     if (
       file.startsWith("apps/admin/") ||
       file === ".github/workflows/deploy-admin.yml" ||
-      file === "scripts/ci/validate-admin-deploy.mjs" ||
-      file === "scripts/ci/validate-admin-deploy.test.mjs" ||
       file === "tests/e2e/playwright.admin.config.ts" ||
       file === "tests/e2e/admin-global-setup.ts" ||
       file === "tests/e2e/admin-app.spec.ts" ||
+      file === "tests/e2e/admin-cms-durable.spec.ts" ||
       file === "tests/e2e/admin-session-isolation.spec.ts"
     ) {
       tracks.admin = true;
@@ -59,7 +58,12 @@ export function classifyChangedPaths(files) {
     if (
       file.startsWith("apps/web/") ||
       file.startsWith("packages/brain-games/") ||
-      file === "scripts/ci/verify-pwa-dist.mjs"
+      file === ".github/workflows/deploy-web.yml" ||
+      file === "scripts/ci/verify-pwa-dist.mjs" ||
+      file === "scripts/ci/verify-web-admin-redirect-live.mjs" ||
+      file === "scripts/ci/verify-web-admin-redirect-live.test.mjs" ||
+      file === "tests/e2e/admin-redirect.spec.ts" ||
+      file === "tests/e2e/pwa-admin-cutover.spec.ts"
     ) {
       tracks.web = true;
       continue;
@@ -79,6 +83,7 @@ export function classifyChangedPaths(files) {
     if (
       file.startsWith("packages/") ||
       file.startsWith("scripts/ci/") ||
+      file === "tests/e2e/e2eOrigins.ts" ||
       file === "package.json" ||
       file === "pnpm-lock.yaml" ||
       file === "pnpm-workspace.yaml" ||

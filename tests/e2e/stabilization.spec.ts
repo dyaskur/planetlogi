@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { getAdminBaseUrl } from "./e2eOrigins";
 
 const LIVE_API = process.env.E2E_LIVE_API === "1";
 
@@ -163,14 +164,29 @@ test.describe("Live Full-Stack 4-Portal E2E", () => {
   });
 
   test("Admin CMS real login, overview, and bilingual publish", async ({ page }) => {
+    const adminBaseUrl = getAdminBaseUrl();
     const pageErrors: string[] = [];
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
+    // Verify web login hands off ADMIN to the standalone admin origin.
+    const adminOrigin = new URL(adminBaseUrl).origin;
     await page.goto("/en/login");
     await page.locator("#loginId").fill("admin@planetlogi.local");
     await page.locator("#password").fill("planet123");
     await page.locator('button[type="submit"]').click();
-    await expect(page).toHaveURL(/\/(id|en)\/admin$/);
+    await expect(page).toHaveURL(
+      (url) =>
+        url.origin === adminOrigin &&
+        /^\/(id|en)(\/login)?$/.test(url.pathname) &&
+        url.search === ""
+    );
+
+    // Sign in on the separate admin host and verify CMS overview & Generator Tester.
+    await page.goto(`${adminBaseUrl}/en/login`);
+    await page.locator("#admin-identifier").fill("admin@planetlogi.local");
+    await page.locator("#admin-password").fill("planet123");
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(new RegExp(`^${adminBaseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/(id|en)$`));
     await expect(page.getByText("g3_custom_rocket_fuel")).toBeVisible();
 
     await page.getByRole("button", { name: /Generator Tester/i }).click();

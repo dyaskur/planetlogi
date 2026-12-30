@@ -15,7 +15,11 @@ try {
   if (!entrySize) throw new Error("Could not identify the web entry chunk");
 
   const cms = chunks.flatMap((item) => Object.keys(item.modules)
-    .filter((id) => id.includes("/routes/$locale/admin/"))
+    .filter((id) =>
+      id.includes("/routes/$locale/admin/") ||
+      id.includes("AdminCmsPage") ||
+      id.includes("AdminSchoolsOnboarding")
+    )
     .map((id) => ({ module: relative(process.cwd(), id), chunk: item.fileName })));
 
   // Workbox may include a public icon twice. Count each emitted URL once.
@@ -30,6 +34,11 @@ try {
     precache: { files: urls.size, bytes },
     cms,
   }, null, 2));
+  if (cms.length > 0) {
+    throw new Error(
+      `Retired CMS modules leaked into web bundle: ${cms.map((m) => `${m.module} (${m.chunk})`).join(", ")}`
+    );
+  }
 } finally {
   rmSync(outDir, { recursive: true, force: true });
 }

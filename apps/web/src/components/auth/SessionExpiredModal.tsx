@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -6,6 +7,7 @@ import { Eye, EyeOff, Lock } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { ApiError } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { navigateToAdminPortal } from "../../config/adminUrl";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
 
@@ -32,11 +34,48 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const identifierInputRef = useRef<HTMLInputElement | null>(null);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const lastOutsideFocusRef = useRef<HTMLElement | null>(null);
   const lastAnswerFieldRef = useRef<HTMLElement | null>(null);
   const shouldRestoreFocusRef = useRef(false);
   const wasOpenRef = useRef(false);
+
+  const clearPasswordField = useCallback((sync = false, clearId = false) => {
+    if (passwordInputRef.current) {
+      passwordInputRef.current.value = "";
+      passwordInputRef.current.type = "password";
+    }
+    if (sync) {
+      flushSync(() => {
+        if (clearId) setIdentifier("");
+        setPassword("");
+        setShowPassword(false);
+      });
+    } else {
+      if (clearId) setIdentifier("");
+      setPassword("");
+      setShowPassword(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!sessionExpired) return;
+    const onPageHide = () => {
+      clearPasswordField();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        clearPasswordField();
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [sessionExpired, clearPasswordField]);
 
   // Continuously track page focus BEFORE the modal ever mounts so auto-focusing
   // the dialog input or submit-button disabling can never erase the real field.
@@ -152,10 +191,8 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
       const res = await apiClient.login(identifier.trim(), password);
       const isDifferentAccount = previousUserId !== null && res.user.id !== previousUserId;
       shouldRestoreFocusRef.current = !isDifferentAccount;
+      clearPasswordField(true, true);
       setUser(res.user);
-      setIdentifier("");
-      setPassword("");
-      setShowPassword(false);
 
       if (isDifferentAccount) {
         // Different account signed in on a shared device: switch to the new user's home portal.
@@ -166,7 +203,9 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
         } else if (res.user.role === "TEACHER" || res.user.role === "SCHOOL_ADMIN") {
           void navigate({ to: "/$locale/teacher", params: { locale: targetLocale } });
         } else if (res.user.role === "ADMIN" || res.user.role === "CONTENT_EDITOR") {
-          void navigate({ to: "/$locale/admin", params: { locale: targetLocale } });
+          if (!navigateToAdminPortal(targetLocale, { replace: true })) {
+            void navigate({ to: "/$locale/admin", params: { locale: targetLocale } });
+          }
         } else {
           void navigate({ to: "/$locale/dashboard", params: { locale: targetLocale } });
         }
@@ -191,7 +230,7 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
   async function handleGoToLogin() {
     if (submitting || loggingOut) return;
     setErrorMsg(null);
-    setPassword("");
+    clearPasswordField(true);
     setLoggingOut(true);
     shouldRestoreFocusRef.current = false;
     try {
@@ -265,6 +304,7 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
             </label>
             <div className="relative mt-1.5">
               <input
+                ref={passwordInputRef}
                 id="relogin-password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"

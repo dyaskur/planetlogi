@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { getAdminBaseUrl } from "./e2eOrigins";
 
 const VIEWPORTS = [
   { name: "mobile-375", width: 375, height: 812 },
@@ -161,7 +162,9 @@ test.describe("Help Center (#102)", () => {
         await page.getByTestId("help-feedback-submit").click();
         await expect(page.getByTestId("help-feedback-success")).toContainText("fb-stu-1");
         await expect(
-          page.getByTestId("help-feedback-success").locator(`a[href="/${locale}/admin"]`)
+          page
+            .getByTestId("help-feedback-success")
+            .locator(`a[href="/${locale}/admin"], a[href^="${getAdminBaseUrl()}"]`)
         ).toHaveCount(0);
         expect(helpPostCount).toBe(1);
         expect(cmsPostCount).toBe(0);
@@ -280,7 +283,9 @@ test.describe("Help Center (#102)", () => {
     await submitBtn.dblclick();
     await expect(page.getByTestId("help-feedback-success")).toBeVisible();
     await expect(page.getByTestId("help-feedback-success")).toContainText("fb-99");
-    await expect(page.getByTestId("help-feedback-success").locator('a[href="/en/admin"]')).toBeVisible();
+    await expect(
+      page.getByTestId("help-feedback-success").locator(`a[href="${getAdminBaseUrl()}/en"]`)
+    ).toBeVisible();
     expect(postCount).toBe(2);
   });
 

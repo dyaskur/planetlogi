@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { getAdminBaseUrl } from "./e2eOrigins";
 
 const LOCALES = ["en", "id"] as const;
 type Locale = (typeof LOCALES)[number];
@@ -196,9 +197,6 @@ async function mockApi(page: Page, locale: Locale, role: MockRole) {
     }
     if (pathname === "/api/v1/parent/overview") return json(parentOverview);
     if (pathname === "/api/v1/teacher/classes") return json({ classes: [] });
-    if (pathname === "/api/v1/admin/cms/overview") {
-      return json({ questions: [], templates: [], auditLogs: [], feedback: [] });
-    }
     return json({});
   });
 }
@@ -261,11 +259,16 @@ for (const locale of LOCALES) {
 
       await page.unrouteAll({ behavior: "wait" });
       await mockApi(page, locale, "ADMIN");
-      await page.goto(`/${locale}/admin`);
-      await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`));
-      await expect(page.getByRole("heading", { level: 1 })).toContainText(
-        id ? "Admin & CMS Konten Bilingual v2" : "Admin & Bilingual Content CMS v2"
+      const adminBaseUrl = getAdminBaseUrl();
+      await page.route(`${adminBaseUrl}/${locale}`, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/html; charset=utf-8",
+          body: "<!doctype html><html><body><h1>Admin Portal Redirect</h1></body></html>",
+        })
       );
+      await page.goto(`/${locale}/admin`);
+      await expect(page).toHaveURL(`${adminBaseUrl}/${locale}`);
     });
   });
 }

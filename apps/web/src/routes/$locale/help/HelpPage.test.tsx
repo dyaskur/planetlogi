@@ -99,6 +99,7 @@ describe("HelpPage", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("VITE_ADMIN_URL", "");
     mocks.listeners.clear();
     mocks.state.user = null;
     mocks.state.hydrated = true;
@@ -118,6 +119,7 @@ describe("HelpPage", () => {
     });
     container.remove();
     queryClient.clear();
+    vi.unstubAllEnvs();
   });
 
   async function renderHelp(locale: Locale = "en") {
@@ -367,6 +369,7 @@ describe("HelpPage", () => {
       expect(document.activeElement).toBe(success);
       expect(success.textContent).toContain(`fb-${role}`);
       expect(success.querySelector('a[href="/id/admin"]')).toBeNull();
+      expect(success.querySelector('a[href="http://127.0.0.1:5174/id"]')).toBeNull();
 
       // Clicking "Submit another ticket" focuses #help-feedback-message
       const anotherBtn = success.querySelector("button") as HTMLButtonElement;
@@ -416,7 +419,7 @@ describe("HelpPage", () => {
     });
 
     const success = container.querySelector('[data-testid="help-feedback-success"]')!;
-    expect(success.querySelector('a[href="/en/admin"]')).not.toBeNull();
+    expect(success.querySelector('a[href="http://127.0.0.1:5174/en"]')).not.toBeNull();
 
     // Update the reactive auth store on the SAME mounted router/tree!
     await act(async () => {

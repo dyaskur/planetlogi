@@ -167,7 +167,7 @@ jobs:
           pnpm --filter @planetlogi/api-client gen
           git diff --exit-code -- packages/api-client/src/schema.d.ts
       - name: Check workspace import boundaries and fixtures
-        run: node --test scripts/ci/detect-changed-tracks.test.mjs && pnpm check:boundaries
+        run: node --test scripts/ci/detect-changed-tracks.test.mjs scripts/ci/validate-admin-deploy.test.mjs scripts/ci/verify-web-admin-redirect-live.test.mjs apps/web/scripts/admin-redirect-worker.test.mjs && pnpm check:boundaries
       - name: Check i18n Key Parity (en & id)
         run: pnpm i18n:check
       - name: Lint
@@ -180,6 +180,8 @@ jobs:
         run: pnpm exec turbo run build --filter=@planetlogi/web...
       - name: Verify PWA dist output (manifest, icons, sw.js, offline shell, SEO crawlability)
         run: node scripts/ci/verify-pwa-dist.mjs
+      - name: Verify zero retired CMS modules in web bundle
+        run: pnpm measure:portal
 
   admin-app:
     name: Admin App & Shared Packages

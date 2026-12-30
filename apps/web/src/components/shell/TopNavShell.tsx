@@ -16,6 +16,7 @@ import {
 import type { NotificationItem } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { buildAdminPortalUrl } from "../../config/adminUrl";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
 import { confirmLocaleSwitch } from "../../store/navigationGuard";
@@ -49,6 +50,7 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { user, hydrated, hydrationError, sessionExpired, logoutError, clearLogoutError, logout } = useAuthStore();
   const isStudent = user?.role === "STUDENT";
+  const adminPortalUrl = buildAdminPortalUrl(locale);
 
   const [openMenu, setOpenMenu] = useState<
     "subject" | "notif" | "launcher" | "account" | "overflow" | null
@@ -550,14 +552,24 @@ export function TopNavShell({ locale, children }: TopNavShellProps) {
                       </Link>
                     ) : null}
                     {user.role === "ADMIN" || user.role === "CONTENT_EDITOR" ? (
-                      <Link
-                        to="/$locale/admin"
-                        params={{ locale }}
-                        onClick={() => setOpenMenu(null)}
-                        className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
-                      >
-                        {t("nav.adminCms")}
-                      </Link>
+                      adminPortalUrl ? (
+                        <a
+                          href={adminPortalUrl}
+                          onClick={() => setOpenMenu(null)}
+                          className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
+                        >
+                          {t("nav.adminCms")}
+                        </a>
+                      ) : (
+                        <Link
+                          to="/$locale/admin"
+                          params={{ locale }}
+                          onClick={() => setOpenMenu(null)}
+                          className={`flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
+                        >
+                          {t("nav.adminCms")}
+                        </Link>
+                      )
                     ) : null}
                     {[
                       { label: t("nav.editAvatar"), slug: "astro-buddy" },
