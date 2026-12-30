@@ -165,4 +165,100 @@ describe("createApiClient per-instance refresh isolation", () => {
     expect(refreshCalls).toBe(1);
     expect(expiredSpy).not.toHaveBeenCalled();
   });
+
+  it("renews without the lock when another tab never releases it", async () => {
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: async (_: string, options: LockOptions, task: (lock: null) => unknown) => {
+          if (options.ifAvailable) return task(null);
+          throw new DOMException("Waited too long", "TimeoutError");
+        },
+      },
+    });
+    const paths: string[] = [];
+    const replies: Response[] = [];
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      paths.push(String(input));
+      const reply =
+        paths.length < 3
+          ? new Response("{}", { status: 401 })
+          : new Response(JSON.stringify({ user: userA, currentStreak: 4 }), { status: 200 });
+      replies.push(reply);
+      return reply;
+    });
+
+    expect((await createApiClient("").getStreakStatus()).currentStreak).toBe(4);
+    expect(paths).toEqual([
+      "/api/v1/streak/status",
+      "/api/v1/auth/me",
+      "/api/v1/auth/refresh",
+      "/api/v1/streak/status",
+    ]);
+    // An unread reply keeps the browser's request open.
+    expect(replies[1]?.bodyUsed).toBe(true);
+    vi.unstubAllGlobals();
+  });
+
+  it("doesn't end the session when the check after a refused renewal fails", async () => {
+    vi.stubGlobal("navigator", {});
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+      new Response("{}", { status: String(input).endsWith("/auth/me") ? 503 : 401 })
+    );
+    const onSessionExpired = vi.fn();
+
+    await expect(createApiClient("", { onSessionExpired }).getStreakStatus()).rejects.toMatchObject({
+      status: 503,
+      sessionExpired: false,
+    });
+    expect(onSessionExpired).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+
+  it("doesn't take a renewal that stalls halfway for a sign-out", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", {});
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+      const body = new ReadableStream({
+        start: (stream) => init?.signal?.addEventListener("abort", () => stream.error(init.signal?.reason)),
+      });
+      return new Response(body, { status: 503 });
+    });
+
+    const renewal = createApiClient("").refresh().catch((err: unknown) => err);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await renewal).toMatchObject({ name: "AbortError" });
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("gives up on a renewal that never gets an answer, and tries again on the next request", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("navigator", {});
+    let connected = false;
+    let renewed = false;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+      if (!String(input).endsWith("/auth/refresh")) {
+        return new Response(JSON.stringify({ currentStreak: 4 }), { status: renewed ? 200 : 401 });
+      }
+      if (!connected) {
+        return new Promise((_, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+        });
+      }
+      renewed = true;
+      return new Response(JSON.stringify({ user: userA }), { status: 200 });
+    });
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    const first = client.getStreakStatus().catch((err: unknown) => err);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await first).toMatchObject({ name: "AbortError" });
+    expect(onSessionExpired).not.toHaveBeenCalled();
+
+    connected = true;
+    expect((await client.getStreakStatus()).currentStreak).toBe(4);
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
 });

@@ -1809,6 +1809,33 @@ type RefreshOutcome =
   | { ok: true; user: Principal }
   | { ok: false; error: unknown; unauthenticated: boolean };
 
+/** A lost connection can leave a request open for minutes. The server accepts the same refresh
+ * token again for one minute, so give up early enough to try again. */
+const REFRESH_TIMEOUT_MS = 15_000;
+/** A tab the device has put to sleep may hold the lock. The server copes with two renewals. */
+const REFRESH_LOCK_WAIT_MS = 5_000;
+
+/**
+ * Lets the tabs of one site renew the session one after another. `waited` tells the task that
+ * another tab may just have renewed it. Browsers without Web Locks run the task at once.
+ */
+async function withRefreshLock<T>(name: string, task: (waited: boolean) => Promise<T>): Promise<T> {
+  const locks = globalThis.navigator?.locks;
+  if (!locks) return task(false);
+  let started: Promise<T> | undefined;
+  const start = (waited: boolean) => (started ??= task(waited));
+  try {
+    await locks.request(name, { ifAvailable: true }, (lock) => (lock ? start(false) : undefined));
+    if (!started) {
+      await locks.request(name, { signal: AbortSignal.timeout(REFRESH_LOCK_WAIT_MS) }, () => start(true));
+    }
+  } catch {
+    // Waited too long, or the browser refuses locks here. A failure of the task itself is
+    // reported by the promise below.
+  }
+  return start(true);
+}
+
 export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
   const cleanBase = baseUrl.replace(/\/$/, "");
   let refreshInFlight: Promise<RefreshOutcome> | null = null;
@@ -1849,49 +1876,66 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     const token = expectedToken ?? options?.captureSessionToken?.();
     const controller = new AbortController();
     refreshAbortController = controller;
-    refreshInFlight = (async (): Promise<RefreshOutcome> => {
-      try {
-        const res = await fetch(`${cleanBase}/api/v1/auth/refresh`, {
-          method: "POST",
+    refreshInFlight = withRefreshLock(`planetlogi-refresh:${cleanBase}`, async (waited): Promise<RefreshOutcome> => {
+      // Another tab may have renewed the shared cookies. Then this one is still signed in.
+      const signedInUser = async () => {
+        const res = await fetch(`${cleanBase}/api/v1/auth/me`, {
           credentials: "include",
-          headers: { "Content-Type": "application/json" },
           signal: controller.signal,
         });
-        if (controller.signal.aborted) {
+        if (res.ok) return ((await res.json()) as { user: Principal }).user;
+        // Always read the reply. The browser keeps the request open until then.
+        const error = await parseApiError(res);
+        if (res.status === 401 || res.status === 403) return null;
+        throw error;
+      };
+      let timedOut = false;
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, REFRESH_TIMEOUT_MS);
+      try {
+        let user = waited ? await signedInUser() : null;
+        if (!user) {
+          const res = await fetch(`${cleanBase}/api/v1/auth/refresh`, {
+            method: "POST",
+            credentials: "include",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+          });
+          if (res.ok) {
+            user = ((await res.json()) as { user: Principal }).user;
+          } else {
+            const isUnauth = res.status === 401 || res.status === 403;
+            const error = await parseApiError(res, isUnauth);
+            if (isUnauth && !controller.signal.aborted) user = await signedInUser();
+            if (!user && !controller.signal.aborted) {
+              return { ok: false, error, unauthenticated: isUnauth };
+            }
+          }
+        }
+        if (!user || controller.signal.aborted) {
           return {
             ok: false,
-            error: new ApiError(401, "refresh aborted"),
+            // A 401 would read as signed out, and a slow connection is not that.
+            error: timedOut
+              ? new DOMException("refresh timed out", "AbortError")
+              : new ApiError(401, "refresh aborted"),
             unauthenticated: false,
           };
         }
-        if (!res.ok) {
-          const isUnauth = res.status === 401 || res.status === 403;
-          const err = await parseApiError(res, isUnauth);
-          return {
-            ok: false,
-            error: err,
-            unauthenticated: isUnauth,
-          };
-        }
-        const data = (await res.json()) as { user: Principal };
-        if (controller.signal.aborted) {
-          return {
-            ok: false,
-            error: new ApiError(401, "refresh aborted"),
-            unauthenticated: false,
-          };
-        }
-        options?.onSessionRefreshed?.(data.user, token);
-        return { ok: true, user: data.user };
+        options?.onSessionRefreshed?.(user, token);
+        return { ok: true, user };
       } catch (err) {
         return { ok: false, error: err, unauthenticated: false };
       } finally {
+        clearTimeout(timeout);
         if (refreshAbortController === controller) {
           refreshAbortController = null;
           refreshInFlight = null;
         }
       }
-    })();
+    });
     return refreshInFlight;
   }
 

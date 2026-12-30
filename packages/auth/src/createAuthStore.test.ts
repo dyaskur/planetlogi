@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, type Principal } from "@planetlogi/api-client";
 import {
   CMS_ROLES,
@@ -446,6 +446,109 @@ describe("createAuthStore isolation and lifecycle hooks", () => {
     expect(orbit.isOpen).toBe(true);
     expect(streak.currentStreak).toBe(7);
     expect(refreshCalls).toBe(1);
+  });
+});
+
+describe("tabs sharing one sign-in", () => {
+  // The browser's cookies and the server's tokens. "strict" is a server without the overlap.
+  function signedInBrowser({ strict = false } = {}) {
+    const cookies = { access: "expired", refresh: 1 };
+    let live = 1;
+    let signedIn = true;
+    let loseNextReply = false;
+    const calls = { refresh: 0 };
+    const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const sent = { ...cookies };
+      await Promise.resolve();
+      const ok = signedIn && sent.access === "valid";
+      if (String(input).endsWith("/auth/logout")) {
+        signedIn = false;
+        return reply(200, { ok: true });
+      }
+      if (!String(input).endsWith("/auth/refresh")) {
+        return ok ? reply(200, { user: studentA, currentStreak: 7 }) : reply(401, {});
+      }
+      calls.refresh += 1;
+      if (!signedIn || (sent.refresh !== live && (strict || sent.refresh !== live - 1))) return reply(401, {});
+      if (sent.refresh === live) live += 1;
+      if (loseNextReply) {
+        loseNextReply = false;
+        throw new TypeError("Failed to fetch");
+      }
+      Object.assign(cookies, { access: "valid", refresh: live });
+      return reply(200, { user: studentA });
+    });
+    return {
+      calls,
+      expireAccess: () => (cookies.access = "expired"),
+      loseNextReply: () => (loseNextReply = true),
+    };
+  }
+
+  function webLocks() {
+    const queues = new Map<string, Promise<unknown>>();
+    return {
+      request: async (name: string, options: LockOptions, task: (lock: Lock | null) => unknown) => {
+        const running = queues.get(name);
+        if (running && options.ifAvailable) return task(null);
+        const done = (async () => {
+          await running;
+          return task({ name, mode: "exclusive" });
+        })();
+        queues.set(name, done);
+        await done;
+        if (queues.get(name) === done) queues.delete(name);
+      },
+    };
+  }
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const openTab = () => createAuthStore({ apiBaseUrl: "" });
+
+  it.each([
+    ["with a lock", {}, true, 1],
+    ["without a lock", {}, false, 2],
+    ["without a lock or an overlap on the server", { strict: true }, false, 2],
+  ])("keeps both tabs signed in %s", async (_, server, locks, refreshes) => {
+    vi.stubGlobal("navigator", locks ? { locks: webLocks() } : {});
+    const browser = signedInBrowser(server);
+    const tabs = [openTab(), openTab()];
+
+    await Promise.all(tabs.map((tab) => tab.useAuthStore.getState().hydrate()));
+    expect(tabs.map((tab) => tab.useAuthStore.getState().user?.id)).toEqual(["stu-a", "stu-a"]);
+    expect(browser.calls.refresh).toBe(refreshes);
+
+    browser.expireAccess();
+    const answers = await Promise.all(tabs.map((tab) => tab.apiClient.getStreakStatus()));
+    expect(answers.map((answer) => answer.currentStreak)).toEqual([7, 7]);
+    expect(tabs.map((tab) => tab.useAuthStore.getState().sessionExpired)).toEqual([false, false]);
+    expect(browser.calls.refresh).toBe(refreshes * 2);
+  });
+
+  it("stays signed in when the reply to a renewal is lost", async () => {
+    vi.stubGlobal("navigator", {});
+    const browser = signedInBrowser();
+    const tab = openTab();
+    tab.useAuthStore.getState().setUser(studentA);
+
+    browser.loseNextReply();
+    await expect(tab.apiClient.getStreakStatus()).rejects.toThrow("Failed to fetch");
+    expect(tab.useAuthStore.getState().sessionExpired).toBe(false);
+    expect((await tab.apiClient.getStreakStatus()).currentStreak).toBe(7);
+  });
+
+  it("can't renew after signing out in another tab", async () => {
+    vi.stubGlobal("navigator", { locks: webLocks() });
+    const browser = signedInBrowser();
+    const [first, second] = [openTab(), openTab()];
+    await Promise.all([first, second].map((tab) => tab.useAuthStore.getState().hydrate()));
+
+    await first.useAuthStore.getState().logout();
+    browser.expireAccess();
+    await expect(second.apiClient.getStreakStatus()).rejects.toMatchObject({ sessionExpired: true });
+    expect(second.useAuthStore.getState().sessionExpired).toBe(true);
   });
 });
 

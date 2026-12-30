@@ -37,6 +37,10 @@ const (
 	// ParentReauthTTL governs how long a freshly authenticated or reauthenticated
 	// parent session may perform sensitive mutations without entering their password again.
 	ParentReauthTTL = 15 * time.Minute
+	// refreshOverlapTTL is how long a replaced refresh token still answers, so that a second
+	// tab or a lost reply does not end the session. It only leads to the token that replaced
+	// it, and only while that one is unused.
+	refreshOverlapTTL = 60 * time.Second
 )
 
 var studentLoginIDPattern = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{2,31}$`)
@@ -56,17 +60,23 @@ if c == 1 then
 end
 return c
 `)
+	// Returns the ID of the refresh token that now holds the session, or "" to refuse.
 	rotateRefreshScript = redis.NewScript(`
-if #KEYS >= 3 and redis.call("EXISTS", KEYS[3]) == 1 then
-	return 0
+if #KEYS >= 4 and redis.call("EXISTS", KEYS[4]) == 1 then
+	return ""
 end
 local cur = redis.call("GET", KEYS[1])
-if not cur or cur == "" then
-	return 0
+if cur and cur ~= "" then
+	redis.call("DEL", KEYS[1])
+	redis.call("PSETEX", KEYS[2], ARGV[1], ARGV[2])
+	redis.call("PSETEX", KEYS[3], ARGV[4], ARGV[3])
+	return ARGV[3]
 end
-redis.call("DEL", KEYS[1])
-redis.call("PSETEX", KEYS[2], ARGV[1], ARGV[2])
-return 1
+local successor = redis.call("GET", KEYS[3])
+if successor and redis.call("EXISTS", "auth:rt:" .. successor) == 1 then
+	return successor
+end
+return ""
 `)
 	setMaxWithTTLScript = redis.NewScript(`
 local cur = tonumber(redis.call("GET", KEYS[1]))
@@ -116,6 +126,12 @@ type otpMemoryEntry struct {
 	lockedUntil time.Time
 }
 
+// replacedRefresh remembers which refresh token took over from a used one.
+type replacedRefresh struct {
+	successor string
+	expiresAt time.Time
+}
+
 type loginAttemptEntry struct {
 	count      int
 	windowEnds time.Time
@@ -133,6 +149,7 @@ type Service struct {
 	memPasswordResets map[string]*otpMemoryEntry
 	memPwdResetLocks  map[string]bool
 	memRefreshJTIs    map[string]time.Time
+	memReplacedJTIs   map[string]replacedRefresh
 	memRevokedSIDs    map[string]time.Time
 	memRevokedBefore  map[string]int64
 	memLockedSIDs     map[string]time.Time
@@ -157,6 +174,7 @@ func NewService(cfg config.Config, store Store, rdb *redis.Client, logger *slog.
 		memPasswordResets: make(map[string]*otpMemoryEntry),
 		memPwdResetLocks:  make(map[string]bool),
 		memRefreshJTIs:    make(map[string]time.Time),
+		memReplacedJTIs:   make(map[string]replacedRefresh),
 		memRevokedSIDs:    make(map[string]time.Time),
 		memRevokedBefore:  make(map[string]int64),
 		memLockedSIDs:     make(map[string]time.Time),
@@ -266,6 +284,10 @@ func effectiveSessionID(claims *TokenClaims) string {
 	return ""
 }
 
+// Refresh replaces a refresh token with a new pair for the same session. A token works once.
+// Within refreshOverlapTTL a second use gets the pair that replaced it, never another live
+// refresh token. Any later use is refused but does not end the session, because it is far more
+// often an old tab than a thief.
 func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal, TokenPair, error) {
 	claims, err := s.ParseToken(refreshToken, "refresh")
 	if err != nil || claims.ID == "" {
@@ -275,6 +297,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		return nil, TokenPair{}, ErrInvalidCredentials
 	}
 	sid := effectiveSessionID(claims)
+	// Taken before the checks below, so that a password reset during this call also covers the
+	// new pair.
+	issuedAt := s.nowClock().UTC()
 	if revoked, err := s.isSessionRevoked(ctx, sid); err != nil {
 		return nil, TokenPair{}, err
 	} else if revoked {
@@ -295,9 +320,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		}
 		return nil, TokenPair{}, err
 	}
-	pair, newJTI, refreshExp, err := s.mintTokenPairWithSession(*p, sid)
+	newJTI, err := randomHexID(16)
 	if err != nil {
-		return nil, TokenPair{}, err
+		return nil, TokenPair{}, fmt.Errorf("generate refresh jti: %w", err)
 	}
 	// Refresh must NEVER unlock a locked parent session or extend reauthentication.
 	// If already locked, extend the lock TTL so the session cannot outlive its lock.
@@ -307,7 +332,12 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 			return nil, TokenPair{}, err
 		}
 	}
-	if err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, refreshExp); err != nil {
+	liveJTI, err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, issuedAt.Add(s.cfg.JWTRefreshTTL))
+	if err != nil {
+		return nil, TokenPair{}, err
+	}
+	pair, _, err := s.mintTokenPairWithJTI(*p, sid, liveJTI, issuedAt)
+	if err != nil {
 		return nil, TokenPair{}, err
 	}
 	s.attachParentSessionState(ctx, p, sid)
@@ -493,9 +523,10 @@ func (s *Service) isPrincipalRevokedAt(ctx context.Context, principalID string, 
 	return issuedAtNano <= cutoff, nil
 }
 
+// hasRefreshJTI turns down unknown tokens early. rotateRefreshJTI makes the final decision.
 func (s *Service) hasRefreshJTI(ctx context.Context, jti string) error {
 	if s.rdb != nil {
-		exists, err := s.rdb.Exists(ctx, "auth:rt:"+jti).Result()
+		exists, err := s.rdb.Exists(ctx, "auth:rt:"+jti, "auth:rt_replaced:"+jti).Result()
 		if err != nil {
 			return err
 		}
@@ -509,6 +540,9 @@ func (s *Service) hasRefreshJTI(ctx context.Context, jti string) error {
 	defer s.mu.Unlock()
 	exp, ok := s.memRefreshJTIs[jti]
 	if !ok {
+		if _, replaced := s.memReplacedJTIs[jti]; replaced {
+			return nil
+		}
 		return ErrInvalidCredentials
 	}
 	if s.nowClock().After(exp) {
@@ -518,46 +552,63 @@ func (s *Service) hasRefreshJTI(ctx context.Context, jti string) error {
 	return nil
 }
 
-func (s *Service) rotateRefreshJTI(ctx context.Context, oldJTI, newJTI, sid, principalID string, refreshExp time.Time) error {
+// rotateRefreshJTI replaces oldJTI with newJTI and returns the token ID that now holds the
+// session: newJTI, or the earlier replacement when oldJTI is used again within the overlap.
+func (s *Service) rotateRefreshJTI(ctx context.Context, oldJTI, newJTI, sid, principalID string, refreshExp time.Time) (string, error) {
 	if s.rdb != nil {
-		keys := []string{"auth:rt:" + oldJTI, "auth:rt:" + newJTI}
+		keys := []string{"auth:rt:" + oldJTI, "auth:rt:" + newJTI, "auth:rt_replaced:" + oldJTI}
 		if sid != "" {
 			keys = append(keys, "auth:revoked_sid:"+sid)
 		}
-		swapped, err := rotateRefreshScript.Run(
+		liveJTI, err := rotateRefreshScript.Run(
 			ctx,
 			s.rdb,
 			keys,
 			s.cfg.JWTRefreshTTL.Milliseconds(),
 			principalID,
-		).Int64()
+			newJTI,
+			refreshOverlapTTL.Milliseconds(),
+		).Text()
 		if err != nil {
-			return fmt.Errorf("rotate refresh token: %w", err)
+			return "", fmt.Errorf("rotate refresh token: %w", err)
 		}
-		if swapped != 1 {
-			return ErrInvalidCredentials
+		if liveJTI == "" {
+			return "", ErrInvalidCredentials
 		}
-		return nil
+		return liveJTI, nil
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := s.nowClock()
 	if sid != "" {
 		if exp, revoked := s.memRevokedSIDs[sid]; revoked {
-			if !s.nowClock().After(exp) {
-				return ErrInvalidCredentials
+			if !now.After(exp) {
+				return "", ErrInvalidCredentials
 			}
 			delete(s.memRevokedSIDs, sid)
 		}
 	}
-	exp, ok := s.memRefreshJTIs[oldJTI]
-	if !ok || s.nowClock().After(exp) {
-		delete(s.memRefreshJTIs, oldJTI)
-		return ErrInvalidCredentials
+	for jti, replaced := range s.memReplacedJTIs {
+		if !now.Before(replaced.expiresAt) {
+			delete(s.memReplacedJTIs, jti)
+		}
 	}
-	delete(s.memRefreshJTIs, oldJTI)
-	s.memRefreshJTIs[newJTI] = refreshExp
-	return nil
+	if exp, ok := s.memRefreshJTIs[oldJTI]; ok {
+		delete(s.memRefreshJTIs, oldJTI)
+		if now.After(exp) {
+			return "", ErrInvalidCredentials
+		}
+		s.memRefreshJTIs[newJTI] = refreshExp
+		s.memReplacedJTIs[oldJTI] = replacedRefresh{successor: newJTI, expiresAt: now.Add(refreshOverlapTTL)}
+		return newJTI, nil
+	}
+	if replaced, ok := s.memReplacedJTIs[oldJTI]; ok {
+		if _, unused := s.memRefreshJTIs[replaced.successor]; unused {
+			return replaced.successor, nil
+		}
+	}
+	return "", ErrInvalidCredentials
 }
 
 func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Principal, error) {
@@ -609,7 +660,6 @@ func (s *Service) mintTokenPair(p Principal) (TokenPair, string, time.Time, erro
 }
 
 func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, string, time.Time, error) {
-	now := s.nowClock().UTC()
 	if sid == "" {
 		var err error
 		sid, err = randomHexID(16)
@@ -621,8 +671,12 @@ func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, 
 	if err != nil {
 		return TokenPair{}, "", time.Time{}, fmt.Errorf("generate refresh jti: %w", err)
 	}
-	refreshExp := now.Add(s.cfg.JWTRefreshTTL)
+	pair, refreshExp, err := s.mintTokenPairWithJTI(p, sid, jti, s.nowClock().UTC())
+	return pair, jti, refreshExp, err
+}
 
+func (s *Service) mintTokenPairWithJTI(p Principal, sid, jti string, now time.Time) (TokenPair, time.Time, error) {
+	refreshExp := now.Add(s.cfg.JWTRefreshTTL)
 	nowNano := now.UnixNano()
 	accessClaims := TokenClaims{
 		Role:         p.Role,
@@ -652,13 +706,13 @@ func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, 
 
 	accessTok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, accessClaims).SignedString([]byte(s.cfg.JWTAccessSecret))
 	if err != nil {
-		return TokenPair{}, "", time.Time{}, fmt.Errorf("sign access token: %w", err)
+		return TokenPair{}, time.Time{}, fmt.Errorf("sign access token: %w", err)
 	}
 	refreshTok, err := jwt.NewWithClaims(jwt.SigningMethodHS256, refreshClaims).SignedString([]byte(s.cfg.JWTRefreshSecret))
 	if err != nil {
-		return TokenPair{}, "", time.Time{}, fmt.Errorf("sign refresh token: %w", err)
+		return TokenPair{}, time.Time{}, fmt.Errorf("sign refresh token: %w", err)
 	}
-	return TokenPair{AccessToken: accessTok, RefreshToken: refreshTok}, jti, refreshExp, nil
+	return TokenPair{AccessToken: accessTok, RefreshToken: refreshTok}, refreshExp, nil
 }
 
 func parentSessionKey(userID, sid string) string {

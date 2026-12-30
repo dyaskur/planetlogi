@@ -189,12 +189,13 @@ describe("School rollover session handling", () => {
     useAuthStore.getState().setUser(admin);
     const fetchMock = vi.fn()
       .mockResolvedValueOnce(new Response(null, { status: 401 }))
-      .mockResolvedValueOnce(new Response(null, { status }));
+      .mockResolvedValueOnce(new Response(null, { status }))
+      .mockResolvedValueOnce(new Response(null, { status: 401 }));
     vi.stubGlobal("fetch", fetchMock);
 
     await expect(runSchoolRollover(payload)).rejects.toMatchObject({ sessionExpired: status !== 503 });
     expect(useAuthStore.getState().sessionExpired).toBe(status !== 503);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(status === 503 ? 2 : 3);
   });
 
   it("does not replay a rollover when refresh changes the account", async () => {

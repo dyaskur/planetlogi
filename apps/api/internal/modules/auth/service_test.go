@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,6 +24,7 @@ import (
 
 type memoryStore struct {
 	records           map[string]*CredentialRecord
+	onFindByID        func()
 	findByIDErr       error
 	updatePasswordErr error
 	seq               int
@@ -107,6 +109,9 @@ func (m *memoryStore) FindPasswordHashByID(_ context.Context, id string, role Ro
 }
 
 func (m *memoryStore) FindByIDAndRole(_ context.Context, id string, role Role) (*Principal, error) {
+	if m.onFindByID != nil {
+		m.onFindByID()
+	}
 	if m.findByIDErr != nil {
 		return nil, m.findByIDErr
 	}
@@ -181,7 +186,7 @@ func TestAuthLoginRBACRefreshRotationAndOTP(t *testing.T) {
 		t.Fatalf("missing refresh cookie")
 	}
 
-	// 2. Refresh token rotates once and rejects replay of consumed token
+	// 2. Refresh token rotates once and rejects replay of consumed token after the overlap
 	refReq1 := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
 	refReq1.AddCookie(refreshCookie)
 	refRec1 := httptest.NewRecorder()
@@ -189,6 +194,7 @@ func TestAuthLoginRBACRefreshRotationAndOTP(t *testing.T) {
 	if refRec1.Code != http.StatusOK {
 		t.Fatalf("expected first refresh to return 200, got %d", refRec1.Code)
 	}
+	svc.nowClock = func() time.Time { return time.Now().Add(refreshOverlapTTL) }
 	refReq2 := httptest.NewRequest(http.MethodPost, "/api/v1/auth/refresh", nil)
 	refReq2.AddCookie(refreshCookie)
 	refRec2 := httptest.NewRecorder()
@@ -196,6 +202,7 @@ func TestAuthLoginRBACRefreshRotationAndOTP(t *testing.T) {
 	if refRec2.Code != http.StatusUnauthorized {
 		t.Fatalf("expected replay of consumed refresh token to return 401, got %d", refRec2.Code)
 	}
+	svc.nowClock = time.Now
 
 	// 3. Cross-Origin CSRF cookie POST is rejected with 403
 	csrfReq := httptest.NewRequest(http.MethodPost, "/api/v1/auth/otp/request", nil)
@@ -438,6 +445,156 @@ func TestLogoutRevokesInFlightRotatedSessionFamily(t *testing.T) {
 	if refARec.Code != http.StatusUnauthorized {
 		t.Fatalf("expected rotated refresh cookie A to return 401 after logout, got %d", refARec.Code)
 	}
+}
+
+func TestRefreshOverlap(t *testing.T) {
+	ctx := context.Background()
+
+	run := func(t *testing.T, rdb *redis.Client) {
+		// expire ends the overlap of a used token.
+		setup := func(t *testing.T) (svc *Service, p Principal, first string, expire func(token string)) {
+			t.Helper()
+			id, err := randomHexID(8)
+			if err != nil {
+				t.Fatal(err)
+			}
+			p = Principal{ID: "stu-overlap-" + id, Role: RoleStudent}
+			svc = NewService(config.Load(), &memoryStore{records: map[string]*CredentialRecord{"pilot": {Principal: p}}}, rdb, nil)
+			pair, err := svc.issueTokens(ctx, p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return svc, p, pair.RefreshToken, func(token string) {
+				if rdb == nil {
+					svc.nowClock = func() time.Time { return time.Now().Add(refreshOverlapTTL) }
+					return
+				}
+				key := "auth:rt_replaced:" + refreshID(t, svc, token)
+				if ttl := rdb.PTTL(ctx, key).Val(); ttl <= 0 || ttl > refreshOverlapTTL {
+					t.Fatalf("expected the overlap to end within %s, got %s", refreshOverlapTTL, ttl)
+				}
+				rdb.Del(ctx, key)
+			}
+		}
+		refresh := func(t *testing.T, svc *Service, token string) TokenPair {
+			t.Helper()
+			_, pair, err := svc.Refresh(ctx, token)
+			if err != nil {
+				t.Fatalf("expected refresh to succeed: %v", err)
+			}
+			return pair
+		}
+		refuse := func(t *testing.T, svc *Service, token string) {
+			t.Helper()
+			if _, _, err := svc.Refresh(ctx, token); !errors.Is(err, ErrInvalidCredentials) {
+				t.Fatalf("expected refresh to be refused, got %v", err)
+			}
+		}
+
+		t.Run("second use leads to the same live token", func(t *testing.T) {
+			svc, p, first, expire := setup(t)
+			second := refresh(t, svc, first)
+			again := refresh(t, svc, first)
+			if a, b := refreshID(t, svc, second.RefreshToken), refreshID(t, svc, again.RefreshToken); a != b {
+				t.Fatalf("a second use created another refresh token: %s and %s", a, b)
+			}
+			if got, err := svc.ResolvePrincipal(ctx, again.AccessToken); err != nil || got.ID != p.ID {
+				t.Fatalf("expected a working access token, got %+v, %v", got, err)
+			}
+			expire(first)
+			refuse(t, svc, first)
+			// Refusing a late use does not end the session.
+			refresh(t, svc, again.RefreshToken)
+		})
+
+		t.Run("ends when the replacement is used", func(t *testing.T) {
+			svc, _, first, _ := setup(t)
+			second := refresh(t, svc, first)
+			refresh(t, svc, second.RefreshToken)
+			refuse(t, svc, first)
+		})
+
+		t.Run("ends with sign-out", func(t *testing.T) {
+			svc, _, first, _ := setup(t)
+			second := refresh(t, svc, first)
+			if err := svc.RevokeSession(ctx, second.RefreshToken, second.AccessToken, ""); err != nil {
+				t.Fatal(err)
+			}
+			refuse(t, svc, first)
+			refuse(t, svc, second.RefreshToken)
+		})
+
+		t.Run("ends with a password change", func(t *testing.T) {
+			svc, p, first, _ := setup(t)
+			second := refresh(t, svc, first)
+			if err := svc.RevokeAllSessionsForPrincipal(ctx, p.ID); err != nil {
+				t.Fatal(err)
+			}
+			refuse(t, svc, first)
+			refuse(t, svc, second.RefreshToken)
+		})
+
+		t.Run("a password change during a refresh covers its new pair", func(t *testing.T) {
+			for _, replaced := range []bool{false, true} {
+				svc, p, token, _ := setup(t)
+				if replaced {
+					refresh(t, svc, token)
+				}
+				store := svc.store.(*memoryStore)
+				store.onFindByID = func() {
+					if err := svc.RevokeAllSessionsForPrincipal(ctx, p.ID); err != nil {
+						t.Fatal(err)
+					}
+				}
+				pair := refresh(t, svc, token)
+				store.onFindByID = nil
+				refuse(t, svc, pair.RefreshToken)
+				if _, err := svc.ResolvePrincipal(ctx, pair.AccessToken); !errors.Is(err, ErrInvalidCredentials) {
+					t.Fatalf("replaced=%v: expected the access token to be refused, got %v", replaced, err)
+				}
+			}
+		})
+
+		t.Run("simultaneous uses all succeed", func(t *testing.T) {
+			svc, _, first, _ := setup(t)
+			const tabs = 8
+			pairs := make([]TokenPair, tabs)
+			errs := make([]error, tabs)
+			var wg sync.WaitGroup
+			for i := range tabs {
+				wg.Go(func() { _, pairs[i], errs[i] = svc.Refresh(ctx, first) })
+			}
+			wg.Wait()
+			if err := errors.Join(errs...); err != nil {
+				t.Fatal(err)
+			}
+			for _, pair := range pairs {
+				if refreshID(t, svc, pair.RefreshToken) != refreshID(t, svc, pairs[0].RefreshToken) {
+					t.Fatal("simultaneous uses created several live refresh tokens")
+				}
+			}
+		})
+	}
+
+	t.Run("memory", func(t *testing.T) { run(t, nil) })
+	t.Run("redis", func(t *testing.T) {
+		addr := os.Getenv("TEST_REDIS_ADDR")
+		if addr == "" {
+			t.Skip("TEST_REDIS_ADDR not set")
+		}
+		rdb := redis.NewClient(&redis.Options{Addr: addr})
+		defer rdb.Close()
+		run(t, rdb)
+	})
+}
+
+func refreshID(t *testing.T, svc *Service, token string) string {
+	t.Helper()
+	claims, err := svc.ParseToken(token, "refresh")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return claims.ID
 }
 
 func TestLogoutRevokesInFlightRotatedLegacyTokenWithoutSID(t *testing.T) {
