@@ -33,7 +33,7 @@ export function validatePortalUrls({ siteOrigin, urls, siteOrigins = {} }) {
     const other = Object.keys(deployed).find((owner) => !owners.includes(owner) && isDeployedAs(owner));
     if (other) throw new Error(`VITE_${name}_URL (${url}) must differ from ${other}_SITE_ORIGIN`);
     if (owners.some((owner) => deployed[owner]) && !owners.some(isDeployedAs)) {
-      throw new Error(`VITE_${name}_URL (${url}) must match ${name}_SITE_ORIGIN (${deployed[name] ?? "unset"})`);
+      throw new Error(`VITE_${name}_URL (${url}) must match ${owners.filter((o) => deployed[o]).map((o) => `${o}_SITE_ORIGIN (${deployed[o]})`).join(" or ")}`);
     }
     seen.set(url.toLowerCase(), `VITE_${name}_URL`);
     result[name] = url;

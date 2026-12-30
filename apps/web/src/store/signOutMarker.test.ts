@@ -10,7 +10,8 @@ async function load(type: string, at: number) {
   vi.spyOn(performance, "getEntriesByType").mockReturnValue([{ type }] as never);
   vi.spyOn(performance, "timeOrigin", "get").mockReturnValue(at);
   vi.setSystemTime(at);
-  const { useAuthStore } = await import("./authStore");
+  const { useAuthStore, apiClient } = await import("./authStore");
+  vi.spyOn(apiClient, "logout").mockResolvedValue({ ok: true } as never);
   return { useAuthStore, ...(await import("./signOutMarker")) };
 }
 
@@ -27,7 +28,8 @@ it("drops a page once its visitor signs out, until someone signs in", async () =
   expect(openedBeforeSignOut()).toBe(false);
   useAuthStore.setState({ user });
   vi.setSystemTime(2000);
-  useAuthStore.setState({ user: null });
+  await useAuthStore.getState().logout();
+  expect(localStorage.getItem(KEY)).toBe("2000");
   expect(openedBeforeSignOut()).toBe(true);
   expect((await load("reload", 2500)).openedBeforeSignOut()).toBe(true);
 
@@ -44,6 +46,27 @@ it("notices a sign-out in another tab, even if a session answer arrives later", 
   window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: "2000" }));
   expect(hydrate).toHaveBeenCalledTimes(1);
   useAuthStore.setState({ user });
+  expect(openedBeforeSignOut()).toBe(true);
+
+  // Following along must not look like a second, later sign-out.
+  vi.setSystemTime(3000);
+  useAuthStore.getState().setUser(null);
+  expect(localStorage.getItem(KEY)).toBe("2000");
+  window.dispatchEvent(new StorageEvent("storage", { key: KEY, newValue: "2000" }));
+  expect(hydrate).toHaveBeenCalledTimes(1);
+});
+
+it("still notices a sign-out in this tab when storage is blocked", async () => {
+  for (const method of ["getItem", "setItem"] as const) {
+    vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+  }
+  const { useAuthStore, openedBeforeSignOut } = await load("navigate", 1000);
+  expect(openedBeforeSignOut()).toBe(false);
+  useAuthStore.setState({ user });
+  vi.setSystemTime(2000);
+  await useAuthStore.getState().logout();
   expect(openedBeforeSignOut()).toBe(true);
 });
 

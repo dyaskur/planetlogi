@@ -17,6 +17,16 @@ function setVisit(at: number) {
   }
 }
 
+/** Call this only in the tab where someone signs out. The other tabs follow it. */
+export function recordSignOut() {
+  signedOutAt = Date.now();
+  try {
+    window.localStorage.setItem(SIGN_OUT_KEY, String(signedOutAt));
+  } catch {
+    // Other tabs then find out from their next request.
+  }
+}
+
 /** Starts a new visit. Call it when someone signs in. */
 export function startVisit() {
   setVisit(Date.now());
@@ -50,27 +60,20 @@ if (loadType === "navigate") {
   setVisit(0);
 }
 
-useAuthStore.subscribe((state, previous) => {
-  if (state.user || !previous.user) return;
-  signedOutAt = Date.now();
-  try {
-    window.localStorage.setItem(SIGN_OUT_KEY, String(signedOutAt));
-  } catch {
-    // Other tabs then find out from their next request.
-  }
-});
+// The session store is also loaded outside a browser.
+if (typeof document !== "undefined") {
+  // Someone signed out in another tab. Checking again also discards an answer still on its way.
+  window.addEventListener("storage", (event) => {
+    if (event.key !== SIGN_OUT_KEY || !event.newValue) return;
+    const { user, hydrated, hydrate } = useAuthStore.getState();
+    if (user || !hydrated) void hydrate();
+  });
 
-// Someone signed out in another tab. Checking again also discards an answer still on its way.
-window.addEventListener("storage", (event) => {
-  if (event.key !== SIGN_OUT_KEY || !event.newValue) return;
-  const { user, hydrated, hydrate } = useAuthStore.getState();
-  if (user || !hydrated) void hydrate();
-});
-
-// The Back button can restore a page exactly as it was, with the previous person's data on it.
-window.addEventListener("pageshow", (event) => {
-  if (!event.persisted || !openedBeforeSignOut()) return;
-  document.documentElement.style.visibility = "hidden";
-  setVisit(0);
-  window.location.reload();
-});
+  // The Back button can restore a page exactly as it was, with the previous person's data on it.
+  window.addEventListener("pageshow", (event) => {
+    if (!event.persisted || !openedBeforeSignOut()) return;
+    document.documentElement.style.visibility = "hidden";
+    setVisit(0);
+    window.location.reload();
+  });
+}

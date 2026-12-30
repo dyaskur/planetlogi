@@ -136,7 +136,7 @@ test("rejects portal links that share an address or miss their portal", () => {
       /must differ from/
     );
   }
-  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { PUBLIC: PARENT }, siteOrigins: web }), /must match/);
+  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { PUBLIC: PARENT }, siteOrigins: web }), /match PUBLIC_\S+ \S+ or COMBINED_/);
   // Rolling back one link leaves the others valid.
   assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { STUDENT: "", PARENT }, siteOrigins }), { STUDENT: "", PARENT });
 });

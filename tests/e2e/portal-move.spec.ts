@@ -397,15 +397,17 @@ test.describe("updating an installed app", () => {
         expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 
         site.publish();
+        // Under Playwright, a page load that starts while the new worker takes over never finishes.
         await page.evaluate(async () => {
-          await (await navigator.serviceWorker.getRegistration())!.update();
+          const registration = (await navigator.serviceWorker.getRegistration())!;
+          const old = registration.active;
+          while (registration.active === old || registration.active?.state !== "activated") {
+            await registration.update();
+            await new Promise((done) => setTimeout(done, 100));
+          }
         });
-        await expect
-          .poll(async () => {
-            await page.goto(`${site.origin}${home}`);
-            return page.locator('meta[name="release"]').getAttribute("content");
-          })
-          .toBe("2");
+        await page.goto(`${site.origin}${home}`);
+        await expect(page.locator('meta[name="release"]')).toHaveAttribute("content", "2");
         await expect(page).toHaveURL(`${site.origin}${home}`);
         expect(await page.evaluate(() => localStorage.getItem("pl_duel_u1_d1"))).toBe(saved);
 

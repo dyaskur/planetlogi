@@ -5,6 +5,7 @@ import {
   type AuthState,
 } from "@planetlogi/auth";
 import { queryClient } from "./queryClient";
+import { recordSignOut } from "./signOutMarker";
 
 const ISOLATED_PORTALS = new Set(["public", "student", "parent", "teacher"]);
 
@@ -137,7 +138,10 @@ const auth = createAuthStore({
   apiBaseUrl: API_BASE,
   onAccountChanged: () => resetAccountQueries(),
   onSessionExpired: () => clearAccountScopedQueries(),
-  onLogout: () => resetAccountQueries(),
+  onLogout: () => {
+    recordSignOut();
+    resetAccountQueries();
+  },
 });
 
 export const {
