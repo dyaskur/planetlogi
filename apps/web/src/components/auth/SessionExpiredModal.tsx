@@ -18,7 +18,7 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { navigateToAdminPortal } from "../../config/adminUrl";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
-import { startVisit } from "../../store/signOutMarker";
+import { recordSignOut, startVisit } from "../../store/signOutMarker";
 
 interface SessionExpiredModalProps {
   locale: Locale;
@@ -260,6 +260,8 @@ function SessionExpiredModalDialog({
       const isDifferentAccount = previousUserId !== null && res.user.id !== previousUserId;
       shouldRestoreFocusRef.current = !isDifferentAccount;
       clearPasswordField(true, true);
+      // The other tabs may still show pages of the person whose session ended.
+      if (isDifferentAccount) recordSignOut();
       startVisit();
       setUser(res.user);
 

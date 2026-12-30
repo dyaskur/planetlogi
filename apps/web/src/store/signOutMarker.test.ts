@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 it("drops a page once its visitor signs out, until someone signs in", async () => {
-  const { useAuthStore, openedBeforeSignOut, startVisit } = await load("navigate", 1000);
+  const { useAuthStore, openedBeforeSignOut, recordSignOut, startVisit } = await load("navigate", 1000);
   expect(openedBeforeSignOut()).toBe(false);
   useAuthStore.setState({ user });
   vi.setSystemTime(2000);
@@ -35,6 +35,11 @@ it("drops a page once its visitor signs out, until someone signs in", async () =
 
   vi.setSystemTime(3000);
   startVisit();
+  expect(openedBeforeSignOut()).toBe(false);
+  // One person replaces another at once, in the expired session window.
+  recordSignOut();
+  startVisit();
+  expect(openedBeforeSignOut()).toBe(false);
   expect((await load("reload", 4000)).openedBeforeSignOut()).toBe(false);
 });
 

@@ -17,7 +17,7 @@ function setVisit(at: number) {
   }
 }
 
-/** Call this only in the tab where someone signs out. The other tabs follow it. */
+/** Call this only in the tab where someone signs out or is replaced. The other tabs follow it. */
 export function recordSignOut() {
   signedOutAt = Date.now();
   try {
@@ -29,7 +29,8 @@ export function recordSignOut() {
 
 /** Starts a new visit. Call it when someone signs in. */
 export function startVisit() {
-  setVisit(Date.now());
+  // Later than a sign-out in the same millisecond, when one person replaces another.
+  setVisit(Math.max(Date.now(), signedOutAt + 1));
 }
 
 /**
