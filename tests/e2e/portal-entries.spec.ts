@@ -376,6 +376,22 @@ test.describe("isolated web portal entry points", () => {
     await assertNoHorizontalOverflow(page);
   });
 
+  test("legacy combined web build sends signed-out bookmarks to login without looping", async ({ page }) => {
+    await mockApi(page, null);
+    await page.route("**/api/v1/auth/refresh", (route) => route.fulfill({ status: 401, json: {} }));
+    for (const [path, expected] of [
+      ["/en/dashboard", "/en/login"],
+      ["/id/star-duels", "/id/login"],
+      ["/en/teacher", "/en/login"],
+      ["/en/assignments", "/en/login?next=%2Fen%2Fassignments"],
+      ["/id/parent/assignments/new?skill=frac-compare", "/id/login?next=%2Fid%2Fparent%2Fassignments%2Fnew%3Fskill%3Dfrac-compare"],
+    ]) {
+      await page.goto(`${COMBINED_URL}${path}`);
+      await expect(page).toHaveURL(`${COMBINED_URL}${expected}`);
+      await expect(page.locator("#loginId")).toBeVisible();
+    }
+  });
+
   test("legacy combined web build keeps existing routes working with expected content", async ({ page }) => {
     await mockApi(page, null);
     const checks: Array<{ path: string; verify: () => Promise<void> }> = [

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   Link,
   Navigate,
@@ -8,6 +8,7 @@ import {
   createRouter,
   redirect,
   useLocation,
+  useNavigate,
   useParams,
 } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
@@ -93,6 +94,27 @@ function isGuestShellPath(pathname: string): boolean {
   return segment !== undefined && GUEST_SHELL_SEGMENTS.has(segment);
 }
 
+// Redirects once. ShellLayout renders again on every location change, and <Navigate> with a
+// search object navigates again on every render, so together they never settle.
+function LoginRedirect({ locale }: { locale: Locale }) {
+  const navigate = useNavigate();
+  const [next] = useState(() =>
+    sanitizeReturnPath(`${window.location.pathname}${window.location.search}`, {
+      locale,
+      allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+    })
+  );
+  useEffect(() => {
+    void navigate({
+      to: "/$locale/login",
+      params: { locale },
+      search: next ? { next } : {},
+      replace: true,
+    });
+  }, [navigate, locale, next]);
+  return null;
+}
+
 function ShellLayout() {
   const params = useParams({ from: "/$locale" });
   const locale: Locale = normalizeLocale(params.locale);
@@ -112,19 +134,7 @@ function ShellLayout() {
       );
     }
     if (!hydrated) return null;
-    if (!user) {
-      const safeNext = sanitizeReturnPath(`${location.pathname}${location.searchStr}`, {
-        locale,
-        allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-      });
-      return (
-        <Navigate
-          to="/$locale/login"
-          params={{ locale }}
-          search={safeNext ? { next: safeNext } : {}}
-        />
-      );
-    }
+    if (!user) return <LoginRedirect locale={locale} />;
   }
 
   return (
