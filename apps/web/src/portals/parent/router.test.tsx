@@ -21,6 +21,8 @@ vi.mock("../../i18n/init", () => ({
   setAppLocale: vi.fn(async () => {}),
 }));
 
+vi.mock("../../store/signOutMarker", () => ({ openedBeforeSignOut: () => false }));
+
 vi.mock("../../store/authStore", () => ({
   apiClient: {
     getLiveFeed: vi.fn(async () => ({ items: [] })),

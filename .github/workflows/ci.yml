@@ -19,6 +19,7 @@ jobs:
       portal_student: ${{ steps.filter.outputs.portal_student }}
       portal_parent: ${{ steps.filter.outputs.portal_parent }}
       portal_teacher: ${{ steps.filter.outputs.portal_teacher }}
+      family_e2e: ${{ steps.filter.outputs.family_e2e }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -347,6 +348,7 @@ jobs:
     name: Multi-Portal & Legacy Web E2E
     needs: changes
     if: >-
+      needs.changes.outputs.family_e2e == 'true' ||
       needs.changes.outputs.portal_public == 'true' ||
       needs.changes.outputs.portal_student == 'true' ||
       needs.changes.outputs.portal_parent == 'true' ||

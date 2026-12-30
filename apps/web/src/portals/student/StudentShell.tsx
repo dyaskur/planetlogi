@@ -1,8 +1,10 @@
-import { Navigate, Outlet, useLocation, useParams } from "@tanstack/react-router";
+import { Outlet, useLocation, useParams } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { normalizeLocale } from "@planetlogi/i18n/config";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { TopNavShell } from "../../components/shell/TopNavShell";
+import { LoginRedirect } from "../../components/auth/LoginRedirect";
+import { STUDENT_RETURN_ROUTES } from "../../config/returnPath";
 import { useAuthStore } from "../../store/authStore";
 
 const STUDENT_GUEST_SEGMENTS = new Set(["pricing", "help", "leaderboard", "whats-new"]);
@@ -31,7 +33,7 @@ export function StudentShell() {
       );
     }
     if (!hydrated) return null;
-    if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
+    if (!user) return <LoginRedirect locale={locale} returnRoutes={STUDENT_RETURN_ROUTES} />;
   }
 
   return (

@@ -9,6 +9,7 @@ import { ApiError } from "@planetlogi/api-client";
 import { buildCurrentStudentUrl, buildPortalUrl } from "../../../../config/portalUrls";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
+import { startVisit } from "../../../../store/signOutMarker";
 
 export function RegisterPage({
   locale,
@@ -127,6 +128,7 @@ export function RegisterPage({
       }
 
       clearPasswordFields(true);
+      startVisit();
       setUser(res.user);
       const targetLocale = res.user.preferredLocale ?? locale;
       await setAppLocale(targetLocale);

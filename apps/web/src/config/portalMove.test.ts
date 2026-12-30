@@ -17,7 +17,6 @@ describe("buildMovedUrl", () => {
     ["/en/dashboard", "", `${LEARN}/en/dashboard`],
     ["/id/training", "?curriculum=ALL&grade=3&token=secret&next=//evil.example", `${LEARN}/id/training?curriculum=ALL&grade=3`],
     ["/id/astro-quiz/print/ABC-12", "", `${LEARN}/id/astro-quiz/print/ABC-12`],
-    ["/en/report", "", `${LEARN}/en/report`],
     ["/en/parent/assignments/new", "?skill=frac.1&childId=c1", `${PARENT}/en/parent/assignments/new?skill=frac.1&childId=c1`],
     ["/en/profile-settings/subscription", "", `${PARENT}/en/profile-settings/subscription`],
     ["/en/report/print", "?childId=c1&grade=2", `${PARENT}/en/report/print?grade=2&childId=c1`],
@@ -28,7 +27,7 @@ describe("buildMovedUrl", () => {
 
   it.each([
     "/en", "/en/login", "/en/landing", "/en/pricing", "/en/help", "/en/leaderboard",
-    "/en/assignments", "/en/profile-settings", "/en/report/print", "/en/admin", "/fr/dashboard",
+    "/en/assignments", "/en/profile-settings", "/en/report", "/en/report/print", "/en/admin", "/fr/dashboard",
     "/en/training/..", "/en/training/%2e%2e", "/en//evil.example",
   ])("keeps %s here", (path) => {
     expect(buildMovedUrl(path, "")).toBeNull();

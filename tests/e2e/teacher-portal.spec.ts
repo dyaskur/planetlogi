@@ -79,7 +79,7 @@ for (const locale of ["en", "id"] as const) {
   test(`signed-out class report asks for sign-in (${locale})`, async ({ page }) => {
     await mockTeacher(page, null, locale);
     await page.goto(`/${locale}/teacher/classes/cls-3a/report/print`);
-    await expect(page).toHaveURL(new RegExp(`/${locale}/login$`));
+    await expect(page).toHaveURL(new RegExp(`/${locale}/login\\?next=.*report%2Fprint$`));
     await expect(page.locator("#loginId")).toBeVisible();
   });
 }

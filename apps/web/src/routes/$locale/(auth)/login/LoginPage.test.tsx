@@ -44,6 +44,8 @@ vi.mock("../../../../store/authStore", () => ({
     selector({ setUser: mockSetUser }),
 }));
 
+vi.mock("../../../../store/signOutMarker", () => ({ openedBeforeSignOut: () => false, startVisit: () => {} }));
+
 import { LoginPage } from "./LoginPage";
 
 function setInputValue(input: HTMLInputElement, value: string) {

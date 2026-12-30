@@ -19,11 +19,11 @@ The API enforces these rules. The portal's role gate only decides what to show.
 2. (Done 2026-12-30.) Add the host to `ALLOWED_ORIGINS` on the VPS and recreate the API container.
 3. (Done 2026-12-30.) Set the GitHub variables `CF_TEACHER_PAGES_PROJECT`, `TEACHER_SITE_ORIGIN` and `TEACHER_API_UPSTREAM_ORIGIN`. Run `deploy-portals.yml` for `teacher`.
 4. (Done 2026-12-30.) Test the new host with a throwaway school.
-5. (Done 2026-12-30.) Set `VITE_TEACHER_URL`. Run `deploy-web.yml`, then `deploy-portals.yml` for `student` and `parent`. This moves the public links.
+5. (Done 2026-12-30.) Set `VITE_TEACHER_URL`. Run `deploy-web.yml`, then `deploy-portals.yml` for `student` and `parent`, plus `public` once it is deployed. This moves the public links.
 
 ## Rollback
 
-- **Stop moving teachers:** delete `VITE_TEACHER_URL` and rerun the deploys in step 5. Classes and reports work on both hosts throughout.
+- **Stop moving teachers:** delete `VITE_TEACHER_URL` and rerun every deploy in step 5. Classes and reports work on both hosts throughout.
 - **Bad teacher release:** promote the previous deployment of `planetlogi-teacher` in Cloudflare Pages, or redeploy the `portal-teacher-bundle-<sha>` artifact. Other portals are unaffected.
   Rehearsed 2026-12-30: rolling back from `a83fd45` to `302df95` took about 2 seconds and passed the smoke checks. Learn and Parent kept their own versions. The new release was then restored.
 - **Isolation failure:** delete `VITE_TEACHER_URL`, then restrict the Pages project. Keep host-only cookies in place.

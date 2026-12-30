@@ -34,7 +34,7 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
 ## 3. Issue Coordination (#103 & #104)
 
 - **#103 (Safe post-login return paths & Redis rate limits)**:
-  - Safe internal return-path validation is implemented in `apps/web/src/config/returnPath.ts` (`sanitizeReturnPath`, `PARENT_ALLOWED_RETURN_PREFIXES`, `parseParentAssignSkill`) and wired into `PortalRoleGate`, `LoginPage`, `parent/router.tsx`, and combined `router.tsx` (preserving only explicit per-route params like `skill` on `/parent/assignments/new` and blocking external/traversal/loop paths).
+  - Safe internal return-path validation is implemented in `apps/web/src/config/returnPath.ts` (`sanitizeReturnPath`, `PARENT_RETURN_ROUTES`, `parseParentAssignSkill`) and wired into `PortalRoleGate`, `LoginPage`, `parent/router.tsx`, and combined `router.tsx` (preserving only explicit per-route params like `skill` on `/parent/assignments/new` and blocking external/traversal/loop paths).
   - Global configurable per-IP/per-route Redis HTTP rate limits remain tracked in #103.
 - **#104 (Email/SMTP, Web Push, Error tracking)**:
   - Real SMTP/Resend email delivery for OTP, password reset, and weekly digest remains deferred in #104.
@@ -57,7 +57,7 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
 - `PARENT_SITE_ORIGIN=https://parent.planetlogi.yaskur.net`
 - `PARENT_API_UPSTREAM_ORIGIN=https://api.yaskur.net`
 - `PARENT_PREVIEW_API_UPSTREAM_ORIGIN=https://<staging-api-host>`
-- `VITE_PARENT_URL=https://parent.planetlogi.yaskur.net` (set only after `parent.planetlogi.yaskur.net` passes smoke tests to switch public landing/login registration links!)
+- `VITE_PARENT_URL=https://parent.planetlogi.yaskur.net` (set only after `parent.planetlogi.yaskur.net` passes smoke tests. Then run `deploy-web.yml`, and `deploy-portals.yml` for `student` and `teacher`, plus `public` once it is deployed. Every one of these builds contains the link, and none changes until it is redeployed.)
 - `VITE_PUBLIC_URL=https://planetlogi.yaskur.net` (passed into `deploy-portal-parent` automatically via fallback to `vars.SITE_ORIGIN`)
 
 ### Go API & Worker (`.env.prod` on VPS)
@@ -79,7 +79,7 @@ COOKIE_SAME_SITE=lax
 ## 5. Rollback Procedure & Local Rehearsal Evidence
 
 ### Reverting a Parent Pilot or Registration Cutover
-1. **Pause registration cutover (optional, zero downtime)**: unset `VITE_PARENT_URL` and re-run `deploy-web.yml` so `https://planetlogi.yaskur.net` serves local `/en/register` and `/id/register` links again.
+1. **Pause registration cutover (optional, zero downtime)**: unset `VITE_PARENT_URL`, re-run `deploy-web.yml`, and re-run `deploy-portals.yml` for `student` and `teacher`, plus `public` once it is deployed, which also contain the link, so `https://planetlogi.yaskur.net` serves local `/en/register` and `/id/register` links again.
 2. **Rollback `planetlogi-parent` independently**: redeploy the archived `portal-parent-bundle-<previous-sha>` artifact (or promote the prior deployment ID in Cloudflare Pages) and verify every file hash against `parent-rollback.json`. Combined `planetlogi` and `planetlogi-admin` remain untouched.
 3. **Emergency isolation failure**: restrict the `planetlogi-parent` Pages project immediately while keeping `ALLOWED_ORIGINS` and host-only cookies intact.
 

@@ -5,6 +5,42 @@ import { validateHttpsOrigin } from "./validate-admin-deploy.mjs";
 
 const PROJECT_SLUG_RE = /^[a-z0-9][a-z0-9-]*$/;
 
+/**
+ * Checks the addresses that link one site to the others. Two sites sharing an address, or an
+ * address that is not where that portal is deployed, would send people to the wrong place.
+ * siteOrigins lists every deployed site, including those whose link is switched off.
+ */
+export function validatePortalUrls({ siteOrigin, urls, siteOrigins = {} }) {
+  const seen = new Map([[siteOrigin.toLowerCase(), "this site"]]);
+  const deployed = {};
+  for (const [owner, raw] of Object.entries(siteOrigins)) {
+    const origin = String(raw ?? "").trim();
+    if (origin) deployed[owner] = validateHttpsOrigin(origin, `${owner}_SITE_ORIGIN`).toLowerCase();
+  }
+  const result = {};
+  for (const [name, raw] of Object.entries(urls)) {
+    const value = String(raw ?? "").trim();
+    if (value === "") {
+      result[name] = "";
+      continue;
+    }
+    const url = validateHttpsOrigin(value, `VITE_${name}_URL`);
+    const taken = seen.get(url.toLowerCase());
+    if (taken) throw new Error(`VITE_${name}_URL has the same address as ${taken}: ${url}`);
+    // Until the public portal is live, the public link may also open the combined site.
+    const owners = name === "PUBLIC" ? ["PUBLIC", "COMBINED"] : [name];
+    const isDeployedAs = (owner) => deployed[owner] === url.toLowerCase();
+    const other = Object.keys(deployed).find((owner) => !owners.includes(owner) && isDeployedAs(owner));
+    if (other) throw new Error(`VITE_${name}_URL (${url}) must differ from ${other}_SITE_ORIGIN`);
+    if (owners.some((owner) => deployed[owner]) && !owners.some(isDeployedAs)) {
+      throw new Error(`VITE_${name}_URL (${url}) must match ${owners.filter((o) => deployed[o]).map((o) => `${o}_SITE_ORIGIN (${deployed[o]})`).join(" or ")}`);
+    }
+    seen.set(url.toLowerCase(), `VITE_${name}_URL`);
+    result[name] = url;
+  }
+  return result;
+}
+
 export function validatePortalDeployConfig({
   portal,
   mode,
@@ -89,6 +125,12 @@ function main() {
     siteOrigin: process.env.PORTAL_SITE_ORIGIN,
     apiUpstreamOrigin: process.env.PORTAL_API_UPSTREAM_ORIGIN,
     previewApiUpstreamOrigin: process.env.PORTAL_PREVIEW_API_UPSTREAM_ORIGIN,
+  });
+  const names = ["PUBLIC", "ADMIN", "STUDENT", "PARENT", "TEACHER"];
+  validatePortalUrls({
+    siteOrigin: result.siteOrigin,
+    urls: Object.fromEntries(names.map((name) => [name, process.env[`VITE_${name}_URL`]])),
+    siteOrigins: Object.fromEntries([...names, "COMBINED"].map((name) => [name, process.env[`LINK_${name}_SITE_ORIGIN`]])),
   });
   console.log(JSON.stringify(result, null, 2));
 }

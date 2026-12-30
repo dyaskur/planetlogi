@@ -18,6 +18,7 @@ import { WhatsNewPage } from "../../routes/$locale/whats-new/WhatsNewPage";
 import { AdminPortalRedirectPage } from "../../routes/$locale/admin-redirect/AdminPortalRedirectPage";
 import { PortalLocaleLayout, PortalRootLayout } from "../shared/PortalRootLayout";
 import { PortalNotFound } from "../shared/PortalNotFound";
+import { parseLoginSearch } from "../../config/returnPath";
 import { PortalRoleGate } from "../shared/PortalRoleGate";
 import { TeacherShell } from "./TeacherShell";
 
@@ -52,9 +53,11 @@ const localeIndexRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => localeRoute,
   path: "/login",
+  validateSearch: parseLoginSearch,
   component: function TeacherLoginView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LoginPage locale={normalizeLocale(locale)} portalMode="teacher" />;
+    const { next } = loginRoute.useSearch();
+    return <LoginPage locale={normalizeLocale(locale)} portalMode="teacher" nextPath={next} />;
   },
 });
 

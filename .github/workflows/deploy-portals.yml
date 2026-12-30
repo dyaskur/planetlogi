@@ -44,6 +44,15 @@ permissions:
   deployments: write
   pull-requests: write
 
+# Where each site is deployed. A link must never point at another site's address.
+env:
+  LINK_COMBINED_SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+  LINK_PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+  LINK_ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
+  LINK_STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
+  LINK_PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
+  LINK_TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
+
 jobs:
   changes:
     name: Detect Affected Portals
@@ -128,6 +137,10 @@ jobs:
           PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.PUBLIC_API_UPSTREAM_ORIGIN }}
           PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.PUBLIC_PREVIEW_API_UPSTREAM_ORIGIN }}
           PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
+          VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
+          VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -250,6 +263,10 @@ jobs:
           PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_API_UPSTREAM_ORIGIN }}
           PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.STUDENT_PREVIEW_API_UPSTREAM_ORIGIN }}
           STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
+          VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -365,6 +382,10 @@ jobs:
           PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.PARENT_API_UPSTREAM_ORIGIN }}
           PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.PARENT_PREVIEW_API_UPSTREAM_ORIGIN }}
           PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
+          VITE_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then
@@ -480,6 +501,10 @@ jobs:
           PORTAL_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_API_UPSTREAM_ORIGIN }}
           PORTAL_PREVIEW_API_UPSTREAM_ORIGIN: ${{ vars.TEACHER_PREVIEW_API_UPSTREAM_ORIGIN }}
           TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
+          VITE_PUBLIC_URL: ${{ vars.VITE_PUBLIC_URL || vars.SITE_ORIGIN }}
+          VITE_ADMIN_URL: ${{ vars.VITE_ADMIN_URL || vars.ADMIN_SITE_ORIGIN }}
+          VITE_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
+          VITE_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
         run: |
           set -euo pipefail
           if [ "$EVENT_NAME" = "pull_request" ]; then

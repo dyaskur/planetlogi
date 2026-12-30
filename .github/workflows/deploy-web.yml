@@ -8,6 +8,7 @@ on:
       - "packages/**"
       - "scripts/ci/verify-pwa-dist.mjs"
       - "scripts/ci/validate-admin-deploy.mjs"
+      - "scripts/ci/validate-portal-deploy.mjs"
       - "scripts/ci/verify-web-admin-redirect-live.mjs"
       - "turbo.json"
       - "pnpm-lock.yaml"
@@ -19,6 +20,7 @@ on:
       - "packages/**"
       - "scripts/ci/verify-pwa-dist.mjs"
       - "scripts/ci/validate-admin-deploy.mjs"
+      - "scripts/ci/validate-portal-deploy.mjs"
       - "scripts/ci/verify-web-admin-redirect-live.mjs"
       - "turbo.json"
       - "pnpm-lock.yaml"
@@ -166,10 +168,17 @@ jobs:
           RAW_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
           RAW_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
           RAW_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
+          COMBINED_SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://planetlogi.pages.dev' }}
+          PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
+          ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
+          PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
+          STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
+          TEACHER_SITE_ORIGIN: ${{ vars.TEACHER_SITE_ORIGIN }}
         run: |
           set -euo pipefail
           VALIDATED="$(node --input-type=module -e '
-            import { validateHttpsOrigin, validateWebAdminRedirectConfig } from "./scripts/ci/validate-admin-deploy.mjs";
+            import { validateWebAdminRedirectConfig } from "./scripts/ci/validate-admin-deploy.mjs";
+            import { validatePortalUrls } from "./scripts/ci/validate-portal-deploy.mjs";
             const mode = process.env.DEPLOY_MODE;
             const siteOrigin = process.env.SITE_ORIGIN;
             const adminUrl = process.env.RAW_ADMIN_URL ?? "";
@@ -177,15 +186,28 @@ jobs:
             if (!result.adminUrl) {
               process.stderr.write("::notice::VITE_ADMIN_URL not configured; building PR preview without legacy /admin edge redirects.\n");
             }
-            const portalUrls = {};
-            for (const name of ["PARENT", "STUDENT", "TEACHER"]) {
-              const raw = (process.env[`RAW_${name}_URL`] ?? "").trim();
-              const url = raw === "" ? "" : validateHttpsOrigin(raw, `VITE_${name}_URL`);
-              if (url !== "" && url.toLowerCase() === result.siteOrigin.toLowerCase()) {
-                throw new Error(`VITE_${name}_URL must differ from SITE_ORIGIN`);
-              }
-              portalUrls[`${name.toLowerCase()}Url`] = url;
-            }
+            // A preview must not send reviewers to the production portals. /admin is the exception:
+            // each preview deploy also checks that redirect live.
+            const urls = mode === "preview" ? { ADMIN: result.adminUrl } : {
+              ADMIN: result.adminUrl,
+              PARENT: process.env.RAW_PARENT_URL,
+              STUDENT: process.env.RAW_STUDENT_URL,
+              TEACHER: process.env.RAW_TEACHER_URL,
+            };
+            const siteOrigins = {
+              COMBINED: process.env.COMBINED_SITE_ORIGIN,
+              PUBLIC: process.env.PUBLIC_SITE_ORIGIN,
+              ADMIN: process.env.ADMIN_SITE_ORIGIN,
+              PARENT: process.env.PARENT_SITE_ORIGIN,
+              STUDENT: process.env.STUDENT_SITE_ORIGIN,
+              TEACHER: process.env.TEACHER_SITE_ORIGIN,
+            };
+            const checked = validatePortalUrls({ siteOrigin: result.siteOrigin, urls, siteOrigins });
+            const portalUrls = {
+              parentUrl: checked.PARENT ?? "",
+              studentUrl: checked.STUDENT ?? "",
+              teacherUrl: checked.TEACHER ?? "",
+            };
             process.stdout.write(JSON.stringify({ ...result, ...portalUrls }));
           ')"
           SITE_ORIGIN_CANON="$(node -e 'console.log(JSON.parse(process.argv[1]).siteOrigin)' "$VALIDATED")"

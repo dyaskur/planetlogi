@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  PARENT_ALLOWED_RETURN_PREFIXES,
+  PARENT_RETURN_ROUTES,
+  STUDENT_RETURN_ROUTES,
+  TEACHER_RETURN_ROUTES,
   parseParentAssignChildId,
   parseParentAssignSkill,
+  resolveReturnPath,
   rewriteReturnPathLocale,
   sanitizeReturnPath,
 } from "./returnPath";
@@ -12,7 +15,7 @@ describe("returnPath", () => {
     expect(
       sanitizeReturnPath("/en/parent/assignments/new?skill=frac-compare&childId=child-bima&token=secret", {
         locale: "en",
-        allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+        allowedRoutes: PARENT_RETURN_ROUTES,
       })
     ).toBe("/en/parent/assignments/new?skill=frac-compare&childId=child-bima");
 
@@ -28,7 +31,7 @@ describe("returnPath", () => {
       expect(
         sanitizeReturnPath(`/id/report/print?curriculum=${curriculum}&grade=3&childId=child-1&from=parent&code=999999`, {
           locale: "id",
-          allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+          allowedRoutes: PARENT_RETURN_ROUTES,
         })
       ).toBe(`/id/report/print?curriculum=${curriculum}&grade=3&childId=child-1&from=parent`);
     }
@@ -40,7 +43,7 @@ describe("returnPath", () => {
     expect(
       sanitizeReturnPath("/en/profile-settings?password=leak", {
         locale: "en",
-        allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+        allowedRoutes: PARENT_RETURN_ROUTES,
       })
     ).toBe("/en/profile-settings");
   });
@@ -66,7 +69,7 @@ describe("returnPath", () => {
       expect(
         sanitizeReturnPath(bad, {
           locale: "en",
-          allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
+          allowedRoutes: PARENT_RETURN_ROUTES,
         })
       ).toBeNull();
     }
@@ -81,5 +84,31 @@ describe("returnPath", () => {
     expect(parseParentAssignChildId("child-bima")).toBe("child-bima");
     expect(parseParentAssignChildId("../other")).toBeUndefined();
     expect(parseParentAssignChildId(42)).toBeUndefined();
+  });
+
+  it("returns students and teachers to their page in the account's language", () => {
+    expect(
+      resolveReturnPath("/en/training?curriculum=ALL&grade=3&token=x", "id", STUDENT_RETURN_ROUTES)
+    ).toBe("/id/training?curriculum=ALL&grade=3");
+    expect(resolveReturnPath("/id/astro-quiz/print/ABC-1", "id", STUDENT_RETURN_ROUTES)).toBe(
+      "/id/astro-quiz/print/ABC-1"
+    );
+    expect(
+      resolveReturnPath("/en/teacher/classes/c1/report/print", "en", TEACHER_RETURN_ROUTES)
+    ).toBe("/en/teacher/classes/c1/report/print");
+    for (const bad of ["/en/parent", "/en/teacher/classes", "//evil.example/en/training", "/en/trainingx", null]) {
+      expect(resolveReturnPath(bad, "en", STUDENT_RETURN_ROUTES)).toBeNull();
+    }
+    expect(resolveReturnPath("/en/training", "en", TEACHER_RETURN_ROUTES)).toBeNull();
+    // Each page keeps only its own parameters.
+    expect(
+      resolveReturnPath("/en/star-duels?tab=incoming&childId=c1&lesson=l1&from=parent", "en", STUDENT_RETURN_ROUTES)
+    ).toBe("/en/star-duels?tab=incoming");
+    // Only the parent portal has the subscription page.
+    expect(resolveReturnPath("/en/profile-settings/subscription", "en", TEACHER_RETURN_ROUTES)).toBeNull();
+    expect(resolveReturnPath("/en/profile-settings/subscription", "en", PARENT_RETURN_ROUTES)).toBe(
+      "/en/profile-settings/subscription"
+    );
+    expect(resolveReturnPath("/en/teacher/classes//report/print", "en", TEACHER_RETURN_ROUTES)).toBeNull();
   });
 });

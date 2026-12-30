@@ -1,13 +1,18 @@
+import { createReadStream, readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { extname, resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 const at = (host: string, port: string) => `http://${host}:${port}`;
 const COMBINED = at(process.env.E2E_WEB_HOST ?? "localhost", process.env.E2E_WEB_PORT ?? "5173");
 const STUDENT = at(process.env.E2E_STUDENT_HOST ?? "learn.localhost", process.env.E2E_STUDENT_PORT ?? "5176");
 const PARENT = at(process.env.E2E_PARENT_HOST ?? "parent.localhost", process.env.E2E_PARENT_PORT ?? "5177");
+const TEACHER_PORTAL = at(process.env.E2E_TEACHER_HOST ?? "teacher.localhost", process.env.E2E_TEACHER_PORT ?? "5178");
 const LEARN = "https://learn.planetlogi.example";
 const TEACHER = "https://teacher.planetlogi.example";
 
-type Role = "STUDENT" | "TEACHER" | "ADMIN";
+type Role = "STUDENT" | "PARENT" | "TEACHER" | "ADMIN";
 
 /** Answers as the given account until it signs out. */
 async function mockSession(page: Page, role: Role | null, locale: "en" | "id" = "en") {
@@ -76,6 +81,8 @@ test.describe("moving from the old site", () => {
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("button", { name: "Logout" }).or(page.getByRole("menuitem", { name: "Logout" })).click();
     await expect(page).toHaveURL(`${COMBINED}/en/login`);
+    await page.goto(`${COMBINED}/en/training?grade=3`);
+    await expect(page).toHaveURL(`${LEARN}/en/training?grade=3`);
   });
 
   for (const [locale, title, open, later] of [
@@ -107,6 +114,28 @@ test.describe("moving from the old site", () => {
       await expect(notice).toHaveCount(0);
     });
   }
+
+  test("reconnecting does not pull someone off the login form", async ({ page }) => {
+    await mockSession(page, null);
+    let offline = true;
+    await page.context().route("**/api/v1/auth/{me,refresh}", (route) =>
+      offline ? route.abort() : route.fulfill({ status: 401, json: {} })
+    );
+    await page.goto(`${COMBINED}/en/training`);
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    // Any in-app link to login; the header may hide its own on small screens.
+    await page.evaluate(() => {
+      history.pushState({}, "", "/en/login");
+    });
+    await page.locator("#loginId").fill("bima");
+    offline = false;
+    const checked = page.waitForResponse("**/api/v1/auth/refresh");
+    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await checked;
+    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(`${COMBINED}/en/login`);
+    await expect(page.locator("#loginId")).toHaveValue("bima");
+  });
 
   test("activity pages never show the notice, and an admin sees it on teacher pages", async ({ page }) => {
     await mockSession(page, "ADMIN");
@@ -161,6 +190,240 @@ test.describe("installed apps", () => {
       await mockSession(page, null);
       await context.setOffline(false);
       await expect(page).toHaveURL(new RegExp(`${origin}/id/login`));
+    });
+  }
+});
+
+test.describe("bookmarks opened while signed out", () => {
+  for (const [name, origin, role, path] of [
+    ["Learn", STUDENT, "STUDENT", "/training?grade=3"],
+    ["Learn printing", STUDENT, "STUDENT", "/report/print?curriculum=ALL&grade=3&from=report"],
+    ["Teacher", TEACHER_PORTAL, "TEACHER", "/teacher/classes/c1/report/print"],
+  ] as const) {
+    test(`${name} opens the bookmarked page after signing in`, async ({ page }) => {
+      await mockSession(page, null, "id");
+      const user = { id: "u1", role, displayName: "Bima", preferredLocale: "id", timezone: "Asia/Jakarta", grade: 3 };
+      let signedIn = false;
+      await page.context().route("**/api/v1/auth/**", (route) => {
+        if (route.request().url().endsWith("/auth/login")) signedIn = true;
+        if (route.request().url().endsWith("/auth/logout")) signedIn = false;
+        return signedIn ? route.fulfill({ json: { user, ok: true } }) : route.fulfill({ status: 401, json: {} });
+      });
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(`${origin}/en/login?next=${encodeURIComponent(`/en${path}`)}`);
+      await page.locator("#loginId").fill("bima");
+      await page.locator("#password").fill("not-a-real-password");
+      await page.locator("#password").press("Enter");
+      // The account prefers Indonesian, so the page opens in that language.
+      await expect(page).toHaveURL(`${origin}/id${path}`);
+    });
+  }
+});
+
+test.describe("two people sharing a device", () => {
+  test.use({ serviceWorkers: "block" });
+
+  for (const [name, origin, role, path, home] of [
+    ["Parent", PARENT, "PARENT", "/parent/assignments/new?skill=add&childId=child-one", "/parent"],
+    ["Teacher", TEACHER_PORTAL, "TEACHER", "/teacher/classes/c1/report/print", "/teacher"],
+    ["Learn", STUDENT, "STUDENT", "/training?grade=3", "/dashboard"],
+  ] as const) {
+    test(`${name} never opens the first person's page for the second`, async ({ page }) => {
+      await mockSession(page, null);
+      await page.addInitScript(() => {
+        for (const id of ["first", "second", "third", "fourth", "fifth", "sixth"]) {
+          localStorage.setItem(`planetlogi:onboarding:v1:${id}`, "done");
+          localStorage.setItem(`planetlogi:profile-check:v1:${id}`, "dismissed");
+        }
+      });
+      let account: string | null = null;
+      await page.context().route("**/api/v1/auth/**", (route) => {
+        const url = route.request().url();
+        if (url.endsWith("/auth/login")) account = route.request().postDataJSON().identifier ?? "someone";
+        if (url.endsWith("/auth/logout")) account = null;
+        const user = { id: account, role, displayName: "Bima", preferredLocale: "en", timezone: "Asia/Jakarta", grade: 3 };
+        return account || url.endsWith("/auth/logout")
+          ? route.fulfill({ json: { user, ok: true } })
+          : route.fulfill({ status: 401, json: {} });
+      });
+      const signIn = async (id: string, tab = page) => {
+        await tab.locator("#loginId").fill(id);
+        await tab.locator("#password").fill("not-a-real-password");
+        await tab.locator("#password").press("Enter");
+      };
+      const signOut = async (tab: Page) => {
+        // Print pages have no menu.
+        if (tab.url().includes("/print")) await tab.goto(`${origin}/en/help/tickets`);
+        const logout = tab
+          .getByRole("button", { name: /^(Logout|Sign Out)$/ })
+          .or(tab.getByRole("menuitem", { name: "Logout" }))
+          .filter({ visible: true });
+        const menu = tab.getByRole("button", { name: /^(Account menu|Open navigation menu)$/ }).filter({ visible: true }).last();
+        await expect(logout.or(menu).first()).toBeVisible();
+        if ((await logout.count()) === 0) await menu.click();
+        await logout.first().click();
+        await expect(tab).toHaveURL(`${origin}/en/login`);
+      };
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(/login\?next=/);
+      await signIn("first");
+      await expect(page).toHaveURL(`${origin}/en${path}`);
+
+      // The first person signs out, and the browser is reloaded on the login form.
+      await page.evaluate(() => {
+        history.pushState({}, "", "/en/help/tickets");
+      });
+      await signOut(page);
+      await page.reload();
+      let visited = 0;
+      for (; visited < 4; visited += 1) {
+        await page.goBack();
+        if (page.url() === "about:blank") break;
+        await expect(page).toHaveURL(`${origin}/en/login`);
+      }
+      expect(visited).toBeGreaterThan(0);
+      await page.goto(`${origin}/en/login`);
+      await signIn("second");
+      await expect(page).toHaveURL(`${origin}/en${home}`);
+
+      // The second person signs out in another tab while this one shows a page of theirs.
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(`${origin}/en${path}`);
+      const other = await page.context().newPage();
+      await other.goto(`${origin}/en/help/tickets`);
+      await signOut(other);
+      await page.reload();
+      await expect(page).toHaveURL(`${origin}/en/login`);
+      await signIn("third");
+      await expect(page).toHaveURL(`${origin}/en${home}`);
+
+      // A bookmark opened after a sign-out is a new visit, so it still opens.
+      await signOut(page);
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(/login\?next=/);
+      await page.reload();
+      await signIn("fourth");
+      await expect(page).toHaveURL(`${origin}/en${path}`);
+
+      // The login form was already open when someone else signed in and out in another tab.
+      await signOut(page);
+      await other.goto(`${origin}/en${path}`);
+      await expect(other).toHaveURL(/login\?next=/);
+      await signIn("fifth");
+      await expect(page).toHaveURL(`${origin}/en${home}`);
+      await signOut(page);
+      await signIn("sixth", other);
+      await expect(other).toHaveURL(`${origin}/en${home}`);
+    });
+  }
+
+  test("Back does not restore a page as it was before signing out", async ({ page, context }) => {
+    await mockSession(page, "TEACHER");
+    // Playwright's browsers never restore pages from memory, so this replays what happens then:
+    // the page misses the sign-out, and only learns that it is shown again.
+    await page.addInitScript(() =>
+      window.addEventListener("storage", (event) => event.stopImmediatePropagation(), true)
+    );
+    await page.goto(`${TEACHER_PORTAL}/en/help/tickets`);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const other = await context.newPage();
+    await other.goto(`${TEACHER_PORTAL}/en/login`);
+    await other.evaluate(async () => {
+      await fetch("/api/v1/auth/logout", { method: "POST" });
+      localStorage.setItem("planetlogi:signed-out-at", String(Date.now()));
+    });
+    await expect(page).toHaveURL(`${TEACHER_PORTAL}/en/help/tickets`);
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await expect(page).toHaveURL(`${TEACHER_PORTAL}/en/login`);
+    await expect(page.locator("#loginId")).toBeVisible();
+  });
+});
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
+  ".png": "image/png", ".webmanifest": "application/manifest+json",
+};
+
+/** Serves a portal build, and can switch to a "next release" with a changed page and worker. */
+async function serveReleases(slug: string) {
+  const root = resolve(__dirname, "../../apps/web/dist-portals", slug);
+  let release = 1;
+  const server = createServer((req, res) => {
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    const file = extname(path) ? resolve(root, `.${path}`) : resolve(root, "index.html");
+    res.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
+    res.setHeader("Cache-Control", "no-store");
+    if (file.endsWith("index.html")) {
+      return res.end(readFileSync(file, "utf8").replace("<head>", `<head><meta name="release" content="${release}">`));
+    }
+    if (file.endsWith("/sw.js")) {
+      return res.end(
+        readFileSync(file, "utf8").replace(/(url:"index\.html",revision:")[^"]+/, `$1release-${release}`)
+      );
+    }
+    createReadStream(file).on("error", () => res.writeHead(404).end()).pipe(res);
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  return {
+    origin: `http://localhost:${(server.address() as AddressInfo).port}`,
+    publish: () => (release = 2),
+    close: () => new Promise((done) => server.close(done)),
+  };
+}
+
+test.describe("updating an installed app", () => {
+  for (const [slug, role, home] of [
+    ["student", "STUDENT", "/en/dashboard"],
+    ["student", "STUDENT", "/id/dashboard"],
+    ["parent", "PARENT", "/en/parent"],
+    ["parent", "PARENT", "/id/parent"],
+  ] as const) {
+    test(`${slug} app moves to the next release and keeps saved work (${home})`, async ({ page, browserName }) => {
+      test.skip(browserName !== "chromium", "Service workers are only controllable in Chromium");
+      const site = await serveReleases(slug);
+      try {
+        await mockSession(page, role, home.startsWith("/id") ? "id" : "en");
+        await page.goto(`${site.origin}${home}`);
+        await expect(page).toHaveURL(`${site.origin}${home}`);
+        const saved = JSON.stringify({ savedAt: Date.now(), answers: { 0: { value: "7" } } });
+        await page.evaluate(async (value) => {
+          localStorage.setItem("pl_duel_u1_d1", value);
+          await navigator.serviceWorker.ready;
+        }, saved);
+        await page.reload();
+        await expect(page.locator('meta[name="release"]')).toHaveAttribute("content", "1");
+        expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+        site.publish();
+        // Under Playwright, a page load that starts while the new worker takes over never finishes.
+        await page.evaluate(async () => {
+          const registration = (await navigator.serviceWorker.getRegistration())!;
+          const old = registration.active;
+          while (registration.active === old || registration.active?.state !== "activated") {
+            await registration.update();
+            await new Promise((done) => setTimeout(done, 100));
+          }
+        });
+        await page.goto(`${site.origin}${home}`);
+        await expect(page.locator('meta[name="release"]')).toHaveAttribute("content", "2");
+        await expect(page).toHaveURL(`${site.origin}${home}`);
+        expect(await page.evaluate(() => localStorage.getItem("pl_duel_u1_d1"))).toBe(saved);
+
+        const cached = await page.evaluate(async () => {
+          await fetch("/api/v1/auth/logout", { method: "POST" });
+          const urls: string[] = [];
+          for (const name of await caches.keys()) {
+            for (const request of await (await caches.open(name)).keys()) urls.push(new URL(request.url).pathname);
+          }
+          return urls;
+        });
+        expect(cached.length).toBeGreaterThan(0);
+        expect(cached.filter((url) => url.startsWith("/api/"))).toEqual([]);
+      } finally {
+        await site.close();
+      }
     });
   }
 });

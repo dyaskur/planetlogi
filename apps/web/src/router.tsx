@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import {
   Link,
   Navigate,
@@ -8,7 +8,6 @@ import {
   createRouter,
   redirect,
   useLocation,
-  useNavigate,
   useParams,
 } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n";
@@ -18,6 +17,7 @@ import { detectInitialLocale, setAppLocale } from "./i18n/init";
 import { TopNavShell } from "./components/shell/TopNavShell";
 import { PortalMoveGate } from "./components/portal-move/PortalMoveGate";
 import { PortalMoveNotice } from "./components/portal-move/PortalMoveNotice";
+import { LoginRedirect } from "./components/auth/LoginRedirect";
 import { ParentReauthModal, openParentReauthModal } from "./components/auth/ParentReauthModal";
 import { LoginPage } from "./routes/$locale/(auth)/login/LoginPage";
 import { RegisterPage } from "./routes/$locale/(auth)/register/RegisterPage";
@@ -28,10 +28,10 @@ import { StreakPage } from "./routes/$locale/streak/StreakPage";
 import { TrainingPage } from "./routes/$locale/training/TrainingPage";
 import { parseAcademySearch, parseTrainingSearch } from "./routes/$locale/training/practiceContext";
 import {
-  PARENT_ALLOWED_RETURN_PREFIXES,
+  PARENT_RETURN_ROUTES,
+  parseLoginSearch,
   parseParentAssignChildId,
   parseParentAssignSkill,
-  sanitizeReturnPath,
 } from "./config/returnPath";
 import { ReportPage } from "./routes/$locale/report/ReportPage";
 import {
@@ -98,27 +98,6 @@ function isGuestShellPath(pathname: string): boolean {
   return segment !== undefined && GUEST_SHELL_SEGMENTS.has(segment);
 }
 
-// Redirects once. ShellLayout renders again on every location change, and <Navigate> with a
-// search object navigates again on every render, so together they never settle.
-function LoginRedirect({ locale }: { locale: Locale }) {
-  const navigate = useNavigate();
-  const [next] = useState(() =>
-    sanitizeReturnPath(`${window.location.pathname}${window.location.search}`, {
-      locale,
-      allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES,
-    })
-  );
-  useEffect(() => {
-    void navigate({
-      to: "/$locale/login",
-      params: { locale },
-      search: next ? { next } : {},
-      replace: true,
-    });
-  }, [navigate, locale, next]);
-  return null;
-}
-
 function ShellLayout() {
   const params = useParams({ from: "/$locale" });
   const locale: Locale = normalizeLocale(params.locale);
@@ -138,7 +117,7 @@ function ShellLayout() {
       );
     }
     if (!hydrated) return null;
-    if (!user) return <LoginRedirect locale={locale} />;
+    if (!user) return <LoginRedirect locale={locale} returnRoutes={PARENT_RETURN_ROUTES} />;
   }
 
   return (
@@ -205,9 +184,7 @@ const localeRoute = createRoute({
 const loginRoute = createRoute({
   getParentRoute: () => localeRoute,
   path: "/login",
-  validateSearch: (raw: Record<string, unknown>): { next?: string } => ({
-    next: typeof raw.next === "string" && raw.next.trim() ? raw.next.trim() : undefined,
-  }),
+  validateSearch: parseLoginSearch,
   component: function LoginRouteView() {
     const { locale } = useParams({ from: "/$locale/login" });
     const search = loginRoute.useSearch();
