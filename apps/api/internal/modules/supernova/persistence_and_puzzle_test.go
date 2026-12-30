@@ -205,6 +205,7 @@ func TestSessionNotFoundReturnsHTTP404WithStructuredCode(t *testing.T) {
 		body map[string]any
 	}{
 		{"sight tap", "/api/v1/super-nova/super-sight/tap", map[string]any{"sessionId": "missing-sight", "x": 0.5, "y": 0.5}},
+		{"sight finish", "/api/v1/super-nova/super-sight/finish", map[string]any{"sessionId": "missing-sight"}},
 		{"warp pause", "/api/v1/super-nova/super-warp/pause", map[string]any{"sessionId": "missing-warp", "pause": 1}},
 		{"warp resume", "/api/v1/super-nova/super-warp/resume", map[string]any{"sessionId": "missing-warp", "pause": 1}},
 		{"warp finish", "/api/v1/super-nova/super-warp/finish", map[string]any{"sessionId": "missing-warp", "answers": map[string]any{}}},

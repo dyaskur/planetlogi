@@ -129,6 +129,7 @@ The core daily habit loop engineered to take **15–20 minutes**.
 - **Mode 1: Super Sight (`/super-nova/super-sight`)**:
   - Spot-the-difference visual cognition puzzle using galaxy/kid illustrations.
   - **Rules**: **5 differences** per puzzle, **max 5 wrong taps/attempts**, **10 pts per difference found**, **5-minute countdown limit**.
+  - **Every Find Counts**: At 0:00 the page ends the round itself (`POST /api/v1/super-nova/super-sight/finish`) and shows the result. Going back to the hub during a round asks first, then ends it the same way. A round that nobody finished (closed tab, flat battery, no connection) is recorded by the server when the hub is opened or a new round starts, with the time of its deadline and in the week it was played. A round without a single find that was left or ran out unattended is not recorded. The session carries an `endReason` (`completed`, `too_many_wrong`, `time_up`, `left`), and a tap after the deadline is never shown as wrong.
   - Includes **Score History** table.
 - **Mode 2: Super Warp (`/super-nova/super-warp`)**:
   - Rapid-fire **2-minute timed math sprint** tailored to the student's grade.

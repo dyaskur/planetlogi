@@ -965,6 +965,8 @@ export interface SuperSightSession {
   maxWrong: number;
   score: number;
   completed: boolean;
+  /** Absent while the round is running. */
+  endReason?: "completed" | "too_many_wrong" | "time_up" | "left";
   foundPoints: DiffTarget[];
   sceneA: SceneObject[];
   sceneB: SceneObject[];
@@ -2743,6 +2745,13 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/super-nova/super-sight/tap?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ sessionId, x, y }) }
       );
+    },
+    /** Ends the round and records the score it has reached. Safe to repeat. */
+    finishSuperSight(sessionId: string, locale: string) {
+      return request<SuperSightSession>(`/api/v1/super-nova/super-sight/finish?locale=${locale}`, {
+        method: "POST",
+        body: JSON.stringify({ sessionId }),
+      });
     },
     startSuperWarp(isPractice: boolean, locale: string) {
       return request<SuperWarpStart>(`/api/v1/super-nova/super-warp/start?locale=${locale}`, {
