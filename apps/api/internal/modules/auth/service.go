@@ -297,6 +297,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		return nil, TokenPair{}, ErrInvalidCredentials
 	}
 	sid := effectiveSessionID(claims)
+	// Taken before the checks below, so that a password reset during this call also covers the
+	// new pair.
+	issuedAt := s.nowClock().UTC()
 	if revoked, err := s.isSessionRevoked(ctx, sid); err != nil {
 		return nil, TokenPair{}, err
 	} else if revoked {
@@ -317,9 +320,9 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		}
 		return nil, TokenPair{}, err
 	}
-	pair, newJTI, refreshExp, err := s.mintTokenPairWithSession(*p, sid)
+	newJTI, err := randomHexID(16)
 	if err != nil {
-		return nil, TokenPair{}, err
+		return nil, TokenPair{}, fmt.Errorf("generate refresh jti: %w", err)
 	}
 	// Refresh must NEVER unlock a locked parent session or extend reauthentication.
 	// If already locked, extend the lock TTL so the session cannot outlive its lock.
@@ -329,14 +332,13 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 			return nil, TokenPair{}, err
 		}
 	}
-	liveJTI, err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, refreshExp)
+	liveJTI, err := s.rotateRefreshJTI(ctx, claims.ID, newJTI, sid, p.ID, issuedAt.Add(s.cfg.JWTRefreshTTL))
 	if err != nil {
 		return nil, TokenPair{}, err
 	}
-	if liveJTI != newJTI {
-		if pair, _, err = s.mintTokenPairWithJTI(*p, sid, liveJTI); err != nil {
-			return nil, TokenPair{}, err
-		}
+	pair, _, err := s.mintTokenPairWithJTI(*p, sid, liveJTI, issuedAt)
+	if err != nil {
+		return nil, TokenPair{}, err
 	}
 	s.attachParentSessionState(ctx, p, sid)
 	return p, pair, nil
@@ -669,12 +671,11 @@ func (s *Service) mintTokenPairWithSession(p Principal, sid string) (TokenPair, 
 	if err != nil {
 		return TokenPair{}, "", time.Time{}, fmt.Errorf("generate refresh jti: %w", err)
 	}
-	pair, refreshExp, err := s.mintTokenPairWithJTI(p, sid, jti)
+	pair, refreshExp, err := s.mintTokenPairWithJTI(p, sid, jti, s.nowClock().UTC())
 	return pair, jti, refreshExp, err
 }
 
-func (s *Service) mintTokenPairWithJTI(p Principal, sid, jti string) (TokenPair, time.Time, error) {
-	now := s.nowClock().UTC()
+func (s *Service) mintTokenPairWithJTI(p Principal, sid, jti string, now time.Time) (TokenPair, time.Time, error) {
 	refreshExp := now.Add(s.cfg.JWTRefreshTTL)
 	nowNano := now.UnixNano()
 	accessClaims := TokenClaims{

@@ -24,6 +24,7 @@ import (
 
 type memoryStore struct {
 	records           map[string]*CredentialRecord
+	onFindByID        func()
 	findByIDErr       error
 	updatePasswordErr error
 	seq               int
@@ -108,6 +109,9 @@ func (m *memoryStore) FindPasswordHashByID(_ context.Context, id string, role Ro
 }
 
 func (m *memoryStore) FindByIDAndRole(_ context.Context, id string, role Role) (*Principal, error) {
+	if m.onFindByID != nil {
+		m.onFindByID()
+	}
 	if m.findByIDErr != nil {
 		return nil, m.findByIDErr
 	}
@@ -528,6 +532,27 @@ func TestRefreshOverlap(t *testing.T) {
 			}
 			refuse(t, svc, first)
 			refuse(t, svc, second.RefreshToken)
+		})
+
+		t.Run("a password change during a refresh covers its new pair", func(t *testing.T) {
+			for _, replaced := range []bool{false, true} {
+				svc, p, token, _ := setup(t)
+				if replaced {
+					refresh(t, svc, token)
+				}
+				store := svc.store.(*memoryStore)
+				store.onFindByID = func() {
+					if err := svc.RevokeAllSessionsForPrincipal(ctx, p.ID); err != nil {
+						t.Fatal(err)
+					}
+				}
+				pair := refresh(t, svc, token)
+				store.onFindByID = nil
+				refuse(t, svc, pair.RefreshToken)
+				if _, err := svc.ResolvePrincipal(ctx, pair.AccessToken); !errors.Is(err, ErrInvalidCredentials) {
+					t.Fatalf("replaced=%v: expected the access token to be refused, got %v", replaced, err)
+				}
+			}
 		})
 
 		t.Run("simultaneous uses all succeed", func(t *testing.T) {

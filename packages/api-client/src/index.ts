@@ -1883,11 +1883,17 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
           credentials: "include",
           signal: controller.signal,
         });
+        if (res.ok) return ((await res.json()) as { user: Principal }).user;
         // Always read the reply. The browser keeps the request open until then.
-        const reply = await res.text();
-        return res.ok ? (JSON.parse(reply) as { user: Principal }).user : null;
+        const error = await parseApiError(res);
+        if (res.status === 401 || res.status === 403) return null;
+        throw error;
       };
-      const timeout = setTimeout(() => controller.abort(), REFRESH_TIMEOUT_MS);
+      let timedOut = false;
+      const timeout = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, REFRESH_TIMEOUT_MS);
       try {
         let user = waited ? await signedInUser() : null;
         if (!user) {
@@ -1911,7 +1917,10 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         if (!user || controller.signal.aborted) {
           return {
             ok: false,
-            error: new ApiError(401, "refresh aborted"),
+            // A 401 would read as signed out, and a slow connection is not that.
+            error: timedOut
+              ? new DOMException("refresh timed out", "AbortError")
+              : new ApiError(401, "refresh aborted"),
             unauthenticated: false,
           };
         }
