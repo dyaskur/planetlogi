@@ -28,7 +28,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-async function renderPage(): Promise<HTMLElement> {
+async function renderPage(props?: Partial<Parameters<typeof AssignmentsPage>[0]>): Promise<HTMLElement> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
@@ -37,7 +37,9 @@ async function renderPage(): Promise<HTMLElement> {
     interpolation: { escapeValue: false },
   });
   const router = createRouter({
-    routeTree: createRootRoute({ component: () => <AssignmentsPage locale="en" /> }),
+    routeTree: createRootRoute({
+      component: () => <AssignmentsPage locale="en" {...props} />,
+    }),
     history: createMemoryHistory(),
   });
   const container = document.createElement("div");
@@ -79,4 +81,63 @@ it("shows an empty state with Training and Daily Orbit next steps when there are
   expect(orbitLink?.textContent).toContain(resources.en.portals.assignments.emptyDailyOrbitCta);
   expect(trainingLink?.className).toContain("min-h-11");
   expect(orbitLink?.className).toContain("min-h-11");
+});
+
+it("requires explicit child selection when initialChildId is no longer linked", async () => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "parent-1", role: "PARENT", grade: 0 } as User);
+  vi.spyOn(apiClient, "getProfileChildren").mockResolvedValue({
+    children: [
+      {
+        studentId: "child-alya",
+        firstName: "Alya",
+        displayName: "Alya",
+        grade: 3,
+        loginId: "alya3",
+        curriculum: "KURIKULUM_MERDEKA",
+        schoolName: "SD Bintang",
+        isSchoolManaged: false,
+      },
+    ],
+  } as unknown as Awaited<ReturnType<typeof apiClient.getProfileChildren>>);
+  vi.spyOn(apiClient, "getAssignments").mockResolvedValue({
+    assignments: [],
+  } as Awaited<ReturnType<typeof apiClient.getAssignments>>);
+  vi.spyOn(apiClient, "getSkills").mockResolvedValue({
+    skills: [
+      {
+        code: "frac-compare",
+        templateCode: "frac-compare",
+        name: "Compare Fractions",
+        proficiencyTier: "BEGINNING",
+        proficiencyPct: 40,
+      },
+    ],
+  } as unknown as Awaited<ReturnType<typeof apiClient.getSkills>>);
+
+  const container = await renderPage({
+    portalMode: "parent",
+    initialOpenBuilder: true,
+    initialSkillCode: "frac-compare",
+    initialChildId: "child-unlinked",
+  });
+
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain(resources.en.portals.assignments.requestedChildUnavailable)
+  );
+  const assignBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+    b.textContent?.includes(resources.en.portals.assignments.assignNow)
+  );
+  expect(assignBtn?.hasAttribute("disabled")).toBe(true);
+
+  const childSelect = container.querySelector<HTMLSelectElement>(
+    'select option[value="child-alya"]'
+  )?.parentElement as HTMLSelectElement;
+  await act(async () => {
+    childSelect.value = "child-alya";
+    childSelect.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await vi.waitFor(() =>
+    expect(container.textContent).toContain("Assigning to Alya (Grade 3)")
+  );
 });

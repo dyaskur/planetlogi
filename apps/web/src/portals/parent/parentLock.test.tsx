@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRootRoute, createRoute, createRouter } from "@tanstack/react-router";
@@ -20,6 +20,7 @@ const authMock = vi.hoisted(() => ({
   } as Record<string, unknown> | null,
   hydrationError: false,
   hydrated: true,
+  hydrateVerified: true,
   sessionExpired: false,
   lockParentSession: vi.fn(async () => ({ locked: true })),
   reauthenticateParent: vi.fn(async () => ({
@@ -31,20 +32,43 @@ const authMock = vi.hoisted(() => ({
 }));
 
 vi.mock("../../store/authStore", () => {
-  const storeState = () => ({
-    user: authMock.user,
-    hydrated: authMock.hydrated,
-    hydrationError: authMock.hydrationError,
-    sessionExpired: authMock.sessionExpired,
-    logoutError: false,
-    hydrate: authMock.hydrate,
-    logout: authMock.logout,
-    setUser: vi.fn(),
-    clearLogoutError: vi.fn(),
-  });
+  const listeners = new Set<() => void>();
+  let snapshotCache: { ref: Record<string, unknown> | null; snap: Record<string, unknown> } | null = null;
+  const storeState = () => {
+    const next = {
+      user: authMock.user,
+      hydrated: authMock.hydrated,
+      hydrationError: authMock.hydrationError,
+      hydrateVerified: authMock.hydrateVerified,
+      sessionExpired: authMock.sessionExpired,
+      logoutError: false,
+      hydrate: authMock.hydrate,
+      logout: authMock.logout,
+      setUser: vi.fn(),
+      clearLogoutError: vi.fn(),
+    };
+    if (
+      snapshotCache &&
+      snapshotCache.ref === authMock.user &&
+      snapshotCache.snap.hydrated === next.hydrated &&
+      snapshotCache.snap.hydrationError === next.hydrationError &&
+      snapshotCache.snap.hydrateVerified === next.hydrateVerified &&
+      snapshotCache.snap.sessionExpired === next.sessionExpired
+    ) {
+      return snapshotCache.snap;
+    }
+    snapshotCache = { ref: authMock.user, snap: next };
+    return next;
+  };
   const hook = Object.assign(
     (selector?: (s: Record<string, unknown>) => unknown) => {
-      const s = storeState();
+      const s = useSyncExternalStore(
+        (cb) => {
+          listeners.add(cb);
+          return () => listeners.delete(cb);
+        },
+        storeState
+      );
       return selector ? selector(s) : s;
     },
     {
@@ -53,6 +77,11 @@ vi.mock("../../store/authStore", () => {
         if ("user" in partial) {
           authMock.user = partial.user as Record<string, unknown> | null;
         }
+        if ("hydrated" in partial) authMock.hydrated = Boolean(partial.hydrated);
+        if ("hydrationError" in partial) authMock.hydrationError = Boolean(partial.hydrationError);
+        if ("hydrateVerified" in partial) authMock.hydrateVerified = Boolean(partial.hydrateVerified);
+        if ("sessionExpired" in partial) authMock.sessionExpired = Boolean(partial.sessionExpired);
+        for (const cb of listeners) cb();
       },
     }
   );
@@ -97,6 +126,7 @@ describe("ParentLockGate and ParentLockScreen", () => {
     };
     authMock.hydrationError = false;
     authMock.hydrated = true;
+    authMock.hydrateVerified = true;
     authMock.sessionExpired = false;
     authMock.lockParentSession.mockClear();
     authMock.reauthenticateParent.mockClear();
@@ -256,8 +286,10 @@ describe("ParentLockGate and ParentLockScreen", () => {
     expect(container.textContent).not.toContain("Private Child Data");
     expect(authMock.hydrate).toHaveBeenCalledTimes(1);
 
-    // Failed hydration keeps private content hidden and shows retry card.
-    authMock.hydrationError = true;
+    // Failed hydration (even with hydrated=true, hydrationError=false like real transient 503)
+    // keeps private content hidden and shows retry card.
+    authMock.hydrationError = false;
+    authMock.hydrateVerified = false;
     await act(async () => {
       resolveHydrate();
     });
@@ -268,6 +300,7 @@ describe("ParentLockGate and ParentLockScreen", () => {
     authMock.hydrate.mockImplementationOnce(async () => {
       authMock.hydrationError = false;
       authMock.hydrated = true;
+      authMock.hydrateVerified = true;
     });
     const retryBtn = Array.from(container.querySelectorAll("button")).find((b) =>
       b.textContent?.includes(resources.en.common.sessionRetry)
@@ -350,5 +383,58 @@ describe("ParentLockGate and ParentLockScreen", () => {
     await unlockPromise;
     expect(useParentLockStore.getState().locked).toBe(true);
     expect(authMock.user.sessionLocked).toBe(true);
+  });
+
+  it("still calls server lock when browser localStorage throws", async () => {
+    const getSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    const setSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("blocked", "SecurityError");
+    });
+    try {
+      await act(async () => {
+        await lockParentNow("manual");
+      });
+      expect(authMock.lockParentSession).toHaveBeenCalledTimes(1);
+    } finally {
+      getSpy.mockRestore();
+      setSpy.mockRestore();
+    }
+  });
+
+  it("keeps locked when cross-tab unlock hydrate finishes unverified", async () => {
+    authMock.user = { ...authMock.user!, sessionLocked: false };
+    useParentLockStore.getState().lock("manual", "par-1");
+    authMock.hydrate.mockImplementationOnce(async () => {
+      authMock.hydrateVerified = false;
+      authMock.hydrationError = false;
+    });
+    await renderGate(60_000, "en");
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "unlocked", userId: "par-1", ts: Date.now() }),
+        })
+      );
+    });
+    expect(useParentLockStore.getState().locked).toBe(true);
+    expect(container.textContent).not.toContain("Private Child Data");
+  });
+
+  it("clears caches and signs out sibling tab on signed_out broadcast", async () => {
+    queryClient.setQueryData(["parent-overview", "par-1"], { child: "Alya" });
+    await renderGate(60_000, "en");
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: PARENT_LOCK_STORAGE_KEY,
+          newValue: JSON.stringify({ type: "signed_out", userId: "par-1", ts: Date.now() }),
+        })
+      );
+    });
+    expect(queryClient.getQueryData(["parent-overview", "par-1"])).toBeUndefined();
+    expect(container.textContent).not.toContain("Private Child Data");
   });
 });

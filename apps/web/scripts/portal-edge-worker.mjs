@@ -380,7 +380,13 @@ export async function handlePortalEdgeRequest(request, env = {}, fetchImpl = fet
     requestUrl.pathname === "/api/v1/parent/digest/unsubscribe" &&
     (method === "GET" || method === "HEAD" || method === "POST");
 
-  if (origin !== null && origin.trim().toLowerCase() !== requestUrl.origin.toLowerCase()) {
+  const normalizedOrigin = origin !== null ? origin.trim().toLowerCase() : null;
+  const allowedNullUnsubscribeOrigin = isUnsubscribeRequest && normalizedOrigin === "null";
+  if (
+    normalizedOrigin !== null &&
+    normalizedOrigin !== requestUrl.origin.toLowerCase() &&
+    !allowedNullUnsubscribeOrigin
+  ) {
     return jsonError(403, \`cross-origin request blocked by \${PORTAL_NAME} proxy\`);
   }
   if (!isUnsubscribeRequest) {

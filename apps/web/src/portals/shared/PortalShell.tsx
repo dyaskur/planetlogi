@@ -55,7 +55,7 @@ export function PortalShell({
   mobileMenuActions?: ReactNode;
   showAuthControls?: boolean;
   sessionExpiredModal?: ReactNode;
-  onSignedOut?: () => void;
+  onSignedOut?: (previousUserId: string | null) => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation(["portals", "common", "auth"]);
@@ -96,12 +96,13 @@ export function PortalShell({
   }
 
   async function handleLogout() {
+    const previousUserId = user?.id ?? null;
     setLoggingOut(true);
     clearLogoutError();
     try {
       const ok = await logout();
       if (ok) {
-        onSignedOut?.();
+        onSignedOut?.(previousUserId);
         setMenuOpen(false);
         void navigate({ to: "/$locale/login", params: { locale } });
       }

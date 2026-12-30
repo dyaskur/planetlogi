@@ -92,15 +92,15 @@ Re-run with `SITE_ORIGIN=https://planetlogi.yaskur.net VITE_API_BASE_URL=https:/
 
 Zero PWA artifacts (`sw.js`, `manifest.webmanifest`), zero `apps/web` or `@planetlogi/brain-games` modules, and only `["auth", "common", "teacher-admin"]` from `@planetlogi/i18n` were emitted. Splitting `@planetlogi/api-client` is intentionally skipped because its share is 2.86%.
 
-### Phase 8 isolated web portal & combined measurements (`pnpm verify:portals` / `pnpm measure:portal`)
+### Phase 8 isolated web portal & combined measurements (measured on emitted `dist-portals/*` & `dist`)
 
 | Portal | Out dir | Entry JS raw (gzip) | All JS raw (gzip) | CSS raw (gzip) | PWA / Prerender / Edge worker | Forbidden modules |
 |---|---|---:|---:|---:|---|---|
-| `public` | `dist-portals/public` | 743,815 (235,093) | 743,815 (235,093) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
-| `student` | `dist-portals/student` | 1,317,944 (353,209) | 1,755,701 (474,420) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,853,827 B · No prerender · `/api/*` worker | `[]` |
-| `parent` | `dist-portals/parent` | 945,180 (270,344) | 961,983 (276,568) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,060,566 B · No prerender · `/api/*` worker | `[]` |
-| `teacher` | `dist-portals/teacher` | 814,161 (241,462) | 814,161 (241,462) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
-| Combined (`all`) | `dist` | 1,401,404 (366,518) | 1,839,095 (487,667) | — | Existing root PWA, 20 URLs / 1,937,453 B · EN/ID prerender | `cms: []` |
+| `public` | `dist-portals/public` | 744,462 (235,227) | 744,462 (235,227) | 106,135 (16,794) | No PWA · EN/ID prerender · `/api/*` + admin redirect worker | `[]` |
+| `student` | `dist-portals/student` | 1,318,881 (353,406) | 1,756,638 (474,619) | 106,135 (16,794) | `PlanetLogi Learn` (`planetlogi-student`), 20 URLs / 1,854,764 B · No prerender · `/api/*` worker | `[]` |
+| `parent` | `dist-portals/parent` | 946,873 (270,740) | 963,676 (276,963) | 106,135 (16,794) | `PlanetLogi Parent` (`planetlogi-parent`), 7 URLs / 1,062,259 B · No prerender · `/api/*` worker | `[]` |
+| `teacher` | `dist-portals/teacher` | 814,808 (241,587) | 814,808 (241,587) | 106,135 (16,794) | No PWA · No prerender · `/api/*` worker | `[]` |
+| Combined (`all`) | `dist` | 1,406,618 (367,227) | 1,844,309 (488,376) | — | Existing root PWA, 20 URLs / 1,942,667 B · EN/ID prerender | `cms: []` |
 
 ## Phase 6 Audit, Plan C Deferral & Release 2 Handoff
 

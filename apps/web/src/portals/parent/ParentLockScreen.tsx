@@ -9,10 +9,9 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { buildCurrentStudentUrl } from "../../config/portalUrls";
 import { useAuthStore } from "../../store/authStore";
 import {
+  broadcastParentSignedOut,
   clearParentSensitiveDomAndCaches,
-  clearPendingParentLock,
   unlockParentWithPassword,
-  useParentLockStore,
   type ParentLockReason,
 } from "./parentLock";
 
@@ -110,6 +109,7 @@ export function ParentLockScreen({
   }
 
   async function handleSignOut() {
+    const previousUserId = useAuthStore.getState().user?.id ?? null;
     setLoggingOut(true);
     setLogoutFailed(false);
     clearPasswordField(true);
@@ -117,8 +117,7 @@ export function ParentLockScreen({
     try {
       const ok = await logout();
       if (ok) {
-        clearPendingParentLock();
-        useParentLockStore.getState().reset();
+        broadcastParentSignedOut(previousUserId);
         void navigate({ to: "/$locale/login", params: { locale } });
       } else {
         setLogoutFailed(true);

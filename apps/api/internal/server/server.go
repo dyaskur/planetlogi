@@ -221,7 +221,8 @@ func (m originMatcher) allows(origin string) bool {
 func csrfOriginMiddleware(matcher originMatcher) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete {
+			if r.URL.Path != "/api/v1/parent/digest/unsubscribe" &&
+				(r.Method == http.MethodPost || r.Method == http.MethodPut || r.Method == http.MethodPatch || r.Method == http.MethodDelete) {
 				origin := strings.ToLower(strings.TrimSpace(r.Header.Get("Origin")))
 				cookieHdr := r.Header.Get("Cookie")
 				hasSessionCookie := strings.Contains(cookieHdr, "pl_access=") || strings.Contains(cookieHdr, "pl_refresh=")

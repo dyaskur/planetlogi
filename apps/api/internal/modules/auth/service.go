@@ -315,6 +315,8 @@ func (s *Service) RevokeRefreshToken(ctx context.Context, refreshToken string) {
 func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, authHeader string) error {
 	var errs []error
 	seenSIDs := make(map[string]bool)
+	type parentKeyTarget struct{ userID, sid string }
+	var parentKeys []parentKeyTarget
 	revokeSID := func(sid string) {
 		if sid == "" || seenSIDs[sid] {
 			return
@@ -340,13 +342,13 @@ func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, 
 			}
 			sid := effectiveSessionID(claims)
 			revokeSID(sid)
-			s.clearParentSessionKeys(ctx, claims.Subject, sid)
+			parentKeys = append(parentKeys, parentKeyTarget{userID: claims.Subject, sid: sid})
 		}
 	}
 	if accessToken != "" {
 		if claims, err := s.parseTokenAllowExpired(accessToken, "access"); err == nil {
 			revokeSID(claims.SessionID)
-			s.clearParentSessionKeys(ctx, claims.Subject, claims.SessionID)
+			parentKeys = append(parentKeys, parentKeyTarget{userID: claims.Subject, sid: claims.SessionID})
 		}
 	}
 	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(authHeader)), "bearer ") {
@@ -354,8 +356,13 @@ func (s *Service) RevokeSession(ctx context.Context, refreshToken, accessToken, 
 		if bearer != "" {
 			if claims, err := s.parseTokenAllowExpired(bearer, "access"); err == nil {
 				revokeSID(claims.SessionID)
-				s.clearParentSessionKeys(ctx, claims.Subject, claims.SessionID)
+				parentKeys = append(parentKeys, parentKeyTarget{userID: claims.Subject, sid: claims.SessionID})
 			}
+		}
+	}
+	if len(errs) == 0 {
+		for _, target := range parentKeys {
+			s.clearParentSessionKeys(ctx, target.userID, target.sid)
 		}
 	}
 	return errors.Join(errs...)

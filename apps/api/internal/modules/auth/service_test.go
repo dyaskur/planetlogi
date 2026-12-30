@@ -993,4 +993,22 @@ func TestParentSessionLockAndReauthentication(t *testing.T) {
 	if !principal.SessionLocked || principal.ReauthExpiresAt != nil {
 		t.Fatalf("expected fail-closed locked state on Redis error, got %+v", principal)
 	}
+
+	// 9. Successful RevokeSession clears in-memory lock keys; failed Redis RevokeSession returns an error.
+	if err := svc.LockParentSession(context.Background(), *pExpired); err != nil {
+		t.Fatalf("re-lock before revoke failed: %v", err)
+	}
+	if err := svc.RevokeSession(context.Background(), pRefresh.Value, pAccess.Value, ""); err != nil {
+		t.Fatalf("expected RevokeSession nil error in-memory, got %v", err)
+	}
+	svc.mu.Lock()
+	_, stillLocked := svc.memLockedSIDs[key]
+	_, stillReauth := svc.memReauthUntil[key]
+	svc.mu.Unlock()
+	if stillLocked || stillReauth {
+		t.Fatalf("expected successful RevokeSession to clear lock/reauth keys")
+	}
+	if err := failSvc.RevokeSession(context.Background(), pRefresh.Value, pAccess.Value, ""); err == nil {
+		t.Fatalf("expected RevokeSession to return error when Redis is unreachable")
+	}
 }

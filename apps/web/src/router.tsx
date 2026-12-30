@@ -15,6 +15,7 @@ import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { useTranslation } from "react-i18next";
 import { detectInitialLocale, setAppLocale } from "./i18n/init";
 import { TopNavShell } from "./components/shell/TopNavShell";
+import { ParentReauthModal, openParentReauthModal } from "./components/auth/ParentReauthModal";
 import { LoginPage } from "./routes/$locale/(auth)/login/LoginPage";
 import { RegisterPage } from "./routes/$locale/(auth)/register/RegisterPage";
 import { ForgotPasswordPage } from "./routes/$locale/(auth)/forgot-password/ForgotPasswordPage";
@@ -129,6 +130,7 @@ function ShellLayout() {
   return (
     <TopNavShell locale={locale}>
       <Outlet />
+      <ParentReauthModal />
     </TopNavShell>
   );
 }
@@ -361,7 +363,12 @@ const profileSettingsRoute = createRoute({
   path: "/profile-settings",
   component: function ProfileSettingsRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/profile-settings" });
-    return <ProfileSettingsPage locale={normalizeLocale(locale)} />;
+    return (
+      <ProfileSettingsPage
+        locale={normalizeLocale(locale)}
+        onReauthRequired={openParentReauthModal}
+      />
+    );
   },
 });
 
@@ -370,7 +377,12 @@ const parentPortalRoute = createRoute({
   path: "/parent",
   component: function ParentPortalRouteView() {
     const { locale } = useParams({ from: "/$locale/shell/parent" });
-    return <ParentPortalPage locale={normalizeLocale(locale)} />;
+    return (
+      <ParentPortalPage
+        locale={normalizeLocale(locale)}
+        onReauthRequired={openParentReauthModal}
+      />
+    );
   },
 });
 

@@ -8,7 +8,7 @@ import { buildCurrentStudentUrl } from "../../config/portalUrls";
 import { useAuthStore } from "../../store/authStore";
 import { PortalShell, type PortalExternalLink, type PortalNavItem } from "../shared/PortalShell";
 import {
-  clearPendingParentLock,
+  broadcastParentSignedOut,
   lockParentNow,
   useParentLockStore,
   useParentSessionGuard,
@@ -78,9 +78,8 @@ export function ParentShell() {
         ) : null
       }
       showAuthControls={true}
-      onSignedOut={() => {
-        clearPendingParentLock();
-        useParentLockStore.getState().reset();
+      onSignedOut={(previousUserId) => {
+        broadcastParentSignedOut(previousUserId);
       }}
       sessionExpiredModal={<SessionExpiredModal locale={locale} portalMode="parent" />}
     >

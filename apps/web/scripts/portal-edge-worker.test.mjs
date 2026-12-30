@@ -327,7 +327,37 @@ test("blocks cross-site/same-site reads, strips CORS headers, and isolates diges
   assert.equal(unsubPost.status, 200);
   assert.equal(captured[2].init.headers.get("cookie"), null);
 
-  // Mismatched Origin on unsubscribe is still blocked (403).
+  // Confirmation form POST with Origin: null (from Referrer-Policy: no-referrer) succeeds and strips auth headers.
+  const unsubNullOrigin = await worker.handlePortalEdgeRequest(
+    new Request("https://parent.planetlogi.example/api/v1/parent/digest/unsubscribe?token=abc", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+        Origin: "null",
+        Cookie: "pl_access=should-strip",
+        Authorization: "Bearer should-strip",
+      },
+      body: "List-Unsubscribe=One-Click",
+    }),
+    {},
+    fakeFetch
+  );
+  assert.equal(unsubNullOrigin.status, 200);
+  assert.equal(captured[3].init.headers.get("cookie"), null);
+  assert.equal(captured[3].init.headers.get("authorization"), null);
+
+  // Origin: null remains blocked (403) on every other API route.
+  const overviewNullOrigin = await worker.handlePortalEdgeRequest(
+    new Request("https://parent.planetlogi.example/api/v1/parent/overview", {
+      method: "POST",
+      headers: { Origin: "null", Cookie: "pl_access=secret" },
+    }),
+    {},
+    fakeFetch
+  );
+  assert.equal(overviewNullOrigin.status, 403);
+
+  // Mismatched non-null Origin on unsubscribe is still blocked (403).
   const unsubCrossOrigin = await worker.handlePortalEdgeRequest(
     new Request("https://parent.planetlogi.example/api/v1/parent/digest/unsubscribe?token=abc", {
       method: "POST",

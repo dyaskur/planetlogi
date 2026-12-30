@@ -9,6 +9,7 @@ import {
   PARENT_INACTIVITY_TIMEOUT_MS,
   PARENT_LOCK_CHANNEL_NAME,
   PARENT_LOCK_STORAGE_KEY,
+  applyParentSignedOutLocally,
   clearParentSensitiveDomAndCaches,
   flushPendingParentLock,
   lockParentNow,
@@ -91,11 +92,14 @@ export function ParentLockGate({
       if (msg.type === "locked") {
         clearParentSensitiveDomAndCaches();
         useParentLockStore.getState().lock(msg.reason ?? "manual", msg.userId ?? user?.id ?? null);
+      } else if (msg.type === "signed_out") {
+        applyParentSignedOutLocally(msg.userId ?? user?.id ?? null);
       } else if (msg.type === "unlocked") {
         const expectedUserId = msg.userId ?? user?.id ?? null;
         void Promise.resolve(hydrate()).then(() => {
           const st = useAuthStore.getState();
           if (
+            st.hydrateVerified &&
             !st.hydrationError &&
             st.user?.role === "PARENT" &&
             (!expectedUserId || st.user.id === expectedUserId) &&
@@ -172,7 +176,7 @@ export function ParentLockGate({
       .then(() => {
         if (restoreTokenRef.current !== token) return;
         const st = useAuthStore.getState();
-        if (st.hydrationError || !st.hydrated) {
+        if (!st.hydrateVerified || st.hydrationError || !st.hydrated) {
           setRestoreState("failed");
         } else {
           setRestoreState("idle");

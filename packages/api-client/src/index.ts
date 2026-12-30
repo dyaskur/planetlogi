@@ -2049,6 +2049,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<{ locked: boolean }>("/api/v1/auth/lock", { method: "POST" });
     },
     async reauthenticateParent(password: string) {
+      const reqToken = options?.captureSessionToken?.();
       const submit = () =>
         request<{ verified: boolean; reauthExpiresAt: string }>(
           "/api/v1/auth/reauthenticate",
@@ -2064,10 +2065,16 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         if (!(err instanceof ApiError) || err.status !== 401 || !/^unauthenticated$/i.test(err.message.trim())) {
           throw err;
         }
+        const changedBeforeRefresh =
+          reqToken !== undefined &&
+          options?.captureSessionToken !== undefined &&
+          options.captureSessionToken() !== reqToken;
+        if (changedBeforeRefresh) {
+          throw err;
+        }
         if (options?.canRefresh && !options.canRefresh()) {
           throw err;
         }
-        const reqToken = options?.captureSessionToken?.();
         const outcome = await performRefresh(reqToken);
         if (outcome.ok) {
           const changedDuringRefresh =

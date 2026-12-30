@@ -11,7 +11,7 @@ export const PARENT_LOCK_STORAGE_KEY = "planetlogi:parent-lock:v1";
 export const PARENT_PENDING_LOCK_STORAGE_KEY = "planetlogi:parent-pending-lock:v1";
 
 interface LockBroadcastMessage {
-  type: "locked" | "unlocked";
+  type: "locked" | "unlocked" | "signed_out";
   userId: string | null;
   reason?: ParentLockReason;
   ts: number;
@@ -54,7 +54,7 @@ export function clearParentSensitiveDomAndCaches(): void {
 }
 
 export function broadcastParentLockEvent(
-  type: "locked" | "unlocked",
+  type: "locked" | "unlocked" | "signed_out",
   userId: string | null,
   reason?: ParentLockReason
 ): void {
@@ -132,9 +132,12 @@ export function clearPendingParentLock(expectedUserId?: string | null): void {
 
 let pendingLockInFlight: { userId: string; promise: Promise<boolean> } | null = null;
 
-export async function flushPendingParentLock(userId: string): Promise<boolean> {
+export async function flushPendingParentLock(
+  userId: string,
+  options?: { force?: boolean }
+): Promise<boolean> {
   const pending = readPendingParentLock(userId);
-  if (!pending) return true;
+  if (!options?.force && !pending) return true;
   if (pendingLockInFlight && pendingLockInFlight.userId === userId) {
     return pendingLockInFlight.promise;
   }
@@ -159,11 +162,36 @@ export async function flushPendingParentLock(userId: string): Promise<boolean> {
   return entry.promise;
 }
 
+export function broadcastParentSignedOut(userId: string | null): void {
+  clearPendingParentLock(userId ?? undefined);
+  useParentLockStore.getState().reset();
+  broadcastParentLockEvent("signed_out", userId);
+}
+
+export function applyParentSignedOutLocally(userId: string | null): void {
+  clearParentSensitiveDomAndCaches();
+  clearPendingParentLock(userId ?? undefined);
+  useParentLockStore.getState().reset();
+  useAuthStore.setState({
+    user: null,
+    hydrated: true,
+    hydrationError: false,
+    hydrateVerified: true,
+    sessionExpired: false,
+  });
+}
+
 export function parseParentLockBroadcast(raw: string | null): LockBroadcastMessage | null {
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as Partial<LockBroadcastMessage>;
-    if (parsed.type !== "locked" && parsed.type !== "unlocked") return null;
+    if (
+      parsed.type !== "locked" &&
+      parsed.type !== "unlocked" &&
+      parsed.type !== "signed_out"
+    ) {
+      return null;
+    }
     if (typeof parsed.ts !== "number") return null;
     return {
       type: parsed.type,
@@ -207,7 +235,7 @@ export async function lockParentNow(
   }
   if (options?.notifyServer !== false) {
     if (userId) {
-      await flushPendingParentLock(userId);
+      await flushPendingParentLock(userId, { force: true });
     } else {
       try {
         await apiClient.lockParentSession();
@@ -272,9 +300,32 @@ export function useParentSessionGuard(inactivityTimeoutMs = PARENT_INACTIVITY_TI
         void flushPendingParentLock(userId);
       }
     };
+    const handleSignedOutMessage = (msg: LockBroadcastMessage | null) => {
+      if (!msg || msg.type !== "signed_out") return;
+      if (msg.userId && msg.userId !== userId) return;
+      applyParentSignedOutLocally(msg.userId ?? userId);
+    };
+    let channel: BroadcastChannel | null = null;
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        channel = new BroadcastChannel(PARENT_LOCK_CHANNEL_NAME);
+        channel.onmessage = (event) => {
+          handleSignedOutMessage(parseParentLockBroadcast(JSON.stringify(event.data)));
+        };
+      }
+    } catch {
+      channel = null;
+    }
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== PARENT_LOCK_STORAGE_KEY) return;
+      handleSignedOutMessage(parseParentLockBroadcast(event.newValue));
+    };
     window.addEventListener("online", onOnline);
+    window.addEventListener("storage", onStorage);
     return () => {
+      if (channel) channel.close();
       window.removeEventListener("online", onOnline);
+      window.removeEventListener("storage", onStorage);
     };
   }, [userId]);
 

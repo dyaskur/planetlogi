@@ -13,6 +13,8 @@
     "titlePlaceholder": "e.g. Weekend Bar-Model Boost",
     "dueDateLabel": "Due Date",
     "assignNow": "Assign to Child",
+    "requestedChildUnavailable": "The child from your digest link is no longer linked to this account. Please choose a child below.",
+    "selectChildPlaceholder": "Select a child…",
     "createdSuccess": "Custom assignment sent to your child!",
     "dueLabel": "Due {{date}}",
     "assignedByFilter": "Assigned by filter",

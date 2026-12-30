@@ -13,6 +13,8 @@
     "titlePlaceholder": "cth. Latihan Model Batang Akhir Pekan",
     "dueDateLabel": "Batas Waktu",
     "assignNow": "Kirim Tugas ke Anak",
+    "requestedChildUnavailable": "Anak dari tautan ringkasan tidak lagi terhubung ke akun ini. Silakan pilih anak di bawah.",
+    "selectChildPlaceholder": "Pilih anak…",
     "createdSuccess": "Tugas personalisasi berhasil dikirim ke anak!",
     "dueLabel": "Tenggat {{date}}",
     "assignedByFilter": "Filter pemberi tugas",

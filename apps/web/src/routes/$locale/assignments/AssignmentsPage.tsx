@@ -65,9 +65,15 @@ export function AssignmentsPage({
   });
   const children = childrenQuery.data?.children ?? [];
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
-  const linkedChild =
-    children.find((child) => child.studentId === (selectedChildId ?? initialChildId)) ??
-    children[0];
+  const hasMissingInitialChild =
+    Boolean(initialChildId) &&
+    selectedChildId === null &&
+    childrenQuery.isSuccess &&
+    !children.some((child) => child.studentId === initialChildId);
+  const linkedChild = hasMissingInitialChild
+    ? undefined
+    : children.find((child) => child.studentId === (selectedChildId ?? initialChildId)) ??
+      children[0];
   const grade = linkedChild?.grade ?? user?.grade ?? 1;
   const isParent = user?.role === "PARENT";
 
@@ -312,6 +318,10 @@ export function AssignmentsPage({
                   grade: linkedChild.grade,
                 })}
               </p>
+            ) : hasMissingInitialChild ? (
+              <p role="alert" className="text-xs font-bold text-amber-200">
+                {t("portals:assignments.requestedChildUnavailable")}
+              </p>
             ) : childrenQuery.isError ? (
               <p role="alert" className="text-xs font-bold text-red-300">
                 {t("portals:assignments.childLoadError")}
@@ -319,7 +329,7 @@ export function AssignmentsPage({
             ) : null}
           </div>
 
-          {children.length > 1 ? (
+          {children.length > 1 || hasMissingInitialChild ? (
             <div>
               <label className="block text-xs font-bold text-slate-200">
                 {t("portals:assignments.childLabel")}
@@ -327,11 +337,14 @@ export function AssignmentsPage({
               <select
                 value={linkedChild?.studentId ?? ""}
                 onChange={(e) => {
-                  setSelectedChildId(e.target.value);
+                  setSelectedChildId(e.target.value || null);
                   setTemplateSelection({ skillKey: initialSkillCode, edited: true, templates: [] });
                 }}
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white sm:w-80"
               >
+                {hasMissingInitialChild ? (
+                  <option value="">{t("portals:assignments.selectChildPlaceholder")}</option>
+                ) : null}
                 {children.map((child) => (
                   <option key={child.studentId} value={child.studentId}>
                     {t("portals:assignments.childOption", {

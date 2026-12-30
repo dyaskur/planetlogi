@@ -14,7 +14,7 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
   - Blocks cross-origin `Origin` (`403`) on all `/api/*` requests.
   - Blocks `Sec-Fetch-Site` other than `same-origin` (`403`) on **all** credentialed requests — including `GET`/`HEAD` reads — preventing sibling-subdomain (`same-site`) and cross-site reads.
   - Strips all `Access-Control-*` response headers from upstream Go so `ALLOWED_ORIGINS` cannot grant sibling CORS access through a portal proxy.
-  - Exempts exact `/api/v1/parent/digest/unsubscribe` (`GET`, `HEAD`, `POST`) for unauthenticated email/RFC 8058 1-click unsubscribe while stripping `Cookie` and `Authorization` headers (mismatched `Origin` is still rejected with `403`).
+  - Exempts exact `/api/v1/parent/digest/unsubscribe` (`GET`, `HEAD`, `POST`) for unauthenticated email/RFC 8058 1-click unsubscribe while stripping `Cookie` and `Authorization` headers (`Origin: null` from the `no-referrer` confirmation page is allowed exclusively on that path; non-null foreign `Origin` is still rejected with `403`). Go's `csrfOriginMiddleware` likewise exempts exact `/api/v1/parent/digest/unsubscribe` because the route is token-authenticated and ignores session cookies.
 
 ---
 
@@ -63,12 +63,14 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
 APP_ENV=production
 WEB_ORIGIN=https://planetlogi.yaskur.net
 PARENT_ORIGIN=https://parent.planetlogi.yaskur.net
-DIGEST_UNSUBSCRIBE_ORIGIN=https://planetlogi.yaskur.net
+DIGEST_UNSUBSCRIBE_ORIGIN=https://api.yaskur.net
 ALLOWED_ORIGINS=https://planetlogi.yaskur.net,https://admin.planetlogi.yaskur.net,https://parent.planetlogi.yaskur.net
 COOKIE_DOMAIN=
 COOKIE_SECURE=true
 COOKIE_SAME_SITE=lax
 ```
+
+> **Routing prerequisite for `DIGEST_UNSUBSCRIBE_ORIGIN`:** The combined web bundle (`apps/web/dist`) emits only `/admin` edge redirects and contains **no** `/api/*` proxy worker. Point `DIGEST_UNSUBSCRIBE_ORIGIN` directly at the Go API origin (`https://api.yaskur.net`), or at `https://parent.planetlogi.yaskur.net` (whose `_worker.js` proxies `/api/v1/parent/digest/unsubscribe` with stripped `Cookie`/`Authorization`). Use `https://planetlogi.yaskur.net` only if an external reverse proxy routes `/api/*` to the Go API and has been verified live for `GET` and `POST`.
 
 ---
 
@@ -80,9 +82,9 @@ COOKIE_SAME_SITE=lax
 3. **Emergency isolation failure**: restrict the `planetlogi-parent` Pages project immediately while keeping `ALLOWED_ORIGINS` and host-only cookies intact.
 
 ### Local Rollback Rehearsal
-- Executed `2026-12-30T06:41:49.280Z` (`2026-12-30 13:41:49 WIB`) against `apps/web/dist-portals/parent` using `node scripts/ci/verify-web-portals.mjs --portal parent --audit-modules --write-manifest /tmp/parent-rollback-rehearsal/parent-rollback.json`:
+- Executed `2026-12-30T07:03:32.169Z` (`2026-12-30 14:03:32 WIB`) against `apps/web/dist-portals/parent` using `node scripts/ci/verify-web-portals.mjs --portal parent --audit-modules --write-manifest /tmp/parent-rollback-rehearsal/parent-rollback.json`:
   - **131 files** verified by both byte size and SHA-256 (`initial` mismatch count `0`).
   - Appending `/*mutated*/` to `_headers` in the staged copy produced a single expected mismatch on `_headers`.
   - Restoring from the saved `v1` snapshot returned all **131/131** files to exact byte + SHA-256 parity and passed `node scripts/ci/verify-web-portals.mjs --portal parent`.
-  - Key restored hashes: `assets/index-DTuReUp9.js` (`945,180 B`, `sha256:75b55414bb56f2c526ddd5db1365815e6008d50507ddf0940c642f70f8be5a95`), `assets/index-BkmYthVC.css` (`106,135 B`, `sha256:b79631fc550c0cd12fb259aef02d43976b98bf170ae30e612f7138d7583adfa3`).
-  - Combined web `apps/web/dist/index.html` remained untouched (`sha256:d356aeaf4258a23180b6adf035b16ec9ba160826061c61ec6e051c16a508cf73`). Temporary rehearsal artifacts were deleted after verification.
+  - Key restored hashes: `assets/index-y0gY6diT.js` (`946,873 B`, `sha256:78a1669b266bf9e46deb18cb2bb0af69fa52e5a1fb26d776690bdc87216e745e`), `assets/index-BkmYthVC.css` (`106,135 B`, `sha256:b79631fc550c0cd12fb259aef02d43976b98bf170ae30e612f7138d7583adfa3`).
+  - Combined web `apps/web/dist/index.html` remained untouched (`sha256:3c862fd85e860277cb4044bea5e8fb14cb604342fd995ea3502ec6c70ba2e8a9`). Temporary rehearsal artifacts were deleted after verification.

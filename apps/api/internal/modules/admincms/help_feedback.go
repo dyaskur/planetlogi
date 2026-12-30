@@ -348,6 +348,9 @@ func (h *Handler) resolveAuthenticatedActor(ctx context.Context, in authIn) (aut
 	if !validHelpFeedbackRoles[p.Role] {
 		return auth.Principal{}, huma.Error403Forbidden("account role not permitted")
 	}
+	if p.Role == auth.RoleParent && p.SessionLocked {
+		return auth.Principal{}, huma.Error403Forbidden("parent session locked; reauthentication required")
+	}
 	return *p, nil
 }
 

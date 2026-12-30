@@ -1080,4 +1080,68 @@ describe("reauthenticateParent expired-access recovery", () => {
     });
     expect(onSessionExpired).toHaveBeenCalledTimes(1);
   });
+
+  it("does not refresh or replay reauthenticate if session epoch changed during initial 401", async () => {
+    let epoch = 1;
+    let resolveFirst!: (res: Response) => void;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        return new Promise<Response>((res) => {
+          resolveFirst = res;
+        });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createApiClient("", {
+      captureSessionToken: () => epoch,
+    });
+
+    const pending = client.reauthenticateParent("parent-a-pw");
+    epoch = 2; // Switched to parent B before initial 401 resolved.
+    resolveFirst(makeJsonRes(401, { detail: "unauthenticated" }));
+    await expect(pending).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks hydrateVerified=false on transient /me 503 and /me 401 -> /refresh 503 while retaining user", async () => {
+    const { createAuthStore } = await import("@planetlogi/auth");
+    let mode: "me503" | "refresh503" | "ok" = "me503";
+    const store = createAuthStore({
+      apiBaseUrl: "",
+      createClient: () =>
+        createApiClient("", {
+          captureSessionToken: () => 0,
+        }),
+    });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/me") {
+        if (mode === "me503") return makeJsonRes(503, { detail: "unavailable" });
+        if (mode === "refresh503") return makeJsonRes(401, { detail: "unauthenticated" });
+        return makeJsonRes(200, { user: { ...demoStudent, id: "par-1", role: "PARENT" } });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(503, { detail: "unavailable" });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    }));
+
+    store.useAuthStore.getState().setUser({ ...demoStudent, id: "par-1", role: "PARENT" });
+    await store.useAuthStore.getState().hydrate();
+    expect(store.useAuthStore.getState().hydrated).toBe(true);
+    expect(store.useAuthStore.getState().hydrationError).toBe(false);
+    expect(store.useAuthStore.getState().hydrateVerified).toBe(false);
+
+    mode = "refresh503";
+    await store.useAuthStore.getState().hydrate();
+    expect(store.useAuthStore.getState().hydrated).toBe(true);
+    expect(store.useAuthStore.getState().hydrationError).toBe(false);
+    expect(store.useAuthStore.getState().hydrateVerified).toBe(false);
+
+    mode = "ok";
+    await store.useAuthStore.getState().hydrate();
+    expect(store.useAuthStore.getState().hydrateVerified).toBe(true);
+  });
 });

@@ -691,6 +691,7 @@ test.describe("Phase 8 parent portal pilot", () => {
           method: "POST",
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
+            Origin: "null",
             Cookie: `pl_access=${parentAccessToken}`,
           },
           body: "List-Unsubscribe=One-Click",
@@ -717,7 +718,7 @@ test.describe("Phase 8 parent portal pilot", () => {
       );
       expect(blockedRead.status).toBe(403);
 
-      // 4. Parent signs out -> parent tokens revoked server-side; student draft "42" intact.
+      // 4. Parent signs out -> parent tokens revoked server-side, sibling tab cleared; student draft "42" intact.
       const signOutBtn = parentPage.getByRole("button", { name: /Sign Out/i });
       if (await signOutBtn.isVisible()) {
         await signOutBtn.click();
@@ -726,6 +727,8 @@ test.describe("Phase 8 parent portal pilot", () => {
         await parentPage.getByRole("button", { name: /Sign Out/i }).click();
       }
       await expect(parentPage).toHaveURL(/parent\.localhost:\d+\/en\/login/);
+      await expect(parentTab2).toHaveURL(/parent\.localhost:\d+\/en\/login/);
+      await expect(parentTab2.locator("#parent-portal-child")).toHaveCount(0);
       expect(accessSessions.has(parentAccessToken)).toBe(false);
       expect(refreshSessions.has(parentRefreshToken)).toBe(false);
       expect(accessSessions.has(studentAccessToken)).toBe(true);

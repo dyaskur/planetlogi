@@ -16,6 +16,7 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/redis/go-redis/v9"
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/config"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/admincms"
@@ -1124,5 +1125,106 @@ func TestQuestionReportCreatesTicketWithExactQuestion(t *testing.T) {
 	}
 	if rec := do(http.MethodPost, path, `{"locale":"en","mode":"DAILY_ORBIT","templateCode":"g1_add_within_20","seed":"42","reason":"UNCLEAR"}`, student); rec.Code != http.StatusTooManyRequests {
 		t.Fatalf("sixth submission: got %d, want 429: %s", rec.Code, rec.Body.String())
+	}
+}
+
+type helpLockedParentStore struct {
+	records map[string]*auth.CredentialRecord
+}
+
+func (m *helpLockedParentStore) FindByIdentifier(_ context.Context, id string) (*auth.CredentialRecord, error) {
+	if rec, ok := m.records[id]; ok {
+		return rec, nil
+	}
+	return nil, auth.ErrNotFound
+}
+
+func (m *helpLockedParentStore) FindByIDAndRole(_ context.Context, id string, role auth.Role) (*auth.Principal, error) {
+	for _, rec := range m.records {
+		if rec.Principal.ID == id && rec.Principal.Role == role {
+			p := rec.Principal
+			return &p, nil
+		}
+	}
+	return nil, auth.ErrNotFound
+}
+
+func (m *helpLockedParentStore) RecentStarPointsFeed(_ context.Context, _ int) ([]auth.LiveFeedItem, error) {
+	return nil, nil
+}
+
+func (m *helpLockedParentStore) FindPasswordHashByID(_ context.Context, id string, role auth.Role) (string, error) {
+	for _, rec := range m.records {
+		if rec.Principal.ID == id && rec.Principal.Role == role {
+			return rec.PasswordHash, nil
+		}
+	}
+	return "", auth.ErrNotFound
+}
+
+func TestHelpEndpointsRejectLockedParentSessions(t *testing.T) {
+	hash, err := bcrypt.GenerateFromPassword([]byte("parentpw123"), bcrypt.MinCost)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := &helpLockedParentStore{
+		records: map[string]*auth.CredentialRecord{
+			"parent@help.test": {
+				Principal: auth.Principal{
+					ID:              "par-help-lock",
+					Role:            auth.RoleParent,
+					DisplayName:     "Parent Help",
+					PreferredLocale: "en",
+					Timezone:        "Asia/Jakarta",
+				},
+				PasswordHash: string(hash),
+			},
+		},
+	}
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	cfg.AllowedOrigins = []string{"http://localhost:5173"}
+	authSvc := auth.NewService(cfg, store, nil, nil)
+	cmsSvc := admincms.NewService()
+	handler := admincms.NewHandler(cmsSvc, authSvc)
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{handler.RegisterRoutes},
+	})
+
+	p, pair, err := authSvc.Login(context.Background(), "parent@help.test", "parentpw123")
+	if err != nil {
+		t.Fatalf("login failed: %v", err)
+	}
+	if err := authSvc.LockParentSession(context.Background(), *p); err != nil {
+		t.Fatalf("lock failed: %v", err)
+	}
+
+	do := func(method, path, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, path, strings.NewReader(body))
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		req.Header.Set("Authorization", "Bearer "+pair.AccessToken)
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"Help while locked"}`); rec.Code != http.StatusForbidden {
+		t.Fatalf("locked parent POST /help/feedback expected 403, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(http.MethodGet, "/api/v1/help/tickets", ""); rec.Code != http.StatusForbidden {
+		t.Fatalf("locked parent GET /help/tickets expected 403, got %d: %s", rec.Code, rec.Body.String())
+	}
+
+	if _, err := authSvc.ReauthenticateParent(context.Background(), *p, "parentpw123"); err != nil {
+		t.Fatalf("reauthenticate failed: %v", err)
+	}
+	if rec := do(http.MethodPost, "/api/v1/help/feedback", `{"locale":"en","message":"Help after unlock"}`); rec.Code != http.StatusCreated {
+		t.Fatalf("unlocked parent POST /help/feedback expected 201, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if rec := do(http.MethodGet, "/api/v1/help/tickets", ""); rec.Code != http.StatusOK {
+		t.Fatalf("unlocked parent GET /help/tickets expected 200, got %d: %s", rec.Code, rec.Body.String())
 	}
 }
