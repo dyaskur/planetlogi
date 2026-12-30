@@ -109,3 +109,43 @@ test("verifyLiveAdminRedirects retries transient 502 responses before succeeding
   assert.equal(firstCallAttempts, 2);
   assert.equal(res.checked, 5);
 });
+
+test("verifyLiveAdminRedirects parses Cache-Control directives with quote awareness", async () => {
+  for (const badCacheControl of [
+    'private="x, no-store, y"',
+    'private="x, \\"no-store\\", y"',
+    'no-store="foo"',
+    'private="x, no-store',
+  ]) {
+    await assert.rejects(
+      () =>
+        verifyLiveAdminRedirects({
+          webBaseUrl: "https://pr-282.planetlogi.pages.dev",
+          expectedAdminOrigin: "https://admin.planetlogi.yaskur.net",
+          retryDelayMs: 0,
+          fetchImpl: async () =>
+            makeRedirectResponse("https://admin.planetlogi.yaskur.net/en#", 302, {
+              "Cache-Control": badCacheControl,
+            }),
+        }),
+      /Expected Cache-Control containing no-store directive/,
+      `expected rejection for Cache-Control: ${badCacheControl}`
+    );
+  }
+
+  const res = await verifyLiveAdminRedirects({
+    webBaseUrl: "https://pr-282.planetlogi.pages.dev",
+    expectedAdminOrigin: "https://admin.planetlogi.yaskur.net",
+    retryDelayMs: 0,
+    fetchImpl: async (url, init) => {
+      if (init?.method === "POST") {
+        return new Response(null, { status: 405 });
+      }
+      const locale = new URL(url).pathname.startsWith("/id/") ? "id" : "en";
+      return makeRedirectResponse(`https://admin.planetlogi.yaskur.net/${locale}#`, 302, {
+        "Cache-Control": 'private="x, y", no-store',
+      });
+    },
+  });
+  assert.equal(res.checked, 5);
+});

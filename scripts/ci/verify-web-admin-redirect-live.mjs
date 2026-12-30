@@ -13,6 +13,47 @@ function sleep(ms) {
   return new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 }
 
+function parseHeaderDirectives(headerValue) {
+  if (!headerValue) return [];
+  const directives = [];
+  let current = "";
+  let inQuotes = false;
+  let escaped = false;
+
+  for (let i = 0; i < headerValue.length; i += 1) {
+    const ch = headerValue[i];
+    if (escaped) {
+      current += ch;
+      escaped = false;
+      continue;
+    }
+    if (inQuotes) {
+      if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inQuotes = false;
+      }
+      current += ch;
+      continue;
+    }
+    if (ch === '"') {
+      inQuotes = true;
+      current += ch;
+    } else if (ch === ",") {
+      const trimmed = current.trim().toLowerCase();
+      if (trimmed) directives.push(trimmed);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+
+  if (inQuotes || escaped) return [];
+  const trimmed = current.trim().toLowerCase();
+  if (trimmed) directives.push(trimmed);
+  return directives;
+}
+
 async function fetchWithRetry(url, init, fetchImpl, maxAttempts, retryDelayMs) {
   let lastError;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -61,10 +102,7 @@ export async function verifyLiveAdminRedirects({
         `Unexpected Location for ${path}: expected "${expectedLocation}", got "${actualLocation}"`
       );
     }
-    const cacheTokens = (res.headers.get("cache-control") ?? "")
-      .toLowerCase()
-      .split(",")
-      .map((part) => part.trim().split("=", 1)[0]);
+    const cacheTokens = parseHeaderDirectives(res.headers.get("cache-control"));
     if (!cacheTokens.includes("no-store")) {
       throw new Error(
         `Expected Cache-Control containing no-store directive for ${path}, got "${res.headers.get("cache-control") ?? ""}"`
@@ -76,10 +114,7 @@ export async function verifyLiveAdminRedirects({
         `Expected exact Referrer-Policy "no-referrer" for ${path}, got "${res.headers.get("referrer-policy") ?? ""}"`
       );
     }
-    const robotsTokens = (res.headers.get("x-robots-tag") ?? "")
-      .toLowerCase()
-      .split(",")
-      .map((part) => part.trim());
+    const robotsTokens = parseHeaderDirectives(res.headers.get("x-robots-tag"));
     if (!robotsTokens.includes("noindex")) {
       throw new Error(
         `Expected X-Robots-Tag containing noindex directive for ${path}, got "${res.headers.get("x-robots-tag") ?? ""}"`

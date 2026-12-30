@@ -230,7 +230,7 @@ export function SessionExpiredModal({ locale }: SessionExpiredModalProps) {
   async function handleGoToLogin() {
     if (submitting || loggingOut) return;
     setErrorMsg(null);
-    setPassword("");
+    clearPasswordField(true);
     setLoggingOut(true);
     shouldRestoreFocusRef.current = false;
     try {

@@ -32,6 +32,7 @@ describe("AdminPortalRedirectPage", () => {
       root.unmount();
     });
     container.remove();
+    Reflect.deleteProperty(window.navigator, "onLine");
     vi.restoreAllMocks();
   });
 
@@ -124,6 +125,61 @@ describe("AdminPortalRedirectPage", () => {
         resources[locale].common.adminRedirect.unavailable
       );
       expect(container.querySelectorAll("a[href^='http']")).toHaveLength(0);
+    });
+
+    it(`redirects automatically when browser reconnects from offline (${locale})`, async () => {
+      let online = false;
+      Object.defineProperty(window.navigator, "onLine", {
+        configurable: true,
+        get: () => online,
+      });
+      const redirectTo = vi.fn();
+      const target = `https://admin.planetlogi.yaskur.net/${locale}`;
+      await renderRedirect(locale, {
+        adminUrlOverride: target,
+        redirectTo,
+      });
+
+      expect(redirectTo).not.toHaveBeenCalled();
+      expect(container.textContent).toContain(resources[locale].common.adminRedirect.offlineNotice);
+
+      online = true;
+      await act(async () => {
+        window.dispatchEvent(new Event("online"));
+      });
+
+      expect(redirectTo).toHaveBeenCalledExactlyOnceWith(target);
+      expect(container.textContent).not.toContain(
+        resources[locale].common.adminRedirect.offlineNotice
+      );
+    });
+
+    it(`removes online and offline listeners on unmount (${locale})`, async () => {
+      Object.defineProperty(window.navigator, "onLine", {
+        configurable: true,
+        get: () => false,
+      });
+      const removeSpy = vi.spyOn(window, "removeEventListener");
+      const redirectTo = vi.fn();
+      const target = `https://admin.planetlogi.yaskur.net/${locale}`;
+      await renderRedirect(locale, {
+        adminUrlOverride: target,
+        redirectTo,
+      });
+
+      await act(async () => {
+        root.unmount();
+      });
+      root = createRoot(container);
+
+      const removedEvents = removeSpy.mock.calls.map(([eventName]) => eventName);
+      expect(removedEvents).toContain("online");
+      expect(removedEvents).toContain("offline");
+
+      await act(async () => {
+        window.dispatchEvent(new Event("online"));
+      });
+      expect(redirectTo).not.toHaveBeenCalled();
     });
   }
 });

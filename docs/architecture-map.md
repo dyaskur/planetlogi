@@ -69,9 +69,9 @@ Re-run with `SITE_ORIGIN=https://planetlogi.yaskur.net VITE_API_BASE_URL=https:/
 
 | Metric | Phase 0 raw (gzip) | Phase 5 raw (gzip) | Delta |
 |---|---:|---:|---:|
-| SPA entry (`assets/index-jSHFYPow.js`) | 1,443,277 (381,720) | 1,378,021 (359,937) | **−65,256 B (−4.52%)** / gzip **−21,783 B (−5.71%)** |
-| All emitted JS | 1,880,968 (502,870) | 1,815,712 (481,089) | **−65,256 B (−3.47%)** / gzip **−21,781 B (−4.33%)** |
-| 20 unique precache URLs | 1,982,180 | 1,913,736 | **−68,444 B (−3.45%)** |
+| SPA entry (`assets/index-BoCNlX8a.js`) | 1,443,277 (381,720) | 1,378,370 (360,051) | **−64,907 B (−4.50%)** / gzip **−21,669 B (−5.68%)** |
+| All emitted JS | 1,880,968 (502,870) | 1,816,061 (481,201) | **−64,907 B (−3.45%)** / gzip **−21,669 B (−4.31%)** |
+| 20 unique precache URLs | 1,982,180 | 1,914,085 | **−68,095 B (−3.44%)** |
 | Retired CMS modules (`cms`) | 4 modules in entry | **`[]` (0)** | Removed |
 
 ### Phase 3 `apps/admin` measurement (`pnpm measure:admin`)

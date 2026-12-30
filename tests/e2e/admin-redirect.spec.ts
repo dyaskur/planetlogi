@@ -101,6 +101,23 @@ test.describe("Admin portal cross-host redirects and callers", () => {
           expect(box.height, `${locale} @ ${viewport.width}px touch target height`).toBeGreaterThanOrEqual(44);
         }
       }
+
+      const targetUrl = `${EXPECTED_ADMIN_ORIGIN}/${locale}`;
+      await page.route(`${EXPECTED_ADMIN_ORIGIN}/**`, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "text/html; charset=utf-8",
+          body: "<!doctype html><html><body><h1>Admin Portal Stub</h1></body></html>",
+        })
+      );
+      await page.evaluate(() => {
+        Object.defineProperty(Navigator.prototype, "onLine", {
+          configurable: true,
+          get: () => true,
+        });
+        window.dispatchEvent(new Event("online"));
+      });
+      await expect(page).toHaveURL(targetUrl);
     });
 
     test(`all web admin callers target ${EXPECTED_ADMIN_ORIGIN}/${locale} (${locale})`, async ({

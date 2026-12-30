@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRight, ShieldAlert, WifiOff } from "lucide-react";
@@ -22,8 +22,23 @@ export function AdminPortalRedirectPage({
   const { t } = useTranslation("common");
   const adminUrl =
     adminUrlOverride !== undefined ? adminUrlOverride : buildAdminPortalUrl(locale);
-  const isOffline =
-    isOfflineOverride ?? (typeof navigator !== "undefined" && navigator.onLine === false);
+  const [browserOffline, setBrowserOffline] = useState(
+    () => typeof navigator !== "undefined" && navigator.onLine === false
+  );
+
+  useEffect(() => {
+    if (isOfflineOverride !== undefined || typeof window === "undefined") return;
+    const handleOffline = () => setBrowserOffline(true);
+    const handleOnline = () => setBrowserOffline(false);
+    window.addEventListener("offline", handleOffline);
+    window.addEventListener("online", handleOnline);
+    return () => {
+      window.removeEventListener("offline", handleOffline);
+      window.removeEventListener("online", handleOnline);
+    };
+  }, [isOfflineOverride]);
+
+  const isOffline = isOfflineOverride ?? browserOffline;
 
   useEffect(() => {
     if (!adminUrl || isOffline) return;
@@ -31,8 +46,14 @@ export function AdminPortalRedirectPage({
       redirectTo(adminUrl);
       return;
     }
+    if (adminUrlOverride !== undefined) {
+      if (typeof window !== "undefined") {
+        window.location.replace(adminUrl);
+      }
+      return;
+    }
     navigateToAdminPortal(locale, { replace: true });
-  }, [adminUrl, isOffline, locale, redirectTo]);
+  }, [adminUrl, adminUrlOverride, isOffline, locale, redirectTo]);
 
   return (
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex items-center justify-center px-4 py-8">

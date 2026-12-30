@@ -169,11 +169,17 @@ test.describe("Live Full-Stack 4-Portal E2E", () => {
     page.on("pageerror", (e) => pageErrors.push(e.message));
 
     // Verify web login hands off ADMIN to the standalone admin origin.
+    const adminOrigin = new URL(adminBaseUrl).origin;
     await page.goto("/en/login");
     await page.locator("#loginId").fill("admin@planetlogi.local");
     await page.locator("#password").fill("planet123");
     await page.locator('button[type="submit"]').click();
-    await expect(page).toHaveURL(new RegExp(`^${adminBaseUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/(id|en)$`));
+    await expect(page).toHaveURL(
+      (url) =>
+        url.origin === adminOrigin &&
+        /^\/(id|en)(\/login)?$/.test(url.pathname) &&
+        url.search === ""
+    );
 
     // Sign in on the separate admin host and verify CMS overview & Generator Tester.
     await page.goto(`${adminBaseUrl}/en/login`);
