@@ -344,3 +344,100 @@ func TestHTTPDigestAndSchoolGradeEndpoints(t *testing.T) {
 		t.Fatalf("parent school-grade: expected 200, got %d %s", resp.Code, resp.Body.String())
 	}
 }
+
+func TestBuildWeeklyDigestWithDedicatedParentAndUnsubscribeOrigins(t *testing.T) {
+	now := time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
+	children := []WeeklyDigestChildSummary{
+		{
+			StudentID:        "stu-1",
+			FirstName:        "Alya",
+			Grade:            3,
+			DailyOrbitDays:   5,
+			QuestionsSolved:  40,
+			AccuracyPct:      85,
+			WeakestSkillCode: "frac-compare",
+		},
+	}
+
+	payload := BuildWeeklyDigestWithOrigins(
+		"par-1",
+		"en",
+		DigestChannelEmail,
+		"2026-W52",
+		"https://parent.planetlogi.yaskur.net/",
+		"https://planetlogi.yaskur.net/",
+		"raw-unsub-tok",
+		children,
+		now,
+	)
+	if !strings.Contains(payload.TextBody, "https://parent.planetlogi.yaskur.net/en/parent/assignments/new?skill=frac-compare") {
+		t.Fatalf("expected dedicated parent origin deep link, got %s", payload.TextBody)
+	}
+	if payload.UnsubscribeURL != "https://planetlogi.yaskur.net/api/v1/parent/digest/unsubscribe?token=raw-unsub-tok" {
+		t.Fatalf("expected explicit unsubscribe origin, got %s", payload.UnsubscribeURL)
+	}
+
+	// Fallback: when parentOrigin and unsubscribeOrigin are empty, default to webOrigin.
+	svc := NewService(nil, nil, nil, false)
+	svc.SetDigestConfig("development", "https://planetlogi.yaskur.net")
+	svc.SetDigestParentOrigin("")
+	svc.SetDigestUnsubscribeOrigin("")
+	spy := &spyDigestSender{status: DigestStatusSent}
+	svc.SetDigestSender(spy)
+	enabled := true
+	if _, err := svc.UpdateDigestPreferences(context.Background(), auth.Principal{ID: "par-fallback", Role: auth.RoleParent, PreferredLocale: "id", Timezone: "Asia/Jakarta"}, UpdateWeeklyDigestPreferencesInput{
+		Enabled: &enabled,
+		Locale:  "id",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RunWeeklyDigests(context.Background(), time.Date(2026, 12, 27, 4, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	if len(spy.reqs) != 1 || !strings.Contains(spy.reqs[0].TextBody, "https://planetlogi.yaskur.net/api/v1/parent/digest/unsubscribe?token=") {
+		t.Fatalf("expected fallback unsubscribe URL on webOrigin, got %+v", spy.reqs)
+	}
+
+	// Explicit parent & unsubscribe origins override webOrigin in RunWeeklyDigests.
+	svc.SetDigestParentOrigin("https://parent.planetlogi.yaskur.net")
+	svc.SetDigestUnsubscribeOrigin("https://unsubscribe.planetlogi.yaskur.net")
+	spy2 := &spyDigestSender{status: DigestStatusSent}
+	svc.SetDigestSender(spy2)
+	if _, err := svc.UpdateDigestPreferences(context.Background(), auth.Principal{ID: "par-override", Role: auth.RoleParent, PreferredLocale: "en", Timezone: "Asia/Jakarta"}, UpdateWeeklyDigestPreferencesInput{
+		Enabled: &enabled,
+		Locale:  "en",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.RunWeeklyDigests(context.Background(), time.Date(2026, 12, 27, 4, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	if len(spy2.reqs) != 1 || !strings.Contains(spy2.reqs[0].TextBody, "https://unsubscribe.planetlogi.yaskur.net/api/v1/parent/digest/unsubscribe?token=") {
+		t.Fatalf("expected explicit unsubscribe origin override, got %+v", spy2.reqs)
+	}
+}
+
+func TestBuildWeeklyDigestPreservesChildIDPerChild(t *testing.T) {
+	now := time.Date(2026, 12, 27, 2, 0, 0, 0, time.UTC)
+	children := []WeeklyDigestChildSummary{
+		{StudentID: "child-alya", FirstName: "Alya", Grade: 3, WeakestSkillCode: "frac-compare"},
+		{StudentID: "child-bima", FirstName: "Bima", Grade: 5, WeakestSkillCode: "frac-compare"},
+	}
+	payload := BuildWeeklyDigestWithOrigins(
+		"par-multi",
+		"en",
+		"email",
+		"2026-W52",
+		"https://parent.planetlogi.yaskur.net",
+		"https://planetlogi.yaskur.net",
+		"tok-multi",
+		children,
+		now,
+	)
+	if !strings.Contains(payload.TextBody, "https://parent.planetlogi.yaskur.net/en/parent/assignments/new?skill=frac-compare&childId=child-alya") {
+		t.Fatalf("missing child-alya deep link: %s", payload.TextBody)
+	}
+	if !strings.Contains(payload.TextBody, "https://parent.planetlogi.yaskur.net/en/parent/assignments/new?skill=frac-compare&childId=child-bima") {
+		t.Fatalf("missing child-bima deep link: %s", payload.TextBody)
+	}
+}

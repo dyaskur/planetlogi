@@ -30,20 +30,36 @@ vi.mock("../../store/authStore", () => ({
     getParentSkillInsights: vi.fn(async () => null),
     getParentDigestSettings: vi.fn(async () => null),
   },
-  useAuthStore: (selector?: (s: Record<string, unknown>) => unknown) => {
-    const state = {
-      user: authMock.user,
-      hydrated: true,
-      hydrationError: false,
-      sessionExpired: authMock.sessionExpired,
-      logoutError: authMock.logoutError,
-      hydrate: vi.fn(async () => {}),
-      setUser: vi.fn(),
-      logout: authMock.logout,
-      clearLogoutError: authMock.clearLogoutError,
-    };
-    return selector ? selector(state) : state;
-  },
+  useAuthStore: Object.assign(
+    (selector?: (s: Record<string, unknown>) => unknown) => {
+      const state = {
+        user: authMock.user,
+        hydrated: true,
+        hydrationError: false,
+        sessionExpired: authMock.sessionExpired,
+        logoutError: authMock.logoutError,
+        hydrate: vi.fn(async () => {}),
+        setUser: vi.fn(),
+        logout: authMock.logout,
+        clearLogoutError: authMock.clearLogoutError,
+      };
+      return selector ? selector(state) : state;
+    },
+    {
+      getState: () => ({
+        user: authMock.user,
+        hydrated: true,
+        hydrationError: false,
+        sessionExpired: authMock.sessionExpired,
+        logoutError: authMock.logoutError,
+        hydrate: vi.fn(async () => {}),
+        setUser: vi.fn(),
+        logout: authMock.logout,
+        clearLogoutError: authMock.clearLogoutError,
+      }),
+      setState: vi.fn(),
+    }
+  ),
   useAccountScope: () => authMock.user?.id ?? "guest",
   currentSessionGeneration: () => 0,
   resolveApiUrl: (p: string) => p,
@@ -139,5 +155,30 @@ describe("parent portal router", () => {
     await renderAt("/en/whats-new", "en");
     expect(container.querySelector('a[href^="/en/academy"]')).toBeNull();
     expect(container.querySelector('a[href^="/en/teacher"]')).toBeNull();
+  });
+
+  it("renders digest deep link /en/parent/assignments/new with builder open and lock screen when server-locked", async () => {
+    authMock.user = {
+      id: "par-1",
+      role: "PARENT",
+      displayName: "Parent",
+      preferredLocale: "en",
+      sessionLocked: false,
+    } as typeof authMock.user;
+    await renderAt("/en/parent/assignments/new?skill=frac-compare", "en");
+    await vi.waitFor(() => {
+      expect(container.textContent).toContain(resources.en.portals.assignments.builderTitle);
+    });
+
+    authMock.user = {
+      id: "par-1",
+      role: "PARENT",
+      displayName: "Parent",
+      preferredLocale: "en",
+      sessionLocked: true,
+    } as typeof authMock.user;
+    await renderAt("/en/parent", "en");
+    expect(container.textContent).toContain(resources.en.portals.parentLock.title);
+    expect(container.textContent).not.toContain(resources.en.portals.parentPortal.subtitle);
   });
 });

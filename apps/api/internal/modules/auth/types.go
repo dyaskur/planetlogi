@@ -32,6 +32,9 @@ type Principal struct {
 	ActiveCurricula       []string   `json:"activeCurricula,omitempty"`
 	ProfileCheckedAt      *time.Time `json:"profileCheckedAt,omitempty"`
 	OnboardingCompletedAt *time.Time `json:"onboardingCompletedAt,omitempty"`
+	SessionID             string     `json:"-"`
+	SessionLocked         bool       `json:"sessionLocked,omitempty"`
+	ReauthExpiresAt       *time.Time `json:"reauthExpiresAt,omitempty"`
 }
 
 // CredentialRecord is returned by Store lookups during password verification.

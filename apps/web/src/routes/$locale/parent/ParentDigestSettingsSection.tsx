@@ -8,10 +8,18 @@ import { apiClient, useAccountScope } from "../../../store/authStore";
 
 interface ParentDigestSettingsSectionProps {
   child: ProfileBundle["child"];
+  onReauthRequired?: () => void;
 }
 
-export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSectionProps) {
+export function ParentDigestSettingsSection({
+  child,
+  onReauthRequired,
+}: ParentDigestSettingsSectionProps) {
   const { t } = useTranslation(["portals"]);
+  const isReauthError = (err: unknown) =>
+    err instanceof ApiError &&
+    err.status === 403 &&
+    /(?:reauthentication|locked)/i.test(err.message);
   const queryClient = useQueryClient();
   const account = useAccountScope();
 
@@ -56,7 +64,12 @@ export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSecti
       setLocaleDraft(null);
       setDigestStatus({ kind: "ok", msg: t("portals:parentPortal.digest.saved") });
     },
-    onError: () => {
+    onError: (err) => {
+      if (isReauthError(err)) {
+        setDigestStatus({ kind: "err", msg: t("portals:parentLock.reauthRequiredNotice") });
+        onReauthRequired?.();
+        return;
+      }
       setDigestStatus({ kind: "err", msg: t("portals:parentPortal.digest.saveError") });
     },
   });
@@ -78,6 +91,11 @@ export function ParentDigestSettingsSection({ child }: ParentDigestSettingsSecti
       void queryClient.invalidateQueries({ queryKey: ["profile-bundle", account] });
     },
     onError: (err) => {
+      if (isReauthError(err)) {
+        setSchoolStatus({ kind: "err", msg: t("portals:parentLock.reauthRequiredNotice") });
+        onReauthRequired?.();
+        return;
+      }
       const msg =
         err instanceof ApiError && err.status === 403 && isSchoolManaged
           ? t("portals:parentPortal.schoolGrade.lockedNotice")

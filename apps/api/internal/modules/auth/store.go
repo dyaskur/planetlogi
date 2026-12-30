@@ -31,6 +31,8 @@ var (
 	ErrPasswordResetInvalid     = errors.New("invalid or expired password reset code")
 	ErrAccountStoreUnavailable  = errors.New("account persistence unavailable")
 	ErrSessionIssueFailed       = errors.New("account created but session issuance failed")
+	ErrParentReauthRequired     = errors.New("parent reauthentication required")
+	ErrSessionLocked            = errors.New("parent session locked")
 )
 
 type Store interface {
@@ -66,6 +68,12 @@ type RegisterParentStoreParams struct {
 type AccountStore interface {
 	RegisterParent(ctx context.Context, params RegisterParentStoreParams) (*RegisterParentResult, error)
 	UpdateUserPassword(ctx context.Context, userID string, passwordHash string) error
+}
+
+// PasswordLookupStore is an optional extension of Store used for server-verified
+// parent reauthentication (unlocking a locked session or authorizing sensitive writes).
+type PasswordLookupStore interface {
+	FindPasswordHashByID(ctx context.Context, id string, role Role) (string, error)
 }
 
 type PGStore struct {
@@ -504,4 +512,26 @@ func (s *PGStore) UpdateUserPassword(ctx context.Context, userID string, passwor
 		return ErrNotFound
 	}
 	return nil
+}
+
+func (s *PGStore) FindPasswordHashByID(ctx context.Context, id string, role Role) (string, error) {
+	if s.pool == nil {
+		return "", ErrNotFound
+	}
+	if role == RoleStudent {
+		return "", ErrForbidden
+	}
+	var passwordHash string
+	err := s.pool.QueryRow(ctx, `
+		SELECT password_hash
+		FROM user_accounts
+		WHERE id = $1::uuid AND role = $2
+	`, id, string(role)).Scan(&passwordHash)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+	return passwordHash, nil
 }

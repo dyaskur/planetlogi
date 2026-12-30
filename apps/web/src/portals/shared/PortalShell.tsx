@@ -38,8 +38,11 @@ export function PortalShell({
   homeTo,
   navItems,
   externalLinks = [],
+  headerActions = null,
+  mobileMenuActions = null,
   showAuthControls = true,
   sessionExpiredModal = null,
+  onSignedOut,
   children,
 }: {
   locale: Locale;
@@ -48,8 +51,11 @@ export function PortalShell({
   homeTo: "/$locale/landing" | "/$locale/parent" | "/$locale/teacher";
   navItems: readonly PortalNavItem[];
   externalLinks?: readonly PortalExternalLink[];
+  headerActions?: ReactNode;
+  mobileMenuActions?: ReactNode;
   showAuthControls?: boolean;
   sessionExpiredModal?: ReactNode;
+  onSignedOut?: (previousUserId: string | null) => void;
   children: ReactNode;
 }) {
   const { t } = useTranslation(["portals", "common", "auth"]);
@@ -90,11 +96,13 @@ export function PortalShell({
   }
 
   async function handleLogout() {
+    const previousUserId = user?.id ?? null;
     setLoggingOut(true);
     clearLogoutError();
     try {
       const ok = await logout();
       if (ok) {
+        onSignedOut?.(previousUserId);
         setMenuOpen(false);
         void navigate({ to: "/$locale/login", params: { locale } });
       }
@@ -170,6 +178,8 @@ export function PortalShell({
               <Globe className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{locale.toUpperCase()}</span>
             </button>
+
+            {headerActions}
 
             {showAuthControls ? (
               user ? (
@@ -247,6 +257,9 @@ export function PortalShell({
                   {ext.label}
                 </a>
               ))}
+              {mobileMenuActions ? (
+                <div onClick={() => setMenuOpen(false)}>{mobileMenuActions}</div>
+              ) : null}
               {showAuthControls ? (
                 user ? (
                   <button

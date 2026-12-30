@@ -974,3 +974,198 @@ describe("resolveWebApiBase portal proxy isolation", () => {
     );
   });
 });
+
+describe("reauthenticateParent expired-access recovery", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function makeJsonRes(status: number, body: unknown) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
+  it("does not refresh or expire session on invalid password 401", async () => {
+    const fetchMock = vi.fn(async () => makeJsonRes(401, { detail: "invalid password" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    await expect(client.reauthenticateParent("wrong")).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: false,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once and unlocks on unauthenticated 401 with valid refresh token", async () => {
+    let reauthCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        reauthCalls += 1;
+        return reauthCalls === 1
+          ? makeJsonRes(401, { detail: "unauthenticated" })
+          : makeJsonRes(200, { verified: true, reauthExpiresAt: "2026-12-30T12:00:00Z" });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(200, {
+          user: { ...demoStudent, id: "par-1", role: "PARENT", sessionLocked: true },
+        });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    const res = await client.reauthenticateParent("parentpw");
+    expect(res.verified).toBe(true);
+    expect(reauthCalls).toBe(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("refreshes once and preserves invalid password error on retry without expiring session", async () => {
+    let reauthCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        reauthCalls += 1;
+        return reauthCalls === 1
+          ? makeJsonRes(401, { detail: "unauthenticated" })
+          : makeJsonRes(401, { detail: "invalid password" });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(200, {
+          user: { ...demoStudent, id: "par-1", role: "PARENT", sessionLocked: true },
+        });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    await expect(client.reauthenticateParent("wrong")).rejects.toMatchObject({
+      status: 401,
+      message: "invalid password",
+      sessionExpired: false,
+    });
+    expect(reauthCalls).toBe(2);
+    expect(onSessionExpired).not.toHaveBeenCalled();
+  });
+
+  it("marks sessionExpired when refresh also fails with 401", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        return makeJsonRes(401, { detail: "unauthenticated" });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(401, { detail: "refresh expired" });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const onSessionExpired = vi.fn();
+    const client = createApiClient("", { onSessionExpired });
+
+    await expect(client.reauthenticateParent("parentpw")).rejects.toMatchObject({
+      status: 401,
+      sessionExpired: true,
+    });
+    expect(onSessionExpired).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not refresh or replay reauthenticate if session epoch changed during initial 401", async () => {
+    let epoch = 1;
+    let resolveFirst!: (res: Response) => void;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/reauthenticate") {
+        return new Promise<Response>((res) => {
+          resolveFirst = res;
+        });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const client = createApiClient("", {
+      captureSessionToken: () => epoch,
+    });
+
+    const pending = client.reauthenticateParent("parent-a-pw");
+    epoch = 2; // Switched to parent B before initial 401 resolved.
+    resolveFirst(makeJsonRes(401, { detail: "unauthenticated" }));
+    await expect(pending).rejects.toMatchObject({ status: 401 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks hydrateVerified=false on transient /me 503 and /me 401 -> /refresh 503 while retaining user", async () => {
+    const { createAuthStore } = await import("@planetlogi/auth");
+    let mode: "me503" | "refresh503" | "ok" = "me503";
+    const store = createAuthStore({
+      apiBaseUrl: "",
+      createClient: () =>
+        createApiClient("", {
+          captureSessionToken: () => 0,
+        }),
+    });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url === "/api/v1/auth/me") {
+        if (mode === "me503") return makeJsonRes(503, { detail: "unavailable" });
+        if (mode === "refresh503") return makeJsonRes(401, { detail: "unauthenticated" });
+        return makeJsonRes(200, { user: { ...demoStudent, id: "par-1", role: "PARENT" } });
+      }
+      if (url === "/api/v1/auth/refresh") {
+        return makeJsonRes(503, { detail: "unavailable" });
+      }
+      throw new Error(`unexpected URL: ${url}`);
+    }));
+
+    store.useAuthStore.getState().setUser({ ...demoStudent, id: "par-1", role: "PARENT" });
+    await store.useAuthStore.getState().hydrate();
+    expect(store.useAuthStore.getState().hydrated).toBe(true);
+    expect(store.useAuthStore.getState().hydrationError).toBe(false);
+    expect(store.useAuthStore.getState().hydrateVerified).toBe(false);
+
+    mode = "refresh503";
+    await store.useAuthStore.getState().hydrate();
+    expect(store.useAuthStore.getState().hydrated).toBe(true);
+    expect(store.useAuthStore.getState().hydrationError).toBe(false);
+    expect(store.useAuthStore.getState().hydrateVerified).toBe(false);
+
+    mode = "ok";
+    await store.useAuthStore.getState().hydrate();
+    expect(store.useAuthStore.getState().hydrateVerified).toBe(true);
+  });
+
+  it("does not restore user when setUser(null) invalidates an in-flight hydrate /me request", async () => {
+    const { createAuthStore } = await import("@planetlogi/auth");
+    let resolveMe!: (res: Response) => void;
+    const store = createAuthStore({
+      apiBaseUrl: "",
+      createClient: () =>
+        createApiClient("", {
+          captureSessionToken: () => 0,
+        }),
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => new Promise<Response>((res) => { resolveMe = res; }))
+    );
+
+    store.useAuthStore.getState().setUser({ ...demoStudent, id: "par-1", role: "PARENT" });
+    const pendingHydrate = store.useAuthStore.getState().hydrate();
+    // Simulate sibling signed_out calling setUser(null) while /me is still in flight.
+    store.useAuthStore.getState().setUser(null);
+    resolveMe(makeJsonRes(200, { user: { ...demoStudent, id: "par-1", role: "PARENT" } }));
+    await pendingHydrate;
+    expect(store.useAuthStore.getState().user).toBeNull();
+  });
+});

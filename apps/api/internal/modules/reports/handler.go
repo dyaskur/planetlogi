@@ -125,6 +125,9 @@ func (h *Handler) resolveStudent(ctx context.Context, in reportQuery) (string, s
 			if err != nil {
 				return "", "", auth.ErrInvalidCredentials
 			}
+			if p.Role == auth.RoleParent && p.SessionLocked {
+				return "", "", auth.ErrSessionLocked
+			}
 			if p.Role != auth.RoleParent && strings.TrimSpace(in.ChildID) == "" {
 				return p.ID, locale, nil
 			}
@@ -158,12 +161,18 @@ func (h *Handler) requirePrincipal(ctx context.Context, cookieAccess, authHeader
 		}
 		return auth.Principal{}, huma.Error503ServiceUnavailable("unable to verify session")
 	}
+	if p.Role == auth.RoleParent && p.SessionLocked {
+		return auth.Principal{}, huma.Error403Forbidden("parent session locked; reauthentication required")
+	}
 	return *p, nil
 }
 
 func mapResolveError(ctx context.Context, err error) error {
 	if errors.Is(err, auth.ErrInvalidCredentials) {
 		return huma.Error401Unauthorized("unauthenticated")
+	}
+	if errors.Is(err, auth.ErrSessionLocked) {
+		return huma.Error403Forbidden("parent session locked; reauthentication required")
 	}
 	return mapReportError(ctx, err, "authorize student report failed")
 }

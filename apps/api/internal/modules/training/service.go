@@ -1624,6 +1624,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			if principal.Role != auth.RoleParent {
 				return nil, huma.Error403Forbidden("parent access required")
 			}
+			if principal.SessionLocked {
+				return nil, huma.Error403Forbidden("parent session locked; reauthentication required")
+			}
 			linked, err := h.svc.IsParentLinked(ctx, principal.ID, in.StudentID)
 			if err != nil {
 				return nil, huma.Error503ServiceUnavailable("training statistics unavailable")
@@ -2128,6 +2131,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
+		if p.Role == auth.RoleParent && p.SessionLocked {
+			return nil, huma.Error403Forbidden("parent session locked; reauthentication required")
+		}
 		targetID := p.ID
 		tz := p.Timezone
 		if in.StudentID != "" && in.StudentID != p.ID {
@@ -2174,6 +2180,19 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		p, _, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if p.Role == auth.RoleParent {
+			if p.SessionLocked {
+				return nil, huma.Error403Forbidden("parent session locked; reauthentication required")
+			}
+			if h.authSvc != nil {
+				if err := h.authSvc.RequireParentReauth(ctx, p); err != nil {
+					if errors.Is(err, auth.ErrSessionLocked) || errors.Is(err, auth.ErrParentReauthRequired) {
+						return nil, huma.Error403Forbidden("parent reauthentication required")
+					}
+					return nil, huma.Error503ServiceUnavailable("unable to verify parent session")
+				}
+			}
 		}
 		targetID := p.ID
 		tz := p.Timezone

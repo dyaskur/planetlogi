@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -94,6 +95,15 @@ func (m *memoryStore) UpdateUserPassword(_ context.Context, userID string, passw
 		}
 	}
 	return ErrNotFound
+}
+
+func (m *memoryStore) FindPasswordHashByID(_ context.Context, id string, role Role) (string, error) {
+	for _, rec := range m.records {
+		if rec.Principal.ID == id && rec.Principal.Role == role {
+			return rec.PasswordHash, nil
+		}
+	}
+	return "", ErrNotFound
 }
 
 func (m *memoryStore) FindByIDAndRole(_ context.Context, id string, role Role) (*Principal, error) {
@@ -803,4 +813,370 @@ func TestPasswordResetFlowAndRateLimiting(t *testing.T) {
 			}
 		}
 	}
+}
+
+func TestParentSessionLockAndReauthentication(t *testing.T) {
+	parentHash, _ := bcrypt.GenerateFromPassword([]byte("parentpw123"), bcrypt.MinCost)
+	studentHash, _ := bcrypt.GenerateFromPassword([]byte("kidpw123"), bcrypt.MinCost)
+	store := &memoryStore{
+		records: map[string]*CredentialRecord{
+			"parent@example.com": {
+				Principal:    Principal{ID: "par-lock", Role: RoleParent, DisplayName: "Parent", PreferredLocale: "en", Timezone: "Asia/Jakarta"},
+				PasswordHash: string(parentHash),
+			},
+			"kid1": {
+				Principal:    Principal{ID: "stu-lock", Role: RoleStudent, DisplayName: "Kid", Grade: 3, PreferredLocale: "en", Timezone: "Asia/Jakarta"},
+				PasswordHash: string(studentHash),
+			},
+		},
+	}
+
+	cfg := config.Load()
+	cfg.AppEnv = "development"
+	cfg.OTPDevEcho = true
+	cfg.AllowedOrigins = []string{"http://localhost:5173"}
+	svc := NewService(cfg, store, nil, nil)
+	now := time.Now().UTC().Truncate(time.Second)
+	svc.nowClock = func() time.Time { return now }
+
+	app := server.New(server.Dependencies{
+		Config:     cfg,
+		Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes},
+	})
+
+	doJSON := func(method, path string, payload any, cookies ...*http.Cookie) *httptest.ResponseRecorder {
+		var body *bytes.Reader
+		if payload != nil {
+			b, _ := json.Marshal(payload)
+			body = bytes.NewReader(b)
+		} else {
+			body = bytes.NewReader(nil)
+		}
+		req := httptest.NewRequest(method, path, body)
+		req.Header.Set("Content-Type", "application/json")
+		for _, c := range cookies {
+			req.AddCookie(c)
+		}
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec
+	}
+
+	// 1. Parent login stamps a 15-minute reauth window.
+	pLogin := doJSON(http.MethodPost, "/api/v1/auth/login", map[string]string{"identifier": "parent@example.com", "password": "parentpw123"})
+	if pLogin.Code != http.StatusOK {
+		t.Fatalf("parent login failed: %d %s", pLogin.Code, pLogin.Body.String())
+	}
+	var pAccess, pRefresh *http.Cookie
+	for _, c := range pLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			pAccess = c
+		}
+		if c.Name == RefreshCookieName {
+			pRefresh = c
+		}
+	}
+	var loginBody struct {
+		User Principal `json:"user"`
+	}
+	_ = json.Unmarshal(pLogin.Body.Bytes(), &loginBody)
+	if loginBody.User.ReauthExpiresAt == nil || loginBody.User.SessionLocked {
+		t.Fatalf("expected unlocked parent with reauthExpiresAt on login, got %+v", loginBody.User)
+	}
+
+	// 2. Student cannot call /lock or /reauthenticate (403).
+	sLogin := doJSON(http.MethodPost, "/api/v1/auth/login", map[string]string{"identifier": "kid1", "password": "kidpw123"})
+	var sAccess *http.Cookie
+	for _, c := range sLogin.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			sAccess = c
+		}
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/lock", nil, sAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("student /lock expected 403, got %d", rec.Code)
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "kidpw123"}, sAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("student /reauthenticate expected 403, got %d", rec.Code)
+	}
+
+	// 3. Parent locks session; /me reports sessionLocked=true and /refresh preserves lock.
+	// Issue an active OTP while unlocked first so we can verify locked OTP calls leave state intact.
+	otpInit := doJSON(http.MethodPost, "/api/v1/auth/otp/request", nil, pAccess)
+	if otpInit.Code != http.StatusOK {
+		t.Fatalf("initial otp request expected 200, got %d %s", otpInit.Code, otpInit.Body.String())
+	}
+	var otpInitBody struct {
+		DevCode string `json:"devCode"`
+	}
+	_ = json.Unmarshal(otpInit.Body.Bytes(), &otpInitBody)
+	if otpInitBody.DevCode == "" {
+		t.Fatalf("expected devCode from initial otp request")
+	}
+
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/lock", nil, pAccess); rec.Code != http.StatusOK {
+		t.Fatalf("parent /lock failed: %d %s", rec.Code, rec.Body.String())
+	}
+	// Locked parent cannot request or verify OTPs, nor mutate existing OTP code/attempts.
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/otp/request", nil, pAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("locked parent otp/request expected 403, got %d %s", rec.Code, rec.Body.String())
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/otp/verify", map[string]string{"code": "000000"}, pAccess); rec.Code != http.StatusForbidden {
+		t.Fatalf("locked parent otp/verify expected 403, got %d %s", rec.Code, rec.Body.String())
+	}
+	svc.mu.Lock()
+	otpEntry := svc.memOTPs["par-lock"]
+	gotCode, gotAttempts := otpEntry.code, otpEntry.attempts
+	svc.mu.Unlock()
+	if gotCode != otpInitBody.DevCode || gotAttempts != 0 {
+		t.Fatalf("locked otp calls mutated state: code=%q (want %q), attempts=%d", gotCode, otpInitBody.DevCode, gotAttempts)
+	}
+	meLocked := doJSON(http.MethodGet, "/api/v1/auth/me", nil, pAccess)
+	var meBody struct {
+		User Principal `json:"user"`
+	}
+	_ = json.Unmarshal(meLocked.Body.Bytes(), &meBody)
+	if !meBody.User.SessionLocked || meBody.User.ReauthExpiresAt != nil {
+		t.Fatalf("expected locked parent without reauthExpiresAt, got %+v", meBody.User)
+	}
+	refLocked := doJSON(http.MethodPost, "/api/v1/auth/refresh", nil, pRefresh)
+	if refLocked.Code != http.StatusOK {
+		t.Fatalf("refresh while locked failed: %d %s", refLocked.Code, refLocked.Body.String())
+	}
+	var refBody struct {
+		User Principal `json:"user"`
+	}
+	_ = json.Unmarshal(refLocked.Body.Bytes(), &refBody)
+	if !refBody.User.SessionLocked || refBody.User.ReauthExpiresAt != nil {
+		t.Fatalf("refresh MUST preserve locked state, got %+v", refBody.User)
+	}
+	for _, c := range refLocked.Result().Cookies() {
+		if c.Name == AccessCookieName {
+			pAccess = c
+		}
+		if c.Name == RefreshCookieName {
+			pRefresh = c
+		}
+	}
+
+	// 4. Wrong password returns 401 and rate limits after 10 attempts (429).
+	for i := 0; i < maxLoginAttempts; i++ {
+		bad := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "wrong"}, pAccess)
+		if bad.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d expected 401, got %d", i+1, bad.Code)
+		}
+	}
+	limited := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "parentpw123"}, pAccess)
+	if limited.Code != http.StatusTooManyRequests {
+		t.Fatalf("expected 429 on rate-limited reauth, got %d", limited.Code)
+	}
+
+	// 5. After rate-limit window expires, valid password unlocks and stamps fresh reauth window.
+	now = now.Add(loginWindow + time.Second)
+	ok := doJSON(http.MethodPost, "/api/v1/auth/reauthenticate", map[string]string{"password": "parentpw123"}, pAccess)
+	if ok.Code != http.StatusOK {
+		t.Fatalf("expected reauth unlock 200, got %d %s", ok.Code, ok.Body.String())
+	}
+	p, err := svc.ResolvePrincipal(context.Background(), pAccess.Value)
+	if err != nil || p.SessionLocked || p.ReauthExpiresAt == nil {
+		t.Fatalf("expected unlocked parent after reauth: p=%+v err=%v", p, err)
+	}
+	if err := svc.RequireParentReauth(context.Background(), *p); err != nil {
+		t.Fatalf("expected RequireParentReauth nil, got %v", err)
+	}
+	// Re-issuing and verifying OTP succeeds again once unlocked (the earlier OTP expired during the rate-limit window advance).
+	otpAfter := doJSON(http.MethodPost, "/api/v1/auth/otp/request", nil, pAccess)
+	if otpAfter.Code != http.StatusOK {
+		t.Fatalf("otp/request after reauth expected 200, got %d %s", otpAfter.Code, otpAfter.Body.String())
+	}
+	var otpAfterBody struct {
+		DevCode string `json:"devCode"`
+	}
+	_ = json.Unmarshal(otpAfter.Body.Bytes(), &otpAfterBody)
+	if otpAfterBody.DevCode == "" {
+		t.Fatalf("expected devCode from otp/request after reauth")
+	}
+	if rec := doJSON(http.MethodPost, "/api/v1/auth/otp/verify", map[string]string{"code": otpAfterBody.DevCode}, pAccess); rec.Code != http.StatusOK {
+		t.Fatalf("otp/verify after reauth expected 200, got %d %s", rec.Code, rec.Body.String())
+	}
+
+	// 6. Advancing past ParentReauthTTL (16m) requires reauthentication without unlocking via refresh.
+	now = now.Add(ParentReauthTTL + time.Minute)
+	pExpired, err := svc.ResolvePrincipal(context.Background(), pAccess.Value)
+	if err != nil {
+		t.Fatalf("ResolvePrincipal after reauth expiry failed: %v", err)
+	}
+	if err := svc.RequireParentReauth(context.Background(), *pExpired); !errors.Is(err, ErrParentReauthRequired) {
+		t.Fatalf("expected ErrParentReauthRequired after 16m, got %v", err)
+	}
+
+	// 7. Refreshing a locked parent session extends its lock TTL so the session cannot outlive the lock.
+	if err := svc.LockParentSession(context.Background(), *pExpired); err != nil {
+		t.Fatalf("re-lock failed: %v", err)
+	}
+	key := parentSessionKey(pExpired.ID, pExpired.SessionID)
+	svc.mu.Lock()
+	initialLockExp := svc.memLockedSIDs[key]
+	svc.mu.Unlock()
+	now = now.Add(time.Hour)
+	if _, _, err := svc.Refresh(context.Background(), pRefresh.Value); err != nil {
+		t.Fatalf("refresh while re-locked failed: %v", err)
+	}
+	svc.mu.Lock()
+	renewedLockExp := svc.memLockedSIDs[key]
+	svc.mu.Unlock()
+	if !renewedLockExp.After(initialLockExp) {
+		t.Fatalf("expected lock TTL renewal on refresh: initial=%v renewed=%v", initialLockExp, renewedLockExp)
+	}
+
+	// 8. attachParentSessionState MUST fail closed (SessionLocked=true) on backing-store errors.
+	badRdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1", DialTimeout: 50 * time.Millisecond, ReadTimeout: 50 * time.Millisecond, MaxRetries: 0})
+	defer badRdb.Close()
+	failSvc := NewService(cfg, store, badRdb, nil)
+	principal := Principal{ID: "par-lock", Role: RoleParent}
+	failSvc.attachParentSessionState(context.Background(), &principal, "sid-redis-down")
+	if !principal.SessionLocked || principal.ReauthExpiresAt != nil {
+		t.Fatalf("expected fail-closed locked state on Redis error, got %+v", principal)
+	}
+
+	// 9. Successful RevokeSession clears in-memory lock keys; failed Redis RevokeSession returns an error.
+	if err := svc.LockParentSession(context.Background(), *pExpired); err != nil {
+		t.Fatalf("re-lock before revoke failed: %v", err)
+	}
+	if err := svc.RevokeSession(context.Background(), pRefresh.Value, pAccess.Value, ""); err != nil {
+		t.Fatalf("expected RevokeSession nil error in-memory, got %v", err)
+	}
+	svc.mu.Lock()
+	_, stillLocked := svc.memLockedSIDs[key]
+	_, stillReauth := svc.memReauthUntil[key]
+	svc.mu.Unlock()
+	if stillLocked || stillReauth {
+		t.Fatalf("expected successful RevokeSession to clear lock/reauth keys")
+	}
+	if err := failSvc.RevokeSession(context.Background(), pRefresh.Value, pAccess.Value, ""); err == nil {
+		t.Fatalf("expected RevokeSession to return error when Redis is unreachable")
+	}
+}
+
+// lockStoreDownHook answers Redis commands in-process, failing only parent lock lookups.
+type lockStoreDownHook struct{ rotated bool }
+
+func (h *lockStoreDownHook) DialHook(next redis.DialHook) redis.DialHook { return next }
+func (h *lockStoreDownHook) ProcessPipelineHook(next redis.ProcessPipelineHook) redis.ProcessPipelineHook {
+	return next
+}
+func (h *lockStoreDownHook) ProcessHook(redis.ProcessHook) redis.ProcessHook {
+	return func(_ context.Context, cmd redis.Cmder) error {
+		switch c := cmd.(type) {
+		case *redis.IntCmd: // EXISTS
+			key := fmt.Sprint(c.Args()[1])
+			if strings.HasPrefix(key, "auth:locked:") {
+				err := errors.New("redis blip")
+				c.SetErr(err)
+				return err
+			}
+			if strings.HasPrefix(key, "auth:rt:") {
+				c.SetVal(1)
+			}
+		case *redis.StringCmd: // GET
+			c.SetErr(redis.Nil)
+			return redis.Nil
+		case *redis.Cmd: // rotation script
+			h.rotated = true
+			c.SetVal(int64(1))
+		}
+		return nil
+	}
+}
+
+func TestRefreshKeepsTokenWhenParentLockRenewalFails(t *testing.T) {
+	parent := Principal{ID: "par-blip", Role: RoleParent}
+	store := &memoryStore{records: map[string]*CredentialRecord{"p@example.com": {Principal: parent}}}
+	hook := &lockStoreDownHook{}
+	rdb := redis.NewClient(&redis.Options{Addr: "127.0.0.1:1"})
+	defer rdb.Close()
+	rdb.AddHook(hook)
+	svc := NewService(config.Load(), store, rdb, nil)
+
+	pair, _, _, err := svc.mintTokenPairWithSession(parent, "sid-blip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = svc.Refresh(context.Background(), pair.RefreshToken)
+	if err == nil || !strings.Contains(err.Error(), "redis blip") {
+		t.Fatalf("expected lock store error, got %v", err)
+	}
+	if hook.rotated {
+		t.Fatal("refresh token was consumed although lock renewal failed")
+	}
+}
+
+// lockDuringLookupStore runs onLookup while a reauthentication is reading the password hash.
+type lockDuringLookupStore struct {
+	*memoryStore
+	onLookup func()
+}
+
+func (s *lockDuringLookupStore) FindPasswordHashByID(ctx context.Context, id string, role Role) (string, error) {
+	if s.onLookup != nil {
+		s.onLookup()
+	}
+	return s.memoryStore.FindPasswordHashByID(ctx, id, role)
+}
+
+func TestReauthenticateDoesNotClearNewerLock(t *testing.T) {
+	ctx := context.Background()
+	hash, _ := bcrypt.GenerateFromPassword([]byte("parentpw123"), bcrypt.MinCost)
+
+	run := func(t *testing.T, rdb *redis.Client) {
+		sid, err := randomHexID(8)
+		if err != nil {
+			t.Fatal(err)
+		}
+		p := Principal{ID: "par-race-" + sid, Role: RoleParent, SessionID: sid}
+		store := &lockDuringLookupStore{memoryStore: &memoryStore{records: map[string]*CredentialRecord{
+			"race@example.com": {Principal: p, PasswordHash: string(hash)},
+		}}}
+		svc := NewService(config.Load(), store, rdb, nil)
+		lock := func() {
+			if err := svc.LockParentSession(ctx, p); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		for _, startLocked := range []bool{false, true} {
+			if startLocked {
+				lock()
+			}
+			store.onLookup = lock
+			if _, err := svc.ReauthenticateParent(ctx, p, "parentpw123"); !errors.Is(err, ErrSessionLocked) {
+				t.Fatalf("startLocked=%v: expected ErrSessionLocked, got %v", startLocked, err)
+			}
+			if err := svc.RequireParentReauth(ctx, p); !errors.Is(err, ErrSessionLocked) {
+				t.Fatalf("startLocked=%v: newer lock was cleared: %v", startLocked, err)
+			}
+			// A refresh renews the lock without replacing it, so the next password still unlocks.
+			store.onLookup = func() {
+				if err := svc.renewParentLockIfLocked(ctx, p.ID, sid); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := svc.ReauthenticateParent(ctx, p, "parentpw123"); err != nil {
+				t.Fatalf("startLocked=%v: later password should unlock: %v", startLocked, err)
+			}
+			if err := svc.RequireParentReauth(ctx, p); err != nil {
+				t.Fatalf("startLocked=%v: expected unlocked session: %v", startLocked, err)
+			}
+		}
+	}
+
+	t.Run("memory", func(t *testing.T) { run(t, nil) })
+	t.Run("redis", func(t *testing.T) {
+		addr := os.Getenv("TEST_REDIS_ADDR")
+		if addr == "" {
+			t.Skip("TEST_REDIS_ADDR not set")
+		}
+		rdb := redis.NewClient(&redis.Options{Addr: addr})
+		defer rdb.Close()
+		run(t, rdb)
+	})
 }

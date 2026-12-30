@@ -376,14 +376,31 @@ export async function handlePortalEdgeRequest(request, env = {}, fetchImpl = fet
   const method = request.method.toUpperCase();
   const origin = request.headers.get("origin");
   const fetchSite = request.headers.get("sec-fetch-site");
-  if (origin !== null && origin.trim().toLowerCase() !== requestUrl.origin.toLowerCase()) {
+  const isUnsubscribeRequest =
+    requestUrl.pathname === "/api/v1/parent/digest/unsubscribe" &&
+    (method === "GET" || method === "HEAD" || method === "POST");
+
+  const normalizedOrigin = origin !== null ? origin.trim().toLowerCase() : null;
+  const allowedNullUnsubscribeOrigin = isUnsubscribeRequest && normalizedOrigin === "null";
+  if (
+    normalizedOrigin !== null &&
+    normalizedOrigin !== requestUrl.origin.toLowerCase() &&
+    !allowedNullUnsubscribeOrigin
+  ) {
     return jsonError(403, \`cross-origin request blocked by \${PORTAL_NAME} proxy\`);
   }
-  if (!SAFE_METHODS.has(method)) {
+  if (!isUnsubscribeRequest) {
+    // Reject cross-site and sibling-subdomain same-site browser requests on ALL
+    // credentialed API routes (including GET/HEAD reads).
     if (fetchSite !== null && fetchSite.trim().toLowerCase() !== "same-origin") {
-      return jsonError(403, \`cross-site mutation blocked by \${PORTAL_NAME} proxy\`);
+      return jsonError(
+        403,
+        SAFE_METHODS.has(method)
+          ? \`cross-site read blocked by \${PORTAL_NAME} proxy\`
+          : \`cross-site mutation blocked by \${PORTAL_NAME} proxy\`
+      );
     }
-    if (origin === null && fetchSite === null) {
+    if (!SAFE_METHODS.has(method) && origin === null && fetchSite === null) {
       return jsonError(403, "missing same-origin header on mutation");
     }
   }
@@ -440,12 +457,15 @@ export async function handlePortalEdgeRequest(request, env = {}, fetchImpl = fet
   const targetUrl = new URL(\`\${requestUrl.pathname}\${requestUrl.search}\`, upstreamOrigin);
   const upstreamHeaders = new Headers();
   for (const name of FORWARDED_REQUEST_HEADERS) {
+    if (isUnsubscribeRequest && (name === "cookie" || name === "authorization")) {
+      continue;
+    }
     const value = request.headers.get(name);
     if (value !== null) {
       upstreamHeaders.set(name, value);
     }
   }
-  if (!SAFE_METHODS.has(method) && origin === null) {
+  if (!isUnsubscribeRequest && !SAFE_METHODS.has(method) && origin === null) {
     upstreamHeaders.set("Origin", requestUrl.origin);
   }
   upstreamHeaders.set("X-Forwarded-Host", requestUrl.host);

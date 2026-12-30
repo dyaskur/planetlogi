@@ -19,6 +19,8 @@ type Config struct {
 	AppEnv                     string
 	APIPort                    string
 	WebOrigin                  string
+	ParentOrigin               string
+	DigestUnsubscribeOrigin    string
 	AllowedOrigins             []string
 	PreviewAllowedOriginSuffix string
 	CookieDomain               string
@@ -86,6 +88,8 @@ func Load() Config {
 		AppEnv:                     appEnv,
 		APIPort:                    getEnv("API_PORT", "8080"),
 		WebOrigin:                  webOrigin,
+		ParentOrigin:               strings.TrimSpace(getEnv("PARENT_ORIGIN", "")),
+		DigestUnsubscribeOrigin:    strings.TrimSpace(getEnv("DIGEST_UNSUBSCRIBE_ORIGIN", "")),
 		AllowedOrigins:             origins,
 		PreviewAllowedOriginSuffix: NormalizePreviewOriginSuffix(getEnv("PREVIEW_ALLOWED_ORIGIN_SUFFIX", "")),
 		CookieDomain:               getEnv("COOKIE_DOMAIN", ""),

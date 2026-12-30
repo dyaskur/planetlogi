@@ -225,7 +225,8 @@ func csrfOriginMiddleware(matcher originMatcher) func(http.Handler) http.Handler
 				origin := strings.ToLower(strings.TrimSpace(r.Header.Get("Origin")))
 				cookieHdr := r.Header.Get("Cookie")
 				hasSessionCookie := strings.Contains(cookieHdr, "pl_access=") || strings.Contains(cookieHdr, "pl_refresh=")
-				if origin != "" && hasSessionCookie && matcher.hasRules() && !matcher.allows(origin) {
+				isAllowedNullUnsubscribeOrigin := r.URL.Path == "/api/v1/parent/digest/unsubscribe" && origin == "null"
+				if origin != "" && !isAllowedNullUnsubscribeOrigin && hasSessionCookie && matcher.hasRules() && !matcher.allows(origin) {
 					writeJSON(w, http.StatusForbidden, map[string]string{"detail": "cross-origin cookie request blocked"})
 					return
 				}

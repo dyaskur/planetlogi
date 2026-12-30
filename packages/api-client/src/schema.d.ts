@@ -566,6 +566,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lock the current parent browser session server-side until password reauthentication */
+        post: operations["auth-lock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -679,6 +696,23 @@ export interface paths {
         put?: never;
         /** Request a 6-digit password reset code sent to the parent's registered email */
         post: operations["auth-password-reset-request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/reauthenticate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reauthenticate the current parent session with their password to unlock and renew sensitive action access */
+        post: operations["auth-reauthenticate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4236,6 +4270,15 @@ export interface components {
             readonly $schema?: string;
             items: components["schemas"]["LiveFeedItem"][] | null;
         };
+        LockOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/LockOutputBody.json
+             */
+            readonly $schema?: string;
+            locked: boolean;
+        };
         LoginInputBody: {
             /**
              * Format: uri
@@ -4689,9 +4732,12 @@ export interface components {
             preferredLocale: string;
             /** Format: date-time */
             profileCheckedAt?: string;
+            /** Format: date-time */
+            reauthExpiresAt?: string;
             role: string;
             schoolManaged?: boolean;
             schoolName?: string;
+            sessionLocked?: boolean;
             timezone: string;
             /** Format: int64 */
             totalSp: number;
@@ -4871,6 +4917,26 @@ export interface components {
             seed: string;
             /** @description Generator or published curated question code */
             templateCode: string;
+        };
+        ReauthInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ReauthInputBody.json
+             */
+            readonly $schema?: string;
+            /** @description Parent account password */
+            password: string;
+        };
+        ReauthOutputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ReauthOutputBody.json
+             */
+            readonly $schema?: string;
+            reauthExpiresAt: string;
+            verified: boolean;
         };
         RecommendedLesson: {
             /** Format: int64 */
@@ -7998,6 +8064,39 @@ export interface operations {
             };
         };
     };
+    "auth-lock": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LockOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "auth-login": {
         parameters: {
             query?: never;
@@ -8224,6 +8323,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasswordResetRequestOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "auth-reauthenticate": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReauthInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReauthOutputBody"];
                 };
             };
             /** @description Error */

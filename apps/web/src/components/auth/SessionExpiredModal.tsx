@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type RefObject,
+} from "react";
 import { flushSync } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
@@ -14,69 +22,26 @@ import { apiClient, useAuthStore } from "../../store/authStore";
 interface SessionExpiredModalProps {
   locale: Locale;
   portalMode?: "all" | "student" | "parent" | "teacher";
+  resetKey?: string | number;
+  onSignedOut?: (previousUserId: string | null) => void;
 }
 
-export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpiredModalProps) {
-  const { t } = useTranslation(["auth", "common"]);
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
-
+export function SessionExpiredModal({
+  locale,
+  portalMode = "all",
+  resetKey,
+  onSignedOut,
+}: SessionExpiredModalProps) {
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const user = useAuthStore((s) => s.user);
-  const setUser = useAuthStore((s) => s.setUser);
-  const logout = useAuthStore((s) => s.logout);
-
-  const [identifier, setIdentifier] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
 
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const identifierInputRef = useRef<HTMLInputElement | null>(null);
-  const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const lastOutsideFocusRef = useRef<HTMLElement | null>(null);
   const lastAnswerFieldRef = useRef<HTMLElement | null>(null);
   const shouldRestoreFocusRef = useRef(false);
   const wasOpenRef = useRef(false);
-
-  const clearPasswordField = useCallback((sync = false, clearId = false) => {
-    if (passwordInputRef.current) {
-      passwordInputRef.current.value = "";
-      passwordInputRef.current.type = "password";
-    }
-    if (sync) {
-      flushSync(() => {
-        if (clearId) setIdentifier("");
-        setPassword("");
-        setShowPassword(false);
-      });
-    } else {
-      if (clearId) setIdentifier("");
-      setPassword("");
-      setShowPassword(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!sessionExpired) return;
-    const onPageHide = () => {
-      clearPasswordField();
-    };
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) {
-        clearPasswordField();
-      }
-    };
-    window.addEventListener("pagehide", onPageHide);
-    window.addEventListener("pageshow", onPageShow);
-    return () => {
-      window.removeEventListener("pagehide", onPageHide);
-      window.removeEventListener("pageshow", onPageShow);
-    };
-  }, [sessionExpired, clearPasswordField]);
 
   // Continuously track page focus BEFORE the modal ever mounts so auto-focusing
   // the dialog input or submit-button disabling can never erase the real field.
@@ -147,8 +112,104 @@ export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpir
     }
   }, [sessionExpired]);
 
+  if (!sessionExpired) {
+    return null;
+  }
+
+  return (
+    <SessionExpiredModalDialog
+      key={`${user?.id ?? "guest"}-${resetKey ?? 0}`}
+      locale={locale}
+      portalMode={portalMode}
+      onSignedOut={onSignedOut}
+      dialogRef={dialogRef}
+      identifierInputRef={identifierInputRef}
+      shouldRestoreFocusRef={shouldRestoreFocusRef}
+    />
+  );
+}
+
+function SessionExpiredModalDialog({
+  locale,
+  portalMode,
+  onSignedOut,
+  dialogRef,
+  identifierInputRef,
+  shouldRestoreFocusRef,
+}: {
+  locale: Locale;
+  portalMode: "all" | "student" | "parent" | "teacher";
+  onSignedOut?: (previousUserId: string | null) => void;
+  dialogRef: RefObject<HTMLDivElement | null>;
+  identifierInputRef: RefObject<HTMLInputElement | null>;
+  shouldRestoreFocusRef: RefObject<boolean>;
+}) {
+  const { t } = useTranslation(["auth", "common"]);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const user = useAuthStore((s) => s.user);
+  const setUser = useAuthStore((s) => s.setUser);
+  const logout = useAuthStore((s) => s.logout);
+
+  const mountedRef = useRef(true);
   useEffect(() => {
-    if (!sessionExpired) return;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
+
+  const clearPasswordField = useCallback((sync = false, clearId = false) => {
+    if (passwordInputRef.current) {
+      passwordInputRef.current.value = "";
+      passwordInputRef.current.type = "password";
+    }
+    if (sync) {
+      flushSync(() => {
+        if (clearId) setIdentifier("");
+        setPassword("");
+        setShowPassword(false);
+      });
+    } else {
+      if (clearId) setIdentifier("");
+      setPassword("");
+      setShowPassword(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const input = passwordInputRef.current;
+    const onPageHide = () => {
+      clearPasswordField();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        clearPasswordField();
+      }
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      if (input) {
+        input.value = "";
+        input.type = "password";
+      }
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [clearPasswordField]);
+
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return;
       const root = dialogRef.current;
@@ -177,11 +238,7 @@ export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpir
     };
     window.addEventListener("keydown", handleKeyDown, true);
     return () => window.removeEventListener("keydown", handleKeyDown, true);
-  }, [sessionExpired]);
-
-  if (!sessionExpired) {
-    return null;
-  }
+  }, [dialogRef]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -190,12 +247,22 @@ export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpir
     try {
       const previousUserId = user?.id ?? null;
       const res = await apiClient.login(identifier.trim(), password);
+      if (
+        !mountedRef.current ||
+        (useAuthStore.getState().user?.id ?? null) !== previousUserId
+      ) {
+        // The delayed login response already set fresh HttpOnly cookies in the browser;
+        // immediately revoke them so a reload cannot restore the discarded account.
+        void apiClient.logout().catch(() => {});
+        return;
+      }
       const isDifferentAccount = previousUserId !== null && res.user.id !== previousUserId;
       shouldRestoreFocusRef.current = !isDifferentAccount;
       clearPasswordField(true, true);
       setUser(res.user);
 
       if (isDifferentAccount) {
+        onSignedOut?.(previousUserId);
         // Different account signed in on a shared device: switch to the new user's home portal
         // when running combined web, or stay on this isolated portal's home so PortalRoleGate
         // handles mismatched roles cleanly without 404ing or leaving the teacher host.
@@ -242,9 +309,11 @@ export function SessionExpiredModal({ locale, portalMode = "all" }: SessionExpir
     clearPasswordField(true);
     setLoggingOut(true);
     shouldRestoreFocusRef.current = false;
+    const previousUserId = useAuthStore.getState().user?.id ?? null;
     try {
       const ok = await logout();
       if (ok) {
+        onSignedOut?.(previousUserId);
         void navigate({ to: "/$locale/login", params: { locale } });
       } else {
         setErrorMsg(t("auth:errorLogoutFailed"));

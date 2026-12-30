@@ -1654,6 +1654,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, toHTTPError(ctx, err)
 		}
+		if p.Role == auth.RoleParent && p.SessionLocked {
+			return nil, huma.Error403Forbidden("parent session locked; reauthentication required")
+		}
 		id := p.ID
 		view, err := h.svc.GetPrintablePaper(ctx, id, in.Code, locale, in.IncludeKey,
 			auth.HasAllowedRole(p.Role, auth.RoleParent, auth.RoleTeacher, auth.RoleSchoolAdmin, auth.RoleAdmin, auth.RoleContentEditor))

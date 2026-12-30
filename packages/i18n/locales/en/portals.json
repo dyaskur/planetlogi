@@ -13,6 +13,8 @@
     "titlePlaceholder": "e.g. Weekend Bar-Model Boost",
     "dueDateLabel": "Due Date",
     "assignNow": "Assign to Child",
+    "requestedChildUnavailable": "The child from your digest link is no longer linked to this account. Please choose a child below.",
+    "selectChildPlaceholder": "Select a child…",
     "createdSuccess": "Custom assignment sent to your child!",
     "dueLabel": "Due {{date}}",
     "assignedByFilter": "Assigned by filter",
@@ -474,5 +476,26 @@
         "cta": "Open Admin Portal"
       }
     }
+  },
+  "parentLock": {
+    "lockButton": "Lock Portal",
+    "title": "Parent Portal Locked",
+    "subtitle": "Re-enter your parent password to view children, reports, and family controls again.",
+    "inactivityNotice": "Locked automatically after 15 minutes of inactivity on this device.",
+    "manualNotice": "Locked manually to keep family settings safe on shared devices.",
+    "reauthNotice": "Please confirm your parent password before changing sensitive family settings.",
+    "passwordLabel": "Parent Password",
+    "passwordPlaceholder": "Enter your parent password",
+    "unlockSubmit": "Unlock Parent Portal",
+    "unlocking": "Unlocking...",
+    "errorInvalidPassword": "Incorrect password. Please try again.",
+    "errorRateLimited": "Too many unlock attempts. Please wait 15 minutes and try again.",
+    "errorGeneric": "Could not verify your password right now. Please try again.",
+    "signOutInstead": "Sign Out Completely",
+    "forgotPasswordLink": "Forgot parent password?",
+    "reauthRequiredNotice": "For security, please confirm your parent password to unlock sensitive changes.",
+    "studentSeparateSignIn": "Students sign in separately on the student portal — unlocking here never signs in as a child.",
+    "openStudentLogin": "Student Sign-In",
+    "policyNote": "Sensitive parent actions require password confirmation every 15 minutes. Opening the student portal never unlocks this tab."
   }
 }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildPortalUrl, resolvePortalOrigin } from "./portalUrls";
+import {
+  buildCurrentStudentUrl,
+  buildPortalUrl,
+  resolveCurrentStudentOrigin,
+  resolvePortalOrigin,
+} from "./portalUrls";
 
 describe("portalUrls", () => {
   it("resolves distinct loopback dev defaults when unset in dev", () => {
@@ -23,6 +28,22 @@ describe("portalUrls", () => {
     );
     expect(resolvePortalOrigin("student", { isDev: true, rawEnv: "http://evil-localhost:5176" })).toBeNull();
     expect(resolvePortalOrigin("student", { isDev: false, rawEnv: "http://learn.localhost:5176" })).toBeNull();
+    expect(
+      buildPortalUrl("parent", "en", "register", {
+        isDev: true,
+        allowDevDefault: false,
+        rawEnv: "",
+        currentOrigin: "http://localhost:5173",
+      })
+    ).toBeNull();
+    expect(
+      buildPortalUrl("parent", "en", "register", {
+        isDev: true,
+        allowDevDefault: true,
+        rawEnv: "",
+        currentOrigin: "http://public.localhost:5175",
+      })
+    ).toBe("http://parent.localhost:5177/en/register");
   });
 
   it("fails closed in production when missing or malformed", () => {
@@ -75,5 +96,43 @@ describe("portalUrls", () => {
         currentOrigin: "https://planetlogi.example",
       })
     ).toBe("https://admin.planetlogi.example/en");
+  });
+
+  it("resolves active student host across Phase 8 pilot and Phase 9 Learn cutover", () => {
+    expect(
+      buildCurrentStudentUrl("en", "login", {
+        isDev: false,
+        studentRawEnv: "",
+        publicRawEnv: "https://planetlogi.yaskur.net",
+        currentOrigin: "https://parent.planetlogi.yaskur.net",
+      })
+    ).toBe("https://planetlogi.yaskur.net/en/login");
+
+    expect(
+      buildCurrentStudentUrl("id", "login", {
+        isDev: false,
+        studentRawEnv: "https://learn.planetlogi.yaskur.net",
+        publicRawEnv: "https://planetlogi.yaskur.net",
+        currentOrigin: "https://parent.planetlogi.yaskur.net",
+      })
+    ).toBe("https://learn.planetlogi.yaskur.net/id/login");
+
+    expect(
+      resolveCurrentStudentOrigin({
+        isDev: true,
+        studentRawEnv: "",
+        publicRawEnv: "",
+        currentOrigin: "http://parent.localhost:5177",
+      })
+    ).toBe("http://localhost:5173");
+
+    expect(
+      resolveCurrentStudentOrigin({
+        isDev: false,
+        studentRawEnv: "https://parent.planetlogi.yaskur.net",
+        publicRawEnv: "",
+        currentOrigin: "https://parent.planetlogi.yaskur.net",
+      })
+    ).toBeNull();
   });
 });

@@ -123,6 +123,8 @@ type Service struct {
 	digestSender        DigestSender
 	appEnv              string
 	webOrigin           string
+	parentOrigin        string
+	unsubscribeOrigin   string
 	pool                *pgxpool.Pool
 	reportsH            *reports.Handler
 	streakSvc           *streak.Service
@@ -1085,6 +1087,30 @@ func (h *Handler) resolvePrincipal(ctx context.Context, in AuthIn) (auth.Princip
 	return auth.Principal{}, locale, auth.ErrInvalidCredentials
 }
 
+func (h *Handler) requireUnlockedParent(actor auth.Principal) error {
+	if actor.Role == auth.RoleParent && actor.SessionLocked {
+		return huma.Error403Forbidden("parent session locked; reauthentication required")
+	}
+	return nil
+}
+
+func (h *Handler) requireParentReauth(ctx context.Context, actor auth.Principal) error {
+	if h.authSvc == nil || actor.Role != auth.RoleParent {
+		return nil
+	}
+	if err := h.authSvc.RequireParentReauth(ctx, actor); err != nil {
+		switch {
+		case errors.Is(err, auth.ErrSessionLocked):
+			return huma.Error403Forbidden("parent session locked; reauthentication required")
+		case errors.Is(err, auth.ErrParentReauthRequired):
+			return huma.Error403Forbidden("parent reauthentication required")
+		default:
+			return huma.Error503ServiceUnavailable("unable to verify parent reauthentication")
+		}
+	}
+	return nil
+}
+
 var authSecurity = []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}}
 
 // lookupError returns 404 for known "nothing linked/found" outcomes and a generic 500 otherwise,
@@ -1115,6 +1141,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
 		}
+		if err := h.requireUnlockedParent(actor); err != nil {
+			return nil, err
+		}
 		bundle, err := h.svc.GetBundle(ctx, actor, in.ChildID)
 		if err != nil {
 			return nil, lookupError(ctx, err)
@@ -1137,6 +1166,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		actor, _, err := h.resolvePrincipal(ctx, *in)
 		if err != nil {
 			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		if err := h.requireUnlockedParent(actor); err != nil {
+			return nil, err
 		}
 		children, err := h.svc.ListChildren(ctx, actor)
 		if err != nil {
@@ -1172,6 +1204,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		if actor.Role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent account required")
+		}
+		if err := h.requireParentReauth(ctx, actor); err != nil {
+			return nil, err
 		}
 		child, err := h.svc.CreateChild(ctx, actor, in.Body)
 		if err != nil {
@@ -1219,6 +1254,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if actor.Role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent account required")
 		}
+		if err := h.requireParentReauth(ctx, actor); err != nil {
+			return nil, err
+		}
 		if err := h.svc.ResetChildPassword(ctx, actor, in.ChildID, in.Body); err != nil {
 			switch {
 			case errors.Is(err, ErrOTPRequired), errors.Is(err, ErrParentOnly):
@@ -1260,6 +1298,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if actor.Role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent account required")
 		}
+		if err := h.requireParentReauth(ctx, actor); err != nil {
+			return nil, err
+		}
 		updated, err := h.svc.UpdateSettings(ctx, actor, in.Body)
 		if err != nil {
 			switch {
@@ -1295,6 +1336,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if actor.Role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent account required")
 		}
+		if err := h.requireUnlockedParent(actor); err != nil {
+			return nil, err
+		}
 		ov, err := h.svc.GetParentOverview(ctx, actor, locale, in.ChildID)
 		if err != nil {
 			if errors.Is(err, ErrNoLinkedChild) || errors.Is(err, ErrProfileNotFound) {
@@ -1328,6 +1372,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		if actor.Role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent account required")
+		}
+		if err := h.requireParentReauth(ctx, actor); err != nil {
+			return nil, err
 		}
 		child, err := h.svc.UpdateChildSchoolGrade(ctx, actor, in.ChildID, in.Body)
 		if err != nil {
@@ -1367,6 +1414,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if actor.Role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent account required")
 		}
+		if err := h.requireUnlockedParent(actor); err != nil {
+			return nil, err
+		}
 		prefs, err := h.svc.GetDigestPreferences(ctx, actor)
 		if err != nil {
 			return nil, lookupError(ctx, err)
@@ -1391,6 +1441,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		if actor.Role != auth.RoleParent {
 			return nil, huma.Error403Forbidden("parent account required")
+		}
+		if err := h.requireParentReauth(ctx, actor); err != nil {
+			return nil, err
 		}
 		prefs, err := h.svc.UpdateDigestPreferences(ctx, actor, in.Body)
 		if err != nil {

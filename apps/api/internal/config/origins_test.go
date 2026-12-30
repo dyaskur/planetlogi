@@ -58,12 +58,20 @@ func TestLoadAllowedOrigins(t *testing.T) {
 		t.Setenv("APP_ENV", "production")
 		t.Setenv("WEB_ORIGIN", "https://planetlogi.yaskur.net")
 		t.Setenv("ADMIN_ORIGIN", "http://127.0.0.1:5174")
+		t.Setenv("PARENT_ORIGIN", "https://parent.planetlogi.yaskur.net")
+		t.Setenv("DIGEST_UNSUBSCRIBE_ORIGIN", "https://parent.planetlogi.yaskur.net")
 		t.Setenv("ALLOWED_ORIGINS", "")
 
 		cfg := Load()
 		want := []string{"https://planetlogi.yaskur.net"}
 		if !slices.Equal(cfg.AllowedOrigins, want) {
 			t.Fatalf("got AllowedOrigins=%v, want %v", cfg.AllowedOrigins, want)
+		}
+		if cfg.ParentOrigin != "https://parent.planetlogi.yaskur.net" {
+			t.Fatalf("got ParentOrigin=%q", cfg.ParentOrigin)
+		}
+		if cfg.DigestUnsubscribeOrigin != "https://parent.planetlogi.yaskur.net" {
+			t.Fatalf("got DigestUnsubscribeOrigin=%q", cfg.DigestUnsubscribeOrigin)
 		}
 	})
 

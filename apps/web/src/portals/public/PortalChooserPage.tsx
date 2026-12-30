@@ -21,9 +21,11 @@ const CHOOSER_CARDS: readonly ChooserCardDef[] = [
 export function PortalChooserPage({
   locale,
   ambiguous = false,
+  targetRoute = "home",
 }: {
   locale: Locale;
   ambiguous?: boolean;
+  targetRoute?: "home" | "register";
 }) {
   const { t } = useTranslation(["portals", "common"]);
 
@@ -53,7 +55,8 @@ export function PortalChooserPage({
 
       <div className="grid gap-4 sm:grid-cols-2">
         {CHOOSER_CARDS.map(({ portal, icon: Icon, accent }) => {
-          const href = buildPortalUrl(portal, locale, "home");
+          const routeKey = portal === "parent" && targetRoute === "register" ? "register" : "home";
+          const href = buildPortalUrl(portal, locale, routeKey);
           return (
             <GalaxyCard key={portal} className="flex flex-col justify-between gap-4 p-5">
               <div className="space-y-2">

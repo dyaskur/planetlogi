@@ -67,11 +67,31 @@ func (h *Handler) resolveParentPrincipal(ctx context.Context, in AuthIn) (auth.P
 	if p.Role != auth.RoleParent {
 		return auth.Principal{}, "", huma.Error403Forbidden("parent account required")
 	}
+	if p.SessionLocked {
+		return auth.Principal{}, "", huma.Error403Forbidden("parent session locked; reauthentication required")
+	}
 	locale := in.Locale
 	if locale != "id" {
 		locale = "en"
 	}
 	return *p, locale, nil
+}
+
+func (h *Handler) requireParentReauth(ctx context.Context, p auth.Principal) error {
+	if h.authSvc == nil {
+		return nil
+	}
+	if err := h.authSvc.RequireParentReauth(ctx, p); err != nil {
+		switch {
+		case errors.Is(err, auth.ErrSessionLocked):
+			return huma.Error403Forbidden("parent session locked; reauthentication required")
+		case errors.Is(err, auth.ErrParentReauthRequired):
+			return huma.Error403Forbidden("parent reauthentication required")
+		default:
+			return huma.Error503ServiceUnavailable("unable to verify parent reauthentication")
+		}
+	}
+	return nil
 }
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
@@ -145,6 +165,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		p, _, err := h.resolveParentPrincipal(ctx, in.AuthIn)
 		if err != nil {
+			return nil, err
+		}
+		if err := h.requireParentReauth(ctx, p); err != nil {
 			return nil, err
 		}
 		chk, err := h.svc.CreateCheckoutCtx(ctx, p.ID, string(p.Role), in.Body.PlanCode, in.Body.Currency, in.Body.PaymentMethod)
@@ -254,6 +277,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		if err := h.requireParentReauth(ctx, p); err != nil {
+			return nil, err
+		}
 		sub, err := h.svc.SetAutoRenewCtx(ctx, p.ID, string(p.Role), in.Body.AutoRenew)
 		if err != nil {
 			switch {
@@ -291,6 +317,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		if err := h.requireParentReauth(ctx, p); err != nil {
+			return nil, err
+		}
 		bundle, err := h.svc.ExportPrivacyDataCtx(ctx, p, PrivacyExportRequest{OTPCode: in.OTPCode})
 		if err != nil {
 			switch {
@@ -326,6 +355,9 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 		}
 		p, _, err := h.resolveParentPrincipal(ctx, in.AuthIn)
 		if err != nil {
+			return nil, err
+		}
+		if err := h.requireParentReauth(ctx, p); err != nil {
 			return nil, err
 		}
 		rec, err := h.svc.EraseAccountDataCtx(ctx, p, ErasureRequest{OTPCode: in.OTPCode})

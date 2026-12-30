@@ -1,11 +1,22 @@
 import { useEffect, useState } from "react";
 import { resources, type Locale } from "@planetlogi/i18n";
+import { buildPortalUrl } from "../../../config/portalUrls";
 import { LandingView, checkLandingDemoAnswer } from "./LandingView";
 
-export function LandingPage({ locale }: { locale: Locale }) {
+export function LandingPage({
+  locale,
+  portalMode = "all",
+}: {
+  locale: Locale;
+  portalMode?: "all" | "public";
+}) {
   const [demoAnswer, setDemoAnswer] = useState("");
   const [demoState, setDemoState] = useState<"idle" | "correct" | "wrong">("idle");
   const [demoAttempt, setDemoAttempt] = useState(0);
+  const registerHref =
+    buildPortalUrl("parent", locale, "register", {
+      allowDevDefault: portalMode === "public",
+    }) ?? `/${locale}/register`;
 
   const { seoTitle, seoDescription } = resources[locale].marketing.landing;
   useEffect(() => {
@@ -16,6 +27,7 @@ export function LandingPage({ locale }: { locale: Locale }) {
   return (
     <LandingView
       locale={locale}
+      registerHref={registerHref}
       demoAnswer={demoAnswer}
       demoState={demoState}
       demoAttempt={demoAttempt}

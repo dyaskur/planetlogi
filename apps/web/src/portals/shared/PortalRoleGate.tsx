@@ -3,7 +3,8 @@ import { Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n/config";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
-import { buildPortalUrl, type PortalKey } from "../../config/portalUrls";
+import { buildCurrentStudentUrl, buildPortalUrl, type PortalKey } from "../../config/portalUrls";
+import { PARENT_ALLOWED_RETURN_PREFIXES, sanitizeReturnPath } from "../../config/returnPath";
 import { useAuthStore } from "../../store/authStore";
 
 function resolveExpectedPortalForRole(role: string): PortalKey | null {
@@ -79,7 +80,24 @@ export function PortalRoleGate({
     );
   }
   if (!hydrated) return null;
-  if (!user) return <Navigate to="/$locale/login" params={{ locale }} />;
+  if (!user) {
+    if (portal === "parent" && typeof window !== "undefined") {
+      const safeNext = sanitizeReturnPath(
+        `${window.location.pathname}${window.location.search}`,
+        { locale, allowedPrefixes: PARENT_ALLOWED_RETURN_PREFIXES }
+      );
+      if (safeNext) {
+        return (
+          <Navigate
+            to="/$locale/login"
+            params={{ locale }}
+            search={{ next: safeNext } as never}
+          />
+        );
+      }
+    }
+    return <Navigate to="/$locale/login" params={{ locale }} />;
+  }
   if (hideOnExpiry && sessionExpired) {
     return (
       <GalaxyCard className="mx-auto max-w-xl space-y-4 py-8 text-center">
@@ -102,7 +120,12 @@ export function PortalRoleGate({
 
   if (!allowedRoles.includes(user.role)) {
     const expectedPortal = resolveExpectedPortalForRole(user.role);
-    const expectedUrl = expectedPortal ? buildPortalUrl(expectedPortal, locale, "home") : null;
+    const expectedUrl =
+      expectedPortal === "student"
+        ? buildCurrentStudentUrl(locale, "home")
+        : expectedPortal
+          ? buildPortalUrl(expectedPortal, locale, "home")
+          : null;
     const hintKey = getHintKey(expectedPortal);
 
     async function handleSwitchAccount() {

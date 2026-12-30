@@ -10,12 +10,21 @@ export interface LandingStaticResult {
   ogAlternateLocale: string;
 }
 
-export function renderLandingStatic(locale: Locale): LandingStaticResult {
+export function renderLandingStatic(
+  locale: Locale,
+  options?: { registerHref?: string }
+): LandingStaticResult {
   const bundle = resources[locale];
   const landing = bundle.marketing.landing;
 
   const html = renderToStaticMarkup(
-    <LandingView locale={locale} demoAnswer="" demoState="idle" demoAttempt={0} />
+    <LandingView
+      locale={locale}
+      registerHref={options?.registerHref}
+      demoAnswer=""
+      demoState="idle"
+      demoAttempt={0}
+    />
   );
 
   return {

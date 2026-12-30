@@ -17,9 +17,15 @@ import { apiClient, useAccountScope, useAuthStore } from "../../../store/authSto
 export function AssignmentsPage({
   locale,
   portalMode = "all",
+  initialOpenBuilder = false,
+  initialSkillCode,
+  initialChildId,
 }: {
   locale: Locale;
   portalMode?: "all" | "student" | "parent";
+  initialOpenBuilder?: boolean;
+  initialSkillCode?: string;
+  initialChildId?: string;
 }) {
   const { t } = useTranslation(["portals", "common"]);
   const queryClient = useQueryClient();
@@ -28,12 +34,16 @@ export function AssignmentsPage({
 
   const [statusTab, setStatusTab] = useState<"ALL" | "INCOMPLETE" | "COMPLETE">("ALL");
   const [assignedBy, setAssignedBy] = useState("ALL");
-  const [showBuilder, setShowBuilder] = useState(false);
+  const [showBuilder, setShowBuilder] = useState(initialOpenBuilder);
 
   // Parent Custom Builder state
   const [customTitle, setCustomTitle] = useState("");
   const [dueDate, setDueDate] = useState("2026-12-05");
-  const [selectedTemplates, setSelectedTemplates] = useState<string[]>([]);
+  const [templateSelection, setTemplateSelection] = useState<{
+    skillKey: string | undefined;
+    edited: boolean;
+    templates: string[];
+  }>({ skillKey: initialSkillCode, edited: false, templates: [] });
   const [builderToast, setBuilderToast] = useState<string | null>(null);
   const [builderError, setBuilderError] = useState<string | null>(null);
   const requestIdRef = useRef<string | null>(null);
@@ -55,8 +65,14 @@ export function AssignmentsPage({
   });
   const children = childrenQuery.data?.children ?? [];
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null);
-  const linkedChild =
-    children.find((child) => child.studentId === selectedChildId) ?? children[0];
+  const requestedChildId = selectedChildId ?? initialChildId ?? null;
+  const hasMissingRequestedChild =
+    Boolean(requestedChildId) &&
+    (children.length > 0 || childrenQuery.isSuccess) &&
+    !children.some((child) => child.studentId === requestedChildId);
+  const linkedChild = requestedChildId
+    ? children.find((child) => child.studentId === requestedChildId)
+    : children[0];
   const grade = linkedChild?.grade ?? user?.grade ?? 1;
   const isParent = user?.role === "PARENT";
 
@@ -70,6 +86,18 @@ export function AssignmentsPage({
     queryFn: () => apiClient.getSkills("ALL", grade, locale, linkedChild!.studentId),
     enabled: showBuilder && Boolean(linkedChild?.studentId),
   });
+
+  const matchedInitialTemplate = initialSkillCode
+    ? (skillsQuery.data?.skills ?? []).find(
+        (sk) => sk.code === initialSkillCode || sk.templateCode === initialSkillCode
+      )?.templateCode ?? null
+    : null;
+  const selectedTemplates =
+    templateSelection.skillKey === initialSkillCode && templateSelection.edited
+      ? templateSelection.templates
+      : matchedInitialTemplate
+        ? [matchedInitialTemplate]
+        : [];
 
   const detailQuery = useQuery({
     queryKey: ["assignment-detail", account, activeId, locale],
@@ -104,7 +132,7 @@ export function AssignmentsPage({
       requestIdRef.current = null;
       requestSignatureRef.current = null;
       setCustomTitle("");
-      setSelectedTemplates([]);
+      setTemplateSelection({ skillKey: initialSkillCode, edited: true, templates: [] });
       void queryClient.invalidateQueries({ queryKey: ["assignments", account] });
     },
     onError: () => {
@@ -289,6 +317,10 @@ export function AssignmentsPage({
                   grade: linkedChild.grade,
                 })}
               </p>
+            ) : hasMissingRequestedChild ? (
+              <p role="alert" className="text-xs font-bold text-amber-200">
+                {t("portals:assignments.requestedChildUnavailable")}
+              </p>
             ) : childrenQuery.isError ? (
               <p role="alert" className="text-xs font-bold text-red-300">
                 {t("portals:assignments.childLoadError")}
@@ -296,7 +328,7 @@ export function AssignmentsPage({
             ) : null}
           </div>
 
-          {children.length > 1 ? (
+          {children.length > 1 || hasMissingRequestedChild ? (
             <div>
               <label className="block text-xs font-bold text-slate-200">
                 {t("portals:assignments.childLabel")}
@@ -304,11 +336,14 @@ export function AssignmentsPage({
               <select
                 value={linkedChild?.studentId ?? ""}
                 onChange={(e) => {
-                  setSelectedChildId(e.target.value);
-                  setSelectedTemplates([]);
+                  setSelectedChildId(e.target.value || null);
+                  setTemplateSelection({ skillKey: initialSkillCode, edited: true, templates: [] });
                 }}
                 className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white sm:w-80"
               >
+                {hasMissingRequestedChild ? (
+                  <option value="">{t("portals:assignments.selectChildPlaceholder")}</option>
+                ) : null}
                 {children.map((child) => (
                   <option key={child.studentId} value={child.studentId}>
                     {t("portals:assignments.childOption", {
@@ -360,11 +395,13 @@ export function AssignmentsPage({
                       type="checkbox"
                       checked={checked}
                       onChange={() =>
-                        setSelectedTemplates((prev) =>
-                          checked
-                            ? prev.filter((c) => c !== sk.templateCode)
-                            : [...prev, sk.templateCode]
-                        )
+                        setTemplateSelection({
+                          skillKey: initialSkillCode,
+                          edited: true,
+                          templates: checked
+                            ? selectedTemplates.filter((c) => c !== sk.templateCode)
+                            : [...selectedTemplates, sk.templateCode],
+                        })
                       }
                     />
                     <span className="font-semibold">{sk.name}</span>

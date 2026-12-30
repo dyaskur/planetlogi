@@ -244,13 +244,25 @@ func ShouldSendDigest(now time.Time, pref WeeklyDigestPreferences) bool {
 // BuildAssignDeepLink returns the localized deep link into the parent assignment creator,
 // optionally pre-filled with the weakest skill code.
 func BuildAssignDeepLink(locale, weakestSkillCode string) string {
+	return BuildAssignDeepLinkForChild(locale, weakestSkillCode, "")
+}
+
+// BuildAssignDeepLinkForChild returns the localized deep link into the parent assignment
+// creator, preserving both weakest skill code and target child ID when available.
+func BuildAssignDeepLinkForChild(locale, weakestSkillCode, studentID string) string {
 	loc := normalizeLocale(locale)
 	base := fmt.Sprintf("/%s/parent/assignments/new", loc)
-	code := strings.TrimSpace(weakestSkillCode)
-	if code == "" {
+	params := make([]string, 0, 2)
+	if code := strings.TrimSpace(weakestSkillCode); code != "" {
+		params = append(params, "skill="+url.QueryEscape(code))
+	}
+	if cid := strings.TrimSpace(studentID); cid != "" {
+		params = append(params, "childId="+url.QueryEscape(cid))
+	}
+	if len(params) == 0 {
 		return base
 	}
-	return base + "?skill=" + url.QueryEscape(code)
+	return base + "?" + strings.Join(params, "&")
 }
 
 func normalizeLocale(locale string) string {
@@ -311,14 +323,24 @@ func ClassifyDigestSkills(skills []DigestSkillSummary) (strengths []DigestSkillS
 // BuildWeeklyDigest is a pure, deterministic builder producing bilingual en/id weekly
 // progress digest content. Subjects never contain child names or unnecessary PII.
 func BuildWeeklyDigest(parentID, locale, channel, weekKey, webOrigin, unsubToken string, children []WeeklyDigestChildSummary, now time.Time) WeeklyDigestPayload {
+	return BuildWeeklyDigestWithOrigins(parentID, locale, channel, weekKey, webOrigin, webOrigin, unsubToken, children, now)
+}
+
+// BuildWeeklyDigestWithOrigins builds a bilingual digest using distinct origins for
+// parent deep links (PARENT_ORIGIN) and unauthenticated unsubscribe actions.
+func BuildWeeklyDigestWithOrigins(parentID, locale, channel, weekKey, parentOrigin, unsubscribeOrigin, unsubToken string, children []WeeklyDigestChildSummary, now time.Time) WeeklyDigestPayload {
 	loc := normalizeLocale(locale)
 	ch := normalizeChannel(channel)
-	origin := strings.TrimRight(strings.TrimSpace(webOrigin), "/")
+	origin := strings.TrimRight(strings.TrimSpace(parentOrigin), "/")
 	if origin == "" {
 		origin = "http://localhost:5173"
 	}
+	unsubOrigin := strings.TrimRight(strings.TrimSpace(unsubscribeOrigin), "/")
+	if unsubOrigin == "" {
+		unsubOrigin = origin
+	}
 
-	unsubURL := fmt.Sprintf("%s/api/v1/parent/digest/unsubscribe?token=%s", origin, url.QueryEscape(strings.TrimSpace(unsubToken)))
+	unsubURL := fmt.Sprintf("%s/api/v1/parent/digest/unsubscribe?token=%s", unsubOrigin, url.QueryEscape(strings.TrimSpace(unsubToken)))
 
 	normalizedChildren := make([]WeeklyDigestChildSummary, len(children))
 	for i, c := range children {
@@ -334,7 +356,7 @@ func BuildWeeklyDigest(parentID, locale, channel, weekKey, webOrigin, unsubToken
 		if c.WeakestSkillCode == "" && len(c.FocusAreas) > 0 {
 			c.WeakestSkillCode = c.FocusAreas[0].SkillCode
 		}
-		c.AssignDeepLink = BuildAssignDeepLink(loc, c.WeakestSkillCode)
+		c.AssignDeepLink = BuildAssignDeepLinkForChild(loc, c.WeakestSkillCode, c.StudentID)
 		normalizedChildren[i] = c
 	}
 
@@ -476,6 +498,20 @@ func (s *Service) SetDigestConfig(appEnv, webOrigin string) {
 	defer s.mu.Unlock()
 	s.appEnv = strings.TrimSpace(appEnv)
 	s.webOrigin = strings.TrimSpace(webOrigin)
+}
+
+// SetDigestParentOrigin sets the dedicated parent portal origin for digest deep links.
+func (s *Service) SetDigestParentOrigin(parentOrigin string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.parentOrigin = strings.TrimSpace(parentOrigin)
+}
+
+// SetDigestUnsubscribeOrigin sets the trusted origin used for digest unsubscribe links.
+func (s *Service) SetDigestUnsubscribeOrigin(unsubscribeOrigin string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.unsubscribeOrigin = strings.TrimSpace(unsubscribeOrigin)
 }
 
 func (s *Service) getDigestSenderLocked() DigestSender {
@@ -774,7 +810,15 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 	sender := s.getDigestSenderLocked()
 	_, logOnly := sender.(*LogOnlyDigestSender)
 	webOrigin := s.webOrigin
+	parentOrigin := s.parentOrigin
+	unsubOrigin := s.unsubscribeOrigin
 	s.mu.Unlock()
+	if parentOrigin == "" {
+		parentOrigin = webOrigin
+	}
+	if unsubOrigin == "" {
+		unsubOrigin = parentOrigin
+	}
 
 	if s.pool != nil {
 		rows, err := s.pool.Query(ctx, `
@@ -869,7 +913,7 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 				continue
 			}
 
-			payload := BuildWeeklyDigest(p.id, p.locale, p.channel, weekKey, webOrigin, rawToken, children, now)
+			payload := BuildWeeklyDigestWithOrigins(p.id, p.locale, p.channel, weekKey, parentOrigin, unsubOrigin, rawToken, children, now)
 			totalQuestions, daysCompleted := 0, 0
 			for _, child := range children {
 				totalQuestions += child.QuestionsSolved
@@ -975,7 +1019,7 @@ func (s *Service) RunWeeklyDigests(ctx context.Context, now time.Time) (DigestRu
 			report.Failed++
 			continue
 		}
-		payload := BuildWeeklyDigest(parentID, pref.Locale, pref.Channel, weekKey, webOrigin, rawToken, nil, now)
+		payload := BuildWeeklyDigestWithOrigins(parentID, pref.Locale, pref.Channel, weekKey, parentOrigin, unsubOrigin, rawToken, nil, now)
 		res := sender.Send(ctx, DigestDeliveryRequest{
 			ParentID:  parentID,
 			WeekKey:   weekKey,

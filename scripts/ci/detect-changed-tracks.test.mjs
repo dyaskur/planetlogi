@@ -122,6 +122,14 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
     classifyChangedPaths(["apps/web/src/components/auth/SessionExpiredModal.tsx"]),
     { ...NONE, web: true, portalStudent: true, portalParent: true, portalTeacher: true }
   );
+  assert.deepEqual(
+    classifyChangedPaths(["apps/web/src/config/returnPath.ts"]),
+    { ...NONE, web: true, portalStudent: true, portalParent: true, portalTeacher: true }
+  );
+  assert.deepEqual(
+    classifyChangedPaths(["tests/e2e/parent-pilot.spec.ts"]),
+    ALL_PORTALS
+  );
 
   assert.deepEqual(
     classifyChangedPaths(["apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx"]),

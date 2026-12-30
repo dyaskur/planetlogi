@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
 import { formatShortDate, type Locale } from "@planetlogi/i18n";
-import { buildPortalUrl } from "../../../config/portalUrls";
+import { buildCurrentStudentUrl } from "../../../config/portalUrls";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "./downloadCsv";
 import { bestScoreText } from "./bestScore";
@@ -73,7 +73,7 @@ export function StudentReportCardPrintPage({
   const privateAccessBlocked = sessionExpired || (hydrated && !user);
   const canLoadReport = Boolean(user) && !sessionExpired;
   const studentPortalUrl =
-    portalMode === "parent" ? buildPortalUrl("student", locale, "home") : null;
+    portalMode === "parent" ? buildCurrentStudentUrl(locale, "home") : null;
   const [downloading, setDownloading] = useState(false);
   const [exportErr, setExportErr] = useState<string | null>(null);
   const [exportOk, setExportOk] = useState(false);

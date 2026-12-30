@@ -1,11 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, Globe, Rocket, ShieldCheck, UserPlus } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { ApiError } from "@planetlogi/api-client";
-import { buildPortalUrl } from "../../../../config/portalUrls";
+import { buildCurrentStudentUrl, buildPortalUrl } from "../../../../config/portalUrls";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
 
@@ -21,6 +22,9 @@ export function RegisterPage({
   const setUser = useAuthStore((s) => s.setUser);
   const publicHomeUrl =
     portalMode === "all" ? null : buildPortalUrl("public", locale, "home");
+  const studentLoginUrl = buildCurrentStudentUrl(locale, "login");
+  const parentPwRef = useRef<HTMLInputElement | null>(null);
+  const childPwRef = useRef<HTMLInputElement | null>(null);
 
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
@@ -38,6 +42,41 @@ export function RegisterPage({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdNeedsLogin, setCreatedNeedsLogin] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+
+  const clearPasswordFields = useCallback((sync = false) => {
+    for (const ref of [parentPwRef, childPwRef]) {
+      if (ref.current) {
+        ref.current.value = "";
+        ref.current.type = "password";
+      }
+    }
+    if (sync) {
+      flushSync(() => {
+        setPassword("");
+        setChildPassword("");
+        setShowPassword(false);
+        setShowChildPassword(false);
+      });
+    } else {
+      setPassword("");
+      setChildPassword("");
+      setShowPassword(false);
+      setShowChildPassword(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const onPageHide = () => clearPasswordFields();
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) clearPasswordFields();
+    };
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("pageshow", onPageShow);
+    return () => {
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("pageshow", onPageShow);
+    };
+  }, [clearPasswordFields]);
 
   async function handleLocaleToggle() {
     const nextLocale: Locale = locale === "en" ? "id" : "en";
@@ -82,10 +121,12 @@ export function RegisterPage({
       });
 
       if (res.sessionIssued === false) {
+        clearPasswordFields(true);
         setCreatedNeedsLogin(true);
         return;
       }
 
+      clearPasswordFields(true);
       setUser(res.user);
       const targetLocale = res.user.preferredLocale ?? locale;
       await setAppLocale(targetLocale);
@@ -183,6 +224,17 @@ export function RegisterPage({
               >
                 {t("auth:register.signInLink")} →
               </Link>
+              {studentLoginUrl ? (
+                <div className="space-y-1 border-t border-emerald-400/25 pt-3 text-xs text-emerald-100/90">
+                  <p>{t("auth:register.studentSignInNote")}</p>
+                  <a
+                    href={studentLoginUrl}
+                    className="inline-flex min-h-11 items-center font-bold text-cyan-300 hover:underline"
+                  >
+                    {t("auth:register.openStudentPortal")} →
+                  </a>
+                </div>
+              ) : null}
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -227,6 +279,7 @@ export function RegisterPage({
                 </label>
                 <div className="relative mt-1.5">
                   <input
+                    ref={parentPwRef}
                     id="reg-password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="new-password"
@@ -343,6 +396,7 @@ export function RegisterPage({
                     </label>
                     <div className="relative mt-1">
                       <input
+                        ref={childPwRef}
                         id="reg-child-password"
                         type={showChildPassword ? "text" : "password"}
                         autoComplete="new-password"
@@ -401,16 +455,26 @@ export function RegisterPage({
             </form>
           )}
 
-          <p className="border-t border-indigo-400/20 pt-4 text-center text-sm text-slate-300">
-            {t("auth:register.haveAccountPrompt")}{" "}
-            <Link
-              to="/$locale/login"
-              params={{ locale }}
-              className="font-bold text-cyan-300 hover:underline"
-            >
-              {t("auth:register.signInLink")}
-            </Link>
-          </p>
+          <div className="space-y-2 border-t border-indigo-400/20 pt-4 text-center text-sm text-slate-300">
+            <p>
+              {t("auth:register.haveAccountPrompt")}{" "}
+              <Link
+                to="/$locale/login"
+                params={{ locale }}
+                className="font-bold text-cyan-300 hover:underline"
+              >
+                {t("auth:register.signInLink")}
+              </Link>
+            </p>
+            {studentLoginUrl ? (
+              <p className="text-xs text-slate-300">
+                {t("auth:register.studentSignInNote")}{" "}
+                <a href={studentLoginUrl} className="font-bold text-cyan-300 hover:underline">
+                  {t("auth:register.openStudentPortal")} →
+                </a>
+              </p>
+            ) : null}
+          </div>
         </GalaxyCard>
       </main>
     </div>

@@ -91,4 +91,58 @@ func TestHealthzAndReadyz(t *testing.T) {
 			t.Fatalf("expected ordinary route to keep 30s deadline regardless of Accept/Upgrade headers")
 		}
 	})
+
+	t.Run("csrfOriginMiddleware allows Origin null only for exact digest unsubscribe", func(t *testing.T) {
+		csrfCfg := cfg
+		csrfCfg.AllowedOrigins = []string{"https://planetlogi.yaskur.net"}
+		app := New(Dependencies{
+			Config: csrfCfg,
+			Registrars: []ModuleRegistrar{
+				func(r chi.Router, _ huma.API) {
+					r.Post("/api/v1/parent/digest/unsubscribe", func(w http.ResponseWriter, _ *http.Request) {
+						w.WriteHeader(http.StatusOK)
+					})
+					r.Post("/api/v1/profile/settings", func(w http.ResponseWriter, _ *http.Request) {
+						w.WriteHeader(http.StatusOK)
+					})
+				},
+			},
+		})
+
+		unsubReq := httptest.NewRequest(http.MethodPost, "/api/v1/parent/digest/unsubscribe?token=abc", nil)
+		unsubReq.Header.Set("Origin", "null")
+		unsubReq.Header.Set("Cookie", "pl_access=secret")
+		unsubRec := httptest.NewRecorder()
+		app.Router.ServeHTTP(unsubRec, unsubReq)
+		if unsubRec.Code != http.StatusOK {
+			t.Fatalf("expected 200 for unsubscribe with Origin: null, got %d: %s", unsubRec.Code, unsubRec.Body.String())
+		}
+
+		unsubForeignReq := httptest.NewRequest(http.MethodPost, "/api/v1/parent/digest/unsubscribe?token=abc", nil)
+		unsubForeignReq.Header.Set("Origin", "https://evil.example")
+		unsubForeignReq.Header.Set("Cookie", "pl_access=secret")
+		unsubForeignRec := httptest.NewRecorder()
+		app.Router.ServeHTTP(unsubForeignRec, unsubForeignReq)
+		if unsubForeignRec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 for unsubscribe with foreign Origin, got %d: %s", unsubForeignRec.Code, unsubForeignRec.Body.String())
+		}
+
+		unsubAllowedReq := httptest.NewRequest(http.MethodPost, "/api/v1/parent/digest/unsubscribe?token=abc", nil)
+		unsubAllowedReq.Header.Set("Origin", "https://planetlogi.yaskur.net")
+		unsubAllowedReq.Header.Set("Cookie", "pl_access=secret")
+		unsubAllowedRec := httptest.NewRecorder()
+		app.Router.ServeHTTP(unsubAllowedRec, unsubAllowedReq)
+		if unsubAllowedRec.Code != http.StatusOK {
+			t.Fatalf("expected 200 for unsubscribe with allowed Origin, got %d: %s", unsubAllowedRec.Code, unsubAllowedRec.Body.String())
+		}
+
+		settingsReq := httptest.NewRequest(http.MethodPost, "/api/v1/profile/settings", nil)
+		settingsReq.Header.Set("Origin", "null")
+		settingsReq.Header.Set("Cookie", "pl_access=secret")
+		settingsRec := httptest.NewRecorder()
+		app.Router.ServeHTTP(settingsRec, settingsReq)
+		if settingsRec.Code != http.StatusForbidden {
+			t.Fatalf("expected 403 for profile/settings with Origin: null, got %d: %s", settingsRec.Code, settingsRec.Body.String())
+		}
+	})
 }

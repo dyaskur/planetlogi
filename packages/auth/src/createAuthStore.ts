@@ -17,6 +17,7 @@ export interface AuthState {
   user: Principal | null;
   hydrated: boolean;
   hydrationError: boolean;
+  hydrateVerified: boolean;
   sessionExpired: boolean;
   logoutError: boolean;
   setUser: (user: Principal | null) => void;
@@ -57,6 +58,7 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
     user: null,
     hydrated: false,
     hydrationError: false,
+    hydrateVerified: false,
     sessionExpired: false,
     logoutError: false,
     setUser: (user) => {
@@ -71,6 +73,7 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
         user,
         hydrated: true,
         hydrationError: false,
+        hydrateVerified: true,
         sessionExpired: false,
         logoutError: false,
       });
@@ -85,7 +88,13 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
         authEpoch += 1;
       }
       notifyIfAccountChanged(previous, user);
-      set({ user, hydrated: true, hydrationError: false, sessionExpired: false });
+      set({
+        user,
+        hydrated: true,
+        hydrationError: false,
+        hydrateVerified: true,
+        sessionExpired: false,
+      });
     },
     markSessionExpired: (capturedToken) => {
       if (logoutInFlight > 0) return;
@@ -115,17 +124,27 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
     hydrate: async () => {
       const gen = ++sessionGeneration;
       const startEpoch = authEpoch;
-      set({ hydrationError: false });
+      set({ hydrationError: false, hydrateVerified: false });
       try {
         const res = await apiClient.me();
         if (gen === sessionGeneration && startEpoch === authEpoch) {
           notifyIfAccountChanged(get().user, res.user);
-          set({ user: res.user, hydrated: true, hydrationError: false, sessionExpired: false });
+          set({
+            user: res.user,
+            hydrated: true,
+            hydrationError: false,
+            hydrateVerified: true,
+            sessionExpired: false,
+          });
         }
       } catch (meErr) {
         if (gen !== sessionGeneration || startEpoch !== authEpoch) return;
         if (!isUnauthenticatedError(meErr)) {
-          set(get().user !== null ? { hydrated: true } : { hydrationError: true });
+          set(
+            get().user !== null
+              ? { hydrated: true, hydrateVerified: false }
+              : { hydrationError: true, hydrateVerified: false }
+          );
           return;
         }
         try {
@@ -136,6 +155,7 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
               user: refreshed.user,
               hydrated: true,
               hydrationError: false,
+              hydrateVerified: true,
               sessionExpired: false,
             });
           }
@@ -147,15 +167,26 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
               // Flip sessionExpired first so expiry callbacks see the expired state
               // and any nested markSessionExpired() call becomes a no-op.
               const alreadyExpired = get().sessionExpired;
-              set({ hydrated: true, hydrationError: false, sessionExpired: true });
+              set({
+                hydrated: true,
+                hydrationError: false,
+                hydrateVerified: true,
+                sessionExpired: true,
+              });
               if (!alreadyExpired) options.onSessionExpired?.(currentUser);
             } else {
-              set({ user: null, hydrated: true, hydrationError: false, sessionExpired: false });
+              set({
+                user: null,
+                hydrated: true,
+                hydrationError: false,
+                hydrateVerified: true,
+                sessionExpired: false,
+              });
             }
           } else if (get().user !== null) {
-            set({ hydrated: true });
+            set({ hydrated: true, hydrateVerified: false });
           } else {
-            set({ hydrationError: true });
+            set({ hydrationError: true, hydrateVerified: false });
           }
         }
       }
