@@ -79,7 +79,7 @@ func New(deps Dependencies) *App {
 
 	r.Use(middleware.RequestID)
 	r.Use(metrics.Middleware)
-	r.Use(observability.RequestLogger(logger))
+	r.Use(observability.RequestLogger(logger, originMatcher.allows))
 	r.Use(securityHeadersMiddleware(deps.Config))
 	r.Use(observability.TimeoutMiddleware(timeout, isStreamingRequest, logger, metrics))
 	r.Use(observability.Recoverer(logger, metrics))

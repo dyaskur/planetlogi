@@ -303,6 +303,36 @@ func TestServerAccessLoggingOmitsSensitiveData(t *testing.T) {
 	}
 }
 
+func TestServerAccessLoggingNamesOnlyAllowedOrigins(t *testing.T) {
+	cfg := config.Load()
+	cfg.AllowedOrigins = []string{"https://learn.example.com"}
+	for _, tc := range []struct {
+		method, origin string
+		want           any
+	}{
+		{http.MethodPost, "https://Learn.example.com", "https://learn.example.com"},
+		{http.MethodPost, "https://evil.example.com", "other"},
+		{http.MethodPost, "null", "other"},
+		{http.MethodGet, "", nil},
+	} {
+		app, _, logBuf := newObservedTestApp(t, cfg, 5*time.Second, "", nil, func(r chi.Router, _ huma.API) {
+			r.HandleFunc("/api/v1/ping", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+		})
+		req := httptest.NewRequest(tc.method, "/api/v1/ping", nil)
+		if tc.origin != "" {
+			req.Header.Set("Origin", tc.origin)
+		}
+		app.Router.ServeHTTP(httptest.NewRecorder(), req)
+		var entry map[string]any
+		if err := json.Unmarshal([]byte(strings.TrimSpace(logBuf.String())), &entry); err != nil {
+			t.Fatalf("expected valid JSON log line, got %v: %s", err, logBuf.String())
+		}
+		if entry["origin"] != tc.want {
+			t.Errorf("%s from %q: logged origin %v, want %v", tc.method, tc.origin, entry["origin"], tc.want)
+		}
+	}
+}
+
 func TestServerMetricsProtectionAndProdDefaultLogger(t *testing.T) {
 	origDefault := slog.Default()
 	t.Cleanup(func() { slog.SetDefault(origDefault) })

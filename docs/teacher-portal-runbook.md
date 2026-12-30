@@ -54,8 +54,18 @@ Before extracting, the portal must pass the same browser tests on the same hostn
 The combined build on `planetlogi.yaskur.net` still serves signed-in visitors, old installed apps, pages shared by several roles, and unsent duel answers. Remove its routes one portal at a time, when all of these hold for that portal:
 
 - Its new host has been the public link for at least 30 days.
-- Signed-in use of its old routes is near zero for 14 days. The old site calls the API directly, so its `Origin` header identifies it. The API does not log `Origin` today. Add that before starting the count.
+- Signed-in use of its old routes is near zero for 14 days. The old site calls the API directly, so its `Origin` header identifies all of its requests. Count them as shown below.
 - Login failures and errors on the new host are no higher than on the old one.
 - A rollback of the new host has been rehearsed, and the last combined build is kept.
+
+Run this on the API server for sign-ins, session refreshes and errors per site. Raise `--since` to 14 days once the logs go back that far:
+
+```bash
+journalctl CONTAINER_NAME=planetlogi-api-prod -o cat --since "-1 day" | jq -rR 'fromjson? | select(.origin)
+  | [.origin, (if .route == "/api/v1/auth/login" or .route == "/api/v1/auth/refresh" then .route
+     elif .status >= 500 then "errors" else "other requests" end), .status] | @tsv' | sort | uniq -c
+```
+
+The new sites are named only on requests that change something, such as a sign-in. Browsers do not send `Origin` when a page reads from its own host, so those requests have no `origin` field. Redirects happen in the browser and are not in these logs. The journal keeps API logs across deploys, and drops the oldest entries when it reaches the server's size limit.
 
 Keep redirects for old bookmarks after the routes go. Then `planetlogi.yaskur.net` can switch to the `public` build. Retirement is not part of #275.
