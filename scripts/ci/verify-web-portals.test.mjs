@@ -52,6 +52,7 @@ test("verifies valid public dist and rejects leaked PWA, missing worker, or scop
     "id.html": landingHtml("id"),
     "en/landing.html": landingHtml("en"),
     "id/landing.html": landingHtml("id"),
+    "sw.js": "self.registration.unregister();",
   });
   assert.equal(verifyPortalDist("public", dir).ok, true);
   assert.equal(verifyPortalDist("public", dir, { allowPreviewNoindex: true }).ok, false);
@@ -87,10 +88,12 @@ test("verifies valid public dist and rejects leaked PWA, missing worker, or scop
   assert.equal(verifyPortalDist("public", dir).ok, false);
   assert.equal(verifyPortalDist("public", dir, { allowPreviewNoindex: true }).ok, true);
 
-  writeFiles(dir, { "_headers": GOOD_HEADERS, "sw.js": "// leaked" });
-  const leaked = verifyPortalDist("public", dir);
-  assert.equal(leaked.ok, false);
-  assert.ok(leaked.errors.some((e) => e.includes("omits sw.js")));
+  for (const worker of ["// leaked", 'self.registration.unregister(); self.addEventListener("fetch", () => {});']) {
+    writeFiles(dir, { "_headers": GOOD_HEADERS, "sw.js": worker });
+    const leaked = verifyPortalDist("public", dir);
+    assert.equal(leaked.ok, false);
+    assert.ok(leaked.errors.some((e) => e.includes("only removes itself")));
+  }
 });
 
 test("verifies valid student/parent PWA dist and rejects null/array manifests, cross-portal icons, and prerender leaks", (t) => {

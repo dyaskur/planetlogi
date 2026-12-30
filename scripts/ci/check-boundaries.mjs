@@ -257,6 +257,7 @@ const PORTAL_FORBIDDEN_ROUTE_PREFIXES = {
     "star-crew/",
     "events/",
     "brain-galaxy/",
+    "leaderboard/",
     "(auth)/",
     "help/HelpTicketsPage",
   ],

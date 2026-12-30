@@ -6,20 +6,11 @@ import { Award, Clock, Trophy } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
-import { buildPortalUrl } from "../../../config/portalUrls";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
-export function LeaderboardPage({
-  locale,
-  portalMode = "all",
-}: {
-  locale: Locale;
-  portalMode?: "all" | "public" | "student";
-}) {
-  const { t } = useTranslation(["social", "portals"]);
+export function LeaderboardPage({ locale }: { locale: Locale }) {
+  const { t } = useTranslation("social");
   const user = useAuthStore((s) => s.user);
-  const studentPortalUrl =
-    portalMode === "public" ? buildPortalUrl("student", locale, "home") : null;
   const [selectedCode, setSelectedCode] = useState("HERO_OF_DAY");
   const [scope, setScope] = useState<"CLASS" | "SCHOOL" | "NATIONAL">("NATIONAL");
   const [viewMode, setViewMode] = useState<"TOP50" | "NEARBY">("TOP50");
@@ -231,17 +222,7 @@ export function LeaderboardPage({
               <p className="text-sm text-slate-300">
                 {t(`leaderboard.emptyBoards.${board.challenge.code}`, { defaultValue: t("leaderboard.emptyUnknownBody") })}
               </p>
-              {portalMode === "public" ? (
-                studentPortalUrl ? (
-                  <a href={studentPortalUrl} className={galaxyButtonClass("primary", "md")}>
-                    {t("portals:portalChooser.cards.student.cta")}
-                  </a>
-                ) : (
-                  <Link to="/$locale/$" params={{ locale, _splat: "portals" }} className={galaxyButtonClass("primary", "md")}>
-                    {t("portals:portalChooser.badge")}
-                  </Link>
-                )
-              ) : board.challenge.code === "SUPER_NOVA" ? (
+              {board.challenge.code === "SUPER_NOVA" ? (
                 <Link to="/$locale/super-nova" params={{ locale }} className={galaxyButtonClass("primary", "md")}>
                   {t("leaderboard.emptySuperNovaCta")}
                 </Link>

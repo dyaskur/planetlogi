@@ -300,10 +300,7 @@ const whatsNewRoute = createRoute({
 const leaderboardRoute = createRoute({
   getParentRoute: () => studentShellRoute,
   path: "/leaderboard",
-  component: function StudentLeaderboardView() {
-    const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LeaderboardPage locale={normalizeLocale(locale)} portalMode="student" />;
-  },
+  component: withStudentGate((locale) => <LeaderboardPage locale={locale} />),
 });
 const pricingRoute = createRoute({
   getParentRoute: () => studentShellRoute,

@@ -90,6 +90,7 @@ describe("returnPath", () => {
     expect(
       resolveReturnPath("/en/training?curriculum=ALL&grade=3&token=x", "id", STUDENT_RETURN_ROUTES)
     ).toBe("/id/training?curriculum=ALL&grade=3");
+    expect(resolveReturnPath("/en/leaderboard", "en", STUDENT_RETURN_ROUTES)).toBe("/en/leaderboard");
     expect(resolveReturnPath("/id/astro-quiz/print/ABC-1", "id", STUDENT_RETURN_ROUTES)).toBe(
       "/id/astro-quiz/print/ABC-1"
     );

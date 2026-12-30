@@ -11,7 +11,6 @@ import { LandingPage } from "../../routes/$locale/(marketing)/LandingPage";
 import { PricingPage } from "../../routes/$locale/pricing/PricingPage";
 import { HelpPage } from "../../routes/$locale/help/HelpPage";
 import { WhatsNewPage } from "../../routes/$locale/whats-new/WhatsNewPage";
-import { LeaderboardPage } from "../../routes/$locale/leaderboard/LeaderboardPage";
 import { AdminPortalRedirectPage } from "../../routes/$locale/admin-redirect/AdminPortalRedirectPage";
 import { PortalLocaleLayout, PortalRootLayout } from "../shared/PortalRootLayout";
 import { PortalNotFound } from "../shared/PortalNotFound";
@@ -134,15 +133,6 @@ const whatsNewRoute = createRoute({
   },
 });
 
-const leaderboardRoute = createRoute({
-  getParentRoute: () => publicShellRoute,
-  path: "/leaderboard",
-  component: function PublicLeaderboardView() {
-    const { locale } = useParams({ strict: false }) as { locale?: string };
-    return <LeaderboardPage locale={normalizeLocale(locale)} portalMode="public" />;
-  },
-});
-
 const notFoundSplatRoute = createRoute({
   getParentRoute: () => publicShellRoute,
   path: "/$",
@@ -163,6 +153,7 @@ const routeTree = rootRoute.addChildren([
       createChooserRoute("/login", false),
       createChooserRoute("/register", false, "register"),
       createChooserRoute("/forgot-password", false),
+      createChooserRoute("/leaderboard", false),
       createChooserRoute("/assignments", true),
       createChooserRoute("/profile-settings", true),
       createChooserRoute("/profile-settings/subscription", true),
@@ -171,7 +162,6 @@ const routeTree = rootRoute.addChildren([
       pricingRoute,
       helpRoute,
       whatsNewRoute,
-      leaderboardRoute,
       notFoundSplatRoute,
     ]),
   ]),

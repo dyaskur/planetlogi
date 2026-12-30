@@ -140,7 +140,7 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
   );
   assert.deepEqual(
     classifyChangedPaths(["apps/web/src/routes/$locale/leaderboard/LeaderboardPage.tsx"]),
-    { ...NONE, web: true, portalPublic: true, portalStudent: true }
+    { ...NONE, web: true, portalStudent: true }
   );
   assert.deepEqual(
     classifyChangedPaths(["apps/web/src/routes/$locale/pricing/PricingPage.tsx"]),
@@ -186,7 +186,6 @@ test("runs the family browser tests for the old site's entry files and for the s
 
 test("keeps legacy combined web files scoped to web track without redeploying isolated portals", () => {
   for (const path of [
-    ".github/workflows/deploy-web.yml",
     "scripts/ci/verify-pwa-dist.mjs",
     "tests/e2e/admin-redirect.spec.ts",
     "tests/e2e/pwa-admin-cutover.spec.ts",

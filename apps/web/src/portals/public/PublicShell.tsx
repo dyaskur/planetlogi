@@ -10,7 +10,6 @@ export function PublicShell() {
 
   const navItems: PortalNavItem[] = [
     { key: "pricing", label: t("portalShell.pricing"), to: "/$locale/pricing" },
-    { key: "leaderboard", label: t("portalShell.leaderboard"), to: "/$locale/leaderboard" },
     { key: "whats-new", label: t("portalShell.whatsNew"), to: "/$locale/whats-new" },
     { key: "help", label: t("portalShell.help"), to: "/$locale/help" },
     { key: "portals", label: t("portalShell.portals"), to: "/$locale/portals" },

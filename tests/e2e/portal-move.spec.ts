@@ -475,12 +475,12 @@ const TYPES: Record<string, string> = {
   ".png": "image/png", ".webmanifest": "application/manifest+json",
 };
 
-/** Serves a portal build, and can switch to a "next release" with a changed page and worker. */
-async function serveReleases(slug: string) {
-  const root = resolve(__dirname, "../../apps/web/dist-portals", slug);
+/** Serves a build, and can switch to a "next release": the same one with a changed page and worker, or `next`. */
+async function serveReleases(first: string, next = first) {
   let release = 1;
   const server = createServer((req, res) => {
     const path = new URL(req.url ?? "/", "http://x").pathname;
+    const root = resolve(__dirname, "../../apps/web", release === 1 ? first : next);
     const file = extname(path) ? resolve(root, `.${path}`) : resolve(root, "index.html");
     res.setHeader("Content-Type", TYPES[extname(file)] ?? "application/octet-stream");
     res.setHeader("Cache-Control", "no-store");
@@ -511,7 +511,7 @@ test.describe("updating an installed app", () => {
   ] as const) {
     test(`${slug} app moves to the next release and keeps saved work (${home})`, async ({ page, browserName }) => {
       test.skip(browserName !== "chromium", "Service workers are only controllable in Chromium");
-      const site = await serveReleases(slug);
+      const site = await serveReleases(`dist-portals/${slug}`);
       try {
         await mockSession(page, role, home.startsWith("/id") ? "id" : "en");
         await page.goto(`${site.origin}${home}`);
@@ -555,4 +555,31 @@ test.describe("updating an installed app", () => {
       }
     });
   }
+
+  test("a browser that saved the old combined site moves to the public site", async ({ page, browserName }) => {
+    test.skip(browserName !== "chromium", "Service workers are only controllable in Chromium");
+    const site = await serveReleases("dist", "dist-portals/public");
+    try {
+      await page.route("**/api/v1/**", (route) => route.fulfill({ status: 401, json: {} }));
+      await page.goto(`${site.origin}/en/login`);
+      await page.evaluate(async () => void (await navigator.serviceWorker.ready));
+      await page.reload();
+      await expect(page.locator("#loginId")).toBeVisible();
+      expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+
+      site.publish();
+      // The saved copy still answers this visit. The browser then finds the new worker, which reloads the tab.
+      await page.reload();
+      await expect(page.locator("h1")).toContainText(/Where would you like to go/i);
+      await expect(page.locator("#loginId")).toHaveCount(0);
+      expect(
+        await page.evaluate(async () => [
+          (await navigator.serviceWorker.getRegistrations()).length,
+          (await caches.keys()).length,
+        ])
+      ).toEqual([0, 0]);
+    } finally {
+      await site.close();
+    }
+  });
 });

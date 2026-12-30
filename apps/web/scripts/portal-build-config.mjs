@@ -139,6 +139,7 @@ export const PORTAL_FORBIDDEN_MODULE_PATTERNS = {
     "/routes/$locale/star-crew/",
     "/routes/$locale/events/",
     "/routes/$locale/brain-galaxy/",
+    "/routes/$locale/leaderboard/",
     "/routes/$locale/(auth)/",
     "/routes/$locale/help/HelpTicketsPage",
     "/components/auth/",

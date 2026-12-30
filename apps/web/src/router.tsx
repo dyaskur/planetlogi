@@ -91,7 +91,7 @@ function LocaleLayout() {
 // Shell pages a signed-out visitor may open. Every other shell page shows personal student,
 // parent, teacher or admin data, so guests are sent to the login page instead of seeing
 // placeholder accounts. The API enforces the same rule with 401 responses.
-const GUEST_SHELL_SEGMENTS = new Set(["pricing", "help", "leaderboard", "whats-new"]);
+const GUEST_SHELL_SEGMENTS = new Set(["pricing", "help", "whats-new"]);
 
 function isGuestShellPath(pathname: string): boolean {
   const [, , segment] = pathname.split("/");
