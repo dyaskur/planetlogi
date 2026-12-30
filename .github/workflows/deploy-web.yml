@@ -168,6 +168,7 @@ jobs:
           RAW_PARENT_URL: ${{ vars.VITE_PARENT_URL }}
           RAW_STUDENT_URL: ${{ vars.VITE_STUDENT_URL }}
           RAW_TEACHER_URL: ${{ vars.VITE_TEACHER_URL }}
+          PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
           ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
           PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}
           STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
@@ -186,13 +187,14 @@ jobs:
             }
             // A preview must not send reviewers to the production portals. /admin is the exception:
             // each preview deploy also checks that redirect live.
-            const urls = mode === "preview" ? {} : {
+            const urls = mode === "preview" ? { ADMIN: result.adminUrl } : {
               ADMIN: result.adminUrl,
               PARENT: process.env.RAW_PARENT_URL,
               STUDENT: process.env.RAW_STUDENT_URL,
               TEACHER: process.env.RAW_TEACHER_URL,
             };
             const siteOrigins = {
+              PUBLIC: process.env.PUBLIC_SITE_ORIGIN,
               ADMIN: process.env.ADMIN_SITE_ORIGIN,
               PARENT: process.env.PARENT_SITE_ORIGIN,
               STUDENT: process.env.STUDENT_SITE_ORIGIN,

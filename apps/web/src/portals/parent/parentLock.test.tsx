@@ -31,7 +31,7 @@ const authMock = vi.hoisted(() => ({
   hydrate: vi.fn(async () => {}),
 }));
 
-vi.mock("../../store/signedOutInTab", () => ({ wasSignedOutInTab: () => false }));
+vi.mock("../../store/signOutMarker", () => ({ openedBeforeSignOut: () => false }));
 
 vi.mock("../../store/authStore", () => {
   const listeners = new Set<() => void>();

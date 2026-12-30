@@ -42,16 +42,20 @@ export const TEACHER_RETURN_ROUTES = [
   "/help/tickets",
 ] as const;
 
-const LINK_PARAMS = [
-  "curriculum", "grade", "skill", "difficulty", "mode", "lesson", "question", "step", "tab",
-  "childId", "from",
-];
+/** The parameters that each page reads from links. */
+const LINK_PARAMS: Record<string, readonly string[]> = {
+  "/training": ["curriculum", "grade", "skill", "difficulty", "mode"],
+  "/academy": ["curriculum", "grade", "skill", "lesson", "question", "step"],
+  "/star-duels": ["tab"],
+  "/report/print": ["curriculum", "grade", "childId", "from"],
+  "/parent/assignments/new": ["skill", "childId"],
+};
 const LINK_VALUE_RE = /^[A-Za-z0-9._:-]{1,64}$/;
 
-/** Keeps only the parameters that pages read from links. Each page validates the values itself. */
-export function pickLinkParams(params: URLSearchParams): URLSearchParams {
+/** Keeps only the parameters that this page reads. The page validates the values itself. */
+export function pickLinkParams(route: string, params: URLSearchParams): URLSearchParams {
   const kept = new URLSearchParams();
-  for (const key of LINK_PARAMS) {
+  for (const key of LINK_PARAMS[route] ?? []) {
     const value = params.get(key);
     if (value && LINK_VALUE_RE.test(value)) kept.set(key, value);
   }
@@ -177,8 +181,8 @@ export function sanitizeReturnPath(
     if (from === "parent" || from === "report") {
       kept.set("from", from);
     }
-  } else if (["/training", "/academy", "/star-duels"].includes(routeSuffix)) {
-    kept = pickLinkParams(parsedParams);
+  } else {
+    kept = pickLinkParams(routeSuffix, parsedParams);
   }
 
   const qs = kept.toString();

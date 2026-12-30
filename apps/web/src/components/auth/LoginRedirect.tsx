@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { Locale } from "@planetlogi/i18n/config";
 import { sanitizeReturnPath } from "../../config/returnPath";
-import { wasSignedOutInTab } from "../../store/signedOutInTab";
+import { openedBeforeSignOut } from "../../store/signOutMarker";
 
 /**
  * Sends a signed-out visitor to login once, remembering the page they opened. After signing out
@@ -20,7 +20,7 @@ export function LoginRedirect({
 }) {
   const navigate = useNavigate();
   const [next] = useState(() =>
-    wasSignedOutInTab()
+    openedBeforeSignOut()
       ? null
       : sanitizeReturnPath(`${window.location.pathname}${window.location.search}`, {
           locale,

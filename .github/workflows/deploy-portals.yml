@@ -44,8 +44,10 @@ permissions:
   deployments: write
   pull-requests: write
 
-# Where each portal is deployed. A link must never point at another portal's address.
+# Where each site is deployed. A link must never point at another site's address.
 env:
+  LINK_COMBINED_SITE_ORIGIN: ${{ vars.SITE_ORIGIN }}
+  LINK_PUBLIC_SITE_ORIGIN: ${{ vars.PUBLIC_SITE_ORIGIN }}
   LINK_ADMIN_SITE_ORIGIN: ${{ vars.ADMIN_SITE_ORIGIN }}
   LINK_STUDENT_SITE_ORIGIN: ${{ vars.STUDENT_SITE_ORIGIN }}
   LINK_PARENT_SITE_ORIGIN: ${{ vars.PARENT_SITE_ORIGIN }}

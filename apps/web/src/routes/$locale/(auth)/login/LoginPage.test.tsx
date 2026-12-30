@@ -44,7 +44,7 @@ vi.mock("../../../../store/authStore", () => ({
     selector({ setUser: mockSetUser }),
 }));
 
-vi.mock("../../../../store/signedOutInTab", () => ({ wasSignedOutInTab: () => false }));
+vi.mock("../../../../store/signOutMarker", () => ({ openedBeforeSignOut: () => false }));
 
 import { LoginPage } from "./LoginPage";
 

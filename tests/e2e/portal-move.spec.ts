@@ -81,6 +81,8 @@ test.describe("moving from the old site", () => {
     await page.getByRole("button", { name: "Account menu" }).click();
     await page.getByRole("button", { name: "Logout" }).or(page.getByRole("menuitem", { name: "Logout" })).click();
     await expect(page).toHaveURL(`${COMBINED}/en/login`);
+    await page.goto(`${COMBINED}/en/training?grade=3`);
+    await expect(page).toHaveURL(`${LEARN}/en/training?grade=3`);
   });
 
   for (const [locale, title, open, later] of [
@@ -228,6 +230,12 @@ test.describe("two people sharing a device", () => {
   ] as const) {
     test(`${name} never opens the first person's page for the second`, async ({ page }) => {
       await mockSession(page, null);
+      await page.addInitScript(() => {
+        for (const id of ["first", "second", "third", "fourth"]) {
+          localStorage.setItem(`planetlogi:onboarding:v1:${id}`, "done");
+          localStorage.setItem(`planetlogi:profile-check:v1:${id}`, "dismissed");
+        }
+      });
       let account: string | null = null;
       await page.context().route("**/api/v1/auth/**", (route) => {
         const url = route.request().url();
@@ -243,6 +251,17 @@ test.describe("two people sharing a device", () => {
         await page.locator("#password").fill("not-a-real-password");
         await page.locator("#password").press("Enter");
       };
+      const signOut = async (tab: Page) => {
+        const logout = tab
+          .getByRole("button", { name: /^(Logout|Sign Out)$/ })
+          .or(tab.getByRole("menuitem", { name: "Logout" }))
+          .filter({ visible: true });
+        const menu = tab.getByRole("button", { name: /^(Account menu|Open navigation menu)$/ }).filter({ visible: true }).last();
+        await expect(logout.or(menu).first()).toBeVisible();
+        if ((await logout.count()) === 0) await menu.click();
+        await logout.first().click();
+        await expect(tab).toHaveURL(`${origin}/en/login`);
+      };
       await page.goto(`${origin}/en${path}`);
       await expect(page).toHaveURL(/login\?next=/);
       await signIn("first");
@@ -252,15 +271,7 @@ test.describe("two people sharing a device", () => {
       await page.evaluate(() => {
         history.pushState({}, "", "/en/help/tickets");
       });
-      const logout = page
-        .getByRole("button", { name: /^(Logout|Sign Out)$/ })
-        .or(page.getByRole("menuitem", { name: "Logout" }))
-        .filter({ visible: true });
-      const menu = page.getByRole("button", { name: /^(Account menu|Open navigation menu)$/ }).filter({ visible: true }).last();
-      await expect(logout.or(menu).first()).toBeVisible();
-      if ((await logout.count()) === 0) await menu.click();
-      await logout.first().click();
-      await expect(page).toHaveURL(`${origin}/en/login`);
+      await signOut(page);
       await page.reload();
       let visited = 0;
       for (; visited < 4; visited += 1) {
@@ -269,10 +280,27 @@ test.describe("two people sharing a device", () => {
         await expect(page).toHaveURL(`${origin}/en/login`);
       }
       expect(visited).toBeGreaterThan(0);
-      // An old link to the login form does not bring the page back either.
-      await page.goto(`${origin}/en/login?next=${encodeURIComponent(`/en${path}`)}`);
+      await page.goto(`${origin}/en/login`);
       await signIn("second");
       await expect(page).toHaveURL(`${origin}/en${home}`);
+
+      // The second person signs out in another tab while this one shows a page of theirs.
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(`${origin}/en${path}`);
+      const other = await page.context().newPage();
+      await other.goto(`${origin}/en/help/tickets`);
+      await signOut(other);
+      await page.reload();
+      await expect(page).toHaveURL(`${origin}/en/login`);
+      await signIn("third");
+      await expect(page).toHaveURL(`${origin}/en${home}`);
+
+      // A bookmark opened after a sign-out is a new visit, so it still opens.
+      await signOut(page);
+      await page.goto(`${origin}/en${path}`);
+      await expect(page).toHaveURL(/login\?next=/);
+      await signIn("fourth");
+      await expect(page).toHaveURL(`${origin}/en${path}`);
     });
   }
 });

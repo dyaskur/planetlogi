@@ -121,12 +121,22 @@ test("rejects portal links that share an address or miss their portal", () => {
   });
   assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT, PARENT: STUDENT } }), /same address/);
   assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT: siteOrigin } }), /same address/);
-  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT: PARENT }, siteOrigins }), /must match/);
+  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { STUDENT: PARENT }, siteOrigins }), /must differ from PARENT/);
   // The student portal has no address yet, and the teacher link is switched off.
   assert.throws(
     () => validatePortalUrls({ siteOrigin, urls: { STUDENT, TEACHER: "" }, siteOrigins: { TEACHER: STUDENT } }),
     /must differ from TEACHER_SITE_ORIGIN/
   );
+  // The public link may open either the combined site or the public portal; nothing else may.
+  const web = { COMBINED: "https://combined.example", PUBLIC: "https://public.example" };
+  for (const PUBLIC of Object.values(web)) {
+    assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { PUBLIC }, siteOrigins: web }), { PUBLIC });
+    assert.throws(
+      () => validatePortalUrls({ siteOrigin, urls: { STUDENT: PUBLIC }, siteOrigins: web }),
+      /must differ from/
+    );
+  }
+  assert.throws(() => validatePortalUrls({ siteOrigin, urls: { PUBLIC: PARENT }, siteOrigins: web }), /must match/);
   // Rolling back one link leaves the others valid.
   assert.deepEqual(validatePortalUrls({ siteOrigin, urls: { STUDENT: "", PARENT }, siteOrigins }), { STUDENT: "", PARENT });
 });

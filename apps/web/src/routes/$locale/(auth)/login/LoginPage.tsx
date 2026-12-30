@@ -18,7 +18,7 @@ import {
 } from "../../../../config/returnPath";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
-import { wasSignedOutInTab } from "../../../../store/signedOutInTab";
+import { openedBeforeSignOut } from "../../../../store/signOutMarker";
 
 export type LoginPortalMode = "all" | "student" | "parent" | "teacher";
 
@@ -72,7 +72,7 @@ export function LoginPage({
   const { t } = useTranslation(["auth", "common", "portals"]);
   const navigate = useNavigate();
   // Going back in history after a sign-out must not open the previous person's page.
-  const nextPath = wasSignedOutInTab() ? undefined : requestedPath;
+  const nextPath = openedBeforeSignOut() ? undefined : requestedPath;
   const setUser = useAuthStore((s) => s.setUser);
   const parentRegisterUrl =
     portalMode === "student" || portalMode === "all"

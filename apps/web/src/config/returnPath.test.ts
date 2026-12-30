@@ -100,6 +100,10 @@ describe("returnPath", () => {
       expect(resolveReturnPath(bad, "en", STUDENT_RETURN_ROUTES)).toBeNull();
     }
     expect(resolveReturnPath("/en/training", "en", TEACHER_RETURN_ROUTES)).toBeNull();
+    // Each page keeps only its own parameters.
+    expect(
+      resolveReturnPath("/en/star-duels?tab=incoming&childId=c1&lesson=l1&from=parent", "en", STUDENT_RETURN_ROUTES)
+    ).toBe("/en/star-duels?tab=incoming");
     // Only the parent portal has the subscription page.
     expect(resolveReturnPath("/en/profile-settings/subscription", "en", TEACHER_RETURN_ROUTES)).toBeNull();
     expect(resolveReturnPath("/en/profile-settings/subscription", "en", PARENT_RETURN_ROUTES)).toBe(

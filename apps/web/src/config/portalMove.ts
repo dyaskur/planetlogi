@@ -39,7 +39,7 @@ export function buildMovedUrl(pathname: string, search: string): string | null {
 
   const origin = resolvePortalOrigin(portal, { allowDevDefault: false });
   if (!origin) return null;
-  const query = pickLinkParams(params).toString();
+  const query = pickLinkParams(rest, params).toString();
   return `${origin}${pathname}${query ? `?${query}` : ""}`;
 }
 
