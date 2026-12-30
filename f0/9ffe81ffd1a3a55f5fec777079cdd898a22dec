@@ -1,0 +1,45 @@
+apps/api/internal/modules/braingalaxy/service.go
+  s_839ca929aabe7a::t_d4f1af12e77451 442
+apps/api/internal/modules/leaderboards/service.go
+  s_839ca929aabe7a::t_056df74ef691b6 491
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.test.tsx
+  s_839ca929aabe7a::t_d32107f1bcece7 147,184
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx
+  s_839ca929aabe7a::t_840ec7a56e5f40 7,410
+packages/i18n/locales/id/marketing.json
+  s_839ca929aabe7a::t_3fd644e454f3dd 4,7
+packages/i18n/locales/id/reports.json
+  s_839ca929aabe7a::t_68e19633e1048f 66,68,118,143,148-149
+packages/i18n/locales/id/social.json
+  s_839ca929aabe7a::t_d3984918e6cd9f 152,157
+packages/i18n/locales/id/stories.json
+  s_839ca929aabe7a::t_bab938f4aec9cc 6,62,64
+packages/i18n/locales/id/training.json
+  s_839ca929aabe7a::t_04bbc44dfdf095 20,24
+tests/e2e/academy-resume-progress.spec.ts
+  s_839ca929aabe7a::t_1075a1bde526ae 235
+tests/e2e/brain-galaxy-authority.spec.ts
+  s_839ca929aabe7a::t_0e961f848607de 33
+tests/e2e/mistake-bank.spec.ts
+  s_839ca929aabe7a::t_526e7bc92b9ebb 46
+tests/e2e/question-player.spec.ts
+  s_839ca929aabe7a::t_8638d107b2cfd8 183,188,192
+tests/e2e/reports-export.spec.ts
+  s_839ca929aabe7a::t_dffdd96974ef1e 274-276
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f09ffe81ffd1a3a55f5fec777079cdd898a22dec",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
