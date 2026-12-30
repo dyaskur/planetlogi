@@ -46,7 +46,7 @@ it("shows a restored page only once the server confirms the same person", async 
   expect(hidden()).toBe(false);
 
   // Restored twice: only the newer check counts, and it is still on its way.
-  let answer = (_: unknown) => {};
+  let answer: (value: unknown) => void = () => {};
   me.mockResolvedValueOnce({ user: admin } as never);
   me.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)) as never);
   restored();
