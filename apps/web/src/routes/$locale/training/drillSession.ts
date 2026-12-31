@@ -68,6 +68,25 @@ export function changeDrillClock(
   return request;
 }
 
+/**
+ * A start goes the same way. When the child has left before the reply, the new
+ * drill is paused, unless the page was opened again and shows it already.
+ */
+export function startDrillClock(
+  account: string,
+  request: Promise<SpeedDrillView>,
+  hasLeft: () => boolean,
+  locale: string
+): Promise<SpeedDrillView> {
+  return changeDrillClock(
+    account,
+    request.then(async (drill) => {
+      if (!hasLeft() || load(account)?.id === drill.drillId) return drill;
+      return (await apiClient.pauseSpeedDrill(drill.drillId, locale).catch(() => null)) ?? drill;
+    })
+  );
+}
+
 function trackClock(account: string, change: Promise<SpeedDrillView | null>) {
   clockChanges.set(account, change);
   void change.then(() => {

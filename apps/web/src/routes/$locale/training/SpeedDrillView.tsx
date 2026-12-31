@@ -21,6 +21,7 @@ import {
   pauseOnLeave,
   rememberDrill,
   restoreDrill,
+  startDrillClock,
 } from "./drillSession";
 
 function formatClock(totalSec: number): string {
@@ -171,20 +172,15 @@ export function SpeedDrillView({
 
   const startMutation = useMutation({
     mutationFn: () =>
-      apiClient.startSpeedDrill({
-        grade,
-        durationSec,
-        curriculum,
-        difficulty,
-        locale,
-      }),
+      startDrillClock(
+        account,
+        apiClient.startSpeedDrill({ grade, durationSec, curriculum, difficulty, locale }),
+        () => !mountedRef.current,
+        locale
+      ),
     onSuccess: (started) => {
       // Also when the page has closed by now: the drill runs on the server.
       rememberDrill(account, started.drillId);
-      if (!mountedRef.current) {
-        pauseOnLeave(account, started, locale);
-        return;
-      }
       setErrorMsg(null);
       setLastFeedback(null);
       setDrill(started);

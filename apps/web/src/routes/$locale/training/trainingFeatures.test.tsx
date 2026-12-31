@@ -690,10 +690,19 @@ describe("Issue #100 training & weekly goal UI", () => {
       )!;
       await act(async () => startBtn.click());
       await leave();
+      // Back before the reply: the page waits for the drill and for its pause.
+      const paused = drill({ status: "PAUSED", pauseCount: 1 });
+      mocks.apiClient.pauseSpeedDrill.mockResolvedValue(paused);
+      mocks.apiClient.getActiveSpeedDrill.mockResolvedValue(paused);
+      mocks.apiClient.getSpeedDrill.mockResolvedValue(paused);
+      await open();
+      expect(mocks.apiClient.getActiveSpeedDrill).toHaveBeenCalledTimes(1); // by the first page
       expect(mocks.apiClient.pauseSpeedDrill).not.toHaveBeenCalled();
       started(drill());
       await flush();
+      expect(mocks.apiClient.pauseSpeedDrill).toHaveBeenCalledTimes(1);
       expect(mocks.apiClient.pauseSpeedDrill).toHaveBeenCalledWith("spd-9", "en");
+      expect(container.textContent).toContain(resources.en.training.speedDrill.resumeBtn);
     });
 
     it("asks the server whether to pause when a resume got no reply", async () => {
