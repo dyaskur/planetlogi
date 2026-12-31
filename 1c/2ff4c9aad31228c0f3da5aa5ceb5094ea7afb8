@@ -1,0 +1,121 @@
+apps/api/db/migrations/202612310301_parental_consents.sql
+  s_839ca929aabe7a::t_fd8bca9955f92c 1-20
+apps/api/internal/modules/auth/consent.go
+  s_839ca929aabe7a::t_391a7bec82dca9 1-87
+apps/api/internal/modules/auth/consent_test.go
+  s_839ca929aabe7a::t_5a879faf3e123b 1-226
+apps/api/internal/modules/auth/handler.go
+  s_839ca929aabe7a::t_64076126e61df8 108-116,119,442-443,461-492,497
+apps/api/internal/modules/auth/service.go
+  s_839ca929aabe7a::t_11ffe6e35a8dfe 1171,1273-1274
+apps/api/internal/modules/auth/service_test.go
+  s_839ca929aabe7a::t_ca7531837f9968 128,724,747,758,785,792
+apps/api/internal/modules/auth/store.go
+  s_839ca929aabe7a::t_0155a86909dd80 206-207,219,235-236,248,303-304,307,318-319,321-322,324,326,328,330,334,339,341,344-353,367,370,501-508
+apps/api/internal/modules/auth/types.go
+  s_839ca929aabe7a::t_e3d11f50add1f1 39-40,59,79
+apps/api/internal/modules/profile/consent_pg_test.go
+  s_839ca929aabe7a::t_ba3c4e935238ab 1-51
+apps/api/internal/modules/profile/digest_test.go
+  s_839ca929aabe7a::t_9d680a25a3396e 238
+apps/api/internal/modules/profile/service.go
+  s_839ca929aabe7a::t_5add24c76412dd 77-80,780-785,888-895,1260-1261
+apps/api/internal/modules/profile/service_test.go
+  s_839ca929aabe7a::t_801b43357ff521 178,186,194,206,330,337
+apps/web/src/components/auth/SessionExpiredModal.tsx
+  s_839ca929aabe7a::t_432d869e40152c 22,302,304,363,376,437
+apps/web/src/components/auth/loginText.ts
+  s_839ca929aabe7a::t_d5b42b88332429 1-18
+apps/web/src/components/privacy/ConsentField.tsx
+  s_839ca929aabe7a::t_f281e78995f59a 1-46
+apps/web/src/config/privacyNotice.ts
+  s_839ca929aabe7a::t_501807dd3bfe17 1-5
+apps/web/src/i18n/pageTitle.ts
+  s_839ca929aabe7a::t_0040f3c63895ee 37
+apps/web/src/portals/parent/ParentConsentScreen.test.tsx
+  s_839ca929aabe7a::t_2c4194c63bec45 1-76
+apps/web/src/portals/parent/ParentConsentScreen.tsx
+  s_839ca929aabe7a::t_bef89f07c6e8bf 1-96
+apps/web/src/portals/parent/ParentLockGate.tsx
+  s_839ca929aabe7a::t_1650706c88b049 20,27,33-34,227-228
+apps/web/src/portals/parent/ParentShell.tsx
+  s_839ca929aabe7a::t_7a6bc3414bc2e7 57-69
+apps/web/src/portals/parent/router.tsx
+  s_839ca929aabe7a::t_56dd8c9702d41f 25,131-134,139,203,229-237,266
+apps/web/src/portals/public/router.tsx
+  s_839ca929aabe7a::t_2ea6e35027e11d 14,137-145,175
+apps/web/src/router.tsx
+  s_839ca929aabe7a::t_a0dd589501f97d 53,97,405-413,614
+apps/web/src/routes/$locale/(auth)/forgot-password/ForgotPasswordPage.tsx
+  s_839ca929aabe7a::t_cce035aaf317aa 24-26,168,175,185,319
+apps/web/src/routes/$locale/(auth)/login/LoginPage.tsx
+  s_839ca929aabe7a::t_b94dd510fb9694 9-10,30-36,83-85,129,131,134-135,184,186,217-218,243,253,256-257,264-265,273,282,338,382,386,388,391-395
+apps/web/src/routes/$locale/(auth)/login/portalLogin.test.tsx
+  s_839ca929aabe7a::t_b68d74f77223ab 1-111
+apps/web/src/routes/$locale/(auth)/register/RegisterPage.test.tsx
+  s_839ca929aabe7a::t_3b3622e57d2438 1-70
+apps/web/src/routes/$locale/(auth)/register/RegisterPage.tsx
+  s_839ca929aabe7a::t_789477623f33b8 9-10,96,114,144-146,432-439
+apps/web/src/routes/$locale/(marketing)/LandingPage.test.tsx
+  s_839ca929aabe7a::t_036e8b4948a2af 3-5,7,25-45
+apps/web/src/routes/$locale/(marketing)/LandingPage.tsx
+  s_839ca929aabe7a::t_fea5dc064e5e48 4,14,42-43
+apps/web/src/routes/$locale/(marketing)/LandingView.tsx
+  s_839ca929aabe7a::t_e29bcab450df95 41-42,47,184-191,212-215,217,250-253
+apps/web/src/routes/$locale/academy/HandsOnExploration.test.tsx
+  s_839ca929aabe7a::t_ae0f8b91475b98 146-169,273
+apps/web/src/routes/$locale/academy/HandsOnExploration.tsx
+  s_839ca929aabe7a::t_af8a2f207d96a6 425-426,465-466
+apps/web/src/routes/$locale/privacy/PrivacyPage.tsx
+  s_839ca929aabe7a::t_ab87ab59bc5f96 1-36
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx
+  s_839ca929aabe7a::t_64e05da502544c 11-12,21,67,154-156,163,173-174,206-209,520-527
+docs/02-features-student-portal.md
+  s_839ca929aabe7a::t_bf2c3add86943c 11-13,16,18-19
+docs/architecture-map.md
+  s_839ca929aabe7a::t_76e10ee24d2f91 17
+docs/portal-route-inventory.md
+  s_839ca929aabe7a::t_6196dbb0089fff 29
+packages/api-client/openapi.json
+  s_839ca929aabe7a::t_d922ce7428c137 2526-2528,2532-2544,5256-5263,5277,6271,6716-6718,6920-6951,7546-7550,14704-14769
+packages/api-client/src/index.ts
+  s_839ca929aabe7a::t_71c8047ebdb2e2 35-36,45,867,880-882,2121-2126
+packages/api-client/src/schema.d.ts
+  s_839ca929aabe7a::t_377d55f75ebd0b 697,705-721,3462,3465-3471,4378-4379,4725,4858,4921-4935,5156-5157,8532-8568
+packages/i18n/locales/en/academy.json
+  s_839ca929aabe7a::t_4ddd7e9ce393e8 324,345,352-353
+packages/i18n/locales/en/auth.json
+  s_839ca929aabe7a::t_4025dd68feac28 5,13-15,30-79,113,128,136-139
+packages/i18n/locales/en/marketing.json
+  s_839ca929aabe7a::t_d54b594e6f63c4 14,17,28-30,79-137
+packages/i18n/locales/en/portals.json
+  s_839ca929aabe7a::t_3f422460efe0c8 450
+packages/i18n/locales/id/academy.json
+  s_839ca929aabe7a::t_7299f5d4a4ef25 324,345,352-353
+packages/i18n/locales/id/auth.json
+  s_839ca929aabe7a::t_b7436d2b48cd26 5,13,15,30-79,113,128,136-139
+packages/i18n/locales/id/marketing.json
+  s_839ca929aabe7a::t_389bcaab7c0a50 14,17,28-30,79-137
+packages/i18n/locales/id/portals.json
+  s_839ca929aabe7a::t_9dac1b533d3b69 450
+scripts/ci/capture-and-compare-shots.mjs
+  s_839ca929aabe7a::t_f77530daca9711 302-306
+scripts/ci/verify-web-portals.mjs
+  s_839ca929aabe7a::t_6c43e50a1a2644 174-179
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c2ff4c9aad31228c0f3da5aa5ceb5094ea7afb8",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
