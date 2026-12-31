@@ -17,6 +17,9 @@ const minInside = 7
 // maxPerTopic is how many questions of a path may come from one topic.
 const maxPerTopic = 3
 
+// allTiers lists the tiers from easy to hard.
+var allTiers = []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster}
+
 // tierBand says what a tier means in one grade.
 type tierBand struct {
 	// min and max are the levels that belong to the tier.

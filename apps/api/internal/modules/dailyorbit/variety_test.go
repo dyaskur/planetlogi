@@ -16,8 +16,6 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
 
-var allTiers = []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster}
-
 var metaByCode = sync.OnceValue(func() map[string]mathengine.TemplateMeta {
 	metas := map[string]mathengine.TemplateMeta{}
 	for _, tmpl := range mathengine.Registry() {
