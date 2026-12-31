@@ -656,6 +656,31 @@ describe("Issue #100 training & weekly goal UI", () => {
       expect(container.textContent).toContain("1:20");
     });
 
+    // A tap on Resume or Pause whose reply comes after the child has left.
+    it.each([
+      ["resumeBtn", "resumeSpeedDrill", "PAUSED", "ACTIVE", 1],
+      ["pauseBtn", "pauseSpeedDrill", "ACTIVE", "PAUSED", 1],
+    ] as const)("waits for %s before it pauses and restores", async (label, method, before, after, pauses) => {
+      window.sessionStorage.setItem("pl_speed_drill_stu-1", JSON.stringify({ id: "spd-9", open: true }));
+      mocks.apiClient.getSpeedDrill.mockResolvedValue(drill({ status: before, pauseCount: 1 }));
+      await open();
+      let reply: (drill: object) => void = () => {};
+      mocks.apiClient.pauseSpeedDrill.mockResolvedValue(drill({ status: "PAUSED", pauseCount: 2 }));
+      mocks.apiClient[method].mockReturnValueOnce(new Promise<object>((done) => (reply = done)));
+      const button = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes(resources.en.training.speedDrill[label])
+      )!;
+      await act(async () => button.click());
+      mocks.apiClient.getSpeedDrill.mockClear();
+      await leave();
+      await open();
+      expect(mocks.apiClient.getSpeedDrill).not.toHaveBeenCalled();
+      reply(drill({ status: after, pauseCount: 1 }));
+      await flush();
+      expect(mocks.apiClient.pauseSpeedDrill).toHaveBeenCalledTimes(pauses);
+      expect(mocks.apiClient.getSpeedDrill).toHaveBeenCalledTimes(1);
+    });
+
     it("shows the result of a drill that ended in the meantime, once", async () => {
       window.sessionStorage.setItem("pl_speed_drill_stu-1", JSON.stringify({ id: "spd-9", open: true }));
       mocks.apiClient.getSpeedDrill.mockResolvedValue(drill({ status: "EXPIRED", remainingSec: 0, reviewItems: [] }));

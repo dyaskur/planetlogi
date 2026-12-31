@@ -405,7 +405,8 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       locale: warpLocaleRef.current,
       answers: warpAnswersRef.current,
       currentQuestionIndex: current?.index,
-      currentInput: warpInputRef.current,
+      // A half-filled answer counts as left open, like everywhere else.
+      currentInput: current && isWarpInputComplete(current) ? warpInputRef.current : {},
       explicitAnswers,
     });
     frozenWarpRef.current = frozen;
@@ -420,6 +421,12 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     setIsPaused(false);
     setWarpPauseError(null);
     finishWarpMut.mutate(frozen);
+  }
+
+  function isWarpInputComplete({ question }: SuperWarpStart["questions"][number]) {
+    const keys =
+      question.inputType === "mcq" ? ["choice"] : answerParts(question).map((part) => part.key);
+    return isCompleteWarpAnswer(keys, warpInputRef.current);
   }
 
   function finishWarpNow() {
@@ -579,12 +586,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       beginWarpFinish();
       return;
     }
-    const keys =
-      current.question.inputType === "mcq"
-        ? ["choice"]
-        : answerParts(current.question).map((part) => part.key);
-    const given =
-      answer ?? (isCompleteWarpAnswer(keys, warpInputRef.current) ? warpInputRef.current : null);
+    const given = answer ?? (isWarpInputComplete(current) ? warpInputRef.current : null);
     if (given) {
       const nextAnswers = { ...warpAnswersRef.current, [current.index]: trimWarpAnswer(given) };
       warpAnswersRef.current = nextAnswers;

@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"hash/fnv"
 	"log/slog"
-	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -41,13 +40,16 @@ type MistakePage struct {
 
 type mistakeQuery struct {
 	AuthQuery
-	After  string `query:"after" format:"uuid"`
-	Grade  int    `query:"grade" minimum:"1" maximum:"6"`
-	Topic  string `query:"topic" maxLength:"128"`
-	Source string `query:"source" enum:"training,daily-orbit,assignments,academy,super-warp,star-duels,astro-quiz"`
-	Status string `query:"status" enum:"open,mastered" default:"open"`
-	Page   int    `query:"page" minimum:"1" maximum:"1000000" default:"1"`
-	Limit  int    `query:"limit" minimum:"1" maximum:"50" default:"20"`
+	After string `query:"after" format:"uuid" doc:"ID of the last mistake of the previous page"`
+	// A retry in another tab moves a mistake to the top, so its ID alone does not
+	// say where the previous page ended.
+	AfterTime time.Time `query:"afterTime" doc:"lastAttemptAt of that mistake, as it was listed"`
+	Grade     int       `query:"grade" minimum:"1" maximum:"6"`
+	Topic     string    `query:"topic" maxLength:"128"`
+	Source    string    `query:"source" enum:"training,daily-orbit,assignments,academy,super-warp,star-duels,astro-quiz"`
+	Status    string    `query:"status" enum:"open,mastered" default:"open"`
+	Page      int       `query:"page" minimum:"1" maximum:"1000000" default:"1"`
+	Limit     int       `query:"limit" minimum:"1" maximum:"50" default:"20"`
 }
 
 type MistakeRetry struct {
@@ -96,18 +98,21 @@ func (m mistakeRow) problem(locale string) (mathengine.GeneratedProblem, bool) {
 	return prob, ok
 }
 
+// freshSeed goes through the revisions one by one, because each has to differ
+// from the question that was really shown before it.
 func (m mistakeRow) freshSeed() int64 {
-	shown := []string{m.signature(m.seed)}
-	if m.revision > 1 {
-		shown = append(shown, m.signature(retrySeed(m.seed, m.revision-1, 0)))
-	}
-	seed := m.seed
-	// Some templates have few variants; then an old one may come back.
-	for n := range 20 {
-		seed = retrySeed(m.seed, m.revision, n)
-		if !slices.Contains(shown, m.signature(seed)) {
-			break
+	original := m.signature(m.seed)
+	previous, seed := original, m.seed
+	for revision := 1; revision <= m.revision; revision++ {
+		var shown string
+		// Some templates have few variants; then an old one may come back.
+		for n := range 20 {
+			seed = retrySeed(m.seed, revision, n)
+			if shown = m.signature(seed); shown != original && shown != previous {
+				break
+			}
 		}
+		previous = shown
 	}
 	return seed
 }
@@ -136,9 +141,13 @@ func (s *Service) listMistakes(ctx context.Context, student, locale, tz string, 
 	pageArgs := append([]any{}, baseArgs...)
 	nextArg := 7
 	if q.After != "" {
-		pageFilter += ` AND (last_attempt_at,id) < (SELECT last_attempt_at,id FROM practice_mistakes WHERE student_id=$1 AND id=$7::uuid)`
-		pageArgs = append(pageArgs, q.After)
-		nextArg = 8
+		var afterTime *time.Time
+		if !q.AfterTime.IsZero() {
+			afterTime = &q.AfterTime
+		}
+		pageFilter += ` AND (last_attempt_at,id) < (COALESCE($8::timestamptz,(SELECT last_attempt_at FROM practice_mistakes WHERE student_id=$1 AND id=$7::uuid)),$7::uuid)`
+		pageArgs = append(pageArgs, q.After, afterTime)
+		nextArg = 9
 	}
 	offset := (q.Page - 1) * q.Limit
 	if q.After != "" {
@@ -146,7 +155,7 @@ func (s *Service) listMistakes(ctx context.Context, student, locale, tz string, 
 	}
 	query := `SELECT id::text,source,topic,status,wrong_count,last_attempt_at,
  revision,streak,template_code,generator_version,seed,curated_snapshot` + pageFilter +
-		` ORDER BY last_attempt_at DESC,id DESC LIMIT $` + string(rune('0'+nextArg)) + ` OFFSET $` + string(rune('0'+nextArg+1))
+		fmt.Sprintf(` ORDER BY last_attempt_at DESC,id DESC LIMIT $%d OFFSET $%d`, nextArg, nextArg+1)
 	pageArgs = append(pageArgs, q.Limit, offset)
 	rows, err := s.pool.Query(ctx, query, pageArgs...)
 	if err != nil {

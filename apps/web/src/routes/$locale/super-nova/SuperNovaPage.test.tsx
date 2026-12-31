@@ -677,6 +677,23 @@ it("counts what is typed when the 10 seconds of a Super Warp question end", asyn
   }
 });
 
+it.each([
+  ["its own 10 seconds", 120, 10],
+  ["the two minutes", 5, 5],
+])("leaves a half-filled last question open when %s end", async (_, durationSec, wait) => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const finish = mockFinish({ score: 0 });
+    const split = numeric("Split 41", [{ key: "tens" }, { key: "ones" }]);
+    const container = await startWarp([split], 3, durationSec);
+    await fill(box(container), "4");
+    await passSeconds(wait);
+    expect(finish).toHaveBeenCalledWith("warp-1", {}, "en");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("keeps late keys of the question that ran out away from the next one", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   try {

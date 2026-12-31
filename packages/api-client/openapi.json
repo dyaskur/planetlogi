@@ -18448,11 +18448,24 @@
             }
           },
           {
+            "description": "ID of the last mistake of the previous page",
             "explode": false,
             "in": "query",
             "name": "after",
             "schema": {
+              "description": "ID of the last mistake of the previous page",
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "lastAttemptAt of that mistake, as it was listed",
+            "explode": false,
+            "in": "query",
+            "name": "afterTime",
+            "schema": {
+              "description": "lastAttemptAt of that mistake, as it was listed",
+              "format": "date-time",
               "type": "string"
             }
           },

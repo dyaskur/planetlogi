@@ -2433,7 +2433,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
     getMistakes(locale: string, filters: {
       grade?: number; topic?: string; source?: Mistake["source"];
-      status?: Mistake["status"]; page?: number; limit?: number; after?: string;
+      status?: Mistake["status"]; page?: number; limit?: number; after?: string; afterTime?: string;
     } = {}) {
       const query = new URLSearchParams({ locale });
       for (const [key, value] of Object.entries(filters)) {

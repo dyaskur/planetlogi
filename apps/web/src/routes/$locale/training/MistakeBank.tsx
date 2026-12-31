@@ -33,13 +33,13 @@ export function MistakeBank({ locale }: { locale: Locale }) {
     mutationFn: async () => {
       // Snapshot before grading changes the sort order and open count.
       const items = new Map<string, Mistake>();
-      let after: string | undefined;
+      let last: Mistake | undefined;
       for (;;) {
-        const batch = await apiClient.getMistakes(locale, { status: "open", after, limit: 50 });
+        const batch = await apiClient.getMistakes(locale, { status: "open", after: last?.id, afterTime: last?.lastAttemptAt, limit: 50 });
         for (const item of batch.items) items.set(item.id, item);
         if (batch.items.length < 50) break;
-        after = batch.items.at(-1)?.id;
-        if (!after) break;
+        last = batch.items.at(-1);
+        if (!last) break;
       }
       return Array.from(items.values()).filter((item) => item.due !== false);
     },

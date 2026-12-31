@@ -10782,7 +10782,10 @@ export interface operations {
         parameters: {
             query?: {
                 locale?: string;
+                /** @description ID of the last mistake of the previous page */
                 after?: string;
+                /** @description lastAttemptAt of that mistake, as it was listed */
+                afterTime?: string;
                 grade?: number;
                 topic?: string;
                 source?: "training" | "daily-orbit" | "assignments" | "academy" | "super-warp" | "star-duels" | "astro-quiz";

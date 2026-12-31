@@ -15,6 +15,7 @@ import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient, useAccountScope } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 import {
+  changeDrillClock,
   forgetDrill,
   nextDrillQuestion,
   pauseOnLeave,
@@ -186,7 +187,7 @@ export function SpeedDrillView({
   });
 
   const pauseMutation = useMutation({
-    mutationFn: () => apiClient.pauseSpeedDrill(drill!.drillId, locale),
+    mutationFn: () => changeDrillClock(apiClient.pauseSpeedDrill(drill!.drillId, locale)),
     onSuccess: (updated) => {
       setErrorMsg(null);
       setDrill(updated);
@@ -204,7 +205,7 @@ export function SpeedDrillView({
   });
 
   const resumeMutation = useMutation({
-    mutationFn: () => apiClient.resumeSpeedDrill(drill!.drillId, locale),
+    mutationFn: () => changeDrillClock(apiClient.resumeSpeedDrill(drill!.drillId, locale)),
     onSuccess: (updated) => {
       setErrorMsg(null);
       setDrill(updated);

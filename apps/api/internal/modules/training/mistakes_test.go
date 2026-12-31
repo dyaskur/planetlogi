@@ -255,7 +255,12 @@ VALUES ($1,'star-duels','hidden',$2,1,$3,1,'test-pagination','num-add-within-20'
 	if err != nil {
 		t.Fatal(err)
 	}
-	next, err := s.listMistakes(ctx, student, "en", "UTC", &mistakeQuery{Status: "open", Topic: "test-pagination", Page: 2, Limit: 50, After: first.Items[49].ID})
+	// Another tab retries the last one on the page, which moves it to the top.
+	last := first.Items[49]
+	if _, err := pool.Exec(ctx, "UPDATE practice_mistakes SET last_attempt_at=now()+interval '2 hours' WHERE id=$1", last.ID); err != nil {
+		t.Fatal(err)
+	}
+	next, err := s.listMistakes(ctx, student, "en", "UTC", &mistakeQuery{Status: "open", Topic: "test-pagination", Page: 2, Limit: 50, After: last.ID, AfterTime: last.LastAttemptAt})
 	if err != nil || len(next.Items) != 1 || next.Total != 50 {
 		t.Fatalf("next page: len=%d total=%d err=%v", len(next.Items), next.Total, err)
 	}
@@ -296,7 +301,8 @@ func TestRetryNumbersAreNewAndRepeatable(t *testing.T) {
 		if !ok || first.Question.Seed != 4711 {
 			t.Fatalf("%s: the first try is another question", meta.Code)
 		}
-		for row.revision = 1; row.revision <= 3; row.revision++ {
+		previous := row.signature(4711)
+		for row.revision = 1; row.revision <= 12; row.revision++ {
 			en, okEN := row.problem("en")
 			id, okID := row.problem("id")
 			if !okEN || !okID || en.Question.Seed != id.Question.Seed {
@@ -305,6 +311,11 @@ func TestRetryNumbersAreNewAndRepeatable(t *testing.T) {
 			if row.signature(en.Question.Seed) == row.signature(4711) {
 				t.Errorf("%s revision %d repeats the original question", meta.Code, row.revision)
 			}
+			shown := row.signature(en.Question.Seed)
+			if shown == previous {
+				t.Errorf("%s revision %d repeats the question before it", meta.Code, row.revision)
+			}
+			previous = shown
 		}
 	}
 }
