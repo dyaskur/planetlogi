@@ -652,12 +652,14 @@ describe.each([
     not15: "Is 15 on the red track?", earlier: "Is there an earlier time?", tooFar: "Red is at 24, but blue is only at 0", stepBack: "Red jumped past blue",
     empty: "Type a number first", zero: "Zero is when they started", added: "14 is 4 plus 10", tens: "Try each purple flash", notPurple: "but does purple?", notGreen: "but does green?",
     neither: "Neither crystal flashes at 15", tooSoon: "purple hasn't flashed again yet", lcm: "LCM of 4 and 10 = 20", practice: "Go to practice", replay: "Watch again", seek: "Jump to another part",
+    crystal: "tiny crystal", timer: "timer",
   },
   {
     locale: "id" as const, turn: "Giliranmu!", s15: "15 detik", s18: "18 detik", s54: "54 detik", red: "Merah", blue: "Biru",
     forward: "lompat maju", back: "lompat mundur", redTrack: "Jalur Merah, lompat 6", blueTrack: "Jalur Biru, lompat 9", open: "Buka pintu", del: "Hapus",
     not15: "Apakah 15 ada di jalur merah?", earlier: "Adakah waktu yang lebih awal?", tooFar: "Merah di 24, tapi biru baru di 0", stepBack: "Merah melompati biru",
     empty: "Ketik angkanya dulu", zero: "Nol itu saat keduanya mulai", added: "14 itu 4 tambah 10", tens: "Coba setiap kali ungu menyala", notPurple: "tapi apakah ungu juga?", notGreen: "tapi apakah hijau juga?",
+    crystal: "kristal kecil", timer: "pengatur waktu",
     neither: "Tidak ada kristal yang menyala di 15", tooSoon: "ungu belum menyala lagi", lcm: "KPK dari 4 dan 10 = 20", practice: "Lanjut ke latihan", replay: "Tonton lagi", seek: "Pindah ke bagian lain",
   },
 ])("twin crystals movie ($locale)", (copy) => {
@@ -765,6 +767,33 @@ describe.each([
     expect(movie.container.textContent).toContain(copy.turn);
     expect(track(copy.redTrack)).toBe("0");
     expect(track(copy.blueTrack)).toBe("0");
+  });
+
+  it("lights each shape on the door with its crystal, and explains real lights at the end", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    const lit = () => ["red", "blue"].filter((name) => movie.container.querySelector(`[data-door-shape=${name}]`)?.getAttribute("data-lit") === "true").join("+");
+    const seen: string[] = [];
+    for (let i = 0; i < 300 && !movie.container.textContent!.includes(copy.turn); i++) {
+      await movie.run(0.2);
+      if (seen[seen.length - 1] !== lit()) seen.push(lit());
+    }
+    // Together at zero, one by one while Ali tells the speeds, then red at 6 and blue at 9.
+    expect(seen.filter(Boolean)).toEqual(["red+blue", "red", "blue", "red", "blue"]);
+
+    await movie.press(copy.s18);
+    await movie.run(60);
+    for (let i = 0; i < 3; i++) await movie.press(`${copy.red}: ${copy.forward} 6`);
+    for (let i = 0; i < 2; i++) await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    await movie.run(1.2);
+    expect(lit()).toBe("red+blue");
+    await movie.run(60);
+    await tryDoor("20");
+    let science = "";
+    for (let i = 0; i < 200 && !science.includes(copy.timer); i++) {
+      await movie.run(0.3);
+      if (movie.subtitle().includes("LED")) science = stage();
+    }
+    expect(science).toContain(copy.crystal);
   });
 
   it("explains how to go back when red passes the shared number", async () => {

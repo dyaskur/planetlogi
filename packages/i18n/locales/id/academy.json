@@ -338,6 +338,12 @@
         "notGreen": "Ungu menyala di {{value}}, tapi apakah hijau juga? Hitung empat-empat!",
         "neither": "Tidak ada kristal yang menyala di {{value}}. Hitung sepuluh-sepuluh, lalu periksa di jalur hijau!"
       },
+      "led": {
+        "power": "listrik",
+        "timer": "pengatur waktu",
+        "light": "lampu LED",
+        "crystal": "kristal kecil"
+      },
       "lcm": "KPK",
       "lcmName": "Kelipatan persekutuan terkecil (KPK)",
       "lcmOf": "KPK dari {{a}} dan {{b}} = {{value}}"

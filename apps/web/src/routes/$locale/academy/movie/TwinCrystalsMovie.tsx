@@ -7,7 +7,7 @@ import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, HintHand, TAP_SLOP } from "./props";
 import { AliActor, cameraAt, GROUND, localPoint, PALETTES, sceneClock, SpaceStage, type CameraShot, type QuizState } from "./stage";
 import { backOut, clamp01, easeInOut, lerp, ramp, type MovieCue } from "./timeline";
-import { Budi, Cave, CaveDoor, GEMS, GOLD, INK, LANE_Y, Stone, TRACK_END, Tracks, trackX, WallCrystal, type BudiPose, type Gem } from "./twinCrystalsArt";
+import { Budi, Cable, Cave, CaveDoor, GEMS, GOLD, INK, LANE_Y, LedCircuit, Stone, TRACK_END, Tracks, trackX, WallCrystal, type BudiPose, type Gem } from "./twinCrystalsArt";
 
 /** 15 comes from adding 6 and 9, and 54 from multiplying them. */
 const CHOICES = [15, 18, 54];
@@ -18,13 +18,15 @@ const OPEN_FLASH = 0.7;
 const RUN_FROM = 1;
 const RUN_TIME = 5;
 const SECOND_FLASH = RUN_FROM + RUN_TIME;
+/** When the electricity reaches the LED. */
+const LED_ON = 4;
 
 const CUES: MovieCue[] = [
   {
     id: "hello",
     say: {
       en: "Hi, it's Ali! Budi and I are exploring a crystal cave on Planet Crystalia.",
-      id: "Halo, ini Ali! Aku dan Budi sedang menjelajahi gua kristal di Planet Kristalia.",
+      id: "Halo, ini Ali! Aku dan Budi menjelajahi gua kristal di Planet Kristalia.",
     },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },
@@ -39,10 +41,17 @@ const CUES: MovieCue[] = [
   {
     id: "rule",
     say: {
-      en: "Look, two crystals by the door! It opens only when they flash together.",
-      id: "Lihat, ada dua kristal di dekat pintu! Pintu terbuka hanya saat keduanya menyala bersama.",
+      en: "Look, an old explorers' lock! When a crystal flashes, its shape on the door lights up.",
+      id: "Lihat, kunci penjelajah kuno! Saat kristal menyala, bentuknya di pintu ikut menyala.",
     },
     sfx: [{ at: 0.4, kind: "idea" }],
+  },
+  {
+    id: "lock",
+    say: {
+      en: "The door opens only when both shapes light up together.",
+      id: "Pintu terbuka hanya saat kedua bentuk menyala bersama.",
+    },
   },
   {
     id: "zero",
@@ -187,6 +196,22 @@ const CUES: MovieCue[] = [
     sfx: [{ at: 0.3, kind: "pop" }, { at: 2.7, kind: "pop", step: 4 }],
   },
   {
+    id: "real",
+    say: {
+      en: "Real crystals don't blink by themselves. But in an LED light, electricity makes a tiny crystal glow!",
+      id: "Kristal asli tidak berkedip sendiri. Tapi di lampu LED, listrik membuat kristal kecil menyala!",
+    },
+    sfx: [{ at: 0.2, kind: "idea" }, { at: LED_ON, kind: "pop" }],
+  },
+  {
+    id: "blink",
+    say: {
+      en: "Add a timer, and it can blink, just like a bike light!",
+      id: "Dengan pengatur waktu, lampunya berkedip, seperti lampu sepeda!",
+    },
+    sfx: [{ at: 0.3, kind: "pop", step: 5 }],
+  },
+  {
     id: "bye",
     say: {
       en: "So follow both tracks and look for the first match. Thanks for getting us out! Bye!",
@@ -199,6 +224,7 @@ const CUES: MovieCue[] = [
 const POSES: Record<string, AliPose> = {
   shut: { left: 70, right: 70, mood: "wow", look: { x: 1, y: 0 } },
   rule: { right: 140, look: { x: 0.8, y: -1 } },
+  lock: { right: 95, look: { x: 1, y: 0.2 } },
   zero: { left: 120, right: 120, mood: "wow", look: { x: 1, y: -0.4 } },
   speeds: { right: 130, look: { x: 0.8, y: -1 } },
   six: { right: 60, look: { x: 1, y: 0.8 } },
@@ -215,6 +241,8 @@ const POSES: Record<string, AliPose> = {
   light: { left: 150, right: 150, mood: "wow", look: { x: 0.6, y: -0.8 } },
   name: { right: 140, look: { x: 0.8, y: -1 } },
   recap: { right: 140, look: { x: 0.8, y: -1 } },
+  real: { right: 140, look: { x: 0.8, y: -1 } },
+  blink: { right: 140, look: { x: 0.8, y: -1 } },
 };
 
 const BUDI: Record<string, BudiPose> = {
@@ -227,6 +255,8 @@ const BUDI: Record<string, BudiPose> = {
   light: { left: 150, right: 150, mood: "wow" },
   name: { left: 130 },
   recap: { left: 130 },
+  real: { left: 130 },
+  blink: { left: 130, mood: "wow" },
   bye: { right: 150, mood: "wow" },
 };
 
@@ -430,6 +460,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     hello: [near, 200, 206 + lift],
     shut: rest,
     rule: [near, 200, 170 + lift],
+    lock: [near, 200, 190 + lift],
     speeds: rest,
   });
 
@@ -561,13 +592,16 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   // --- The clock above the door also shows what the learner types -----------
   const display = room > 0.5 ? (after("solved") ? String(Math.floor(clock2 + 0.001)) : turn === "door2" ? mine.typed || "?" : "0") : after("tracks") && !landed ? "?" : String(Math.floor(clock1 + 0.001));
   const board = since("name", 0.2, 0.6);
+  const science = now === "real" || now === "blink";
+  // One slow blink every 1.6 seconds. With reduced motion the light stays on.
+  const led = now === "blink" && !calm ? (at("blink") < 0.8 ? 1 : 0.5 + 0.5 * Math.cos(((at("blink") - 0.8) * Math.PI) / 0.8)) : since("real", LED_ON, 0.4);
 
   const rooms = [
     { gems: [GEMS.red, GEMS.blue], open: open1, x: -room * apart },
     { gems: [GEMS.green, GEMS.purple], open: open2, x: (1 - room) * apart },
   ] as const;
   const jump = Math.min(8, hop("open", 5) + hop("light", 5)) + (walking ? Math.abs(Math.sin(room * Math.PI * 4)) * 8 : 0);
-  const panel = after("bye") ? 1 - since("bye", 0, 0.4) : after("second") ? (after("light") && now === "light" ? 1 : since("second", 2.1, 0.5)) : since("speeds", 0.4, 0.5);
+  const panel = after("real") ? 1 - since("real", 0, 0.4) : after("second") ? (after("light") && now === "light" ? 1 : since("second", 2.1, 0.5)) : since("speeds", 0.4, 0.5);
 
   return (
     <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X} quake={quake}>
@@ -576,7 +610,12 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {rooms.map(({ gems, open, x }) =>
         Math.abs(x) < apart ? (
           <g key={gems[0].name} transform={`translate(${x} 0)`}>
-            <CaveDoor x={200} floor={GROUND} open={open} gems={gems} wall={wall} />
+            <g opacity={1 - board}>
+              {gems.map((gem, i) => (
+                <Cable key={gem.name} gem={gem} from={{ x: X(i === 0 ? 116 : 284), y: 100 }} to={{ x: i === 0 ? 142 : 258, y: 172 }} flash={flash[gem.name]} />
+              ))}
+            </g>
+            <CaveDoor x={200} floor={GROUND} open={open} gems={gems} flashes={[flash[gems[0].name], flash[gems[1].name]]} wall={wall} />
             <g opacity={1 - board}>
               {gems.map((gem, i) => (
                 <WallCrystal key={gem.name} gem={gem} x={X(i === 0 ? 116 : 284)} y={75} flash={flash[gem.name]} label={after("speeds") ? t("movie.twins.every", { step: gem.step }) : null} />
@@ -588,11 +627,11 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
 
       {after("zero") && board < 1 ? (
         <g transform={`translate(200 95) scale(${backOut(since("zero", 0.4, 0.4))})`} opacity={1 - board}>
-          <rect x="-27" y="-24" width="54" height="48" rx="10" fill={INK} stroke={GOLD} strokeWidth="3" />
+          <rect x="-29" y="-25" width="58" height="50" rx="10" fill={INK} stroke={GOLD} strokeWidth="3" />
           <text y="6" textAnchor="middle" fontSize="27" fontWeight="800" fill="#FFFFFF" role={turn === "door2" ? "status" : undefined}>
             {display}
           </text>
-          <text y="18" textAnchor="middle" fontSize="10.5" fontWeight="800" fill={GOLD}>
+          <text y="19" textAnchor="middle" fontSize="13" fontWeight="800" fill={GOLD}>
             {t("movie.twins.unit")}
           </text>
         </g>
@@ -635,10 +674,21 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {board > 0 ? (
         <g transform={`translate(200 ${68 - (1 - board) * 20})`} opacity={board}>
           <rect x="-184" y="-58" width="368" height="116" rx="18" fill={INK} stroke={GOLD} strokeWidth="3.5" />
-          <text y="-29" textAnchor="middle" fontSize="16" fontWeight="800" fill={GOLD}>
-            {t("movie.twins.lcmName")}
-          </text>
-          {(after("recap") ? [
+          {science ? null : (
+            <text y="-29" textAnchor="middle" fontSize="16" fontWeight="800" fill={GOLD}>
+              {t("movie.twins.lcmName")}
+            </text>
+          )}
+          {science ? (
+            <LedCircuit
+              glow={led}
+              timer={since("blink", 0.2, 0.5)}
+              wall={wall}
+              calm={calm}
+              labels={{ power: t("movie.twins.led.power"), timer: t("movie.twins.led.timer"), led: t("movie.twins.led.light"), crystal: t("movie.twins.led.crystal") }}
+            />
+          ) : null}
+          {(after("recap") && !science ? [
             { a: GEMS.red, b: GEMS.blue, value: FIRST_MATCH, k: since("recap", 0.2, 0.4) },
             { a: GEMS.green, b: GEMS.purple, value: SECOND_MATCH, k: since("recap", 2.6, 0.4) },
           ] : []).map(({ a, b, value, k }, i) => (

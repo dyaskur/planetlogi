@@ -338,6 +338,12 @@
         "notGreen": "Purple flashes at {{value}}, but does green? Count in fours!",
         "neither": "Neither crystal flashes at {{value}}. Count in tens, then check each number in fours!"
       },
+      "led": {
+        "power": "electricity",
+        "timer": "timer",
+        "light": "LED light",
+        "crystal": "tiny crystal"
+      },
       "lcm": "LCM",
       "lcmName": "Lowest common multiple (LCM)",
       "lcmOf": "LCM of {{a}} and {{b}} = {{value}}"

@@ -70,8 +70,22 @@ export function WallCrystal({ gem, x, y, flash, label }: { gem: Gem; x: number; 
   );
 }
 
-/** Round stone door on the cave floor. It rolls into the wall while `open` goes from 0 to 1. */
-export function CaveDoor({ x, floor, open, gems, wall }: { x: number; floor: number; open: number; gems: readonly [Gem, Gem]; wall: number }) {
+/** Cable from a wall crystal to the door frame. It carries the light of a flash. */
+export function Cable({ gem, from, to, flash }: { gem: Gem; from: { x: number; y: number }; to: { x: number; y: number }; flash: number }) {
+  const d = `M${from.x} ${from.y} Q${from.x} ${to.y} ${to.x} ${to.y}`;
+  return (
+    <g fill="none" strokeLinecap="round">
+      <path d={d} stroke="#23214F" strokeWidth="8" />
+      <path d={d} stroke={gem.fill} strokeOpacity={0.35 + 0.65 * flash} strokeWidth={3 + 2 * flash} />
+    </g>
+  );
+}
+
+/**
+ * Round stone door on the cave floor. It rolls into the wall while `open` goes from 0 to 1.
+ * Each shape on it lights up with its crystal: `flashes` runs from 0 (dark) to 1 (bright).
+ */
+export function CaveDoor({ x, floor, open, gems, flashes, wall }: { x: number; floor: number; open: number; gems: readonly [Gem, Gem]; flashes: readonly [number, number]; wall: number }) {
   const uid = useId().replace(/:/g, "");
   const r = 60;
   return (
@@ -108,11 +122,53 @@ export function CaveDoor({ x, floor, open, gems, wall }: { x: number; floor: num
           <circle r={r - 13} fill="none" stroke="#4F4B7C" strokeWidth="3" strokeDasharray="13 8" />
           <path d="M0 -38 V38" stroke="#4F4B7C" strokeWidth="3" />
           {gems.map((gem, i) => (
-            <path key={gem.name} d={gem.outline} transform={`translate(${i === 0 ? -23 : 23} 0) scale(.72)`} fill="#3A3763" stroke={gem.fill} strokeWidth="3" />
+            <g key={gem.name} data-door-shape={gem.name} data-lit={flashes[i]! > 0.05} transform={`translate(${i === 0 ? -23 : 23} 0) scale(${0.72 + 0.1 * flashes[i]!})`}>
+              <circle r="31" fill={gem.glow} opacity={0.45 * flashes[i]!} />
+              <path d={gem.outline} fill="#3A3763" stroke={gem.fill} strokeWidth="3" />
+              <path d={gem.outline} fill={gem.fill} stroke="#FFFFFF" strokeWidth="3" opacity={flashes[i]} />
+              <path d={gem.outline} transform="scale(.5)" fill="#FFFFFF" opacity={0.9 * flashes[i]!} />
+            </g>
           ))}
         </g>
       </g>
       <path d={`M${-r - 22} ${r + 4} H${r + 22}`} stroke="#23214F" strokeWidth="6" strokeLinecap="round" />
+    </g>
+  );
+}
+
+/** How a real light does it: electricity makes the tiny crystal in an LED glow, and a timer makes it blink. */
+export function LedCircuit({ glow, timer, wall, calm, labels }: { glow: number; timer: number; wall: number; calm: boolean; labels: { power: string; timer: string; led: string; crystal: string } }) {
+  const label = (x: number, text: string, opacity = 1) => (
+    <text x={x} y="49" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FFFFFF" opacity={opacity}>
+      {text}
+    </text>
+  );
+  return (
+    <g>
+      <path d="M-114 0 H42" stroke={GOLD} strokeOpacity={0.4 + 0.6 * glow} strokeWidth="4" />
+      <g transform="translate(-134 0)">
+        <rect x="-24" y="-15" width="44" height="30" rx="5" fill="#475569" stroke="#FFFFFF" strokeWidth="2" />
+        <rect x="20" y="-6" width="6" height="12" fill="#FFFFFF" />
+        <path d="M2 -11 L-9 3 H-2 L-5 11 L6 -3 H-1 Z" fill={GOLD} />
+      </g>
+      {label(-134, labels.power)}
+      <g opacity={timer}>
+        <circle cx="-46" r="20" fill={INK} stroke="#FFFFFF" strokeWidth="3" />
+        <path d="M0 0 V-13" transform={`translate(-46 0) rotate(${calm ? 60 : (wall * 180) % 360})`} stroke={GOLD} strokeWidth="4" strokeLinecap="round" />
+        <circle cx="-46" r="3" fill={GOLD} />
+      </g>
+      {label(-46, labels.timer, timer)}
+      <g transform="translate(52 0)">
+        <circle r="31" fill="#F87171" opacity={0.4 * glow} />
+        <path d="M-16 18 V-6 A16 16 0 0 1 16 -6 V18 Z" fill="#F87171" fillOpacity={0.3 + 0.35 * glow} stroke="#FFFFFF" strokeWidth="2.5" />
+        <rect x="-20" y="18" width="40" height="6" rx="2" fill="#CBD5E1" />
+        <path d="M0 -5 L7 2 L0 9 L-7 2 Z" fill={glow > 0.5 ? "#FFFFFF" : "#FCA5A5"} stroke={INK} strokeWidth="1.5" />
+      </g>
+      {label(52, labels.led)}
+      <path d="M62 2 H90" stroke="#FFFFFF" strokeWidth="2" />
+      <text x="94" y="7" fontSize="14" fontWeight="800" fill={GOLD}>
+        {labels.crystal}
+      </text>
     </g>
   );
 }
