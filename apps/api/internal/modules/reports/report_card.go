@@ -998,7 +998,7 @@ func RenderClassProgressCSV(card ClassReportCard) ([]byte, error) {
 		"Date", "School", "Class", "Grade", "Academic Year",
 		"Student (Masked)", "Student Grade", "Status", "Star Points",
 		"Current Streak (days)", "Weekly Active Days (/7)", "Attempted Skills",
-		"Mastery Skills", "Competent Skills", "Beginning Skills", "Average Mastery %",
+		"Mastery Skills", "Competent Skills", "Beginning Skills", "Right Answers %",
 	}
 	activeLabel, alumniLabel := "Active", "Alumni"
 	if card.Locale == "id" {
@@ -1006,7 +1006,7 @@ func RenderClassProgressCSV(card ClassReportCard) ([]byte, error) {
 			"Tanggal", "Sekolah", "Kelas", "Tingkat", "Tahun Ajaran",
 			"Siswa (Tersamar)", "Tingkat Siswa", "Status", "Poin Bintang",
 			"Runtutan Saat Ini (hari)", "Hari Aktif Mingguan (/7)", "Keterampilan Dicoba",
-			"Keterampilan Mahir", "Keterampilan Cakap", "Keterampilan Pemula", "Rata-rata Penguasaan %",
+			"Keterampilan Mahir", "Keterampilan Cakap", "Keterampilan Pemula", "Jawaban Benar %",
 		}
 		activeLabel, alumniLabel = "Aktif", "Alumni"
 	}

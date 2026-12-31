@@ -79,10 +79,10 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
       ) : null}
       {showcaseQuery.isPending || (needBuddyStatus && (buddyQuery.isPending || accountQuery.isLoading)) ? (
         <GalaxyCard className="py-10 text-center text-slate-300">{t("showcase.loading")}</GalaxyCard>
-      ) : showcaseQuery.isError || (needBuddyStatus && buddyQuery.isError) ? (
+      ) : showcaseQuery.isError || (needBuddyStatus && (buddyQuery.isError || accountQuery.isError)) ? (
         <GalaxyCard className="py-10 text-center text-slate-300" role="alert">
           <p>{t("showcase.error")}</p>
-          <button className="min-h-11 px-4 underline" onClick={() => { void showcaseQuery.refetch(); if (needBuddyStatus) void buddyQuery.refetch(); }}>{t("showcase.retry")}</button>
+          <button className="min-h-11 px-4 underline" onClick={() => { void showcaseQuery.refetch(); if (needBuddyStatus) { void buddyQuery.refetch(); void accountQuery.refetch(); } }}>{t("showcase.retry")}</button>
         </GalaxyCard>
       ) : entries.length === 0 ? (
         <GalaxyCard className="py-10 text-center text-slate-300">

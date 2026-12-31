@@ -13,20 +13,28 @@ export function useDialogFocus({
   dialogRef,
   onEscape,
   focusFirst = false,
+  content,
+  focusAfterClose,
 }: {
   open: boolean;
   dialogRef: RefObject<HTMLElement | null>;
   onEscape: () => void;
   /** Start on the first control. By default the dialog itself gets the focus, so a text field doesn't open the keyboard of a tablet. */
   focusFirst?: boolean;
+  /** What the dialog shows. The focus starts again when it changes, because the pressed button is gone. */
+  content?: string;
+  /** Gets the focus when the control that opened the dialog no longer exists. */
+  focusAfterClose?: () => HTMLElement | null;
 }) {
   const sessionExpired = useAuthStore((s) => s.sessionExpired);
   const openerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
   const onEscapeRef = useRef(onEscape);
+  const focusAfterCloseRef = useRef(focusAfterClose);
   useEffect(() => {
     onEscapeRef.current = onEscape;
-  }, [onEscape]);
+    focusAfterCloseRef.current = focusAfterClose;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -47,9 +55,8 @@ export function useDialogFocus({
       wasOpenRef.current = false;
       const opener = openerRef.current;
       openerRef.current = null;
-      if (!useAuthStore.getState().sessionExpired && opener && opener.isConnected) {
-        opener.focus();
-      }
+      if (useAuthStore.getState().sessionExpired || !opener) return;
+      (opener.isConnected ? opener : focusAfterCloseRef.current?.())?.focus();
     };
   }, [open, dialogRef]);
 
@@ -84,5 +91,5 @@ export function useDialogFocus({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, sessionExpired, dialogRef, focusFirst]);
+  }, [open, sessionExpired, dialogRef, focusFirst, content]);
 }

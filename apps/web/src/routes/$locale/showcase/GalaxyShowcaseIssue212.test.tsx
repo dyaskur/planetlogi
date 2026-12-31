@@ -77,3 +77,16 @@ it.each(["en", "id"] as const)("shows a separate empty grade message for a saved
   expect(container.textContent).not.toContain(resources[locale].stories.showcase.missingBuddy);
   expect(container.textContent).not.toContain(resources[locale].stories.showcase.earnHint);
 });
+
+it("offers a retry when the current Star Points can't be loaded", async () => {
+  vi.spyOn(apiClient, "getGalaxyShowcase").mockResolvedValue({ entries: [] });
+  vi.spyOn(apiClient, "getCustomizationOptions").mockResolvedValue({ buddySaved: true } as Awaited<ReturnType<typeof apiClient.getCustomizationOptions>>);
+  const me = vi.spyOn(apiClient, "me").mockRejectedValueOnce(new Error("offline"));
+  signIn(0);
+  const container = await renderPage("id");
+  const text = resources.id.stories.showcase;
+  await vi.waitFor(() => expect(container.querySelector('[role="alert"]')?.textContent).toContain(text.error));
+  me.mockResolvedValue({ user: { totalSp: 0 } } as Awaited<ReturnType<typeof apiClient.me>>);
+  await act(async () => container.querySelector<HTMLButtonElement>('[role="alert"] button')!.click());
+  await vi.waitFor(() => expect(container.textContent).toContain(text.earnHint));
+});

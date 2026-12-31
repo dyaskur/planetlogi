@@ -261,6 +261,9 @@ export function StudentReportCardPrintPage({
                         })}
                       </p>
                     </>
+                  ) : card.hasOverall === undefined ? (
+                    // An API from before #304 doesn't say how much was answered.
+                    <p className="text-2xl font-extrabold">–</p>
                   ) : (
                     <p className="text-xs font-semibold text-slate-800">
                       {t("reports:studentCard.notEnoughData")}{" "}

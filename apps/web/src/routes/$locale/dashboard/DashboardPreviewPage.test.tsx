@@ -118,22 +118,24 @@ describe("profile check", () => {
     };
   }
 
+  const LATER = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+
   it("welcomes a new student once and stores \"later\" with the account", async () => {
     const postpone = vi
       .spyOn(apiClient, "postponeProfileCheck")
-      .mockResolvedValue({ profileCheckLaterUntil: "2027-01-14T00:00:00Z" });
+      .mockResolvedValue({ profileCheckLaterUntil: LATER });
     const page = await open({});
     expect(page.windowTitle()).toBe("Selamat bergabung, Raka!");
     await page.press(text.dismiss);
     expect(page.windowTitle()).toBeUndefined();
     expect(postpone).toHaveBeenCalledTimes(1);
     await vi.waitFor(() =>
-      expect(useAuthStore.getState().user?.profileCheckLaterUntil).toBe("2027-01-14T00:00:00Z")
+      expect(useAuthStore.getState().user?.profileCheckLaterUntil).toBe(LATER)
     );
   });
 
   it("stays closed on another device after \"later\"", async () => {
-    const page = await open({ profileCheckLaterUntil: "2027-01-14T00:00:00Z" });
+    const page = await open({ profileCheckLaterUntil: LATER });
     expect(page.windowTitle()).toBeUndefined();
     expect(page.card()).toBeNull();
   });
@@ -168,6 +170,51 @@ describe("profile check", () => {
     await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, cancelable: true })));
     expect(dialog.contains(document.activeElement)).toBe(true);
     expect(document.activeElement).not.toBe(dialog);
+  });
+
+  it("doesn't undo a logout when the answer to \"later\" comes late", async () => {
+    let answer!: (value: { profileCheckLaterUntil: string }) => void;
+    let loggedOut!: () => void;
+    vi.spyOn(apiClient, "postponeProfileCheck").mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    vi.spyOn(apiClient, "logout").mockReturnValue(new Promise((resolve) => { loggedOut = () => resolve({ ok: true } as never); }));
+    const page = await open({ id: "student-logout", totalSp: 5 });
+    await page.press(text.dismiss);
+    await act(async () => {
+      const logout = useAuthStore.getState().logout();
+      answer({ profileCheckLaterUntil: LATER });
+      await Promise.resolve();
+      loggedOut();
+      expect(await logout).toBe(true);
+    });
+    expect(useAuthStore.getState().user).toBeNull();
+  });
+
+  it("follows the date of the server on this device", async () => {
+    const inThreeDays = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();
+    vi.spyOn(apiClient, "postponeProfileCheck").mockResolvedValue({ profileCheckLaterUntil: inThreeDays });
+    const page = await open({ id: "student-three-days", totalSp: 5 });
+    await page.press(text.dismiss);
+    await vi.waitFor(() => expect(useAuthStore.getState().user?.profileCheckLaterUntil).toBe(inThreeDays));
+    vi.spyOn(Date, "now").mockReturnValue(new Date().getTime() + 4 * 24 * 60 * 60 * 1000);
+    await act(async () => useAuthStore.setState((s) => ({ user: { ...s.user!, profileCheckLaterUntil: undefined } })));
+    expect(page.card()).not.toBeNull();
+  });
+
+  it("keeps the saved profile and the focus when Escape closes the tour", async () => {
+    const page = await open({ id: "student-tour", totalSp: 5 });
+    const postpone = vi.spyOn(apiClient, "postponeProfileCheck");
+    vi.spyOn(apiClient, "confirmProfileCheck").mockResolvedValue({ studentId: "student-tour", schoolName: "", schoolManaged: false, grade: 4, preferredLocale: "id", activeCurricula: ["SINGAPORE_MOE"], profileCheckedAt: "2026-12-31T00:00:00Z" } as Awaited<ReturnType<typeof apiClient.confirmProfileCheck>>);
+    Array.from(page.container.querySelectorAll("button")).find((b) => b.textContent === text.cardAction)!.focus();
+    await page.press(text.cardAction);
+    await page.press(text.confirmAndTour);
+    const dialog = page.container.querySelector('[role="dialog"]');
+    await vi.waitFor(() => expect(dialog?.textContent).toContain(text.tourNext));
+    expect(document.activeElement).toBe(dialog);
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(postpone).not.toHaveBeenCalled();
+    expect(useAuthStore.getState().user?.grade).toBe(4);
+    expect(page.container.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement?.getAttribute("role")).toBe("tab");
   });
 
   it("asks nothing when the profile was checked", async () => {

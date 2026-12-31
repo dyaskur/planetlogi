@@ -265,15 +265,15 @@ func defaultPlans(locale string) []PlanTier {
 		{
 			Code:           PlanGalaxyPremiumMonthly,
 			Name:           mathengine.LocaleText{EN: "Galaxy Premium Monthly", ID: "Galaxy Premium Bulanan"}.For(locale),
-			Tagline:        mathengine.LocaleText{EN: "Full Space Academy, HOTS Wheel, AstroQuiz & Brain Galaxy", ID: "Akses penuh Space Academy, Roda HOTS, AstroQuiz & Galaksi Otak"}.For(locale),
+			Tagline:        mathengine.LocaleText{EN: "Full Space Academy, HOTS Wheel, AstroQuiz & Brain Galaxy", ID: "Akses penuh Akademi Antariksa, Roda HOTS, AstroQuiz & Galaksi Otak"}.For(locale),
 			PriceIDR:       99000,
 			PriceUSD:       9.99,
 			BillingCycle:   "MONTHLY",
 			PaymentMethods: []string{"QRIS", "VIRTUAL_ACCOUNT", "EWALLET_ID", "STRIPE_CARD"},
 			Features: []string{
 				mathengine.LocaleText{EN: "All 6 Curricula + HOTS Problem Solving Wheel", ID: "Semua 6 Kurikulum + Roda Pemecahan Masalah HOTS"}.For(locale),
-				mathengine.LocaleText{EN: "Unlimited Space Academy & Printable AstroQuiz", ID: "Space Academy & AstroQuiz Cetak tanpa batas"}.For(locale),
-				mathengine.LocaleText{EN: "Brain Galaxy 08:00–20:00 (25-min healthy cap)", ID: "Galaksi Otak 08:00–20:00 (batas sehat 25 menit)"}.For(locale),
+				mathengine.LocaleText{EN: "Unlimited Space Academy & Printable AstroQuiz", ID: "Akademi Antariksa & AstroQuiz Cetak tanpa batas"}.For(locale),
+				mathengine.LocaleText{EN: "Brain Galaxy 08:00–20:00 (25-min healthy cap)", ID: "Galaksi Otak 08.00–20.00 (batas sehat 25 menit)"}.For(locale),
 			},
 		},
 		{

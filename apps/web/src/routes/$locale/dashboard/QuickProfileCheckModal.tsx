@@ -57,12 +57,13 @@ export function isQuickCheckDismissed(accountId: string): boolean {
   }
 }
 
-export function markQuickCheckDismissed(accountId: string): void {
+/** Without a date from the server, "later" counts 14 days from now. */
+export function markQuickCheckDismissed(accountId: string, until?: string): void {
   if (typeof window === "undefined" || !accountId) return;
   try {
     window.localStorage.setItem(
       quickCheckStorageKey(accountId),
-      new Date(Date.now() + QUICK_CHECK_LATER_MS).toISOString()
+      until ?? new Date(Date.now() + QUICK_CHECK_LATER_MS).toISOString()
     );
   } catch {
     // Ignore storage errors (private browsing / quota).
@@ -77,6 +78,8 @@ export interface QuickProfileCheckModalProps {
   returning?: boolean;
   onDismiss: () => void;
   onConfirmed: (res: ProfileCheckResponse) => void;
+  /** Gets the focus when the button that opened the window is gone. */
+  focusAfterClose?: () => HTMLElement | null;
 }
 
 export function QuickProfileCheckModal({
@@ -86,6 +89,7 @@ export function QuickProfileCheckModal({
   returning = false,
   onDismiss,
   onConfirmed,
+  focusAfterClose,
 }: QuickProfileCheckModalProps) {
   const { t, i18n } = useTranslation("dashboard");
 
@@ -118,7 +122,13 @@ export function QuickProfileCheckModal({
     onDismiss();
   }, [onDismiss]);
 
-  useDialogFocus({ open, dialogRef, onEscape: handleClose });
+  // In the tour the profile is already saved, so leaving it must not count as "later".
+  const handleEscape = () => {
+    if (saving) return;
+    if (confirmedResponse) onConfirmed(confirmedResponse);
+    else handleClose();
+  };
+  useDialogFocus({ open, dialogRef, onEscape: handleEscape, content: mode, focusAfterClose });
 
   if (!open) return null;
 
