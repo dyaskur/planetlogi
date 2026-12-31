@@ -1,0 +1,125 @@
+apps/api/db/migrations/202612310201_mistake_bank_games.sql
+  s_839ca929aabe7a::t_eeb0a50810a4d2 1-12
+apps/api/internal/mathengine/review.go
+  s_839ca929aabe7a::t_7b72d73adaf3bb 1-26
+apps/api/internal/modules/astroquiz/mistakes_test.go
+  s_839ca929aabe7a::t_3ec8dffe31b63c 1-74
+apps/api/internal/modules/astroquiz/service.go
+  s_839ca929aabe7a::t_49e251f9a1d891 16,20,717,720-732,760,793-809
+apps/api/internal/modules/billing/privacy.go
+  s_839ca929aabe7a::t_2967eb17821473 862
+apps/api/internal/modules/mistakes/capture.go
+  s_839ca929aabe7a::t_ae0047381ac4d4 11,22-29,35-37
+apps/api/internal/modules/mistakes/games.go
+  s_839ca929aabe7a::t_a61fd2c39edc36 1-68
+apps/api/internal/modules/social/matching.go
+  s_839ca929aabe7a::t_020179d476e4e8 103,153-154
+apps/api/internal/modules/social/review.go
+  s_15d67789bc3474::t_9091d11aa6fb11 1-152
+apps/api/internal/modules/social/review_test.go
+  s_839ca929aabe7a::t_06ad2ba102becf 1-147
+apps/api/internal/modules/social/service.go
+  s_15d67789bc3474::t_b5793e23a32303 11,28,138-140,217-219,257,470-472,806,986-988,1006-1007,1266,1370,1404-1406,1448,2148-2155,2171-2194
+apps/api/internal/modules/social/variety_test.go
+  s_839ca929aabe7a::t_7c26d8b569696e 14-15,23,46
+apps/api/internal/modules/supernova/service.go
+  s_839ca929aabe7a::t_31933d37036598 18,23,137-153,223-231,341-342,371,398,1080,1120,1131-1132,1161-1170,1210-1216,1526,1542-1547
+apps/api/internal/modules/supernova/warp_mistakes_test.go
+  s_839ca929aabe7a::t_466da7867735f8 1-63
+apps/api/internal/modules/supernova/warp_review.go
+  s_839ca929aabe7a::t_6bee26abc012eb 1-50
+apps/api/internal/modules/training/features.go
+  s_15d67789bc3474::t_d786a69af3a071 985-1024
+apps/api/internal/modules/training/mistakes.go
+  s_839ca929aabe7a::t_6e362f734d5501 7-8,10,18-19,32,47,59-80,83-128,130,132,134,137,139,141,149,158,160,163-164,167,169,172,185-187,189,192-194,201,204-207,210,221,223,231-234,242,245,248,251,253,256,260,274,278
+apps/api/internal/modules/training/mistakes_test.go
+  s_839ca929aabe7a::t_6d5467f05a92bd 6,12,86,115,118-137,140,143-144,147,150-179,181-186,189,191,196,226,231,239-247,251-253,258,272,291-335
+apps/api/internal/modules/training/service.go
+  s_15d67789bc3474::t_7785b12247ff47 1934-1956
+apps/web/src/components/question-player/AnswerReview.tsx
+  s_839ca929aabe7a::t_6607bf2e690aa2 1-91
+apps/web/src/components/question-player/quickGames.test.tsx
+  s_839ca929aabe7a::t_fabe793722e8ba 14,33,231
+apps/web/src/routes/$locale/astro-quiz/AstroQuizPage.test.tsx
+  s_839ca929aabe7a::t_2a998bd8aea86a 47,52,55,301-304,310-324,524,549,707,724
+apps/web/src/routes/$locale/astro-quiz/AstroQuizPage.tsx
+  s_839ca929aabe7a::t_d3974b429ac2a7 8,545,547-548,897-903,918-919,921
+apps/web/src/routes/$locale/astro-quiz/AstroQuizPrintPage.test.tsx
+  s_839ca929aabe7a::t_0506fefbd7316f 110-133
+apps/web/src/routes/$locale/astro-quiz/AstroQuizPrintPage.tsx
+  s_839ca929aabe7a::t_01b9dc189cfe58 92-93,99,105-113,131
+apps/web/src/routes/$locale/star-duels/StarDuelsPage.test.tsx
+  s_839ca929aabe7a::t_72fa86a09808b3 26,352-388
+apps/web/src/routes/$locale/star-duels/StarDuelsPage.tsx
+  s_839ca929aabe7a::t_0b400c5c7618e3 12,154-161,207-213,527-540
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.test.tsx
+  s_839ca929aabe7a::t_200399c4157155 12,248,395,426,640-744
+apps/web/src/routes/$locale/super-nova/SuperNovaPage.tsx
+  s_839ca929aabe7a::t_aa1f1e2b7b82ba 1,6-11,15,23,25,35-36,66,98-102,231,259-260,282,450,467,470,515,540,543-545,551-554,556-571,574-592,596-599,602,607-612,877-882,884-886,889,993
+apps/web/src/routes/$locale/super-nova/warpFinish.ts
+  s_839ca929aabe7a::t_db661c120d09b5 28,32-36
+apps/web/src/routes/$locale/training/MistakeBank.tsx
+  s_839ca929aabe7a::t_963f899582b983 44,74-77,130,187-192
+apps/web/src/routes/$locale/training/SpeedDrillView.tsx
+  s_839ca929aabe7a::t_f91e7606d2a1a3 15,17-23,62,66,88-119,174-175,309-329
+apps/web/src/routes/$locale/training/trainingFeatures.test.tsx
+  s_839ca929aabe7a::t_aa1f3ff17919f9 14,21,29-30,37-38,82-84,599-754
+docs/02-features-student-portal.md
+  s_839ca929aabe7a::t_85a9f67732347a 140,173-174,256
+packages/i18n/locales/en/social.json
+  s_839ca929aabe7a::t_e7e7363b4b06b9 41-43
+packages/i18n/locales/en/training.json
+  s_839ca929aabe7a::t_af6b3b56f8a64f 4,12-13,26-29,77-78
+packages/i18n/locales/id/social.json
+  s_839ca929aabe7a::t_05ed8359585999 41-43
+packages/i18n/locales/id/training.json
+  s_839ca929aabe7a::t_e9215a68bffcb3 4,12-13,23,26-29,77-78
+scripts/ci/quiz-shots.mjs
+  s_839ca929aabe7a::t_9f03944f96f84d 15-16,156,162,186,190-195,232,241,267
+apps/web/src/routes/$locale/training/TrainingPage.tsx
+  s_839ca929aabe7a::t_88c938c5b80e9f 21,28,394-395,420-428,917,928,941,1013
+apps/web/src/routes/$locale/training/drillSession.ts
+  s_839ca929aabe7a::t_16e358031f3d6a 1-106
+packages/api-client/openapi.json
+  s_839ca929aabe7a::t_3533d1c7da4103 3371-3387,3415-3449,5442-5445,5490,5539-5545,5570-5572,7250-7285,9382-9420,16972-17035,18488-18491,21097,22581-22644
+packages/api-client/src/index.ts
+  s_839ca929aabe7a::t_d1cf15084507f4 99-106,115-116,119-122,132-142,1147-1149,2391-2394,2833-2838,2918-2922
+packages/api-client/src/schema.d.ts
+  s_839ca929aabe7a::t_712ede69c2b1cc 1250-1266,2408-2424,3730-3735,3742-3752,4420-4421,4455-4457,5032-5043,5733-5745,9838-9874,10788,12160,13008-13042
+packages/i18n/locales/en/astro-quiz.json
+  s_839ca929aabe7a::t_3e3e1f9db69adb 12-14
+packages/i18n/locales/en/player.json
+  s_839ca929aabe7a::t_e1f0867b124559 31-38
+packages/i18n/locales/en/stories.json
+  s_839ca929aabe7a::t_06e8f171c6701d 36,48
+packages/i18n/locales/id/astro-quiz.json
+  s_839ca929aabe7a::t_8a539ab56c67b1 12-14
+packages/i18n/locales/id/player.json
+  s_839ca929aabe7a::t_a118724c7e8126 31-38
+packages/i18n/locales/id/stories.json
+  s_839ca929aabe7a::t_9a20d97b65e24e 36,48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6de8f4707b8461d146b93ccc77370364975381c6",
+  "prompts": {},
+  "sessions": {
+    "s_15d67789bc3474": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba981bd6-069a-44d8-95d3-58833e73faaf",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
