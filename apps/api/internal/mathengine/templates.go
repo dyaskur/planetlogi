@@ -24,6 +24,9 @@ type TemplateMeta struct {
 	Version        int
 	Generate       func(rng *rand.Rand, locale string, seed int64) GeneratedProblem
 	LegacyGenerate func(rng *rand.Rand, locale string, seed int64) GeneratedProblem
+	// OlderGenerate keeps generators between the first and the current version,
+	// by version number. LegacyGenerate stays the one for all other old versions.
+	OlderGenerate map[int]func(rng *rand.Rand, locale string, seed int64) GeneratedProblem
 }
 
 var (
@@ -948,7 +951,7 @@ func CurrentTemplateVersion(code string) int {
 
 // GenerateByCodeVersion deterministically constructs a problem using the
 // requested generator version. When a template has LegacyGenerate and version
-// is older than its effective current version, LegacyGenerate is used; MCQ
+// is older than its effective current version, OlderGenerate or LegacyGenerate is used; MCQ
 // shuffling applies for version >= mcqShuffleVersion.
 func GenerateByCodeVersion(code string, version int, seed int64, locale string) (GeneratedProblem, bool) {
 	if locale != "id" {
@@ -962,7 +965,9 @@ func GenerateByCodeVersion(code string, version int, seed int64, locale string) 
 				effectiveCurrent = 1
 			}
 			var prob GeneratedProblem
-			if tmpl.LegacyGenerate != nil && version < effectiveCurrent {
+			if older := tmpl.OlderGenerate[version]; older != nil {
+				prob = older(rng, locale, seed)
+			} else if tmpl.LegacyGenerate != nil && version < effectiveCurrent {
 				prob = tmpl.LegacyGenerate(rng, locale, seed)
 			} else {
 				prob = tmpl.Generate(rng, locale, seed)

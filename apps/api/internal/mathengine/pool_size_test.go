@@ -65,7 +65,7 @@ var widenedTemplates = map[string]struct {
 	"g1_number_bonds_10":   {expectedVersion: 2, isMCQ: false},
 	"g1_pictograph_read":   {expectedVersion: 2, isMCQ: false},
 	"g2_scaled_pictograph": {expectedVersion: 2, isMCQ: false},
-	"g3_bar_chart_read":    {expectedVersion: 2, isMCQ: false},
+	"g3_bar_chart_read":    {expectedVersion: 3, isMCQ: false},
 }
 
 func canonicalENFingerprint(q RenderedQuestion) string {

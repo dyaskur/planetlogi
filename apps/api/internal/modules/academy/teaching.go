@@ -210,6 +210,7 @@ var supportedTeachingDiagramTypes = map[string]bool{
 	"angle_figure":      true,
 	"circle_figure":     true,
 	"pie_chart":         true,
+	"pie_with_table":    true,
 	"composite_rect":    true,
 	"composite_circle":  true,
 	"cube_net":          true,

@@ -434,6 +434,58 @@ describe("DiagramRenderer", () => {
     act(() => root.unmount());
   });
 
+  it.each(["horizontal", "vertical"] as const)("draws and names an empty category in a %s chart", async (orientation) => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "bar_chart",
+              params: { orientation, tickStep: 5, bars: [{ label: "A", value: 15 }, { label: "B", value: 10 }, { label: "C", value: 0 }] },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    const zero = container.querySelectorAll('[data-testid="zero-bar"]');
+    expect(zero).toHaveLength(1);
+    expect(zero[0]?.textContent).toBe("0");
+    expect(zero[0]?.querySelector("line")).not.toBeNull();
+    expect(container.querySelector("svg")?.getAttribute("aria-label")).toContain("A, B, C (0)");
+    act(() => root.unmount());
+  });
+
+  it("draws and describes both parts of a pie chart with a table", async () => {
+    const i18n = await makePlayerI18n("id");
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer
+            diagram={{
+              type: "pie_with_table",
+              params: {
+                pieTitle: "Sekolah X",
+                slices: [{ label: "A", pct: 25 }, { label: "B", pct: 75 }],
+                tableTitle: "Sekolah Y",
+                columns: ["Kategori", "Siswa"],
+                rows: [["A", "12"], ["B", "9"]],
+              },
+            }}
+          />
+        </I18nextProvider>
+      );
+    });
+    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Diagram lingkaran persentase: A 25%, B 75%");
+    expect(container.querySelector("figcaption")?.textContent).toBe("Sekolah X");
+    const table = container.querySelector('[data-testid="diagram-data-table"]');
+    expect(table?.getAttribute("aria-label")).toBe("Tabel data Sekolah Y dengan kolom Kategori, Siswa");
+    expect(Array.from(table?.querySelectorAll("tbody tr") ?? [], (row) => row.textContent)).toEqual(["A12", "B9"]);
+    act(() => root.unmount());
+  });
+
   it("positions angle classify ray accurately and localizes Indonesian labels", async () => {
     const i18n = await makePlayerI18n("id");
     const root = createRoot(container);

@@ -96,6 +96,7 @@
     "shapeLabeled": "Bangun geometri berlabel {{label}}",
     "pictograph": "Piktogram (1 simbol = {{scale}}): {{rows}}",
     "barChart": "Diagram batang: {{bars}}",
+    "barChartZero": "{{label}} (0)",
     "barChartLabeled": "Diagram batang ({{yLabel}}): {{bars}}",
     "barChartScaledVertical": "Diagram batang vertikal, skala sumbu {{step}} per garis. {{bars}}",
     "barChartScaledHorizontal": "Diagram batang horizontal, skala sumbu {{step}} per garis. {{bars}}",

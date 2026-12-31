@@ -70,15 +70,15 @@
           "bars": [
             {
               "label": "A",
-              "value": 2
+              "value": 8
             },
             {
               "label": "B",
-              "value": 10
+              "value": 4
             },
             {
               "label": "C",
-              "value": 4
+              "value": 6
             }
           ],
           "orientation": "vertical",
@@ -88,10 +88,10 @@
       },
       "steps": [
         {
-          "text": "2 + 10 + 4 = 16"
+          "text": "8 + 4 + 6 = 18"
         }
       ],
-      "answer": "16 crystals",
+      "answer": "18 crystals",
       "recap": "Now try similar problems for Reading Bar Graphs in Guided Practice."
     },
     "g3-ag-l3": {
@@ -168,7 +168,7 @@
             },
             {
               "label": "B",
-              "value": 15
+              "value": 5
             },
             {
               "label": "C",
@@ -182,10 +182,10 @@
       },
       "steps": [
         {
-          "text": "Bar B ends at tick 3 on a scale of 5: 3 × 5 = 15 shells."
+          "text": "Bar B ends at tick 1 on a scale of 5: 1 × 5 = 5 shells."
         }
       ],
-      "answer": "15 shells",
+      "answer": "5 shells",
       "recap": "Now try similar problems for Reading Horizontal Bar Graphs in Guided Practice."
     },
     "g3-ag-l5": {
@@ -211,7 +211,7 @@
             },
             {
               "label": "B",
-              "value": 0
+              "value": 5
             }
           ],
           "orientation": "horizontal",
@@ -221,10 +221,10 @@
       },
       "steps": [
         {
-          "text": "Bar A = 10 and bar B = 0: 10 − 0 = 10 books."
+          "text": "Bar A = 10 and bar B = 5: 10 − 5 = 5 books."
         }
       ],
-      "answer": "10 books",
+      "answer": "5 books",
       "recap": "Now try similar problems for Comparing Two Bar Values in Guided Practice."
     },
     "g3-ag-l6": {
@@ -236,9 +236,9 @@
       "source": "mathengine",
       "seed": 847923,
       "stem": "The horizontal bar graph shows star cards collected by teams A, B and C. The teams combine all the star cards, then give 4 star cards away. How many star cards remain?",
-      "conceptSummary": "Add the values of all three bars first, then subtract the 4 star cards that are given away.",
+      "conceptSummary": "Add the values of all three bars first, then subtract the 4 star cards that are given away. Bar A has no length. What is its value?",
       "hints": [
-        "Add the values of all three bars first, then subtract the 4 star cards that are given away."
+        "Add the values of all three bars first, then subtract the 4 star cards that are given away. Bar A has no length. What is its value?"
       ],
       "diagram": {
         "type": "bar_chart",
@@ -246,15 +246,15 @@
           "bars": [
             {
               "label": "A",
-              "value": 10
+              "value": 0
             },
             {
               "label": "B",
-              "value": 10
+              "value": 4
             },
             {
               "label": "C",
-              "value": 4
+              "value": 10
             }
           ],
           "orientation": "horizontal",
@@ -264,10 +264,10 @@
       },
       "steps": [
         {
-          "text": "10 + 10 + 4 = 24; 24 − 4 = 20 star cards."
+          "text": "0 + 4 + 10 = 14; 14 − 4 = 10 star cards."
         }
       ],
-      "answer": "20 cards",
+      "answer": "10 cards",
       "recap": "Now try similar problems for Two-Step Bar Graph Stories in Guided Practice."
     },
     "g3-ap-l1": {

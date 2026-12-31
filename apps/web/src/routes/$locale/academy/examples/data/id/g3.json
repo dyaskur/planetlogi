@@ -70,15 +70,15 @@
           "bars": [
             {
               "label": "A",
-              "value": 2
+              "value": 8
             },
             {
               "label": "B",
-              "value": 10
+              "value": 4
             },
             {
               "label": "C",
-              "value": 4
+              "value": 6
             }
           ],
           "orientation": "vertical",
@@ -88,10 +88,10 @@
       },
       "steps": [
         {
-          "text": "2 + 10 + 4 = 16"
+          "text": "8 + 4 + 6 = 18"
         }
       ],
-      "answer": "16 kristal",
+      "answer": "18 kristal",
       "recap": "Sekarang coba soal serupa untuk Membaca Diagram Batang di Latihan Terbimbing."
     },
     "g3-ag-l3": {
@@ -168,7 +168,7 @@
             },
             {
               "label": "B",
-              "value": 15
+              "value": 5
             },
             {
               "label": "C",
@@ -182,10 +182,10 @@
       },
       "steps": [
         {
-          "text": "Batang B berakhir pada garis 3 dengan skala 5: 3 × 5 = 15 kerang."
+          "text": "Batang B berakhir pada garis 1 dengan skala 5: 1 × 5 = 5 kerang."
         }
       ],
-      "answer": "15 kerang",
+      "answer": "5 kerang",
       "recap": "Sekarang coba soal serupa untuk Membaca Diagram Batang Horizontal di Latihan Terbimbing."
     },
     "g3-ag-l5": {
@@ -211,7 +211,7 @@
             },
             {
               "label": "B",
-              "value": 0
+              "value": 5
             }
           ],
           "orientation": "horizontal",
@@ -221,10 +221,10 @@
       },
       "steps": [
         {
-          "text": "Batang A = 10 dan batang B = 0: 10 − 0 = 10 buku."
+          "text": "Batang A = 10 dan batang B = 5: 10 − 5 = 5 buku."
         }
       ],
-      "answer": "10 buku",
+      "answer": "5 buku",
       "recap": "Sekarang coba soal serupa untuk Membandingkan Dua Nilai Batang di Latihan Terbimbing."
     },
     "g3-ag-l6": {
@@ -236,9 +236,9 @@
       "source": "mathengine",
       "seed": 847923,
       "stem": "Diagram batang mendatar menunjukkan kartu bintang yang dikumpulkan regu A, B, dan C. Semua kartu bintang digabung, lalu 4 kartu bintang diberikan. Berapa kartu bintang yang tersisa?",
-      "conceptSummary": "Jumlahkan nilai ketiga batang terlebih dahulu, lalu kurangi 4 kartu bintang yang diberikan.",
+      "conceptSummary": "Jumlahkan nilai ketiga batang terlebih dahulu, lalu kurangi 4 kartu bintang yang diberikan. Batang A tidak punya panjang. Berapa nilainya?",
       "hints": [
-        "Jumlahkan nilai ketiga batang terlebih dahulu, lalu kurangi 4 kartu bintang yang diberikan."
+        "Jumlahkan nilai ketiga batang terlebih dahulu, lalu kurangi 4 kartu bintang yang diberikan. Batang A tidak punya panjang. Berapa nilainya?"
       ],
       "diagram": {
         "type": "bar_chart",
@@ -246,15 +246,15 @@
           "bars": [
             {
               "label": "A",
-              "value": 10
+              "value": 0
             },
             {
               "label": "B",
-              "value": 10
+              "value": 4
             },
             {
               "label": "C",
-              "value": 4
+              "value": 10
             }
           ],
           "orientation": "horizontal",
@@ -264,10 +264,10 @@
       },
       "steps": [
         {
-          "text": "10 + 10 + 4 = 24; 24 − 4 = 20 kartu bintang."
+          "text": "0 + 4 + 10 = 14; 14 − 4 = 10 kartu bintang."
         }
       ],
-      "answer": "20 kartu",
+      "answer": "10 kartu",
       "recap": "Sekarang coba soal serupa untuk Soal Cerita Dua Langkah Diagram Batang di Latihan Terbimbing."
     },
     "g3-ap-l1": {

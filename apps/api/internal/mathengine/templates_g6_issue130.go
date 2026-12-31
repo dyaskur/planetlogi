@@ -34,7 +34,7 @@ func grade6PieSynthesisTemplates() []TemplateMeta {
 	result := make([]TemplateMeta, 0, len(specs))
 	for _, s := range specs {
 		s := s
-		result = append(result, TemplateMeta{Code: s.code, Grade: 6, SkillCode: s.skill, SkillName: s.name, TopicCode: "g6-pie-hots", CurriculumCode: "SINGAPORE_MOE", Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE", Difficulty: s.difficulty, InputType: InputSingleNumeric,
+		meta := TemplateMeta{Code: s.code, Grade: 6, SkillCode: s.skill, SkillName: s.name, TopicCode: "g6-pie-hots", CurriculumCode: "SINGAPORE_MOE", Curricula: []string{"SINGAPORE_MOE", "CAMBRIDGE_0096", "KURIKULUM_MERDEKA"}, Category: "CORE", Difficulty: s.difficulty, InputType: InputSingleNumeric,
 			Generate: func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 				split := splits[rng.Intn(len(splits))]
 				total := (2 + rng.Intn(20)) * 40
@@ -108,7 +108,19 @@ func grade6PieSynthesisTemplates() []TemplateMeta {
 				}
 				return buildSingleNumeric(s.code, seed, 6, s.skill, s.name, "SINGAPORE_MOE", s.difficulty, "", LocaleText{}, locale, stem.For(locale), fmt.Sprint(answer), LocaleText{EN: "students", ID: "siswa"}.For(locale), []string{hint.For(locale)}, &DiagramSpec{Type: "pie_chart", Params: map[string]any{"slices": slices}}, []SolutionStep{{Text: solution.For(locale)}})
 			},
-		})
+		}
+		if s.kind == 2 {
+			// The first version wrote school Y's number in the text.
+			meta.Version = 2
+			meta.LegacyGenerate = meta.Generate
+			meta.Generate = func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
+				split := splits[rng.Intn(len(splits))]
+				total := (2 + rng.Intn(20)) * 40
+				q := g6PieAndTable(rng, split, total)
+				return buildSingleNumeric(s.code, seed, 6, s.skill, s.name, "SINGAPORE_MOE", s.difficulty, "", LocaleText{}, locale, q.stem.For(locale), fmt.Sprint(q.answer), LocaleText{EN: "students", ID: "siswa"}.For(locale), []string{q.hint.For(locale)}, q.diagram(split, locale), []SolutionStep{{Text: q.solution.For(locale)}})
+			}
+		}
+		result = append(result, meta)
 	}
 	return result
 }

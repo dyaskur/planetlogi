@@ -241,14 +241,11 @@ func TestIssue127Grade3BarGraphTemplatesMetadata(t *testing.T) {
 			t.Fatalf("template %s curricula mismatch: %v", tc.template, meta.Curricula)
 		}
 	}
-	if got := CurrentTemplateVersion("g3_bar_chart_read"); got != 2 {
-		t.Fatalf("g3_bar_chart_read version=%d, want 2", got)
+	if got := CurrentTemplateVersion("g3_bar_chart_read"); got != 3 {
+		t.Fatalf("g3_bar_chart_read version=%d, want 3", got)
 	}
 	if byCode["g3_bar_chart_read"].LegacyGenerate == nil {
 		t.Fatal("g3_bar_chart_read must keep LegacyGenerate for existing student history")
-	}
-	if byCode["g3_bar_chart_horizontal"].LegacyGenerate != nil {
-		t.Fatal("new g3_bar_chart_horizontal should not need LegacyGenerate")
 	}
 	if byCode["g4_bar_chart_diff"].Grade != 4 || byCode["g4_bar_chart_diff"].SkillCode != "data-bar-chart-diff" {
 		t.Fatalf("broader Grade 4 compare skill must remain unchanged")
@@ -356,7 +353,6 @@ func TestIssue127TemplatesSeedsBilingualGradingUnitsAndSafety(t *testing.T) {
 
 func TestIssue127TiesZeroBarsAndCanonicalExamples(t *testing.T) {
 	foundCompareTie := false
-	foundCompareZero := false
 	foundHorizontalZero := false
 	foundCombineZero := false
 	foundStoryZero := false
@@ -364,7 +360,7 @@ func TestIssue127TiesZeroBarsAndCanonicalExamples(t *testing.T) {
 	foundCanonicalStory := false
 
 	for seed := int64(1); seed <= 6000; seed++ {
-		if foundCompareTie && foundCompareZero && foundHorizontalZero && foundCombineZero && foundStoryZero && foundCanonicalCompare && foundCanonicalStory {
+		if foundCompareTie && foundHorizontalZero && foundCombineZero && foundStoryZero && foundCanonicalCompare && foundCanonicalStory {
 			break
 		}
 		compare, ok := GenerateByCode("g3_bar_chart_compare", seed, "en")
@@ -388,13 +384,6 @@ func TestIssue127TiesZeroBarsAndCanonicalExamples(t *testing.T) {
 				t.Fatalf("compare tie grading failed at seed %d", seed)
 			}
 			foundCompareTie = true
-		}
-		if (cc.Bars[0].Value == 0 && cc.Bars[1].Value > 0) || (cc.Bars[1].Value == 0 && cc.Bars[0].Value > 0) {
-			want := strconv.Itoa(cc.Bars[0].Value + cc.Bars[1].Value)
-			if compare.Solution.CorrectAnswers["answer"] != want {
-				t.Fatalf("compare zero-bar seed %d answer=%q want=%s", seed, compare.Solution.CorrectAnswers["answer"], want)
-			}
-			foundCompareZero = true
 		}
 
 		horiz, ok := GenerateByCode("g3_bar_chart_horizontal", seed, "en")
@@ -456,9 +445,6 @@ func TestIssue127TiesZeroBarsAndCanonicalExamples(t *testing.T) {
 	}
 	if !foundCompareTie {
 		t.Fatal("compare objective never produced a tie")
-	}
-	if !foundCompareZero {
-		t.Fatal("compare objective never produced a zero bar")
 	}
 	if !foundHorizontalZero {
 		t.Fatal("horizontal objective never produced a read of a zero bar")

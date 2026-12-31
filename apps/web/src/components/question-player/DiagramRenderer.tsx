@@ -112,7 +112,11 @@ function ScaledBarChart({
   const thickness = Math.min(slot * 0.62, 34);
   const scale = valueExtent / (tickStep * tickCount);
   const ticks = Array.from({ length: tickCount + 1 }, (_, i) => i * tickStep);
-  const summary = bars.map(({ label }) => label).join(", ");
+  // Values are left out on purpose: reading them is the exercise. An empty
+  // category is named, because its "0" is printed on the chart too.
+  const summary = bars
+    .map(({ label, value }) => (value === 0 ? t("diagram.barChartZero", { label, defaultValue: `${label} (0)` }) : label))
+    .join(", ");
   const label = horizontal
     ? t("diagram.barChartScaledHorizontal", {
         step: tickStep,
@@ -151,6 +155,7 @@ function ScaledBarChart({
           </g>
         );
       })}
+      <path d={`M ${left} ${top} V ${bottom} H ${right}`} fill="none" stroke="#334155" strokeWidth="2" />
       {bars.map(({ label, value }, i) => {
         const center = (horizontal ? top : left) + (i + 0.5) * slot;
         const length = value * scale;
@@ -164,6 +169,28 @@ function ScaledBarChart({
               rx="3"
               fill={SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]}
             />
+            {value === 0 ? (
+              <g data-testid="zero-bar">
+                <line
+                  x1={horizontal ? left : center - thickness / 2}
+                  x2={horizontal ? left : center + thickness / 2}
+                  y1={horizontal ? center - thickness / 2 : bottom}
+                  y2={horizontal ? center + thickness / 2 : bottom}
+                  stroke={SLICE_FALLBACK_COLORS[i % SLICE_FALLBACK_COLORS.length]}
+                  strokeWidth="6"
+                />
+                <text
+                  x={horizontal ? left + 8 : center}
+                  y={horizontal ? center + 5 : bottom - 7}
+                  textAnchor={horizontal ? "start" : "middle"}
+                  fontSize="14"
+                  fontWeight="700"
+                  fill="#0F172A"
+                >
+                  0
+                </text>
+              </g>
+            ) : null}
             <text
               x={horizontal ? left - 7 : center}
               y={horizontal ? center + 5 : bottom + 18}
@@ -177,7 +204,6 @@ function ScaledBarChart({
           </g>
         );
       })}
-      <path d={`M ${left} ${top} V ${bottom} H ${right}`} fill="none" stroke="#334155" strokeWidth="2" />
     </svg>
   );
 }
@@ -894,6 +920,24 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
           </g>
         )}
       </svg>
+    );
+  }
+
+  if (diagram.type === "pie_with_table") {
+    const { slices, columns, rows } = diagram.params;
+    const pieTitle = String(diagram.params.pieTitle ?? "");
+    return (
+      <div className="flex w-full max-w-2xl flex-col gap-3 md:flex-row md:items-start print:flex-row">
+        <figure className="min-w-0 flex-1">
+          <figcaption className="mb-2 text-center text-sm font-extrabold">{pieTitle}</figcaption>
+          <DiagramRenderer diagram={{ type: "pie_chart", params: { slices } }} />
+        </figure>
+        <div className="min-w-0 flex-1">
+          <DiagramRenderer
+            diagram={{ type: "data_table", params: { title: diagram.params.tableTitle, columns, rows } }}
+          />
+        </div>
+      </div>
     );
   }
 
