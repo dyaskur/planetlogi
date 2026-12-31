@@ -274,12 +274,17 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "bar_model") {
-    const bars = (diagram.params.bars as Array<{ label: string; units?: number; value: string; parts?: number[]; relativeWidth?: number }>) ?? [];
-    const width = (bar: typeof bars[number]) =>
-      bar.relativeWidth ?? bar.parts?.reduce((sum, part) => sum + part, 0) ?? bar.units ?? 0;
+    const bars = (diagram.params.bars as Array<{ label: string; units?: number; value: string; parts?: number[]; relativeWidth?: number; whole?: boolean; remainingShare?: boolean }>) ?? [];
+    const shares = bars.filter(bar => bar.remainingShare).length;
+    const used = bars.reduce((sum, bar) => sum + (bar.relativeWidth ?? 0), 0);
+    const remaining = shares ? Math.max(0, 1 - used) / shares : 0;
+    const width = (bar: typeof bars[number]) => {
+      if (bar.whole) return 1;
+      if (bar.remainingShare) return remaining;
+      return bar.relativeWidth ?? bar.parts?.reduce((sum, part) => sum + part, 0) ?? bar.units ?? 0;
+    };
     const maxUnits = Math.max(1, ...bars.map(width));
-    // Screen-reader label carries the same data as the picture: each bar's
-    // label, printed value ("?" stays "?") and length in units.
+    // An unknown bar's length must not be read out as the answer.
     const barSummary = bars
       .map((bar) =>
         bar.value === "?" || bar.units === undefined ? t("diagram.barLabel", { label: bar.label, value: bar.value, defaultValue: `${bar.label}: ${bar.value}` }) :

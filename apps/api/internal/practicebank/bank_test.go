@@ -73,12 +73,13 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 	}{
 		"PL-CUR-G2-065": {0, map[int]float64{1: 42}, nil},
 		"PL-CUR-G2-070": {2, map[int]float64{0: 24, 1: 16}, nil},
-		"PL-CUR-G2-073": {0, map[int]float64{1: 89}, []int{2}},
+		"PL-CUR-G2-073": {0, nil, []int{1, 2}},
+		"PL-CUR-G2-076": {2, nil, []int{0, 1}},
 		"PL-CUR-G6-026": {2, map[int]float64{0: 24, 1: 36}, nil},
 		"PL-CUR-G6-029": {3, map[int]float64{0: 50, 1: 74, 2: 100}, nil},
 		"PL-CUR-G6-223": {1, map[int]float64{2: 60}, []int{0}},
 		"PL-CUR-G5-151": {0, nil, []int{1, 2}},
-		"PL-CUR-G4-127": {0, map[int]float64{3: 7}, []int{1, 2}},
+		"PL-CUR-G4-127": {0, nil, []int{1, 2, 3}},
 	}
 	for _, q := range pack.Questions {
 		if d := q.Diagram; d != nil && d.Type == "bar_model" {
@@ -88,9 +89,32 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 			item.Media.Diagram = d
 			item.Rule.Answer = answer
 			bars := item.questionDiagram().Params["bars"].([]map[string]any)
+			var parts, total float64
+			var shares int
+			for _, bar := range bars {
+				if bar["remainingShare"] == true {
+					if bar["units"] != nil || bar["relativeWidth"] != nil || bar["value"] != "?" {
+						t.Fatalf("%s exposed remaining width", q.Code)
+					}
+					shares++
+					continue
+				}
+				w, _ := bar["relativeWidth"].(float64)
+				if bar["whole"] == true {
+					w = 1
+				}
+				if bar["label"] == "Total" && bar["value"] != "?" {
+					total = w
+				} else {
+					parts += w
+				}
+			}
+			if total > 0 && ((shares == 0 && math.Abs(parts-total) > 1e-9) || (shares > 0 && parts >= total)) {
+				t.Fatalf("%s inconsistent partition: %v", q.Code, bars)
+			}
 			for i, row := range d.Params["bars"].([]any) {
 				b := row.(map[string]any)
-				if b["value"] != "?" || b["units"] != target {
+				if bars[i]["remainingShare"] == true || b["value"] != "?" || b["units"] != target {
 					continue
 				}
 				for j, ref := range d.Params["bars"].([]any) {
@@ -123,7 +147,25 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 			bars := p.Question.Diagram.Params["bars"].([]map[string]any)
 			original := p.Solution.Steps[0].Diagram.Params["bars"].([]any)
 			units := func(i int) float64 { return original[i].(map[string]any)["units"].(float64) }
-			width := func(i int) float64 { return bars[i]["relativeWidth"].(float64) }
+			var used float64
+			var shares int
+			for _, b := range bars {
+				if b["remainingShare"] == true {
+					shares++
+				}
+				if w, ok := b["relativeWidth"].(float64); ok {
+					used += w
+				}
+			}
+			width := func(i int) float64 {
+				if bars[i]["whole"] == true {
+					return 1
+				}
+				if bars[i]["remainingShare"] == true {
+					return (1 - used) / float64(shares)
+				}
+				return bars[i]["relativeWidth"].(float64)
+			}
 			fromScale := func(i int) float64 { return width(i) / width(tc.anchor) * units(tc.anchor) }
 			for i, want := range tc.hidden {
 				if units(i) != want || bars[i]["units"] != nil || math.Abs(fromScale(i)-want) < 0.5 {

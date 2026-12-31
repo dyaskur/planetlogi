@@ -19,6 +19,17 @@ type DiagramFixture = {
 
 const FIXTURES: DiagramFixture[] = [
   {
+    code: "PL-CUR-G2-073", grade: 2, difficulty: 2, skillCode: "wp-bar-model-part-whole",
+    skillName: "Part and whole", inputType: "single_numeric",
+    stem: { en: "How many caps did Budi collect?", id: "Berapa tutup botol yang dikumpulkan Budi?" },
+    diagram: { type: "bar_model", params: { bars: [
+      { label: "Alya", value: "96", relativeWidth: 96 / 185 },
+      { label: "Budi", value: "?", remainingShare: true },
+      { label: "Total", value: "185", whole: true },
+    ] } },
+    aria: { en: "Budi: ?", id: "Budi: ?" }, forbidden: [/89/], hasSvg: false,
+  },
+  {
     code: "g3_two_step_mul_div", grade: 3, difficulty: 3, skillCode: "wp-two-step-mul-div",
     skillName: "Multiply and share", inputType: "single_numeric",
     stem: { en: "Share 7 crates of 18 apples among 3 teams.", id: "Bagikan 7 peti berisi 18 apel per peti kepada 3 tim." },
@@ -726,6 +737,13 @@ for (const locale of LOCALES) {
         );
 
         const metrics = await inspectDiagram(page);
+        if (fixture.code === "PL-CUR-G2-073") {
+          const widths = await page.locator("main div[role='img'] [style*='width']").evaluateAll(
+            bars => bars.map(bar => bar.getBoundingClientRect().width)
+          );
+          expect(widths).toHaveLength(3);
+          expect(Math.abs(widths[0]! + widths[1]! - widths[2]!)).toBeLessThan(1);
+        }
         expect.soft(metrics.issues, `${fixture.code} @ ${viewport.width}px (${locale})`).toEqual([]);
         expect(metrics.svgCount, `${fixture.code} svg count`).toBe(fixture.hasSvg ? 1 : 0);
         expect(metrics.ariaLabel).not.toContain("diagram.");

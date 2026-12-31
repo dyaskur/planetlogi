@@ -134,10 +134,54 @@ var questionBarProportions = map[string][]float64{
 	"PL-CUR-G3-049": {3, 2},
 	"PL-CUR-G3-053": {3, 2},
 	"PL-CUR-G3-055": {3, 2},
-	"PL-CUR-G4-127": {20, 5, 8, 6}, // Keep the given quarter and two fifths.
 	"PL-CUR-G4-242": {4, 6, 1},     // Plans for four and six stickers per student.
 	"PL-CUR-G6-026": {1, 2, 3},     // The pencil case costs more than the folder.
 	"PL-CUR-G6-029": {4, 7, 8, 19}, // 6C raised twice as much as 6B.
+}
+
+// For a printed whole, leave the remaining space to the renderer instead
+// of shipping a solved width. Multiple missing parts must be equal. Models
+// with unequal unknowns use their authored schematic proportions instead.
+func partitionWhole(bars []map[string]any) bool {
+	isMissing := func(b map[string]any) bool {
+		// A fraction printed as the label is a given share.
+		label, _ := b["label"].(string)
+		return b["value"] == "?" && !strings.Contains(label, "/")
+	}
+	var whole, sum, missing float64
+	for _, b := range bars {
+		n := b["units"].(float64)
+		if b["label"] == "Total" {
+			if whole != 0 || b["value"] == "?" {
+				return false
+			}
+			whole = n
+			continue
+		}
+		sum += n
+		if isMissing(b) {
+			if missing != 0 && missing != n {
+				return false
+			}
+			missing = n
+		}
+	}
+	if whole == 0 || whole != sum || missing == 0 {
+		return false
+	}
+	for _, b := range bars {
+		n := b["units"].(float64)
+		delete(b, "units")
+		switch {
+		case b["label"] == "Total":
+			b["whole"] = true
+		case isMissing(b):
+			b["remainingShare"] = true
+		default:
+			b["relativeWidth"] = n / whole
+		}
+	}
+	return true
 }
 
 // Published bar models can store the answer as the width of a "?" bar.
@@ -174,6 +218,9 @@ func (i *Item) questionDiagram() *mathengine.DiagramSpec {
 			upper = n
 		}
 		bars[j] = maps.Clone(b)
+	}
+	if proportions == nil && partitionWhole(bars) {
+		return &mathengine.DiagramSpec{Type: d.Type, Params: map[string]any{"bars": bars}}
 	}
 	// Keep the ordering and the ratios of given bars. Equal unknowns
 	// receive the same illustrative length, independent of their exact value.

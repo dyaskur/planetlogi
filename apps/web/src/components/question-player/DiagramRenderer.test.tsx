@@ -85,6 +85,30 @@ describe("DiagramRenderer", () => {
     container.remove();
   });
 
+  it.each([
+    { total: 185, given: 96, hidden: 89 },
+    { total: 80, given: null, hidden: 40 },
+  ])("fills a printed total of $total without announcing unknowns", ({ total, given, hidden }) => {
+    const root = createRoot(container);
+    const bars = [
+      given === null ? { label: "2A", value: "?", remainingShare: true }
+        : { label: "Alya", value: String(given), relativeWidth: given / total },
+      { label: "B", value: "?", remainingShare: true },
+      { label: "Total", value: String(total), whole: true },
+    ];
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "bar_model", params: { bars } }} />);
+    });
+    const model = container.querySelector('[role="img"]')!;
+    const widths = Array.from(model.querySelectorAll<HTMLElement>("[style]"), el => parseFloat(el.style.width));
+    expect(widths).toHaveLength(3);
+    expect(widths[0]! + widths[1]!).toBeCloseTo(widths[2]!);
+    expect(widths[1]! * total / 100).toBeCloseTo(hidden);
+    expect(model.getAttribute("aria-label")).not.toContain(String(hidden));
+    expect(model.textContent).not.toContain(String(hidden));
+    act(() => root.unmount());
+  });
+
   it.each(["en", "id"] as const)("describes two equal wholes without ranking them in %s", async (locale) => {
     const i18n = await makePlayerI18n(locale);
     const root = createRoot(container);
