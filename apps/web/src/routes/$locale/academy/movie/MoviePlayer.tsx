@@ -110,7 +110,10 @@ export function MoviePlayer({
   const { t } = useTranslation("academy");
   const versions = useMemo(() => [movie, ...(movie.replays ?? [])], [movie]);
   const timelines = useMemo(() => versions.map((v) => buildTimeline(v.cues, locale)), [versions, locale]);
-  const [audio] = useState(() => new MovieAudio(Object.assign({}, ...versions.map((v) => v.recordings?.[locale]))));
+  // Versions share most lines, so they share recordings. The movie itself wins when both recorded the same line.
+  const [audio] = useState(
+    () => new MovieAudio(Object.assign({}, ...versions.map((v) => v.recordings?.[locale]).reverse()))
+  );
   const engine = useRef<Engine | null>(null);
   const [frame, setFrame] = useState(() => ({ ...newEngine(), speaking: false }));
   const [muted, setMuted] = useState(false);

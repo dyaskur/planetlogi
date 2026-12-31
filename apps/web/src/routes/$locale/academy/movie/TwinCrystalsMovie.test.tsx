@@ -80,6 +80,33 @@ describe("twin crystals numbers", () => {
   });
 });
 
+/** Written out by hand, so a mistake in the code that fills in the numbers shows up here. */
+const SPOKEN = [
+  {
+    en: { six: "Six!", nine: "Seven, eight, nine!", predicted: "Eighteen seconds?", open: "Eighteen and eighteen!" },
+    id: { six: "Enam!", nine: "Tujuh, delapan, sembilan!", predicted: "Delapan belas detik?", open: "Delapan belas dan delapan belas!" },
+    digits: { speeds: "6 9", jumps: "6 9", why: "6 12 18 9 18 18", second: "4 10", solved: "20 4 8 12 16 20 10 20", recap: "6 9 18 4 10 20" },
+  },
+  {
+    en: { six: "Four!", nine: "Five, six!", predicted: "Twelve seconds?", open: "Twelve and twelve!" },
+    id: { six: "Empat!", nine: "Lima, enam!", predicted: "Dua belas detik?", open: "Dua belas dan dua belas!" },
+    digits: { speeds: "4 6", jumps: "4 6", why: "4 8 12 6 12 12", second: "6 8", solved: "24 6 12 18 24 8 16 24", recap: "4 6 12 6 8 24" },
+  },
+  {
+    en: { six: "Eight!", nine: "Nine, ten, eleven, twelve!", predicted: "Twenty-four seconds?", open: "Twenty-four and twenty-four!" },
+    id: { six: "Delapan!", nine: "Sembilan, sepuluh, sebelas, dua belas!", predicted: "Dua puluh empat detik?", open: "Dua puluh empat dan dua puluh empat!" },
+    digits: { speeds: "8 12", jumps: "8 12", why: "8 16 24 12 24 24", second: "6 10", solved: "30 6 12 18 24 30 10 20 30", recap: "8 12 24 6 10 30" },
+  },
+];
+
+it.each(PLAYS)("says the right numbers ($locale, version $version)", ({ locale, version }) => {
+  const line = (id: string) => VERSIONS[version]!.cues.find((cue) => cue.id === id)!.say[locale];
+  const { digits, [locale]: words } = SPOKEN[version]!;
+  for (const [id, start] of Object.entries(words)) expect(line(id).startsWith(start), line(id)).toBe(true);
+  const said = VERSIONS[version]!.cues.map((cue) => [cue.id, (cue.say[locale].match(/\d+/g) ?? []).join(" ")]).filter(([, found]) => found);
+  expect(Object.fromEntries(said)).toEqual(digits);
+});
+
 describe.each(PLAYS)("twin crystals ($locale, version $version)", ({ locale, version, first, second }) => {
   const start = async () => {
     movie = await startMovie("g4-fm-l1", locale);
