@@ -1,0 +1,45 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_b5a2962c6d89e1::t_14f62c5101db27 11,21
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_6328361d5bce0f::t_0ae48d1883081f 1-1845
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_b5a2962c6d89e1::t_370038deaff80e 1
+docs/02-features-student-portal.md
+  s_b5a2962c6d89e1::t_e085949707b59a 195
+packages/i18n/locales/en/academy.json
+  s_839ca929aabe7a::t_c239167008d5e8 314-349
+packages/i18n/locales/id/academy.json
+  s_839ca929aabe7a::t_b9ef1f2be9a081 314-349
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e768a50747e3f6b40ef859cbab5064635df81f91",
+  "prompts": {},
+  "sessions": {
+    "s_6328361d5bce0f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3490942bffewL4ek6hcRfPDUq",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_b5a2962c6d89e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f95f7927-7302-4ae6-8b2e-a87e21a9857f",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
