@@ -1,0 +1,25 @@
+apps/api/cmd/seed/demo_login_test.go
+  s_839ca929aabe7a::t_7413da1735e1ee 15-16
+apps/api/cmd/seed/main.go
+  s_839ca929aabe7a::t_4009eb31744225 25-31,164,211,214
+scripts/ci/verify-web-portals.mjs
+  s_839ca929aabe7a::t_5b2e030d38a076 175
+scripts/ci/verify-web-portals.test.mjs
+  s_839ca929aabe7a::t_85957e6784235e 44-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa02207ce527dafea614caa848db75b60f5d055e",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
