@@ -77,10 +77,15 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 		"PL-CUR-G2-076": {2, nil, []int{0, 1}},
 		"PL-CUR-G6-026": {2, map[int]float64{0: 24, 1: 36}, nil},
 		"PL-CUR-G6-029": {3, map[int]float64{0: 50, 1: 74, 2: 100}, nil},
-		"PL-CUR-G6-223": {1, map[int]float64{2: 60}, []int{0}},
+		"PL-CUR-G6-078": {1, nil, []int{0, 2}},
+		"PL-CUR-G6-223": {1, nil, []int{0, 2}},
+		"PL-CUR-G6-228": {1, nil, []int{0, 2}},
 		"PL-CUR-G5-151": {0, nil, []int{1, 2}},
 		"PL-CUR-G4-127": {0, nil, []int{1, 2, 3}},
 	}
+	// Ratios are supplied by the question. The total should have no numeric
+	// length in the payload, even though students can derive it from the givens.
+	ratios := map[string]float64{"PL-CUR-G6-078": 2.0 / 5, "PL-CUR-G6-223": 2.0 / 5, "PL-CUR-G6-228": 3.0 / 7}
 	for _, q := range pack.Questions {
 		if d := q.Diagram; d != nil && d.Type == "bar_model" {
 			answer, _ := q.Answer.(string)
@@ -103,7 +108,7 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 				if bar["whole"] == true {
 					w = 1
 				}
-				if bar["label"] == "Total" && bar["value"] != "?" {
+				if bar["label"] == "Total" && (bar["value"] != "?" || bar["whole"] == true) {
 					total = w
 				} else {
 					parts += w
@@ -114,6 +119,12 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 			}
 			for i, row := range d.Params["bars"].([]any) {
 				b := row.(map[string]any)
+				if bars[i]["whole"] == true && b["value"] == "?" {
+					if bars[i]["units"] != nil || bars[i]["relativeWidth"] != nil || bars[i]["value"] != "?" {
+						t.Fatalf("%s exposed numeric total: %v", q.Code, bars[i])
+					}
+					continue
+				}
 				if bars[i]["remainingShare"] == true || b["value"] != "?" || b["units"] != target {
 					continue
 				}
@@ -145,6 +156,11 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 				t.Fatal("missing model")
 			}
 			bars := p.Question.Diagram.Params["bars"].([]map[string]any)
+			if ratio, ok := ratios[q.Code]; ok {
+				if bars[2]["whole"] != true || bars[2]["value"] != "?" || math.Abs(bars[0]["relativeWidth"].(float64)-ratio) > 1e-9 || math.Abs(bars[1]["relativeWidth"].(float64)-(1-ratio)) > 1e-9 {
+					t.Errorf("%s %s incorrect hidden total or part proportions: %v", q.Code, lang, bars)
+				}
+			}
 			original := p.Solution.Steps[0].Diagram.Params["bars"].([]any)
 			units := func(i int) float64 { return original[i].(map[string]any)["units"].(float64) }
 			var used float64

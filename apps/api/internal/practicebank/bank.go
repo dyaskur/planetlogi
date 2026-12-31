@@ -139,9 +139,9 @@ var questionBarProportions = map[string][]float64{
 	"PL-CUR-G6-029": {4, 7, 8, 19}, // 6C raised twice as much as 6B.
 }
 
-// For a printed whole, leave the remaining space to the renderer instead
-// of shipping a solved width. Multiple missing parts must be equal. Models
-// with unequal unknowns use their authored schematic proportions instead.
+// A whole spans its parts even when its value is unknown. Only send the
+// given proportions. For a printed total the renderer splits the remaining
+// space equally, while unequal unknowns need authored proportions.
 func partitionWhole(bars []map[string]any) bool {
 	isMissing := func(b map[string]any) bool {
 		// A fraction printed as the label is a given share.
@@ -149,13 +149,15 @@ func partitionWhole(bars []map[string]any) bool {
 		return b["value"] == "?" && !strings.Contains(label, "/")
 	}
 	var whole, sum, missing float64
+	var hiddenTotal bool
 	for _, b := range bars {
 		n := b["units"].(float64)
 		if b["label"] == "Total" {
-			if whole != 0 || b["value"] == "?" {
+			if whole != 0 {
 				return false
 			}
 			whole = n
+			hiddenTotal = b["value"] == "?"
 			continue
 		}
 		sum += n
@@ -166,7 +168,9 @@ func partitionWhole(bars []map[string]any) bool {
 			missing = n
 		}
 	}
-	if whole == 0 || whole != sum || missing == 0 {
+	// Handle either a missing total or missing parts, never both.
+	hasMissingParts := missing > 0
+	if whole == 0 || math.Abs(whole-sum) > 1e-9*whole || hiddenTotal == hasMissingParts {
 		return false
 	}
 	for _, b := range bars {

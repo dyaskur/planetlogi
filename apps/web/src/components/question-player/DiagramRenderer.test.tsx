@@ -86,6 +86,32 @@ describe("DiagramRenderer", () => {
   });
 
   it.each([
+    { first: 2 / 5, labels: ["6 u", "9 u"], answer: "150" },
+    { first: 2 / 5, labels: ["2 u", "36"], answer: "60" },
+    { first: 3 / 7, labels: ["3 u", "32"], answer: "56" },
+  ])("draws the full unknown total for $labels", ({ first, labels, answer }) => {
+    const root = createRoot(container);
+    const bars = [
+      { label: "A", value: labels[0], relativeWidth: first },
+      { label: "B", value: labels[1], relativeWidth: 1 - first },
+      { label: "Total", value: "?", whole: true },
+    ];
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "bar_model", params: { bars } }} />);
+    });
+    const model = container.querySelector('[role="img"]')!;
+    const widths = Array.from(model.querySelectorAll<HTMLElement>("[style]"), el => parseFloat(el.style.width));
+    expect(widths).toHaveLength(3);
+    expect(widths[2]).toBe(100);
+    expect(widths[0]! + widths[1]!).toBeCloseTo(widths[2]!);
+    expect(widths[0]! / widths[2]!).toBeCloseTo(first);
+    expect(model.textContent).toContain("?");
+    expect(model.textContent).not.toContain(answer);
+    expect(model.getAttribute("aria-label")).not.toContain(answer);
+    act(() => root.unmount());
+  });
+
+  it.each([
     { total: 185, given: 96, hidden: 89 },
     { total: 80, given: null, hidden: 40 },
   ])("fills a printed total of $total without announcing unknowns", ({ total, given, hidden }) => {

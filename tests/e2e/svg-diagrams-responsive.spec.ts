@@ -19,6 +19,20 @@ type DiagramFixture = {
 
 const FIXTURES: DiagramFixture[] = [
   {
+    code: "PL-CUR-G6-228", grade: 6, difficulty: 3, skillCode: "hots-draw-models-g6",
+    skillName: "Fractions", inputType: "single_numeric",
+    stem: {
+      en: "Three sevenths of the apples are red and the remaining 32 are green. How many apples are there?",
+      id: "Tiga per tujuh apel berwarna merah dan 32 sisanya hijau. Berapa jumlah seluruh apel?",
+    },
+    diagram: { type: "bar_model", params: { bars: [
+      { label: "M", value: "3 u", relativeWidth: 3 / 7 },
+      { label: "H", value: "32", relativeWidth: 4 / 7 },
+      { label: "Total", value: "?", whole: true },
+    ] } },
+    aria: { en: "Total: ?", id: "Total: ?" }, forbidden: [/56/], hasSvg: false,
+  },
+  {
     code: "PL-CUR-G2-073", grade: 2, difficulty: 2, skillCode: "wp-bar-model-part-whole",
     skillName: "Part and whole", inputType: "single_numeric",
     stem: { en: "How many caps did Budi collect?", id: "Berapa tutup botol yang dikumpulkan Budi?" },
@@ -737,7 +751,7 @@ for (const locale of LOCALES) {
         );
 
         const metrics = await inspectDiagram(page);
-        if (fixture.code === "PL-CUR-G2-073") {
+        if (fixture.code === "PL-CUR-G2-073" || fixture.code === "PL-CUR-G6-228") {
           const widths = await page.locator("main div[role='img'] [style*='width']").evaluateAll(
             bars => bars.map(bar => bar.getBoundingClientRect().width)
           );
