@@ -1,0 +1,43 @@
+apps/api/internal/practicebank/bank.go
+  s_da82b0f2999e18::t_2ac843822e1124 8,140,197-206
+  s_da82b0f2999e18::t_916ddedfaaa356 207
+apps/api/internal/practicebank/bank_test.go
+  s_da82b0f2999e18::t_2ac843822e1124 7,84-97,102-110
+  s_da82b0f2999e18::t_1ecd4151c04435 98-101
+apps/api/internal/mathengine/diagram_audit_test.go
+  s_da82b0f2999e18::t_195ef8be275710 62-68
+apps/api/internal/mathengine/engine_test.go
+  s_da82b0f2999e18::t_56ad967cd404d1 398,401,404-406
+apps/api/internal/mathengine/templates.go
+  s_da82b0f2999e18::t_1700009e3c354c 376,387
+apps/api/internal/mathengine/templates_g3.go
+  s_da82b0f2999e18::t_d637fbac071628 454-462,467
+apps/web/src/routes/$locale/academy/examples/data/en/g2.json
+  s_da82b0f2999e18::t_54567c9bdd3a14 505-526
+apps/web/src/routes/$locale/academy/examples/data/en/g3.json
+  s_da82b0f2999e18::t_1173859f89df42 790-791
+apps/web/src/routes/$locale/academy/examples/data/id/g2.json
+  s_da82b0f2999e18::t_4e371114b2c22c 505-526
+apps/web/src/routes/$locale/academy/examples/data/id/g3.json
+  s_da82b0f2999e18::t_dbb19e13bbf91c 790-791
+apps/web/src/routes/$locale/academy/examples/data/manifest.json
+  s_da82b0f2999e18::t_98a0e58ae41973 782-785
+tests/e2e/svg-diagrams-responsive.spec.ts
+  s_da82b0f2999e18::t_a7d6e014435fcb 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "81386a6d652872428d495dff81cc71ca3d1f9d40",
+  "prompts": {},
+  "sessions": {
+    "s_da82b0f2999e18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c899-2e8b-7642-8c88-d393d9226ce4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
