@@ -6,7 +6,7 @@ export const KEY = `inline-flex min-h-12 min-w-11 items-center justify-center ro
 
 /** A row of number answers under the subtitles. Tried ones are crossed out. */
 export function NumberAnswers({ options, unit, label, wrong, onAnswer }: {
-  options: number[];
+  options: readonly number[];
   /** Small word after each number. */
   unit: string;
   /** What a screen reader says for a number. */

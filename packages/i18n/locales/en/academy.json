@@ -322,23 +322,29 @@
       "lane": "{{name}} track, jumps of {{step}}",
       "forward": "{{name}}: jump forward {{step}}",
       "back": "{{name}}: jump back {{step}}",
-      "not15": "Is 15 on the red track? Red flashes at 6, then at 12. Does it land on 15?",
-      "not54": "They do meet there. That's a long wait, though! Is there an earlier time?",
+      "notSum": "Is {{value}} on the red track? Red flashes at {{one}}, then at {{two}}. Does it land on {{value}}?",
+      "notProduct": "They do meet there. That's a long wait, though! Is there an earlier time?",
       "tooFar": "Red is at {{red}}, but blue is only at {{blue}}. Move red back, then help blue catch up!",
       "nowAt": "{{name}} is at {{value}} now. Keep going!",
       "stepBack": "Red jumped past blue! Take red one jump back.",
       "delete": "Delete",
       "open": "Open the door",
       "empty": "Type a number first, then open the door!",
+      "steps": {
+        "4": "fours",
+        "6": "sixes",
+        "8": "eights",
+        "10": "tens"
+      },
       "door": {
         "zero": "Zero is when they started. When do they meet again after that?",
         "earlier": "They do meet at {{value}}. Is there an earlier time?",
-        "countTens": "Try each purple flash. At 10, does green flash too? 4, 8, 12... no. When is purple's next flash?",
-        "added": "14 is 4 plus 10. But is 14 on the green track? Count in fours!",
-        "tooSoon": "At {{value}}, purple hasn't flashed again yet. Its first flash is at 10. Try a later time!",
-        "notPurple": "Green flashes at {{value}}, but does purple? Count in tens!",
-        "notGreen": "Purple flashes at {{value}}, but does green? Count in fours!",
-        "neither": "Neither crystal flashes at {{value}}. Count in tens, then check each number in fours!"
+        "search": "Try each purple flash. At {{b}}, does green flash too? {{greens}}... no. When is purple's next flash?",
+        "added": "{{value}} is {{a}} plus {{b}}. But is {{value}} on the green track? Count in {{inA}}!",
+        "tooSoon": "At {{value}}, purple hasn't flashed again yet. Its first flash is at {{b}}. Try a later time!",
+        "notPurple": "Green flashes at {{value}}, but does purple? Count in {{inB}}!",
+        "notGreen": "Purple flashes at {{value}}, but does green? Count in {{inA}}!",
+        "neither": "Neither crystal flashes at {{value}}. Count in {{inB}}, then check each number in {{inA}}!"
       },
       "led": {
         "power": "electricity",
