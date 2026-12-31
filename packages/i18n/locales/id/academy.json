@@ -311,6 +311,36 @@
       "subtractedFinal": "17 itu 25 kurang 8—lebih sedikit dari Rina! Kartu Budi 8 LEBIH BANYAK, jadi jumlahkan 25 dan 8!",
       "onlyRinaFinal": "25 itu baru bagian yang sama dengan Rina. Jangan lupa tambah potongan emas 8!",
       "recap": "Samakan + Lebih = Tambah"
+    },
+    "twins": {
+      "red": "Merah",
+      "blue": "Biru",
+      "seconds": "{{value}} detik",
+      "unit": "detik",
+      "every": "tiap {{step}} detik",
+      "lane": "Jalur {{name}}, lompat {{step}}",
+      "forward": "{{name}}: lompat maju {{step}}",
+      "back": "{{name}}: lompat mundur {{step}}",
+      "not15": "Apakah 15 ada di jalur merah? Merah menyala di 6, lalu 12. Apakah ia singgah di 15?",
+      "not54": "Keduanya memang bertemu di sana. Tapi lama sekali! Adakah waktu yang lebih awal?",
+      "tooFar": "Merah di {{red}}, tapi biru baru di {{blue}}. Mundurkan merah, lalu bantu biru menyusul!",
+      "stepBack": "Merah melompati biru! Mundurkan merah satu lompatan.",
+      "delete": "Hapus",
+      "open": "Buka pintu",
+      "empty": "Ketik angkanya dulu, lalu buka pintunya!",
+      "door": {
+        "zero": "Nol itu saat keduanya mulai. Kapan keduanya bertemu lagi setelah itu?",
+        "earlier": "Keduanya memang bertemu di {{value}}. Adakah waktu yang lebih awal?",
+        "countTens": "Coba setiap kali ungu menyala. Di 10, apakah hijau ikut? 4, 8, 12... tidak. Kapan ungu menyala lagi?",
+        "added": "14 itu 4 tambah 10. Tapi apakah 14 ada di jalur hijau? Hitung empat-empat!",
+        "tooSoon": "Di detik {{value}}, ungu belum menyala lagi. Ungu baru menyala di detik 10. Coba waktu yang lebih lama!",
+        "notPurple": "Hijau menyala di {{value}}, tapi apakah ungu juga? Hitung sepuluh-sepuluh!",
+        "notGreen": "Ungu menyala di {{value}}, tapi apakah hijau juga? Hitung empat-empat!",
+        "neither": "Tidak ada kristal yang menyala di {{value}}. Hitung sepuluh-sepuluh, lalu periksa di jalur hijau!"
+      },
+      "lcm": "KPK",
+      "lcmName": "Kelipatan persekutuan terkecil (KPK)",
+      "lcmOf": "KPK dari {{a}} dan {{b}} = {{value}}"
     }
   },
   "exploration": {
