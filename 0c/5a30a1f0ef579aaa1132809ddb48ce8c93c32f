@@ -1,0 +1,30 @@
+docs/diagram-audit-59.md
+  s_da82b0f2999e18::t_5574e628024b68 65-66
+apps/api/internal/practicebank/bank.go
+  s_da82b0f2999e18::t_f59d212893302e 146-184,222-224
+  s_da82b0f2999e18::t_1715b0ecc1da0e 142-145,185-186
+apps/web/src/components/question-player/DiagramRenderer.tsx
+  s_da82b0f2999e18::t_1715b0ecc1da0e 277-285,287
+apps/api/internal/practicebank/bank_test.go
+  s_da82b0f2999e18::t_f59d212893302e 76-77,82,92-114,117,150-168
+apps/web/src/components/question-player/DiagramRenderer.test.tsx
+  s_da82b0f2999e18::t_f59d212893302e 88-111
+tests/e2e/svg-diagrams-responsive.spec.ts
+  s_da82b0f2999e18::t_6443729e717d66 21-31,740-746
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0c5a30a1f0ef579aaa1132809ddb48ce8c93c32f",
+  "prompts": {},
+  "sessions": {
+    "s_da82b0f2999e18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c899-2e8b-7642-8c88-d393d9226ce4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
