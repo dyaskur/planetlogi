@@ -8104,6 +8104,14 @@
           "localDate": {
             "type": "string"
           },
+          "nextOpenDate": {
+            "description": "While closed: local date of the next opening in the student's timezone",
+            "type": "string"
+          },
+          "nextOpenTime": {
+            "description": "While closed: local time (HH:MM) of the next opening",
+            "type": "string"
+          },
           "placementAvailable": {
             "type": "boolean"
           },

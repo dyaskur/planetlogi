@@ -90,7 +90,7 @@ export function AcademyProgressPanel({
   trainingSkillsLoading = false,
   trainingSkillsError = false,
 }: AcademyProgressPanelProps) {
-  const { t } = useTranslation(["academy"]);
+  const { t } = useTranslation(["academy", "common"]);
   const state = resolveAcademyHubState(isError ? null : data);
 
   if (isLoading && !data) {
@@ -214,8 +214,15 @@ export function AcademyProgressPanel({
         </p>
         <h2 className="text-base font-extrabold text-white">{resume.title}</h2>
         <p className="text-sm font-semibold text-slate-200">{nextStepLabel}</p>
+        <p data-testid="academy-resume-lesson" className="text-xs font-semibold text-slate-300">
+          {t("common:common.grade", { grade: resume.grade })} •{" "}
+          {resume.completionPct > 0
+            ? t("academy:resume.lessonProgress", { pct: resume.completionPct })
+            : t("academy:resume.inProgress")}
+        </p>
       </div>
-      {progress.hasEvidence ? (
+      {/* The totals are those of the chosen grade, so they would not fit a lesson of another grade. */}
+      {progress.hasEvidence && resume.grade === grade ? (
         <ProgressMetrics
           progress={progress}
           skills={data?.skillProgress}
@@ -349,6 +356,8 @@ export function SkillProgressList({
   trainingSkillsLoading = false,
   trainingSkillsError = false,
   limit,
+  expanded = false,
+  onToggle,
   showTitle = true,
 }: {
   locale: Locale;
@@ -358,11 +367,20 @@ export function SkillProgressList({
   trainingSkillsLoading?: boolean;
   trainingSkillsError?: boolean;
   limit?: number;
+  expanded?: boolean;
+  /** With it, a button opens the full list in place. Without it, a link leads to the Academy. */
+  onToggle?: () => void;
   showTitle?: boolean;
 }) {
   const { t } = useTranslation(["academy", "common"]);
   if (!Array.isArray(skills)) return null;
-  const visible = limit && limit > 0 ? skills.slice(0, limit) : skills;
+  // Skills the child has worked on come first in the short list.
+  const worked = (skill: (typeof skills)[number]) =>
+    skill.hasEvidence || (findTrainingSkill(trainingSkills, skill.skillCode)?.attemptsCount ?? 0) > 0;
+  const visible =
+    limit && limit > 0 && !expanded
+      ? [...skills.filter(worked), ...skills.filter((skill) => !worked(skill))].slice(0, limit)
+      : skills;
 
   return (
     <div data-testid="academy-skill-progress" className="space-y-2.5">
@@ -457,7 +475,18 @@ export function SkillProgressList({
           })}
         </ul>
       )}
-      {limit && skills.length > limit ? (
+      {limit && skills.length > limit && onToggle ? (
+        <button
+          type="button"
+          aria-expanded={expanded}
+          onClick={onToggle}
+          className="inline-flex min-h-11 items-center text-sm font-bold text-cyan-300 hover:underline cursor-pointer"
+        >
+          {expanded
+            ? t("academy:skillProgress.showFewer")
+            : t("academy:skillProgress.showAll", { count: skills.length })}
+        </button>
+      ) : limit && skills.length > limit ? (
         <Link
           to="/$locale/academy"
           params={{ locale }}

@@ -334,7 +334,6 @@ export function WorkedExamplePlayer({
             role="tab"
             aria-selected={idx === activeIdx}
             aria-controls={panelId}
-            aria-label={t("academy:workedExample.stepTabLabel", { num: idx + 1, label: st.label })}
             tabIndex={idx === activeIdx ? 0 : -1}
             onClick={() => setStepIdx(idx)}
             className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-extrabold cursor-pointer transition-colors ${
@@ -345,7 +344,7 @@ export function WorkedExamplePlayer({
                   : "border-slate-300 bg-white text-slate-700 hover:border-indigo-400"
             }`}
           >
-            {idx + 1}
+            {st.label}
           </button>
         ))}
       </div>

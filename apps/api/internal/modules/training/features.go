@@ -800,7 +800,7 @@ func (s *Service) renderSpeedDrillView(d *speedDrillState, locale string, now ti
 
 	accuracy := 0
 	if d.totalAnswered > 0 {
-		accuracy = (d.correctCount * 100) / d.totalAnswered
+		accuracy = roundedPct(d.correctCount, d.totalAnswered)
 	}
 	qpm := 0.0
 	if d.totalAnswered > 0 {

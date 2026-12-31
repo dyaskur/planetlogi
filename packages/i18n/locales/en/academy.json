@@ -6,11 +6,11 @@
   "openLesson": "Open Lesson",
   "backToTopics": "Back to Topics",
   "stages": {
-    "storyLaunch": "1. Story Launch",
-    "watchLearn": "2. Watch & Learn",
-    "doLearn": "3. Do & Learn (Earn 1 Star Scroll)",
-    "selfCheck": "4. Mission Self-Check",
-    "watchPlay": "1–2. Watch & Play"
+    "storyLaunch": "{{num}}. Story Launch",
+    "watchLearn": "{{num}}. Watch & Learn",
+    "doLearn": "{{num}}. Do & Learn (Earn 1 Star Scroll)",
+    "selfCheck": "{{num}}. Mission Self-Check",
+    "watchPlay": "{{num}}. Watch & Play"
   },
   "teaching": {
     "title": "Learn the Concept",
@@ -102,10 +102,12 @@
     "unassessed": "Not assessed yet",
     "empty": "No skill progress in this view yet.",
     "viewAll": "View all skill progress in Space Academy →",
+    "showAll": "View all skills ({{count}})",
+    "showFewer": "Show fewer skills",
     "separateNote": "Academy completion and Star Scrolls are shown separately from Galaxy Training proficiency and best stars.",
     "trainingMasteryUnassessed": "Training mastery: Not assessed yet",
     "trainingMasteryUnavailable": "Training mastery: Unavailable right now",
-    "trainingMasteryValue": "Training mastery: {{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "trainingMasteryValue": "Training mastery: {{tier}} — {{pct}}% ({{correct}} of {{attempts}} correct)",
     "independentCheckAction": "Independent check →",
     "independentCheckFor": "Independent check: {{skill}}"
   },
@@ -117,8 +119,7 @@
   },
   "workedExample": {
     "badge": "Worked Example",
-    "stepProgress": "Step {{current}} of {{total}}",
-    "stepTabLabel": "Step {{num}}: {{label}}",
+    "stepProgress": "Part {{current}} of {{total}}",
     "stepUnderstand": "Understand the Problem",
     "stepSolve": "Step {{num}}",
     "stepAnswer": "Check the Answer",
@@ -382,7 +383,7 @@
     "loadError": "Couldn't check Training mastery right now. Please try again.",
     "unassessed": "Not assessed yet",
     "unassessedHint": "Take a fresh independent check to measure mastery.",
-    "value": "{{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "value": "{{tier}} — {{pct}}% ({{correct}} of {{attempts}} correct)",
     "assistedNotice": "You used hints on guided questions. They count toward Academy completion, but not as independent mastery.",
     "assistedQuestionNote": "Hint used — this guided question counts toward lesson completion, not independent mastery.",
     "action": "Start independent mastery check",

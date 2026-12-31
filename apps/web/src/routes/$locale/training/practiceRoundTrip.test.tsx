@@ -611,7 +611,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
 
     await mountAt("/en/training");
 
-    expect(container.textContent).toContain("Your Proficiency: 100% (9/9)");
+    expect(container.textContent).toContain("Your Proficiency: 100% (9 of 9 correct)");
     expect(container.textContent).toContain(
       resources.en.training.masteryRemaining_one.replace("{{count}}", "1")
     );
@@ -637,7 +637,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
 
     await mountAt("/id/training", "id");
 
-    expect(container.textContent).toContain("Kemahiranmu: 100% (9/9)");
+    expect(container.textContent).toContain("Kemahiranmu: 100% (9 dari 9 benar)");
     expect(container.textContent).toContain("1 soal lagi untuk menilai kemahiranmu");
   });
 
@@ -1316,7 +1316,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     }
   });
 
-  it("resets Academy qIdx and stale mutation errors on close/reopen while preserving saved drafts", async () => {
+  it("returns to the open question without stale mutation errors on close/reopen while preserving saved drafts", async () => {
     const twoQLesson: AcademyLessonDetail = {
       ...makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders"),
       doAndLearn: [
@@ -1374,17 +1374,17 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     });
     await flush();
     expect(container.querySelector('[role="alert"]')).toBeNull();
-    const q1Btn = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent?.trim() === "Question 1"
+    const reopenedQ2 = Array.from(container.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Question 2"
     )!;
-    expect(q1Btn.className).toContain("bg-[#6366F1]");
+    expect(reopenedQ2.className).toContain("bg-[#6366F1]");
 
     // Saved draft cached on academy-lesson survives close/reopen
     const savedLesson: AcademyLessonDetail = {
       ...twoQLesson,
       doAndLearn: [
-        { ...twoQLesson.doAndLearn[0]!, draftAnswer: { answer: "4" } },
-        twoQLesson.doAndLearn[1]!,
+        twoQLesson.doAndLearn[0]!,
+        { ...twoQLesson.doAndLearn[1]!, draftAnswer: { answer: "4" } },
       ],
     };
     mocks.apiClient.saveAcademyDraft.mockResolvedValueOnce(savedLesson);
@@ -1400,6 +1400,27 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
     await flush();
     const reopenedInput = container.querySelector("form input") as HTMLInputElement;
     expect(reopenedInput?.value).toBe("4");
+  });
+
+  it("keeps the visible question in the address for reload and back", async () => {
+    const base = makeLesson("g3-md-l1", "num-div-remainder", 3, "Remainders");
+    const items = [1, 2, 3].map((index) => ({ ...base.doAndLearn[0]!, index, solved: index === 1 }));
+    mocks.apiClient.getAcademyLesson.mockResolvedValue({ ...base, doAndLearn: items });
+    const { router, history } = await mountAt("/en/academy?grade=3&lesson=g3-md-l1");
+    const question = () => (router.state.location.search as { question?: number }).question;
+    const tab = (n: number) =>
+      Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.trim() === `Question ${n}`)!;
+    const open = () => [1, 2, 3].find((n) => tab(n).className.includes("bg-[#6366F1]"));
+
+    // Without a question in the link, the first unsolved one opens and is named.
+    expect([open(), Number(question())]).toEqual([2, 2]);
+    await act(async () => tab(3).click());
+    await flush();
+    expect([open(), Number(question())]).toEqual([3, 3]);
+    await act(async () => history.back());
+    await flush();
+    expect([open(), Number(question())]).toEqual([2, 2]);
+    expect(mocks.apiClient.getAcademyLesson).toHaveBeenCalledTimes(1);
   });
 
   it.each([false, true])("preserves curriculum through Academy navigation (delayed catalog: %s)", async (delayed) => {
@@ -1708,7 +1729,7 @@ describe("Academy ↔ Training round-trip navigation (real TanStack Router)", ()
       const expectedPrefix =
         locale === "en" ? "PlanetLogi Avg:" : "Rata-rata PlanetLogi:";
       const expectedOwnPrefix =
-        locale === "en" ? "Your Proficiency: 80% (8/10)" : "Kemahiranmu: 80% (8/10)";
+        locale === "en" ? "Your Proficiency: 80% (8 of 10 correct)" : "Kemahiranmu: 80% (8 dari 10 benar)";
 
       expect(nullRow!.textContent).not.toContain(expectedPrefix);
       expect(nullRow!.textContent).not.toContain("•");

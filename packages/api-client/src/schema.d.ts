@@ -5338,6 +5338,10 @@ export interface components {
             correctCount: number;
             isOpen: boolean;
             localDate: string;
+            /** @description While closed: local date of the next opening in the student's timezone */
+            nextOpenDate?: string;
+            /** @description While closed: local time (HH:MM) of the next opening */
+            nextOpenTime?: string;
             placementAvailable?: boolean;
             slots: components["schemas"]["SlotView"][] | null;
             tier: string;

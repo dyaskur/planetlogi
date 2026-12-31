@@ -6,6 +6,8 @@ export interface ProficiencyPillProps {
   pct?: number;
   attemptedCount?: number;
   targetCount?: number;
+  /** Says what the count means, such as "5 of 10 questions". Replaces the plain "5 / 10". */
+  countLabel?: string;
 }
 
 const TIER_MAP: Record<ProficiencyTier, { icon: string; cls: string }> = {
@@ -21,6 +23,7 @@ export function ProficiencyPill({
   pct,
   attemptedCount,
   targetCount = 10,
+  countLabel,
 }: ProficiencyPillProps) {
   const cfg = TIER_MAP[tier];
   return (
@@ -32,7 +35,7 @@ export function ProficiencyPill({
       {pct !== undefined && tier !== "INCOMPLETE" ? <span>({pct}%)</span> : null}
       {tier === "INCOMPLETE" && attemptedCount !== undefined ? (
         <span>
-          ({attemptedCount} / {targetCount})
+          ({countLabel ?? `${attemptedCount} / ${targetCount}`})
         </span>
       ) : null}
     </span>

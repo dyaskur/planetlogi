@@ -316,6 +316,42 @@ describe("Space Academy resume and skill progress (#114)", () => {
     }
   );
 
+  it("lists three skills below the lessons until the child asks for all", async () => {
+    const base = makeTopics();
+    const [worked, fresh] = base.skillProgress!;
+    const skillProgress = [
+      ...Array.from({ length: 35 }, (_, i) => ({ ...fresh!, skillCode: `fresh-${i}`, skillName: `Fresh ${i}` })),
+      worked!,
+    ];
+    mocks.apiClient.getAcademyTopics.mockResolvedValue({ ...base, skillProgress });
+    await renderAt("/en/academy?grade=3", "en");
+    const cards = () => [...container.querySelectorAll("[data-skill-progress]")];
+    const buttons = () => [...container.querySelectorAll("button")].filter((b) => b.textContent === "View all skills (36)");
+
+    expect(cards()).toHaveLength(3);
+    expect(cards()[0]!.getAttribute("data-skill-progress")).toBe("num-div-remainder");
+    const row = container.querySelector("[data-lesson-row]")!;
+    expect(row.compareDocumentPosition(cards()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await act(async () => buttons()[0]!.click()); // the short way from the top of the page
+    expect(cards()).toHaveLength(36);
+    const toggle = container.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => toggle.click());
+    expect(cards()).toHaveLength(3);
+  });
+
+  it("describes the lesson to continue, not the totals of another grade", async () => {
+    const base = makeTopics();
+    base.topics[0]!.lessons[0]!.completionPct = 0;
+    mocks.apiClient.getAcademyTopics.mockResolvedValue({ ...base, resume: { ...base.resume!, grade: 5, completionPct: 0 } });
+    await renderAt("/en/academy?grade=3", "en");
+    const panel = container.querySelector('[data-testid="academy-progress-resume"]')!;
+    expect(panel.querySelector('[data-testid="academy-resume-lesson"]')?.textContent).toBe("Grade 5 • In progress");
+    expect(panel.textContent).not.toContain("of 2 completed");
+    expect(container.querySelector('[data-lesson-row="g3-md-l1"]')?.textContent).not.toContain("0%");
+  });
+
   it("links a started lesson row to the saved lesson and first unsolved question", async () => {
     mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
     mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLessonDetail("g3-md-l1"));

@@ -110,6 +110,8 @@ type SessionView struct {
 	LocalDate            string      `json:"localDate"`
 	IsOpen               bool        `json:"isOpen"`
 	WindowNotice         string      `json:"windowNotice,omitempty"`
+	NextOpenDate         string      `json:"nextOpenDate,omitempty" doc:"While closed: local date of the next opening in the student's timezone"`
+	NextOpenTime         string      `json:"nextOpenTime,omitempty" doc:"While closed: local time (HH:MM) of the next opening"`
 	Tier                 Tier        `json:"tier"`
 	UnlockedTiers        []Tier      `json:"unlockedTiers"`
 	ActiveCurricula      []string    `json:"activeCurricula"`
@@ -1170,9 +1172,17 @@ func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *
 	if err != nil {
 		return SessionView{}, err
 	}
+	isOpen := !s.enforceOpen || eval.IsOpen
+	var nextOpenDate, nextOpenTime string
+	if !isOpen {
+		next := timewindow.NextOpenTime(eval.LocalTime, tz, timewindow.DailyOrbitWindow)
+		nextOpenDate, nextOpenTime = next.Format("2006-01-02"), next.Format("15:04")
+	}
 	return SessionView{
 		LocalDate:            sess.localDate,
-		IsOpen:               !s.enforceOpen || eval.IsOpen,
+		IsOpen:               isOpen,
+		NextOpenDate:         nextOpenDate,
+		NextOpenTime:         nextOpenTime,
 		WindowNotice:         eval.Reason,
 		Tier:                 sess.tier,
 		PlacementAvailable:   canPlace(prefs, sess),

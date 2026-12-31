@@ -207,6 +207,11 @@ func StarsForScore(scoreOutOf10 int) int {
 	}
 }
 
+// roundedPct is the one rule for the share of correct answers: 6 of 7 is 86%.
+func roundedPct(correct, total int) int {
+	return (correct*200 + total) / (2 * total)
+}
+
 func ComputeProficiency(window []bool) (pct int, tier ProficiencyTier) {
 	if len(window) == 0 {
 		return 0, TierIncomplete
@@ -217,7 +222,7 @@ func ComputeProficiency(window []bool) (pct int, tier ProficiencyTier) {
 			correct++
 		}
 	}
-	pct = (correct * 100) / len(window)
+	pct = roundedPct(correct, len(window))
 	if len(window) < 10 {
 		return pct, TierIncomplete
 	}
@@ -449,7 +454,7 @@ func (s *Service) RefreshSkillAverages(ctx context.Context) (int, error) {
 			per_student AS (
 				SELECT
 					skill_code,
-					((correct_cnt * 100) / NULLIF(window_len, 0))::int AS proficiency_pct
+					ROUND(correct_cnt * 100.0 / NULLIF(window_len, 0))::int AS proficiency_pct
 				FROM validated
 			)
 			SELECT
