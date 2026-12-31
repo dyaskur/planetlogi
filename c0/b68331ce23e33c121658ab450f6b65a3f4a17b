@@ -1,0 +1,23 @@
+apps/web/src/routes/$locale/training/SpeedDrillView.tsx
+  s_839ca929aabe7a::t_88dd9f1c84494f 24,175-180
+apps/web/src/routes/$locale/training/drillSession.ts
+  s_839ca929aabe7a::t_7088dd75756a4e 71-89
+apps/web/src/routes/$locale/training/trainingFeatures.test.tsx
+  s_839ca929aabe7a::t_9c7232646a5bae 693-699,703,705
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c0b68331ce23e33c121658ab450f6b65a3f4a17b",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
