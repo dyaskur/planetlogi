@@ -12,7 +12,7 @@
   "opensTomorrow": "Opens tomorrow at {{time}}.",
   "tierButton": "Difficulty Tier",
   "curriculaButton": "Curricula Filter",
-  "curriculaFilled": "Your chosen curriculum has only a few kinds of question for this grade. The path starts with those and adds questions from other curricula.",
+  "curriculaFilled": "The curriculum you chose has too few questions for this grade and tier. Some questions come from other curricula.",
   "todayBreakdown": "Today's SP Breakdown",
   "breakdownDaily": "Daily Orbit",
   "breakdownDuels": "Star Duels",

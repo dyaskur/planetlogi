@@ -423,7 +423,11 @@ function SpaceAcademyLessonView({
   });
 
   useEffect(() => {
-    if (!lessonQuery.data || requestedStep !== "SELF_CHECK" || stepFocusedRef.current) return;
+    if (requestedStep !== "SELF_CHECK") {
+      stepFocusedRef.current = false; // Going back to the step focuses it again.
+      return;
+    }
+    if (!lessonQuery.data || stepFocusedRef.current) return;
     stepFocusedRef.current = true;
     selfCheckRef.current?.scrollIntoView?.({ behavior: "smooth" });
     selfCheckRef.current?.focus({ preventScroll: true });

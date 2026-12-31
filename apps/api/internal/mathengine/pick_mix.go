@@ -6,8 +6,8 @@ import (
 )
 
 // poolForMix returns the templates PickTemplates may use for rules.Mix: the
-// levels of the mix, everything in rules.Prefer, and the nearest other levels
-// while there are too few skills to vary the sets.
+// levels of the mix, and the nearest other levels while there are too few
+// skills to vary the sets.
 func poolForMix(pool []TemplateMeta, rules PickRules) []TemplateMeta {
 	levels := sortedKeys(rules.Mix)
 	lo, hi := levels[0], levels[len(levels)-1]
@@ -15,9 +15,6 @@ func poolForMix(pool []TemplateMeta, rules PickRules) []TemplateMeta {
 	for d := 0; d < math.MaxInt8; d++ {
 		for _, t := range pool {
 			distance := max(lo-t.Difficulty, t.Difficulty-hi, 0)
-			if rules.Prefer[t.Code] {
-				distance = 0
-			}
 			if distance == d {
 				out = append(out, t)
 			}
@@ -110,11 +107,31 @@ func topicMaxForPlan(pool []TemplateMeta, band map[int]int, plan []int) int {
 	return limit
 }
 
-// preferredLeft reports whether a preferred skill has not been used yet.
-func (p *picker) preferredLeft(prefer map[string]bool) bool {
-	return slices.ContainsFunc(p.pool, func(t TemplateMeta) bool {
-		return prefer[t.Code] && p.skills[t.SkillCode] == 0
-	})
+// wantMix sets how many questions each level band still needs. A fixed
+// question counts for its own level, or for the nearest level with a place.
+func (p *picker) wantMix(plan []int, fixed map[int]string) {
+	for _, l := range plan {
+		p.wanted[l]++
+	}
+	levels := map[string]int{}
+	for _, t := range Registry() {
+		levels[t.Code] = t.Difficulty
+	}
+	for _, pos := range sortedKeys(fixed) {
+		level := levels[fixed[pos]]
+		if b, ok := p.band[level]; ok {
+			level = b
+		}
+		best := -1
+		for _, l := range p.levels {
+			if p.wanted[l] > 0 && (best < 0 || max(l-level, level-l) < max(best-level, level-best)) {
+				best = l
+			}
+		}
+		if best >= 0 {
+			p.wanted[best]--
+		}
+	}
 }
 
 // scarcestLevel returns the level band that still needs questions and has the
@@ -158,4 +175,28 @@ func (p *picker) blocksOtherLevel(t TemplateMeta) bool {
 		}
 	}
 	return false
+}
+
+// preferFew marks a small preferred group. Its templates are placed first and
+// may take three places of a topic, because they often share one.
+func (p *picker) preferFew(rules PickRules) {
+	preferred := slices.DeleteFunc(slices.Clone(p.pool), func(t TemplateMeta) bool { return !rules.Prefer[t.Code] })
+	if n := distinctSkills(preferred); n > 0 && n < rules.Count {
+		p.few = true
+		p.topicMax = max(p.topicMax, 3)
+	}
+}
+
+// preferredLevel returns a level band that a small preferred group can still
+// supply.
+func (p *picker) preferredLevel(prefer map[string]bool) (int, bool) {
+	if !p.few {
+		return 0, false
+	}
+	for _, t := range p.pool {
+		if l := p.band[t.Difficulty]; prefer[t.Code] && p.wanted[l] > 0 && p.skills[t.SkillCode] == 0 && p.topics[t.TopicCode] < p.topicMax {
+			return l, true
+		}
+	}
+	return 0, false
 }

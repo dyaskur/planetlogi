@@ -51,27 +51,31 @@ func TestBarChartsRarelyShowZero(t *testing.T) {
 	}
 }
 
-// Stored questions must keep their numbers.
-func TestBarChartsKeepOlderVersions(t *testing.T) {
+// Stored questions stay exactly as they were, with hints and solutions. The
+// hashes come from the code before the new versions (26b900f7).
+func TestQuestionsKeepOlderVersions(t *testing.T) {
 	for _, tc := range []struct {
 		code    string
 		version int
 		want    string
 	}{
-		{"g3_bar_chart_read", 1, "2d623c842c62073c"},
-		{"g3_bar_chart_read", 2, "7f486f0cf600b7b6"},
-		{"g3_bar_chart_horizontal", 1, "a493fb3bdcbdf5fc"},
-		{"g3_bar_chart_compare", 1, "160fd7681960e547"},
-		{"g3_bar_chart_story", 1, "1a2907a6e8c40b07"},
+		{"g3_bar_chart_read", 1, "c9526ad6bd8cbdc4"},
+		{"g3_bar_chart_read", 2, "26e4dc90fed272b4"},
+		{"g3_bar_chart_horizontal", 1, "412d6b543846ba70"},
+		{"g3_bar_chart_compare", 1, "dd4aa5b0deeaf871"},
+		{"g3_bar_chart_story", 1, "92fa4848b2949483"},
+		{"g6_pie_table_synthesis", 1, "ebb418e5440a89ff"},
 	} {
 		h := sha256.New()
 		for seed := int64(1); seed <= 200; seed++ {
-			p, _ := GenerateByCodeVersion(tc.code, tc.version, seed, "en")
-			raw, err := json.Marshal([]any{p.Question.Stem, p.Question.Diagram, p.Solution.CorrectAnswers})
-			if err != nil {
-				t.Fatal(err)
+			for _, locale := range []string{"en", "id"} {
+				p, _ := GenerateByCodeVersion(tc.code, tc.version, seed, locale)
+				raw, err := json.Marshal(p)
+				if err != nil {
+					t.Fatal(err)
+				}
+				h.Write(raw)
 			}
-			h.Write(raw)
 		}
 		if got := fmt.Sprintf("%x", h.Sum(nil))[:16]; got != tc.want {
 			t.Errorf("%s version %d: %s, want %s", tc.code, tc.version, got, tc.want)

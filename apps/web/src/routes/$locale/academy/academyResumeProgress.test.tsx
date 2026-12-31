@@ -382,6 +382,25 @@ describe("Space Academy resume and skill progress (#114)", () => {
     expect(q2Btn.className).toContain("bg-[#6366F1]");
   });
 
+  it("focuses the self-check again when the browser goes back to it", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLessonDetail("g3-md-l1"));
+    const { router } = await renderAt("/en/academy?grade=3&lesson=g3-md-l1&step=SELF_CHECK", "en");
+    const heading = document.activeElement;
+    expect(heading?.tagName).toMatch(/^H\d$/);
+
+    const tab = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === "Question 2");
+    await act(async () => {
+      tab!.focus();
+      tab!.click();
+    });
+    await flush();
+    expect(document.activeElement).not.toBe(heading);
+
+    await act(async () => router.history.back());
+    await flush();
+    expect(document.activeElement).toBe(heading);
+  });
+
   it("keeps question feedback and worked solution visible after answering without ?question=", async () => {
     const lesson = makeLessonDetail("g3-md-l1");
     const updatedLesson: AcademyLessonDetail = {

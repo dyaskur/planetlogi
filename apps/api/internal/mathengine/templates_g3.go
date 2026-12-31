@@ -689,8 +689,8 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					diag,
 					[]SolutionStep{{Text: fmt.Sprintf("%d + %d + %d = %d", v1, v2, v3, total)}})
 			},
-			OlderGenerate: map[int]func(*rand.Rand, string, int64) GeneratedProblem{2: g3BarChartRead(g3BarChartReadTicksV2)},
-			Generate:      g3BarChartRead(g3BarChartTicks),
+			OlderGenerate: map[int]func(*rand.Rand, string, int64) GeneratedProblem{2: g3BarChartRead(false, g3BarChartReadTicksV2)},
+			Generate:      g3BarChartRead(true, g3BarChartTicks),
 		},
 		{
 			Code: "g3_bar_chart_horizontal", Grade: 3, SkillCode: "data-bar-chart-horizontal",
@@ -698,8 +698,8 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g3-angles-graphs", CurriculumCode: "KURIKULUM_MERDEKA",
 			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
 			Difficulty: 2, InputType: InputSingleNumeric, Version: 2,
-			LegacyGenerate: g3BarChartHorizontal(g3BarChartHorizontalTicksV1),
-			Generate:       g3BarChartHorizontal(g3BarChartTicks),
+			LegacyGenerate: g3BarChartHorizontal(false, g3BarChartHorizontalTicksV1),
+			Generate:       g3BarChartHorizontal(true, g3BarChartTicks),
 		},
 		{
 			Code: "g3_bar_chart_compare", Grade: 3, SkillCode: "data-bar-chart-compare",
@@ -716,8 +716,8 @@ func grade3ExpandedTemplates() []TemplateMeta {
 			TopicCode: "g3-angles-graphs", CurriculumCode: "KURIKULUM_MERDEKA",
 			Curricula: []string{"KURIKULUM_MERDEKA", "SINGAPORE_MOE", "CAMBRIDGE_0096"}, Category: "CORE",
 			Difficulty: 3, InputType: InputSingleNumeric, Version: 2,
-			LegacyGenerate: g3BarChartStory(g3BarChartStoryTicksV1),
-			Generate:       g3BarChartStory(g3BarChartTicks),
+			LegacyGenerate: g3BarChartStory(false, g3BarChartStoryTicksV1),
+			Generate:       g3BarChartStory(true, g3BarChartTicks),
 		},
 		{
 			Code: "g3_hots_draw_diagram", Grade: 3, SkillCode: "hots-fence-posts-g3",

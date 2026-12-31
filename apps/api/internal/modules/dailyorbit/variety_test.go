@@ -271,8 +271,9 @@ func TestChangeQuestionFollowsTheRequest(t *testing.T) {
 						t.Fatalf("%s: %v", studentID, err)
 					}
 					selected := templateMeta(t, view.Question.TemplateCode)
-					if !slices.ContainsFunc(templatesForPrefs(&prefs), func(m mathengine.TemplateMeta) bool { return m.Code == selected.Code }) {
-						t.Fatalf("%s: outside curriculum", studentID)
+					_, own, others := orbitPlan(&prefs)
+					if !slices.ContainsFunc(slices.Concat(own, others), func(m mathengine.TemplateMeta) bool { return m.Code == selected.Code }) {
+						t.Fatalf("%s: neither from the curriculum nor from the questions added to it", studentID)
 					}
 					for _, old := range before.Slots {
 						if old.Question.TemplateCode == selected.Code {
@@ -339,11 +340,11 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 
 	recent := [][]string{slotTemplates(reloaded.slots)}
 	seen := map[string]bool{}
+	repeated := 0
 	for day := 1; day <= 12; day++ {
 		now = now.AddDate(0, 0, 1)
 		first := getToday(t, service(), studentID)
 		var codes []string
-		repeated := 0
 		for i, sl := range getToday(t, service(), studentID).Slots {
 			if sl.Question.Stem != first.Slots[i].Question.Stem {
 				t.Fatalf("day %d slot %d changed on reload", day, i+1)
@@ -359,16 +360,16 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 				repeated++
 			}
 		}
-		// Grade 1 has twelve kinds of level 1 in four topics, so one of them may
-		// come back the next day.
-		if repeated > 1 {
-			t.Fatalf("day %d repeats %d questions from the day before", day, repeated)
-		}
 		stored, err := service().recentTemplatesPG(ctx, studentID, now.Format("2006-01-02"))
 		if err != nil || fmt.Sprint(stored) != fmt.Sprint(recent) {
 			t.Fatalf("day %d: stored history %v, want %v (%v)", day, stored, recent, err)
 		}
 		recent = append([][]string{codes}, recent...)
+	}
+	// Grade 1 has twelve kinds of level 1, half of them in one topic, so now and
+	// then one comes back the next day.
+	if repeated > 8 {
+		t.Errorf("%d of 120 questions repeat the day before", repeated)
 	}
 	for _, tmpl := range mathengine.TemplatesForGrade(1) {
 		if tmpl.Difficulty <= bandFor(1, TierElementary).max && !seen[tmpl.Code] {
@@ -604,8 +605,7 @@ func TestSetCurriculaAndSetTierRejectEmptyEligiblePool(t *testing.T) {
 		t.Fatal(err)
 	}
 	sess := svc.sessions[id+":"+before.LocalDate]
-	hots := &studentPrefs{grade: 2, tier: TierElementary, activeCurricula: []string{"HOTS_WHEEL"}}
-	for _, tmpl := range allOf(orbitPool(hots)) {
+	for _, tmpl := range mathengine.TemplatesForGrade(2) {
 		sess.replaced = append(sess.replaced, tmpl.Code)
 	}
 	questions := slotTemplates(sess.slots)
@@ -819,8 +819,4 @@ func TestConcurrentChangePreviewPostgresInstances(t *testing.T) {
 	if successes != 1 || after.ChangeQuestionUsed != 1 || after.Slots[slot.Index-1].RewardSP != slot.ReplacementOptions[mode] {
 		t.Fatalf("successes=%d changes=%d reward=%d preview=%d", successes, after.ChangeQuestionUsed, after.Slots[slot.Index-1].RewardSP, slot.ReplacementOptions[mode])
 	}
-}
-
-func allOf(own, others []mathengine.TemplateMeta) []mathengine.TemplateMeta {
-	return slices.Concat(own, others)
 }

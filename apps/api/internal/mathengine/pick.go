@@ -38,8 +38,8 @@ type PickRules struct {
 	// Mix optionally sets how many questions of each level the set has, and
 	// replaces MinLevel and MaxLevel. Its numbers must add up to Count.
 	Mix map[int]int
-	// Prefer optionally names template codes that go ahead of all others,
-	// whatever their level.
+	// Prefer optionally names template codes that go ahead of others that fit
+	// the same place in Mix.
 	Prefer map[string]bool
 }
 
@@ -70,6 +70,7 @@ func PickTemplates(pool []TemplateMeta, rules PickRules) []TemplateMeta {
 	p := newPicker(pool, band, rules, spaced)
 	if len(rules.Mix) > 0 {
 		p.topicMax = max(p.topicMax, topicMaxForPlan(pool, band, targets))
+		p.preferFew(rules)
 	}
 	open := make([]int, 0, rules.Count)
 	for pos := 0; pos < rules.Count; pos++ {
@@ -77,8 +78,12 @@ func PickTemplates(pool []TemplateMeta, rules PickRules) []TemplateMeta {
 			open = append(open, pos)
 		}
 	}
-	for _, pos := range open {
-		p.wanted[targets[pos]]++
+	if len(rules.Mix) > 0 {
+		p.wantMix(targets, rules.Fixed)
+	} else {
+		for _, pos := range open {
+			p.wanted[targets[pos]]++
+		}
 	}
 	picked := make([]TemplateMeta, 0, len(open))
 	for _, pos := range open {
@@ -165,7 +170,7 @@ func levelBands(pool []TemplateMeta) map[int]int {
 	return band
 }
 
-func sortedKeys(m map[int]int) []int {
+func sortedKeys[V any](m map[int]V) []int {
 	keys := make([]int, 0, len(m))
 	for k := range m {
 		keys = append(keys, k)
@@ -298,6 +303,7 @@ type picker struct {
 	topicMax  int
 	levels    []int       // level bands of the pool, lowest first
 	wanted    map[int]int // questions still to pick per level band
+	few       bool        // the preferred templates are too few for a set
 }
 
 func newPicker(pool []TemplateMeta, band map[int]int, rules PickRules, spaced bool) *picker {
@@ -382,6 +388,9 @@ func (p *picker) next(draw int, rules PickRules) TemplateMeta {
 		if len(rules.Mix) > 0 && p.blocksOtherLevel(t) {
 			crowded++
 		}
+		if len(rules.Mix) > 0 {
+			return [10]int{p.skills[t.SkillCode], p.templates[t.Code], crowded, off, other, rank, early, last, used, order}
+		}
 		return [10]int{p.skills[t.SkillCode], p.templates[t.Code], other, crowded, rank, early, off, last, used, order}
 	}
 	// A level that has just enough suitable templates left goes first, before
@@ -405,12 +414,15 @@ func (p *picker) next(draw int, rules PickRules) TemplateMeta {
 		}
 	}
 	tight := map[int]bool{}
-	if len(rules.Mix) > 0 && !p.preferredLeft(rules.Prefer) {
+	if len(rules.Mix) > 0 {
 		// The mix is a promise about the levels, so each question comes from a
-		// level that still needs one: the level of an overdue template first,
-		// then the level that has the least choice left.
+		// level that still needs one: that of a small preferred
+		// group, then that of an overdue template, then the level that has the least choice left.
 		if longest < 0 {
 			longest = p.scarcestLevel(free)
+		}
+		if l, ok := p.preferredLevel(rules.Prefer); ok {
+			longest = l
 		}
 		// Without a place left in its topics, the nearest other level helps out.
 		tight[longest] = slices.ContainsFunc(p.pool, func(t TemplateMeta) bool {

@@ -395,7 +395,7 @@ describe("DailyOrbitPage", () => {
 
   it("says when a small curriculum was filled up from the others", async () => {
     const session = makeSession(Array(10).fill("PENDING"));
-    const note = "menambah soal dari kurikulum lain";
+    const note = "Sebagian soal diambil dari kurikulum lain";
     expect((await renderDailyOrbit("id", session)).textContent).not.toContain(note);
     expect((await renderDailyOrbit("id", { ...session, curriculaFilled: true })).textContent).toContain(note);
   });

@@ -2,12 +2,17 @@ package dailyorbit
 
 import (
 	"log/slog"
+	"maps"
+	"slices"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 )
 
 // slotsPerDay is the number of questions on one path.
 const slotsPerDay = 10
+
+// minInside is how many of them must be of the tier's own levels.
+const minInside = 7
 
 // tierBand says what a tier means in one grade.
 type tierBand struct {
@@ -82,25 +87,81 @@ func bandFor(grade int, tier Tier) tierBand {
 	return bands[TierElementary]
 }
 
-// orbitPool returns the question kinds of the student's own curricula. When
-// these have fewer skills than a path has questions, others holds the rest of
-// the grade to fill up with.
-func orbitPool(prefs *studentPrefs) (own, others []mathengine.TemplateMeta) {
+// maxOwnExtra is how many questions of a path a small curriculum may supply on
+// top of the tier's mix, so that its few questions come up in every tier.
+const maxOwnExtra = 3
+
+// orbitPlan returns the levels of a path and where its questions come from: own
+// holds the question kinds of the student's curricula. For each level of which
+// these have too few skills to supply the tier and still vary from day to day,
+// others adds the rest of the grade.
+func orbitPlan(prefs *studentPrefs) (band tierBand, own, others []mathengine.TemplateMeta) {
+	band = bandFor(prefs.grade, prefs.tier)
 	own = templatesForPrefs(prefs)
-	skills, codes := map[string]bool{}, map[string]bool{}
+	skills, levels, codes := map[string]bool{}, map[int]int{}, map[string]bool{}
 	for _, t := range own {
-		skills[t.SkillCode] = true
 		codes[t.Code] = true
+		if !skills[t.SkillCode] {
+			skills[t.SkillCode] = true
+			levels[t.Difficulty]++
+		}
 	}
-	if len(skills) >= slotsPerDay {
-		return own, nil
+	if len(skills) < slotsPerDay {
+		band.mix = mixWithOwn(band, levels)
 	}
 	for _, t := range mathengine.TemplatesForGrade(prefs.grade) {
-		if !codes[t.Code] {
+		if !codes[t.Code] && 3*levels[t.Difficulty] < 4*band.mix[t.Difficulty] {
 			others = append(others, t)
 		}
 	}
-	return own, others
+	return band, own, others
+}
+
+// mixWithOwn makes room for the skills of a small curriculum that the mix has
+// no place for, except those below the tier's levels. own is the number of its
+// skills per level. At least seven questions stay within the tier's levels.
+func mixWithOwn(band tierBand, own map[int]int) map[int]int {
+	mix := maps.Clone(band.mix)
+	outside := func(level int) bool { return level < band.min || level > band.max }
+	out := 0
+	for level, n := range mix {
+		if outside(level) {
+			out += n
+		}
+	}
+	extra := 0
+	for level := band.min; level <= 5; level++ {
+		for mix[level] < own[level] && extra < maxOwnExtra {
+			// Take the place from the level that depends most on other curricula.
+			from := 0
+			for l := 1; l <= 5; l++ {
+				if l != level && mix[l] > own[l] && (from == 0 || mix[l]-own[l] > mix[from]-own[from]) {
+					from = l
+				}
+			}
+			if from == 0 || (outside(level) && !outside(from) && out >= slotsPerDay-minInside) {
+				break
+			}
+			if outside(level) && !outside(from) {
+				out++
+			}
+			if !outside(level) && outside(from) {
+				out--
+			}
+			mix[from]--
+			mix[level]++
+			extra++
+		}
+	}
+	maps.DeleteFunc(mix, func(_, n int) bool { return n == 0 })
+	return mix
+}
+
+// usesAny reports whether one of the slots has a question of the given kinds.
+func usesAny(slots []*internalSlot, kinds []mathengine.TemplateMeta) bool {
+	return slices.ContainsFunc(kinds, func(t mathengine.TemplateMeta) bool {
+		return slices.ContainsFunc(slots, func(sl *internalSlot) bool { return sl.templateCode == t.Code })
+	})
 }
 
 func preferredCodes(own, others []mathengine.TemplateMeta) map[string]bool {

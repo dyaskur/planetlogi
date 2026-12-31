@@ -12,7 +12,7 @@
   "opensTomorrow": "Buka besok pukul {{time}}.",
   "tierButton": "Tingkat Kesulitan",
   "curriculaButton": "Filter Kurikulum",
-  "curriculaFilled": "Kurikulum pilihanmu hanya punya sedikit jenis soal untuk kelas ini. Orbit memakai soal itu dulu, lalu menambah soal dari kurikulum lain.",
+  "curriculaFilled": "Kurikulum pilihanmu punya terlalu sedikit soal untuk kelas dan tingkat ini. Sebagian soal diambil dari kurikulum lain.",
   "todayBreakdown": "Rincian SP Hari Ini",
   "breakdownDaily": "Orbit Harian",
   "breakdownDuels": "Duel Bintang",

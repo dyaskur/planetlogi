@@ -33,7 +33,7 @@ func TestTierBandsAddUp(t *testing.T) {
 // most questions are of the tier's levels and every tier is harder on average.
 func TestTiersDeliverTheirLevels(t *testing.T) {
 	const days, students = 30, 3
-	for _, curricula := range [][]string{defaultCurricula, nil} {
+	for _, curricula := range [][]string{defaultCurricula, nil, {"SINGAPORE_MOE"}, {"KURIKULUM_MERDEKA"}, {"CAMBRIDGE_0096"}, {"HOTS_WHEEL"}, {"CHALLENGING_MATHS"}, {"EXPLORER_SERIES"}} {
 		for grade := 1; grade <= 6; grade++ {
 			previous := 0.0
 			for _, tier := range allTiers {
@@ -62,7 +62,13 @@ func TestTiersDeliverTheirLevels(t *testing.T) {
 				if share < 0.7 {
 					t.Errorf("%v grade %d %s: only %.0f%% of the questions are of level %d-%d", curricula, grade, tier, share*100, band.min, band.max)
 				}
-				if average < previous+0.1 {
+				// A small curriculum keeps its own few questions in every tier, so
+				// its tiers are closer together.
+				step := 0.1
+				if len(curricula) == 1 {
+					step = 0
+				}
+				if average < previous+step-1e-9 {
 					t.Errorf("%v grade %d %s: average level %.2f is not above the tier before (%.2f)", curricula, grade, tier, average, previous)
 				}
 				previous = average
@@ -85,23 +91,26 @@ func TestSmallCurriculumIsFilledFromTheGrade(t *testing.T) {
 				own := map[string]bool{}
 				ownSkills := map[string]bool{}
 				for _, tmpl := range templatesForPrefs(&prefs) {
-					own[tmpl.Code], ownSkills[tmpl.SkillCode] = true, true
+					own[tmpl.Code] = true
+					if tmpl.Difficulty >= bandFor(grade, tier).min {
+						ownSkills[tmpl.SkillCode] = true
+					}
 				}
-				kinds, ownShown := map[string]bool{}, map[string]bool{}
+				kinds, ownShown := map[string]bool{}, 0
 				for _, sl := range view.Slots {
 					kinds[sl.Question.TemplateCode] = true
 					if own[sl.Question.TemplateCode] {
-						ownShown[sl.Question.SkillCode] = true
+						ownShown++
 					}
 				}
 				if len(kinds) != slotsPerDay {
 					t.Errorf("%s: %d kinds of question", label, len(kinds))
 				}
-				if view.CurriculaFilled != (len(ownSkills) < slotsPerDay) {
-					t.Errorf("%s: curriculaFilled = %v with %d skills", label, view.CurriculaFilled, len(ownSkills))
+				if view.CurriculaFilled != (ownShown < slotsPerDay) {
+					t.Errorf("%s: curriculaFilled = %v with %d own questions", label, view.CurriculaFilled, ownShown)
 				}
-				if view.CurriculaFilled && len(ownShown) != len(ownSkills) {
-					t.Errorf("%s: shows %d of the curriculum's %d skills", label, len(ownShown), len(ownSkills))
+				if want := min(maxOwnExtra, len(ownSkills)); ownShown < want {
+					t.Errorf("%s: shows %d questions of the curriculum, want at least %d", label, ownShown, want)
 				}
 			}
 		}

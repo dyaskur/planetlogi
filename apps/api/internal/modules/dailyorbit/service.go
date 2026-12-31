@@ -115,7 +115,7 @@ type SessionView struct {
 	Tier                 Tier        `json:"tier"`
 	UnlockedTiers        []Tier      `json:"unlockedTiers"`
 	ActiveCurricula      []string    `json:"activeCurricula"`
-	CurriculaFilled      bool        `json:"curriculaFilled,omitempty" doc:"True when the active curricula have too few kinds of question for this grade, so questions from its other curricula were added"`
+	CurriculaFilled      bool        `json:"curriculaFilled,omitempty" doc:"True when the active curricula have too few kinds of question for this grade and tier, so questions from the grade's other curricula were added"`
 	ChangeQuestionUsed   int         `json:"changeQuestionUsed"`
 	ChangeQuestionLimit  int         `json:"changeQuestionLimit"`
 	CorrectCount         int         `json:"correctCount"`
@@ -341,8 +341,7 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 	if len(fixed) == len(sess.slots) {
 		return nil
 	}
-	band := bandFor(prefs.grade, prefs.tier)
-	own, others := orbitPool(prefs)
+	band, own, others := orbitPlan(prefs)
 	pool := slices.DeleteFunc(slices.Concat(own, others), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
 	if len(pool) == 0 {
 		return ErrNoEligibleQuestions
@@ -807,8 +806,7 @@ func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSessio
 	if current.Code == "" {
 		return mathengine.TemplateMeta{}, false
 	}
-	band := bandFor(prefs.grade, prefs.tier)
-	own, others := orbitPool(prefs)
+	band, own, others := orbitPlan(prefs)
 	var candidates []mathengine.TemplateMeta
 	nearest := 100
 	for _, t := range slices.Concat(own, others) {
@@ -1111,7 +1109,7 @@ func (s *Service) todaySPBreakdownLocked(ctx context.Context, studentID, tz, loc
 }
 
 func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, tz, locale string) (SessionView, error) {
-	_, others := orbitPool(prefs)
+	_, _, others := orbitPlan(prefs)
 	unlocked := make([]Tier, 0, 4)
 	for _, t := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
 		if prefs.unlockedSP() >= TierUnlockSP[t] {
@@ -1175,7 +1173,7 @@ func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *
 		PlacementAvailable:   canPlace(prefs, sess),
 		UnlockedTiers:        unlocked,
 		ActiveCurricula:      prefs.activeCurricula,
-		CurriculaFilled:      len(others) > 0,
+		CurriculaFilled:      usesAny(sess.slots, others),
 		ChangeQuestionUsed:   sess.changeQuestionUsed,
 		ChangeQuestionLimit:  MaxChangeQuestionsPerDay,
 		CorrectCount:         sess.correctCount,

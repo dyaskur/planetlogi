@@ -8099,7 +8099,7 @@
             "type": "integer"
           },
           "curriculaFilled": {
-            "description": "True when the active curricula have too few kinds of question for this grade, so questions from its other curricula were added",
+            "description": "True when the active curricula have too few kinds of question for this grade and tier, so questions from the grade's other curricula were added",
             "type": "boolean"
           },
           "isOpen": {

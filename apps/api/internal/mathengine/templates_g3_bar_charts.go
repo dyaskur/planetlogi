@@ -53,7 +53,8 @@ func g3ZeroBarHint(ticks []int, locale string) string {
 }
 
 // The functions below give the heights of the earlier generator versions, so
-// that stored questions and old mistakes keep their numbers.
+// that stored questions and old mistakes stay the same. Those versions have no
+// hint of their own for a zero either (zeroHints).
 
 func g3BarChartReadTicksV2(rng *rand.Rand, maxTicks, _ int) []int {
 	ticks := []int{rng.Intn(maxTicks + 1), rng.Intn(maxTicks + 1), rng.Intn(maxTicks + 1)}
@@ -125,12 +126,16 @@ func g3BarChartStoryTicksV1(rng *rand.Rand, maxTicks, _ int) []int {
 	return ticks
 }
 
-func g3BarChartRead(ticksFor func(rng *rand.Rand, maxTicks, target int) []int) func(*rand.Rand, string, int64) GeneratedProblem {
+func g3BarChartRead(zeroHints bool, ticksFor func(rng *rand.Rand, maxTicks, target int) []int) func(*rand.Rand, string, int64) GeneratedProblem {
 	return func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 		ctx := g3BarChartContexts[rng.Intn(3)]
 		step := []int{2, 5}[rng.Intn(2)]
 		maxTicks := 4 + rng.Intn(3)
 		ticks := ticksFor(rng, maxTicks, 0)
+		zeroHint := ""
+		if zeroHints {
+			zeroHint = g3ZeroBarHint(ticks, locale)
+		}
 		values := []int{ticks[0] * step, ticks[1] * step, ticks[2] * step}
 		total := values[0] + values[1] + values[2]
 		diag := g3BarChartDiagram("vertical", step, maxTicks, values)
@@ -141,13 +146,13 @@ func g3BarChartRead(ticksFor func(rng *rand.Rand, maxTicks, target int) []int) f
 		return buildSingleNumeric("g3_bar_chart_read", seed, 3, "data-bar-chart-read",
 			LocaleText{EN: "Read Bar Graphs", ID: "Membaca Diagram Batang"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 			locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: ctx.suffixEN, ID: ctx.suffixID}.For(locale),
-			[]string{strings.TrimSpace(LocaleText{EN: "Read each bar against the vertical scale, then add the three values.", ID: "Baca setiap batang pada skala vertikal, lalu jumlahkan ketiga nilainya."}.For(locale) + " " + g3ZeroBarHint(ticks, locale))},
+			[]string{strings.TrimSpace(LocaleText{EN: "Read each bar against the vertical scale, then add the three values.", ID: "Baca setiap batang pada skala vertikal, lalu jumlahkan ketiga nilainya."}.For(locale) + " " + zeroHint)},
 			diag,
 			[]SolutionStep{{Text: fmt.Sprintf("%d + %d + %d = %d", values[0], values[1], values[2], total)}})
 	}
 }
 
-func g3BarChartHorizontal(ticksFor func(rng *rand.Rand, maxTicks, target int) []int) func(*rand.Rand, string, int64) GeneratedProblem {
+func g3BarChartHorizontal(zeroHints bool, ticksFor func(rng *rand.Rand, maxTicks, target int) []int) func(*rand.Rand, string, int64) GeneratedProblem {
 	return func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 		ctx := g3BarChartContexts[rng.Intn(len(g3BarChartContexts))]
 		step := []int{2, 5}[rng.Intn(2)]
@@ -166,14 +171,14 @@ func g3BarChartHorizontal(ticksFor func(rng *rand.Rand, maxTicks, target int) []
 			EN: fmt.Sprintf("Start at 0 on the horizontal axis and count tick marks up to the end of bar %s, then multiply by %d.", targetLabel, step),
 			ID: fmt.Sprintf("Mulai dari 0 pada sumbu horizontal dan hitung garis sampai ujung batang %s, lalu kalikan dengan %d.", targetLabel, step),
 		}.For(locale)
-		if ticks[target] == 0 {
+		if zeroHints && ticks[target] == 0 {
 			hint = g3ZeroBarHint(ticks, locale)
 		}
 		stepText := LocaleText{
 			EN: fmt.Sprintf("Bar %s ends at tick %d on a scale of %d: %d × %d = %d %s.", targetLabel, ticks[target], step, ticks[target], step, answer, ctx.en),
 			ID: fmt.Sprintf("Batang %s berakhir pada garis %d dengan skala %d: %d × %d = %d %s.", targetLabel, ticks[target], step, ticks[target], step, answer, ctx.id),
 		}.For(locale)
-		if ticks[target] == 0 {
+		if zeroHints && ticks[target] == 0 {
 			stepText = LocaleText{
 				EN: fmt.Sprintf("Bar %s has no length, so its value is 0 %s.", targetLabel, ctx.en),
 				ID: fmt.Sprintf("Batang %s tidak punya panjang, jadi nilainya 0 %s.", targetLabel, ctx.id),
@@ -228,7 +233,7 @@ func g3BarChartCompare(ticksFor func(rng *rand.Rand, maxTicks, target int) []int
 	}
 }
 
-func g3BarChartStory(ticksFor func(rng *rand.Rand, maxTicks, target int) []int) func(*rand.Rand, string, int64) GeneratedProblem {
+func g3BarChartStory(zeroHints bool, ticksFor func(rng *rand.Rand, maxTicks, target int) []int) func(*rand.Rand, string, int64) GeneratedProblem {
 	return func(rng *rand.Rand, locale string, seed int64) GeneratedProblem {
 		ctx := g3BarChartContexts[rng.Intn(len(g3BarChartContexts))]
 		orientation := "vertical"
@@ -238,6 +243,10 @@ func g3BarChartStory(ticksFor func(rng *rand.Rand, maxTicks, target int) []int) 
 		step := []int{2, 5}[rng.Intn(2)]
 		maxTicks := 3 + rng.Intn(3)
 		ticks := ticksFor(rng, maxTicks, 0)
+		zeroHint := ""
+		if zeroHints {
+			zeroHint = g3ZeroBarHint(ticks, locale)
+		}
 		values := []int{ticks[0] * step, ticks[1] * step, ticks[2] * step}
 		total := values[0] + values[1] + values[2]
 		leave := 1 + rng.Intn(total/2)
@@ -262,7 +271,7 @@ func g3BarChartStory(ticksFor func(rng *rand.Rand, maxTicks, target int) []int) 
 		return buildSingleNumeric("g3_bar_chart_story", seed, 3, "data-bar-chart-story",
 			LocaleText{EN: "Bar Graph Two-Step Stories", ID: "Soal Cerita Dua Langkah Diagram Batang"}, "KURIKULUM_MERDEKA", 3,
 			"", LocaleText{}, locale, stem, fmt.Sprintf("%d", remaining), LocaleText{EN: ctx.suffixEN, ID: ctx.suffixID}.For(locale),
-			[]string{strings.TrimSpace(hint + " " + g3ZeroBarHint(ticks, locale))}, diag,
+			[]string{strings.TrimSpace(hint + " " + zeroHint)}, diag,
 			[]SolutionStep{{Text: stepText}})
 	}
 }
