@@ -1,0 +1,45 @@
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_b5a2962c6d89e1::t_b333f4db43e17a 1
+apps/web/src/routes/$locale/academy/movie/twinCrystalsArt.tsx
+  s_b5a2962c6d89e1::t_b333f4db43e17a 1-12,14-24,26-32,34,36-51,56-60,69-135,137-231,233-294
+  s_b5a2962c6d89e1::t_bde94e8e2a59a0 13,25,33,35,52-55,61-68,136,232
+apps/web/src/routes/$locale/academy/movie/lessonMovies.test.tsx
+  s_b5a2962c6d89e1::t_2163a413278dd3 647-660,662-735,740-782
+  s_b5a2962c6d89e1::t_1ff305c555d02d 661,736-739
+  s_b5a2962c6d89e1::t_6576f82eb3aada 783
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_b5a2962c6d89e1::t_b333f4db43e17a 11,21
+docs/02-features-student-portal.md
+  s_b5a2962c6d89e1::t_b333f4db43e17a 195
+packages/i18n/locales/en/academy.json
+  s_b5a2962c6d89e1::t_b333f4db43e17a 314-318,320-343
+  s_b5a2962c6d89e1::t_bde94e8e2a59a0 319
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_b5a2962c6d89e1::t_8e68d552f8ce76 4,274,276
+  s_b5a2962c6d89e1::t_bde94e8e2a59a0 8,103-109,113,208,242,272,277,526,549,569,601,646-648
+  s_b5a2962c6d89e1::t_b333f4db43e17a 1-3,5-7,9-102,110-112,115-207,209-241,243-271,273,275,278-425,427,429,431,433-465,469-525,527-548,550-568,570-581,583-589,594,598-600,602-637,639-645,649-685
+  s_b5a2962c6d89e1::t_2163a413278dd3 114,426,428,430,432,466-468,590-593,595-597,638
+  s_b5a2962c6d89e1::t_1ff305c555d02d 582
+packages/i18n/locales/id/academy.json
+  s_b5a2962c6d89e1::t_bde94e8e2a59a0 319
+  s_b5a2962c6d89e1::t_b333f4db43e17a 314-318,320-343
+apps/web/src/routes/$locale/academy/movie/timeline.test.ts
+  s_b5a2962c6d89e1::t_1ff305c555d02d 3,38-42
+  s_b5a2962c6d89e1::t_d0c77b94b01ba4 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "247276e1f58326be99bc71a3fdc20546ba8b7340",
+  "prompts": {},
+  "sessions": {
+    "s_b5a2962c6d89e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f95f7927-7302-4ae6-8b2e-a87e21a9857f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
