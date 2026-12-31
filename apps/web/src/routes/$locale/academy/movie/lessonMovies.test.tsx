@@ -4,6 +4,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { takeSpeechTurn } from "../../../../components/speechTurn";
 import { startMovie } from "./movieTestKit";
+import { buildTimeline } from "./timeline";
+import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
 afterEach(() => movie.stop());
@@ -642,5 +644,150 @@ describe("reduced motion", () => {
     const first = ali();
     await movie.run(0.5);
     expect(ali()).toBe(first);
+  });
+});
+
+describe.each([
+  {
+    locale: "en" as const,
+    turn: "Your turn!",
+    intro: "Planet Crystalia",
+    sec: (n: number) => `${n} seconds`,
+    redStep: "▲Red +6",
+    blueStep: "◆Blue +9",
+    reset: "Reset both crystal tracks to 0",
+    openDoor: "Open Door!",
+    hint15: "Is 15 on the red track",
+    hint54: "earlier time",
+    notMoved: "still at 0",
+    mismatch: "Red is at 6s and blue is at 9s",
+    passed: "Red jumped past 18",
+    matchStatus: "Red 18s • Blue 18s — Match!",
+    door2OnlyBlue: "Only the blue diamond flashes at 10",
+    door2Added: "14 is 4 plus 10",
+    door2Earlier: "earlier match",
+    lcmName: "lowest common multiple",
+    practice: "Go to practice",
+  },
+  {
+    locale: "id" as const,
+    turn: "Giliranmu!",
+    intro: "Planet Kristalia",
+    sec: (n: number) => `${n} detik`,
+    redStep: "▲Merah +6",
+    blueStep: "◆Biru +9",
+    reset: "Atur ulang kedua jalur kristal ke 0",
+    openDoor: "Buka Pintu!",
+    hint15: "Apakah 15 ada di jalur merah",
+    hint54: "lebih awal",
+    notMoved: "masih di 0",
+    mismatch: "Merah di 6 dtk dan biru di 9 dtk",
+    passed: "Merah melewati 18",
+    matchStatus: "Merah 18 dtk • Biru 18 dtk — Sama!",
+    door2OnlyBlue: "Hanya berlian biru yang berkedip di 10",
+    door2Added: "14 itu 4 tambah 10",
+    door2Earlier: "lebih awal",
+    lcmName: "kelipatan persekutuan terkecil",
+    practice: "Lanjut ke latihan",
+  },
+])("twin crystals movie ($locale)", (copy) => {
+  it("stays within 90 to 150 seconds of narration and animation", () => {
+    const timeline = buildTimeline(TWIN_CRYSTALS_MOVIE.cues, copy.locale);
+    expect(timeline.duration).toBeGreaterThanOrEqual(90);
+    expect(timeline.duration).toBeLessThanOrEqual(150);
+  });
+
+  it("plays through prediction, hands-on tracks, door 2, hints, and LCM/KPK finale", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    expect(movie.subtitle()).toContain(copy.intro);
+
+    // Challenge 1: prediction (15, 18, 54). Do not show 18 on the SVG before answering.
+    await movie.run(80);
+    expect(movie.container.textContent).toContain(copy.turn);
+    expect(movie.container.querySelector("svg")!.textContent).not.toContain("18");
+
+    await movie.press(copy.sec(15));
+    expect(movie.find(copy.sec(15))!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.hint15);
+    await movie.press(copy.sec(54));
+    expect(movie.find(copy.sec(54))!.getAttribute("aria-disabled")).toBe("true");
+    expect(movie.subtitle()).toContain(copy.hint54);
+    await movie.press(copy.sec(18));
+
+    // Challenge 2: hands-on tracks (6, 12, 18 and 9, 18).
+    await movie.run(30);
+    expect(movie.container.textContent).toContain(copy.turn);
+    await movie.press(copy.openDoor);
+    expect(movie.subtitle()).toContain(copy.notMoved);
+
+    await movie.press(copy.redStep);
+    await movie.press(copy.blueStep);
+    await movie.press(copy.openDoor);
+    expect(movie.subtitle()).toContain(copy.mismatch);
+
+    // Overshoot red to 24, get hint, reset, then match at 18.
+    await movie.press(copy.redStep);
+    await movie.press(copy.redStep);
+    await movie.press(copy.redStep);
+    await movie.press(copy.openDoor);
+    expect(movie.subtitle()).toContain(copy.passed);
+    await movie.press(copy.reset);
+
+    await movie.press(copy.redStep);
+    await movie.press(copy.redStep);
+    await movie.press(copy.redStep);
+    await movie.press(copy.blueStep);
+    await movie.press(copy.blueStep);
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe(copy.matchStatus);
+    await movie.press(copy.openDoor);
+
+    // Challenge 3: Door 2 alone (4s & 10s -> 20s).
+    await movie.run(45);
+    expect(movie.container.textContent).toContain(copy.turn);
+    expect(movie.container.querySelector("svg")!.textContent).not.toContain("20");
+
+    await movie.press(copy.sec(10));
+    expect(movie.subtitle()).toContain(copy.door2OnlyBlue);
+    await movie.press(copy.sec(14));
+    expect(movie.subtitle()).toContain(copy.door2Added);
+    await movie.press(copy.sec(40));
+    expect(movie.subtitle()).toContain(copy.door2Earlier);
+    await movie.press(copy.sec(20));
+
+    // Finale: light fills cave, names LCM / KPK, and ends with practice button.
+    await movie.run(20);
+    expect(movie.subtitle().toLowerCase()).toContain(copy.lcmName);
+    await movie.run(30);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
+
+describe("twin crystals keyboard tracks and replay", () => {
+  it("supports keyboard stepping on SVG track nodes and resets cleanly on replay", async () => {
+    movie = await startMovie("g4-fm-l1", "en");
+    await movie.run(80);
+    await movie.press("18 seconds");
+    await movie.run(30);
+
+    // Step along both SVG tracks using keyboard Enter.
+    for (let i = 0; i < 3; i++) {
+      const redNode = movie.container.querySelector("[data-testid=step-red-node]")!.getAttribute("aria-label")!;
+      await movie.keys(redNode, "Enter");
+    }
+    for (let i = 0; i < 2; i++) {
+      const blueNode = movie.container.querySelector("[data-testid=step-blue-node]")!.getAttribute("aria-label")!;
+      await movie.keys(blueNode, "Enter");
+    }
+    expect(movie.container.querySelector("[role=status]")!.textContent).toBe("Red 18s • Blue 18s — Match!");
+    await movie.press("Open Door!");
+
+    // Seek back to start and confirm Challenge 1 starts clean with 15 enabled again.
+    const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(bar, "0");
+      bar.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await movie.run(80);
+    expect(movie.find("15 seconds")!.getAttribute("aria-disabled")).toBe("false");
   });
 });
