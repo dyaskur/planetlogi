@@ -171,3 +171,35 @@ func TestFillingFromBelowIsLogged(t *testing.T) {
 		t.Fatalf("logged without a reason: %q", out.String())
 	}
 }
+
+func TestReplacementKeepsTheTopicLimit(t *testing.T) {
+	for _, curriculum := range []string{"SINGAPORE_MOE", "HOTS_WHEEL"} {
+		for grade := 1; grade <= 6; grade++ {
+			for n := range 5 {
+				id := fmt.Sprint(n)
+				prefs := studentPrefs{grade: grade, tier: TierMaster, activeCurricula: []string{curriculum}}
+				sess, err := NewService(nil, nil).getOrCreateSessionLocked(context.Background(), id, &prefs, "2026-12-31")
+				if err != nil {
+					t.Fatal(err)
+				}
+				for pos := range sess.slots {
+					for _, mode := range []string{"easier", "harder", "topic"} {
+						candidate, ok := pickReplacement(id, &prefs, sess, pos, mode)
+						if !ok {
+							continue
+						}
+						same := 1
+						for i, sl := range sess.slots {
+							if i != pos && templateMeta(t, sl.templateCode).TopicCode == candidate.TopicCode {
+								same++
+							}
+						}
+						if same > maxPerTopic {
+							t.Errorf("%s grade %d student %s slot %d %s: %d questions from %s", curriculum, grade, id, pos+1, mode, same, candidate.TopicCode)
+						}
+					}
+				}
+			}
+		}
+	}
+}

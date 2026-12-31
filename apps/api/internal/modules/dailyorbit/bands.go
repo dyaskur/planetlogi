@@ -14,6 +14,9 @@ const slotsPerDay = 10
 // minInside is how many of them must be of the tier's own levels.
 const minInside = 7
 
+// maxPerTopic is how many questions of a path may come from one topic.
+const maxPerTopic = 3
+
 // tierBand says what a tier means in one grade.
 type tierBand struct {
 	// min and max are the levels that belong to the tier.

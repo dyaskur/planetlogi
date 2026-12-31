@@ -806,11 +806,24 @@ func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSessio
 	if current.Code == "" {
 		return mathengine.TemplateMeta{}, false
 	}
+	skills := map[string]bool{}
+	topics := map[string]int{}
+	metas := map[string]mathengine.TemplateMeta{}
+	for _, m := range mathengine.Registry() {
+		metas[m.Code] = m
+	}
+	for i, sl := range sess.slots {
+		if i != pos {
+			m := metas[sl.templateCode]
+			skills[m.SkillCode] = true
+			topics[m.TopicCode]++
+		}
+	}
 	band, own, others := orbitPlan(prefs)
 	var candidates []mathengine.TemplateMeta
 	nearest := 100
 	for _, t := range slices.Concat(own, others) {
-		if used[t.Code] {
+		if used[t.Code] || topics[t.TopicCode] >= maxPerTopic {
 			continue
 		}
 		distance := t.Difficulty - current.Difficulty
@@ -844,19 +857,6 @@ func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSessio
 	}
 	// Among equally close candidates, prefer a new skill and a less crowded topic,
 	// then the skill least recently seen. Never relax the requested relation.
-	skills := map[string]bool{}
-	topics := map[string]int{}
-	metas := map[string]mathengine.TemplateMeta{}
-	for _, m := range mathengine.Registry() {
-		metas[m.Code] = m
-	}
-	for i, sl := range sess.slots {
-		if i != pos {
-			m := metas[sl.templateCode]
-			skills[m.SkillCode] = true
-			topics[m.TopicCode]++
-		}
-	}
 	bestSkill, bestTopic, bestAge := 2, 100, -1
 	var preferred []mathengine.TemplateMeta
 	for _, c := range candidates {
