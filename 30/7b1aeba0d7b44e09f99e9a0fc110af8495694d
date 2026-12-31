@@ -1,0 +1,57 @@
+apps/api/internal/mathengine/pool_size_test.go
+  s_839ca929aabe7a::t_b9f0bc5d17dc4a 68
+apps/api/internal/mathengine/templates.go
+  s_839ca929aabe7a::t_7c80e9e561faf7 27-29,954,968-970
+apps/api/internal/mathengine/templates_g3.go
+  s_839ca929aabe7a::t_b64e19f715b04e 664,692-693,700-702,709-711,718-720
+apps/api/internal/mathengine/templates_g3_bar_charts.go
+  s_839ca929aabe7a::t_23ccc333c93bf9 1-268
+apps/api/internal/mathengine/templates_g3_bar_charts_test.go
+  s_839ca929aabe7a::t_243006f0b3fa31 1-80
+apps/api/internal/mathengine/templates_g3_issue127_test.go
+  s_839ca929aabe7a::t_c82d8335aa63f3 244-245,363
+apps/api/internal/mathengine/templates_g6_issue130.go
+  s_839ca929aabe7a::t_4b7f5bb8078996 37,111-123
+apps/api/internal/mathengine/templates_g6_issue130_test.go
+  s_839ca929aabe7a::t_f58624e1b1ea9f 16,27-31,85-118,132-134,144-151
+apps/api/internal/mathengine/templates_g6_pie_table.go
+  s_839ca929aabe7a::t_cfc6cae2e71043 1-111
+apps/api/internal/modules/academy/catalog_parity_test.go
+  s_839ca929aabe7a::t_9cd2dea73f1874 295-297
+apps/api/internal/modules/academy/issue130_test.go
+  s_839ca929aabe7a::t_29917e70662e15 51-55
+apps/api/internal/modules/academy/teaching.go
+  s_839ca929aabe7a::t_88310b559bbf10 213
+apps/web/src/components/question-player/DiagramRenderer.test.tsx
+  s_839ca929aabe7a::t_56632f550af017 437-488
+apps/web/src/components/question-player/DiagramRenderer.tsx
+  s_839ca929aabe7a::t_48e330398ee94e 115-119,158,172-193,926-943
+apps/web/src/routes/$locale/academy/examples/data/en/g3.json
+  s_839ca929aabe7a::t_d2cc4d4885f87e 73,77,81,91,94,171,185,188,214,224,227,239,241,249,253,257,267,270
+apps/web/src/routes/$locale/academy/examples/data/en/g6.json
+  s_839ca929aabe7a::t_e5083b1bcff7f8 364-365,367,370,372-390,407-408,413,416
+apps/web/src/routes/$locale/academy/examples/data/id/g3.json
+  s_839ca929aabe7a::t_5439d999dca443 73,77,81,91,94,171,185,188,214,224,227,239,241,249,253,257,267,270
+apps/web/src/routes/$locale/academy/examples/data/id/g6.json
+  s_839ca929aabe7a::t_3ce70cacf1d1ef 364-365,367,370,372-390,407-408,413,416
+packages/i18n/locales/en/player.json
+  s_839ca929aabe7a::t_048d61510778a1 99
+packages/i18n/locales/id/player.json
+  s_839ca929aabe7a::t_62096d44c47574 99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "307b1aeba0d7b44e09f99e9a0fc110af8495694d",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
