@@ -1,0 +1,46 @@
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_6328361d5bce0f::t_4e4d767f116145 918
+  s_6328361d5bce0f::t_1718116116ae81 380,382,389
+  s_6328361d5bce0f::t_d9b359a210efc7 863-864
+  s_6328361d5bce0f::t_3fbef5bac92b31 891
+  s_6328361d5bce0f::t_ed45d57109fda9 750
+  s_6328361d5bce0f::t_237dcbe28ecbb9 874
+  s_6328361d5bce0f::t_031e986eb0c6ba 385
+  s_6328361d5bce0f::t_9ace6c9eb0e660 2-379,381,383-384,386-388,390-415,419-718,720-725,727-734,736-749,751-862,865-873,875-890,892-917,919-929,931-966,987-998,1019-1120
+  s_6328361d5bce0f::t_8e6ec3a4830411 416-418
+  s_6328361d5bce0f::t_e8dc90aac4765d 1
+  s_6328361d5bce0f::t_5ceb4d4e385c6a 719,726,735
+  s_6328361d5bce0f::t_afa5da1e4ac089 930
+  s_6328361d5bce0f::t_d913fb21254347 967-986,999-1018
+docs/02-features-student-portal.md
+  s_6328361d5bce0f::t_99000b3f98ac4f 195
+packages/i18n/locales/en/academy.json
+  s_6328361d5bce0f::t_80791ce8b90b26 301-325
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_6328361d5bce0f::t_1481150fbd30af 1
+packages/i18n/locales/id/academy.json
+  s_6328361d5bce0f::t_04767ab88ac04f 301-325
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_6328361d5bce0f::t_389dd281677570 21
+  s_6328361d5bce0f::t_9618c9f8d83c54 11
+apps/web/src/routes/$locale/academy/movie/lessonMovies.test.tsx
+  s_6328361d5bce0f::t_3d70fc35598a47 686
+  s_6328361d5bce0f::t_6d459197f3ad74 647-685,687-702,704-718
+  s_6328361d5bce0f::t_b2d27c93bbfbcb 703
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1e2821b4957d6134d579134fdacecf10f8159367",
+  "prompts": {},
+  "sessions": {
+    "s_6328361d5bce0f": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d3490942bffewL4ek6hcRfPDUq",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
