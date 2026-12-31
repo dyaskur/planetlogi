@@ -246,6 +246,13 @@ func (s *Service) localToday(tz string) (time.Time, string, error) {
 	return today, localNow, nil
 }
 
+// parseHistoryTime reads one stored moment. Entries are read one by one, so a bad
+// date loses only its own entry and not the whole calendar.
+func parseHistoryTime(raw string) (time.Time, bool) {
+	at, err := time.Parse(time.RFC3339, raw)
+	return at, err == nil && !at.IsZero()
+}
+
 // firstBadgeDay returns the local day on which the student first did something.
 // Practice and games count too when they gave no reward and so left no transaction.
 // Without any activity it is the day the account was made. Days before it were
@@ -279,9 +286,8 @@ func (s *Service) firstBadgeDay(ctx context.Context, studentID, tz string) (time
 	if err != nil {
 		return time.Time{}, err
 	}
-	// Parsed here and not in SQL, so one bad entry can't take the whole calendar down.
 	for _, raw := range superNovaTimes {
-		if at, err := time.Parse(time.RFC3339, raw); err == nil && !at.IsZero() && (firstMoment == nil || at.Before(*firstMoment)) {
+		if at, ok := parseHistoryTime(raw); ok && (firstMoment == nil || at.Before(*firstMoment)) {
 			firstMoment = &at
 		}
 	}
@@ -473,16 +479,17 @@ func (s *Service) syncEarnedBadgesForRangePG(ctx context.Context, studentID, tz,
 		case "supernova_progress_v1":
 			var sn struct {
 				History []struct {
-					IsPractice bool      `json:"isPractice"`
-					RecordedAt time.Time `json:"recordedAt"`
+					IsPractice bool   `json:"isPractice"`
+					RecordedAt string `json:"recordedAt"`
 				} `json:"history"`
 			}
 			if json.Unmarshal(raw, &sn) == nil {
 				for _, h := range sn.History {
-					if h.IsPractice || h.RecordedAt.IsZero() {
+					at, ok := parseHistoryTime(h.RecordedAt)
+					if h.IsPractice || !ok {
 						continue
 					}
-					ds := timewindow.LocalDateString(h.RecordedAt, tz)
+					ds := timewindow.LocalDateString(at, tz)
 					if inRange(ds) {
 						act := activityByDate[ds]
 						act.CompletedSuperNova = true

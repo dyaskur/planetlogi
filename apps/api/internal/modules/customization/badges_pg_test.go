@@ -957,3 +957,42 @@ func TestDaysBeforeTheStudentStartedAreNotForSalePG(t *testing.T) {
 		})
 	}
 }
+
+func TestOneBadSuperNovaDateKeepsTheOthersPG(t *testing.T) {
+	env := newIsolatedPGTestEnv(t)
+	ctx := context.Background()
+	svc := NewServiceWithPG(env.pool, economy.NewPGLedger(env.pool))
+	svc.SetClockForTest(func() time.Time { return time.Date(2026, 12, 31, 3, 0, 0, 0, time.UTC) })
+	tierWith := func(history string) int {
+		t.Helper()
+		id := env.createStudent(t, 0)
+		if _, err := env.pool.Exec(ctx, `
+			INSERT INTO daily_orbit_sessions (student_id, subject_id, local_date, tier, questions_json, correct_count, completed_at)
+			VALUES ($1::uuid, $2::uuid, '2026-12-30', 'ELEMENTARY', '{"completedCount":10}', 5, NOW())
+		`, id, env.mathSubjectID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `INSERT INTO phase2_state (student_id, module, payload) VALUES ($1::uuid, 'supernova_progress_v1', $2::jsonb)`, id, history); err != nil {
+			t.Fatal(err)
+		}
+		cards, err := svc.GetMonthlyBadges(ctx, id, "Asia/Jakarta", "2026-12", "id")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range cards {
+			if c.Date == "2026-12-30" {
+				return c.Tier
+			}
+		}
+		t.Fatal("no card for 30 December")
+		return 0
+	}
+	const played = `{"score":0,"recordedAt":"2026-12-30T05:00:00Z"}`
+	without, with := tierWith(`{"history":[]}`), tierWith(`{"history":[`+played+`]}`)
+	if with <= without {
+		t.Fatalf("a Super Nova game doesn't raise the tier: %d to %d", without, with)
+	}
+	if got := tierWith(`{"history":[{"recordedAt":"broken"},` + played + `]}`); got != with {
+		t.Errorf("tier beside a broken entry = %d, want %d", got, with)
+	}
+}
