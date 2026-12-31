@@ -382,6 +382,32 @@ describe("Space Academy resume and skill progress (#114)", () => {
     expect(q2Btn.className).toContain("bg-[#6366F1]");
   });
 
+  it.each([
+    ["the question in the address", "&question=2", "2"],
+    ["the first unsolved question", "", "1"],
+  ])("opens %s when the address changes while the lesson loads", async (_name, query, expected) => {
+    let resolveLesson!: (value: AcademyLessonDetail) => void;
+    mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+    mocks.apiClient.getAcademyLesson.mockReturnValue(
+      new Promise<AcademyLessonDetail>((resolve) => {
+        resolveLesson = resolve;
+      })
+    );
+    const { router } = await renderAt("/en/academy?grade=3&lesson=g3-md-l1", "en");
+    if (query) {
+      await act(async () => {
+        await router.navigate({ to: `/en/academy?grade=3&lesson=g3-md-l1${query}` as never });
+      });
+    }
+    await act(async () => {
+      resolveLesson(makeLessonDetail("g3-md-l1"));
+    });
+    await flush();
+
+    expect(container.textContent).toContain(`${expected} + 1 = ?`);
+    expect(String((router.state.location.search as { question?: unknown }).question)).toBe(expected);
+  });
+
   it("focuses the self-check again when the browser goes back to it", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLessonDetail("g3-md-l1"));
     const { router } = await renderAt("/en/academy?grade=3&lesson=g3-md-l1&step=SELF_CHECK", "en");

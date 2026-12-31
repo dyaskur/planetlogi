@@ -444,10 +444,11 @@ function SpaceAcademyLessonView({
     if (initializedQRef.current || !lessonQuery.data) return;
     initializedQRef.current = true;
     const firstUnsolved = lessonQuery.data.doAndLearn.find((item) => !item.solved);
-    const question = firstUnsolved?.index ?? 1;
+    // Back or forward may have chosen a question while the lesson was loading.
+    const question = explicitQuestion ?? firstUnsolved?.index ?? 1;
     setSelectedQIdx(question);
     // A link to the self-check keeps its own address.
-    if (!search.step) onQuestionChange(question, true);
+    if (explicitQuestion === null && !search.step) onQuestionChange(question, true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonQuery.data]);
 

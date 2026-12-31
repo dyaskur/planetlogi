@@ -34,46 +34,49 @@ func TestTierBandsAddUp(t *testing.T) {
 func TestTiersDeliverTheirLevels(t *testing.T) {
 	const days, students = 30, 3
 	for _, curricula := range [][]string{defaultCurricula, nil, {"SINGAPORE_MOE"}, {"KURIKULUM_MERDEKA"}, {"CAMBRIDGE_0096"}, {"HOTS_WHEEL"}, {"CHALLENGING_MATHS"}, {"EXPLORER_SERIES"}} {
-		for grade := 1; grade <= 6; grade++ {
-			previous := 0.0
-			for _, tier := range allTiers {
-				band := bandFor(grade, tier)
-				inside, sum, total := 0, 0, 0
-				for n := range students {
-					svc := NewService(nil, nil)
-					prefs := studentPrefs{grade: grade, tier: tier, activeCurricula: curricula}
-					for day := range days {
-						sess, err := svc.getOrCreateSessionLocked(context.Background(), fmt.Sprintf("band-%d", n), &prefs, fmt.Sprintf("2026-12-%02d", day+1))
-						if err != nil {
-							t.Fatal(err)
-						}
-						for _, code := range slotTemplates(sess.slots) {
-							level := templateMeta(t, code).Difficulty
-							total++
-							sum += level
-							if level >= band.min && level <= band.max {
-								inside++
+		t.Run(fmt.Sprint(curricula), func(t *testing.T) {
+			t.Parallel()
+			for grade := 1; grade <= 6; grade++ {
+				previous := 0.0
+				for _, tier := range allTiers {
+					band := bandFor(grade, tier)
+					inside, sum, total := 0, 0, 0
+					for n := range students {
+						svc := NewService(nil, nil)
+						prefs := studentPrefs{grade: grade, tier: tier, activeCurricula: curricula}
+						for day := range days {
+							sess, err := svc.getOrCreateSessionLocked(context.Background(), fmt.Sprintf("band-%d", n), &prefs, fmt.Sprintf("2026-12-%02d", day+1))
+							if err != nil {
+								t.Fatal(err)
+							}
+							for _, code := range slotTemplates(sess.slots) {
+								level := templateMeta(t, code).Difficulty
+								total++
+								sum += level
+								if level >= band.min && level <= band.max {
+									inside++
+								}
 							}
 						}
 					}
+					share, average := float64(inside)/float64(total), float64(sum)/float64(total)
+					t.Logf("%v grade %d %-12s inside %.2f average %.2f", curricula, grade, tier, share, average)
+					if share < 0.7 {
+						t.Errorf("%v grade %d %s: only %.0f%% of the questions are of level %d-%d", curricula, grade, tier, share*100, band.min, band.max)
+					}
+					// Topic and history rules move the average of a small curriculum a
+					// little, so its steps can be smaller.
+					step := 0.1
+					if len(curricula) == 1 {
+						step = 0.02
+					}
+					if average < previous+step-1e-9 {
+						t.Errorf("%v grade %d %s: average level %.2f is not above the tier before (%.2f)", curricula, grade, tier, average, previous)
+					}
+					previous = average
 				}
-				share, average := float64(inside)/float64(total), float64(sum)/float64(total)
-				t.Logf("%v grade %d %-12s inside %.2f average %.2f", curricula, grade, tier, share, average)
-				if share < 0.7 {
-					t.Errorf("%v grade %d %s: only %.0f%% of the questions are of level %d-%d", curricula, grade, tier, share*100, band.min, band.max)
-				}
-				// A small curriculum keeps its own few questions in every tier, so
-				// its tiers are closer together.
-				step := 0.1
-				if len(curricula) == 1 {
-					step = 0
-				}
-				if average < previous+step-1e-9 {
-					t.Errorf("%v grade %d %s: average level %.2f is not above the tier before (%.2f)", curricula, grade, tier, average, previous)
-				}
-				previous = average
 			}
-		}
+		})
 	}
 }
 
@@ -109,7 +112,8 @@ func TestSmallCurriculumIsFilledFromTheGrade(t *testing.T) {
 				if view.CurriculaFilled != (ownShown < slotsPerDay) {
 					t.Errorf("%s: curriculaFilled = %v with %d own questions", label, view.CurriculaFilled, ownShown)
 				}
-				if want := min(maxOwnExtra, len(ownSkills)); ownShown < want {
+				// One place fewer where a third would make two tiers equally hard.
+				if want := min(maxOwnExtra-1, len(ownSkills)); ownShown < want {
 					t.Errorf("%s: shows %d questions of the curriculum, want at least %d", label, ownShown, want)
 				}
 			}

@@ -75,6 +75,14 @@ func TestClassifyDigestSkills(t *testing.T) {
 	}
 }
 
+func TestDigestAccuracyIsRounded(t *testing.T) {
+	for _, tc := range [][3]int{{0, 0, 0}, {9, 11, 82}, {10, 10, 100}, {1, 3, 33}} {
+		if got := digestAccuracyPct(tc[0], tc[1]); got != tc[2] {
+			t.Errorf("%d of %d: %d%%, want %d%%", tc[0], tc[1], got, tc[2])
+		}
+	}
+}
+
 func TestBuildWeeklyDigestBilingualAndNoPIIInSubject(t *testing.T) {
 	children := []WeeklyDigestChildSummary{
 		{

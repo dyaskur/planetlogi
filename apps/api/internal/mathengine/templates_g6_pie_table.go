@@ -87,8 +87,8 @@ func g6MostPopular(rng *rand.Rand, split, schoolX [3]int, total int) pieAndTable
 	}
 	q.answer = both[winner]
 	q.stem = LocaleText{
-		EN: fmt.Sprintf("The pie chart shows the choices of %d students in school X. The table shows the choices of students in school Y. Which category is the most popular in both schools together? How many students chose it?", total),
-		ID: fmt.Sprintf("Diagram lingkaran menunjukkan pilihan %d siswa di sekolah X. Tabel menunjukkan pilihan siswa di sekolah Y. Kategori mana yang paling banyak dipilih di kedua sekolah? Berapa jumlah siswa yang memilihnya?", total),
+		EN: fmt.Sprintf("The pie chart shows the choices of %d students in school X. The table shows the choices of students in school Y. One category is the most popular in both schools together. How many students chose that category?", total),
+		ID: fmt.Sprintf("Diagram lingkaran menunjukkan pilihan %d siswa di sekolah X. Tabel menunjukkan pilihan siswa di sekolah Y. Satu kategori paling banyak dipilih jika kedua sekolah digabung. Berapa jumlah siswa yang memilih kategori itu?", total),
 	}
 	q.hint = LocaleText{
 		EN: "For each category, find the number for school X from the pie chart and add the number in the same row of the table. Then compare the three totals.",

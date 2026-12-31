@@ -110,7 +110,7 @@ func orbitPlan(prefs *studentPrefs) (band tierBand, own, others []mathengine.Tem
 		}
 	}
 	if len(skills) < slotsPerDay {
-		band.mix = mixWithOwn(band, levels)
+		band.mix = mixesWithOwn(prefs.grade, levels)[max(slices.Index(allTiers, prefs.tier), 0)]
 	}
 	for _, t := range mathengine.TemplatesForGrade(prefs.grade) {
 		if !codes[t.Code] && 3*levels[t.Difficulty] < 4*band.mix[t.Difficulty] {
@@ -120,10 +120,51 @@ func orbitPlan(prefs *studentPrefs) (band tierBand, own, others []mathengine.Tem
 	return band, own, others
 }
 
+// mixesWithOwn returns the mix of every tier, in the order of allTiers, with as
+// many places for the skills of a small curriculum as possible while each tier
+// stays harder than the one before. own is the number of its skills per level.
+// Without extra places the tiers always rise, so there is always a result.
+func mixesWithOwn(grade int, own map[int]int) []map[int]int {
+	var options [][]map[int]int
+	for _, tier := range allTiers {
+		var mixes []map[int]int
+		for extra := range maxOwnExtra + 1 {
+			mixes = append(mixes, mixWithOwn(bandFor(grade, tier), own, extra))
+		}
+		options = append(options, mixes)
+	}
+	var best, chosen []map[int]int
+	bestLeast, bestTotal := -1, -1
+	var choose func(previous, least, total int)
+	choose = func(previous, least, total int) {
+		if len(chosen) == len(options) {
+			if least > bestLeast || (least == bestLeast && total > bestTotal) {
+				best, bestLeast, bestTotal = slices.Clone(chosen), least, total
+			}
+			return
+		}
+		for _, mix := range options[len(chosen)] {
+			sum, shown := 0, 0
+			for level, n := range mix {
+				sum += level * n
+				shown += min(n, own[level])
+			}
+			if sum > previous {
+				chosen = append(chosen, mix)
+				choose(sum, min(least, shown), total+shown)
+				chosen = chosen[:len(chosen)-1]
+			}
+		}
+	}
+	choose(0, slotsPerDay, 0)
+	return best
+}
+
 // mixWithOwn makes room for the skills of a small curriculum that the mix has
 // no place for, except those below the tier's levels. own is the number of its
-// skills per level. At least seven questions stay within the tier's levels.
-func mixWithOwn(band tierBand, own map[int]int) map[int]int {
+// skills per level and maxExtra the most places to make. At least seven
+// questions stay within the tier's levels.
+func mixWithOwn(band tierBand, own map[int]int, maxExtra int) map[int]int {
 	mix := maps.Clone(band.mix)
 	outside := func(level int) bool { return level < band.min || level > band.max }
 	out := 0
@@ -134,7 +175,8 @@ func mixWithOwn(band tierBand, own map[int]int) map[int]int {
 	}
 	extra := 0
 	for level := band.min; level <= 5; level++ {
-		for mix[level] < own[level] && extra < maxOwnExtra {
+		// Like the picker, use at most three quarters of a level each day.
+		for 4*mix[level] < 3*own[level] && extra < maxExtra {
 			// Take the place from the level that depends most on other curricula.
 			from := 0
 			for l := 1; l <= 5; l++ {
