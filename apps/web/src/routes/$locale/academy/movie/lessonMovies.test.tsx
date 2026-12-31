@@ -4,6 +4,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { takeSpeechTurn } from "../../../../components/speechTurn";
 import { startMovie } from "./movieTestKit";
+import { buildTimeline } from "./timeline";
+import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
 afterEach(() => movie.stop());
@@ -642,5 +644,116 @@ describe("reduced motion", () => {
     const first = ali();
     await movie.run(0.5);
     expect(ali()).toBe(first);
+  });
+});
+
+describe.each([
+  {
+    locale: "id" as const,
+    redPlus: "Merah +6",
+    redMinus: "Merah −6",
+    bluePlus: "Biru +9",
+    blueMinus: "Biru −9",
+    hint15: "Apakah 15 ada di jalur merah",
+    hint54: "lebih cepat",
+    hintPast: "sudah lewat dari 18",
+    hint10: "hanya ada di jalur biru",
+    hint14: "hasil 4 + 10",
+    hint40: "lebih cepat",
+    lcmTerm: "kelipatan persekutuan terkecil",
+    lcmBadge: "KPK(6, 9) = 18",
+    practice: "Lanjut ke latihan",
+  },
+  {
+    locale: "en" as const,
+    redPlus: "Red +6",
+    redMinus: "Red −6",
+    bluePlus: "Blue +9",
+    blueMinus: "Blue −9",
+    hint15: "Is 15 on the red track",
+    hint54: "earlier time",
+    hintPast: "past 18",
+    hint10: "only on the blue track",
+    hint14: "adding 4 + 10",
+    hint40: "earlier time",
+    lcmTerm: "lowest common multiple",
+    lcmBadge: "LCM(6, 9) = 18",
+    practice: "Go to practice",
+  },
+])("twin crystals movie ($locale)", (copy) => {
+  it("guides prediction, tracks, second door, and names LCM/KPK cleanly", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+
+    // Story stops at 6 and 9 before Challenge 1 without spoiling 12 or 18.
+    await movie.run(120);
+    const svgTextBeforePredict = movie.container.querySelector("svg")!.textContent!;
+    expect(svgTextBeforePredict).toContain("6");
+    expect(svgTextBeforePredict).toContain("9");
+    expect(svgTextBeforePredict).not.toContain("12");
+    expect(svgTextBeforePredict).not.toContain("LCM");
+    expect(svgTextBeforePredict).not.toContain("KPK");
+
+    // Challenge 1: predict 15, 18, 54.
+    await movie.press("15");
+    expect(movie.find("15")!.parentElement!.getAttribute("opacity")).toBe("0.4");
+    expect(movie.subtitle()).toContain(copy.hint15);
+    await movie.press("54");
+    expect(movie.find("54")!.parentElement!.getAttribute("opacity")).toBe("0.4");
+    expect(movie.subtitle()).toContain(copy.hint54);
+    await movie.press("18");
+
+    // Challenge 2: hands-on tracks (6, 12, 18 and 9, 18), including overshooting & stepping back.
+    await movie.run(60);
+    await movie.press(copy.redPlus);
+    await movie.press(copy.redPlus);
+    await movie.press(copy.redPlus);
+    await movie.press(copy.redPlus); // 24 -> overshoot hint
+    expect(movie.subtitle()).toContain(copy.hintPast);
+    await movie.press(copy.redMinus); // back to 18
+    await movie.press(copy.bluePlus); // 9
+    await movie.press(copy.bluePlus); // 18 -> solves!
+
+    // Challenge 3: second door (4s & 10s -> 20) with hints for 10, 14, 40.
+    await movie.run(60);
+    await movie.press("10");
+    expect(movie.subtitle()).toContain(copy.hint10);
+    await movie.press("14");
+    expect(movie.subtitle()).toContain(copy.hint14);
+    await movie.press("40");
+    expect(movie.subtitle()).toContain(copy.hint40);
+    await movie.press("20");
+
+    // Finale: light fills cave, LCM/KPK named, ends at practice button.
+    await movie.run(14);
+    expect(movie.subtitle()).toContain(copy.lcmTerm);
+    expect(movie.container.querySelector("svg")!.textContent).toContain(copy.lcmBadge);
+    await movie.run(40);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+
+  it("resets challenge state cleanly on seek back", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await movie.run(120);
+    await movie.press("15");
+    expect(movie.find("15")!.parentElement!.getAttribute("opacity")).toBe("0.4");
+
+    const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(bar, "0");
+      bar.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await movie.run(120);
+    expect(movie.find("15")!.parentElement!.getAttribute("opacity")).toBe("1");
+  });
+
+  it("keeps narration and animation duration between 90 and 150 seconds", () => {
+    const timeline = buildTimeline(TWIN_CRYSTALS_MOVIE.cues, copy.locale);
+    const nonTurnSeconds = timeline.cues
+      .filter((c) => !c.turn)
+      .reduce((sum, c) => sum + (c.end - c.start), 0);
+    expect(nonTurnSeconds).toBeGreaterThanOrEqual(90);
+    expect(nonTurnSeconds).toBeLessThanOrEqual(150);
+    expect(timeline.duration).toBeGreaterThanOrEqual(90);
+    expect(timeline.duration).toBeLessThanOrEqual(150);
   });
 });
