@@ -89,29 +89,28 @@ export function AstroQuizPrintPage({
       {/* Crisp A4 Worksheet Surface */}
       <article className="mx-auto max-w-3xl space-y-6">
         <header className="border-b-2 border-black pb-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
               <p className="text-xs font-extrabold uppercase tracking-widest">
                 PlanetLogi • {paper.paperCode}
               </p>
               <h1 className="text-2xl font-extrabold">{paper.title}</h1>
             </div>
-            <div className="border-2 border-black px-4 py-2 text-center">
+            <div className="shrink-0 border-2 border-black px-4 py-2 text-center">
               <p className="text-[11px] font-bold uppercase">{t("astro-quiz:print.scoreBox")}</p>
               <p className="text-lg font-extrabold">___ / {paper.questions.length}</p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-4 text-sm pt-1">
-            <p>
-              <strong>{t("astro-quiz:print.studentName")}:</strong> ____________________
-            </p>
-            <p>
-              <strong>{t("astro-quiz:print.className")}:</strong> ____________
-            </p>
-            <p>
-              <strong>{t("astro-quiz:print.date")}:</strong> ____________
-            </p>
+          {/* Ruled lines instead of underscores: they fill the space that is
+              left, so nothing wraps or runs off the page. */}
+          <div className="grid grid-cols-1 gap-x-4 gap-y-3 pt-1 text-sm sm:grid-cols-[2fr_1fr_1fr] print:grid-cols-[2fr_1fr_1fr]">
+            {(["studentName", "className", "date"] as const).map((field) => (
+              <p key={field} className="flex min-w-0 items-end gap-2">
+                <strong className="shrink-0">{t(`astro-quiz:print.${field}`)}:</strong>
+                <span aria-hidden="true" className="h-6 min-w-0 flex-1 border-b border-black" />
+              </p>
+            ))}
           </div>
         </header>
 
@@ -129,6 +128,7 @@ export function AstroQuizPrintPage({
                   <span className="mr-2 font-extrabold">{idx + 1}.</span>
                   {q.stem}
                 </p>
+                {q.diagram ? <DiagramRenderer diagram={q.diagram} /> : null}
                 {q.options && q.options.length > 0 ? (
                   <ul className="grid grid-cols-1 gap-1 pl-6 text-sm sm:grid-cols-2">
                     {q.options.map((opt) => (
@@ -138,7 +138,6 @@ export function AstroQuizPrintPage({
                     ))}
                   </ul>
                 ) : null}
-                {q.diagram ? <DiagramRenderer diagram={q.diagram} /> : null}
                 <div className="pt-2">
                   <p className="text-xs text-slate-500">{t("astro-quiz:print.workingSpace")}</p>
                   <div className="mt-2 h-20 border-b border-dashed border-slate-400" />

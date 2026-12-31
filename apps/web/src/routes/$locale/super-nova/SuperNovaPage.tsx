@@ -1,12 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { AlertTriangle, Eye, Gem, History, Lock, Pause, Play, RotateCcw, Zap } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
-import { ApiError, type SuperSightSession, type SuperWarpStart } from "@planetlogi/api-client";
+import {
+  ApiError,
+  type QuestionReview,
+  type SuperSightSession,
+  type SuperWarpStart,
+} from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AnswerFields, answerParts } from "../../../components/question-player/AnswerFields";
+import { AnswerReview } from "../../../components/question-player/AnswerReview";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 import { CosmicScene } from "./CosmicScene";
@@ -14,7 +20,9 @@ import { formatNextOpenTime } from "./nextOpen";
 import {
   WARP_PAUSE_TIMEOUT_MS,
   createFrozenWarpSubmission,
+  hasAnswer,
   isAmbiguousWarpFinishError,
+  isCompleteWarpAnswer,
   isRefusedWarpRequest,
   trimWarpAnswer,
   withWarpFinishTimeout,
@@ -24,7 +32,8 @@ import {
 } from "./warpFinish";
 
 // One tap answers a multiple choice question, so a double tap must not answer
-// the question that follows it as well.
+// the question that follows it as well. The same goes for Enter, and for a digit
+// typed just as the 10 seconds end.
 const WARP_TAP_GUARD_MS = 350;
 
 function isSessionNotFoundError(err: unknown): boolean {
@@ -54,6 +63,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const [warpPausesLeft, setWarpPausesLeft] = useState<number | undefined>(undefined);
   const [warpPauseError, setWarpPauseError] = useState<"pause" | "resume" | null>(null);
   const [warpResult, setWarpResult] = useState<number | null>(null);
+  const [warpReview, setWarpReview] = useState<QuestionReview[]>([]);
   const [warpExpired, setWarpExpired] = useState(false);
   const [frozenWarp, setFrozenWarp] = useState<FrozenWarpSubmission | null>(null);
   const [warpFinishError, setWarpFinishError] = useState<"server" | "ambiguous" | null>(null);
@@ -85,6 +95,11 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   const warpInputRef = useRef<WarpAnswer>({});
   const warpFieldsRef = useRef<Record<string, HTMLElement | null>>({});
   const warpShownAtRef = useRef(0);
+  // The 10 seconds ended and the question changed by itself, perhaps while the
+  // child was still typing.
+  const warpAutoChangedRef = useRef(false);
+  // A key that was already down when the question changed belongs to the old one.
+  const warpKeyHeldRef = useRef(false);
   const warpClockAskedAtRef = useRef(0);
   // Number of the next pause that the server has not confirmed yet.
   const warpNextPauseRef = useRef(1);
@@ -213,6 +228,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       setWarpFinishError(null);
       setIsRetryingWarp(false);
       setWarpResult(res.score);
+      setWarpReview(res.review ?? []);
       setWarpExpired(res.expired === true);
       void qc.invalidateQueries({ queryKey: ["super-nova-hub"] });
     },
@@ -240,6 +256,8 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       warpIdxRef.current = 0;
       warpInputRef.current = {};
       warpShownAtRef.current = Date.now();
+      warpAutoChangedRef.current = false;
+      warpKeyHeldRef.current = false;
       warpAnswersRef.current = {};
       warpGlobalSecRef.current = w.durationSec;
       warpQSecRef.current = w.autoSkipSec;
@@ -261,6 +279,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
       setWarpSessionLost(false);
       setIsRetryingWarp(false);
       setWarpResult(null);
+      setWarpReview([]);
       setWarpExpired(false);
       setStartError(null);
       finishWarpMut.reset();
@@ -428,6 +447,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
     setWarpSessionLost(false);
     setIsRetryingWarp(false);
     setWarpResult(null);
+    setWarpReview([]);
     setWarpExpired(false);
     setIsPaused(false);
     setPauseQueued(false);
@@ -444,10 +464,10 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   // Ref mirrors so the timer interval can call the latest finish and pause
   // logic without re-creating itself on every keystroke.
   const finishWarpNowRef = useRef<() => void>(() => {});
-  const pauseWarpRef = useRef<() => void>(() => {});
+  const warpQuestionTimeUpRef = useRef<() => void>(() => {});
   useEffect(() => {
     finishWarpNowRef.current = finishWarpNow;
-    pauseWarpRef.current = pauseWarp;
+    warpQuestionTimeUpRef.current = () => leaveWarpQuestion(null);
   });
 
   // Super Sight countdown. It reads the clock instead of counting ticks, because
@@ -492,24 +512,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
 
       const nextQ = warpQSecRef.current - 1;
       if (nextQ <= 0) {
-        // Skip the expired question FIRST, then honor a queued pause, so the
-        // resumed session grants the fresh auto-skip timer to the NEXT
-        // question — never a full timer to the already-expired one.
-        const nextIdx = warpIdxRef.current + 1;
-        if (nextIdx >= warpSess.questions.length) {
-          warpQSecRef.current = 0;
-          setWarpQSec(0);
-          finishWarpNowRef.current();
-          return;
-        }
-        warpIdxRef.current = nextIdx;
-        setWarpIdx(nextIdx);
-        warpInputRef.current = {};
-        setWarpInput({});
-        warpShownAtRef.current = Date.now();
-        warpQSecRef.current = warpSess.autoSkipSec;
-        setWarpQSec(warpSess.autoSkipSec);
-        if (pauseQueuedRef.current) pauseWarpRef.current();
+        warpQuestionTimeUpRef.current();
         return;
       }
       warpQSecRef.current = nextQ;
@@ -534,39 +537,79 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
   function changeWarpInput(key: string, value: string) {
     if (frozenWarpRef.current !== null) return;
     if (key === "choice") {
-      if (Date.now() - warpShownAtRef.current >= WARP_TAP_GUARD_MS) {
-        submitWarpQuestion({ choice: value });
-      }
+      submitWarpQuestion({ choice: value });
       return;
     }
+    // The box stays in the page, so a digit meant for the question that just
+    // ran out would land in this one.
+    if (warpAutoChangedRef.current && inWarpGuard()) return;
     const next = { ...warpInputRef.current, [key]: value };
     warpInputRef.current = next;
     setWarpInput(next);
   }
 
+  function inWarpGuard() {
+    return Date.now() - warpShownAtRef.current < WARP_TAP_GUARD_MS;
+  }
+
   function submitWarpQuestion(answer: WarpAnswer) {
-    if (!warpSess || warpResult !== null || frozenWarpRef.current !== null || isPaused) return;
+    if (isPaused) return;
+    // Too early to be meant for this question: the screen has just changed by
+    // itself, or it is an empty second press right after an answer.
+    const early =
+      warpAutoChangedRef.current ||
+      "choice" in answer ||
+      (warpIdxRef.current > 0 && !hasAnswer(answer));
+    if (early && inWarpGuard()) return;
+    leaveWarpQuestion(answer);
+  }
+
+  // Goes on to the next question, or ends the sprint after the last one. Without
+  // an answer the 10 seconds are over: what the child has typed by then counts,
+  // if every box is filled in.
+  function leaveWarpQuestion(answer: WarpAnswer | null) {
+    if (!warpSess || warpResult !== null || frozenWarpRef.current !== null) return;
     const current = warpSess.questions[warpIdxRef.current];
     if (!current) return;
-    const nextAnswers: WarpAnswersMap = {
-      ...warpAnswersRef.current,
-      [current.index]: trimWarpAnswer(answer),
-    };
-    warpAnswersRef.current = nextAnswers;
-    setWarpAnswers(nextAnswers);
+    const nextIdx = warpIdxRef.current + 1;
+    const isLast = nextIdx >= warpSess.questions.length;
+    if (!answer && isLast) {
+      warpQSecRef.current = 0;
+      setWarpQSec(0);
+      beginWarpFinish();
+      return;
+    }
+    const keys =
+      current.question.inputType === "mcq"
+        ? ["choice"]
+        : answerParts(current.question).map((part) => part.key);
+    const given =
+      answer ?? (isCompleteWarpAnswer(keys, warpInputRef.current) ? warpInputRef.current : null);
+    if (given) {
+      const nextAnswers = { ...warpAnswersRef.current, [current.index]: trimWarpAnswer(given) };
+      warpAnswersRef.current = nextAnswers;
+      setWarpAnswers(nextAnswers);
+    }
     warpInputRef.current = {};
     setWarpInput({});
     warpShownAtRef.current = Date.now();
-    if (warpIdxRef.current + 1 >= warpSess.questions.length) {
-      beginWarpFinish(nextAnswers);
+    warpAutoChangedRef.current = answer === null;
+    warpKeyHeldRef.current = true;
+    if (isLast) {
+      beginWarpFinish(warpAnswersRef.current);
       return;
     }
-    if (pauseQueuedRef.current) pauseWarp();
-    const nextIdx = warpIdxRef.current + 1;
+    // The next question gets the full 10 seconds, also after a pause.
     warpIdxRef.current = nextIdx;
     setWarpIdx(nextIdx);
     warpQSecRef.current = warpSess.autoSkipSec;
     setWarpQSec(warpSess.autoSkipSec);
+    if (pauseQueuedRef.current) pauseWarp();
+  }
+
+  function dropHeldWarpKey(event: KeyboardEvent) {
+    if (!event.repeat) warpKeyHeldRef.current = false;
+    else if (warpKeyHeldRef.current) event.preventDefault();
   }
 
   // Active Super Sight Screen
@@ -831,12 +874,19 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
             <GalaxyButton onClick={exitWarpSession}>{t("superNova.backToHub")}</GalaxyButton>
           </GalaxyCard>
         ) : warpResult !== null ? (
-          <GalaxyCard className="space-y-4 text-center py-8">
-            <h2 className="text-2xl font-extrabold text-emerald-300">{t("superNova.warpResultTitle")}</h2>
+          <GalaxyCard className="space-y-5 text-center py-8">
+            <h2
+              className={`text-2xl font-extrabold ${warpResult > 0 ? "text-emerald-300" : "text-cyan-200"}`}
+            >
+              {t("superNova.warpResultTitle")}
+            </h2>
             <p className="text-lg font-bold text-white">
-              {t("superNova.warpResultScore", { score: warpResult })}
+              {warpResult > 0
+                ? t("superNova.warpResultScore", { score: warpResult })
+                : t("superNova.warpResultNone")}
             </p>
             <GalaxyButton onClick={exitWarpSession}>{t("superNova.backToHub")}</GalaxyButton>
+            {warpReview.length > 0 ? <AnswerReview items={warpReview} locale={locale} /> : null}
           </GalaxyCard>
         ) : frozenWarp !== null ? (
           <GalaxyCard className="space-y-4 text-center py-8 border-cyan-400/35">
@@ -940,6 +990,7 @@ export function SuperNovaPage({ locale }: { locale: Locale }) {
                 e.preventDefault();
                 submitWarpQuestion(warpInputRef.current);
               }}
+              onKeyDownCapture={dropHeldWarpKey}
               className="flex flex-wrap items-end gap-3"
             >
               <AnswerFields

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { Check, Clock, Gift, Printer, RotateCcw } from "lucide-react";
 import type { AstroQuizAttemptView, RenderedQuestion } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
-import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
+import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
@@ -542,11 +542,10 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
             <Link
               to="/$locale/astro-quiz/print/$paperCode"
               params={{ locale, paperCode: attempt.paperCode }}
+              className={galaxyButtonClass("secondary")}
             >
-              <GalaxyButton variant="secondary">
-                <Printer className="h-4 w-4" aria-hidden="true" />
-                <span>{t("astro-quiz:printWorksheet")}</span>
-              </GalaxyButton>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              <span>{t("astro-quiz:printWorksheet")}</span>
             </Link>
 
             {!submitted ? (
@@ -895,7 +894,13 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
                   setSaveFailed(false);
                 }}
               >
-                {t("astro-quiz:openPaper")}
+                {t(
+                  paper.status === "SUBMITTED"
+                    ? "astro-quiz:viewPaper"
+                    : paper.status === "IN_PROGRESS"
+                      ? "astro-quiz:resumePaper"
+                      : "astro-quiz:startPaper"
+                )}
               </GalaxyButton>
               {paper.status === "SUBMITTED" ? (
                 <GalaxyButton
@@ -910,10 +915,10 @@ function AstroQuizPapers({ locale }: { locale: Locale }) {
               <Link
                 to="/$locale/astro-quiz/print/$paperCode"
                 params={{ locale, paperCode: paper.code }}
+                aria-label={`${t("astro-quiz:printWorksheet")}: ${paper.title}`}
+                className={galaxyButtonClass("secondary")}
               >
-                <GalaxyButton variant="secondary" aria-label={t("astro-quiz:printWorksheet")}>
-                  <Printer className="h-4 w-4" aria-hidden="true" />
-                </GalaxyButton>
+                <Printer className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </GalaxyCard>

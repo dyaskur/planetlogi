@@ -1932,6 +1932,29 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "training-speed-drill-active",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/training/speed-drills/active",
+		Summary:     "Restore the speed drill that is still running or paused",
+		Tags:        []string{"Training"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+		Middlewares: huma.Middlewares{privateNoStoreMiddleware},
+	}, func(ctx context.Context, in *struct{ AuthQuery }) (*struct{ Body SpeedDrillView }, error) {
+		p, locale, err := h.resolvePrincipalInfo(ctx, in.AuthQuery)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		view, err := h.svc.ActiveSpeedDrill(ctx, p.ID, locale)
+		if errors.Is(err, ErrSpeedDrillNotFound) {
+			return nil, huma.Error404NotFound("no speed drill to continue")
+		}
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load speed drill")
+		}
+		return &struct{ Body SpeedDrillView }{Body: view}, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID: "training-speed-drill-get",
 		Method:      http.MethodGet,
 		Path:        "/api/v1/training/speed-drills/{drillId}",

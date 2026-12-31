@@ -9,6 +9,7 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AnswerFields } from "../../../components/question-player/AnswerFields";
+import { AnswerReview } from "../../../components/question-player/AnswerReview";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient, useAccountScope } from "../../../store/authStore";
 import {
@@ -150,6 +151,14 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
     },
   });
 
+  const reviewMut = useMutation({
+    mutationFn: (duel: DuelRecord) => apiClient.getDuelReview(duel.id, locale),
+    onMutate: () => setErrMsg(null),
+    onError: () => setErrMsg(t("duels.reviewError")),
+    onSuccess: (review, duel) =>
+      setCompletedDuel({ ...duel, reviewState: review.state, review: review.questions }),
+  });
+
   function confirmStart() {
     if (!pendingStart) return;
     setPendingStart(null);
@@ -195,6 +204,13 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
             </div>
           </div>
           <GalaxyButton onClick={() => setCompletedDuel(null)}>{t("duels.backToLobby")}</GalaxyButton>
+          {completedDuel.reviewState === "WAITING" ? (
+            <p className="text-sm text-cyan-100">
+              {t("duels.reviewWaiting", { name: completedDuel.opponent.maskedName })}
+            </p>
+          ) : completedDuel.review?.length ? (
+            <AnswerReview items={completedDuel.review} locale={locale} />
+          ) : null}
         </GalaxyCard>
       </div>
     );
@@ -508,9 +524,20 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
                     {h.scoreUnavailable ? t("duels.scoreUnavailable") : `${h.playerScore} - ${h.opponentScore}`}
                   </p>
                 </div>
-                <span className="rounded-lg bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300">
-                  +{h.rewardSp} SP
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {h.reviewState ? (
+                    <GalaxyButton
+                      variant="secondary"
+                      disabled={reviewMut.isPending}
+                      onClick={() => reviewMut.mutate(h)}
+                    >
+                      {t("duels.reviewOpen")}
+                    </GalaxyButton>
+                  ) : null}
+                  <span className="rounded-lg bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300">
+                    +{h.rewardSp} SP
+                  </span>
+                </div>
               </GalaxyCard>
             ))
           ) : (

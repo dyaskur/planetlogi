@@ -44,12 +44,15 @@ vi.mock("@tanstack/react-router", () => ({
     to,
     params,
     children,
+    "aria-label": label,
   }: {
     to: string;
     params?: { locale?: string; paperCode?: string };
     children: ReactNode;
+    "aria-label"?: string;
   }) => (
     <a
+      aria-label={label}
       href={to
         .replace("$locale", params?.locale ?? "en")
         .replace("$paperCode", params?.paperCode ?? "")}
@@ -295,11 +298,29 @@ describe("AstroQuizPage", () => {
   }
 
   async function openPaper() {
-    const openButton = findButton("Start / Resume") ?? findButton("Mulai / Lanjutkan");
+    const openButton = [resources.en["astro-quiz"], resources.id["astro-quiz"]]
+      .flatMap((text) => [text.startPaper, text.resumePaper, text.viewPaper])
+      .map(findButton)
+      .find(Boolean);
     expect(openButton).toBeTruthy();
     act(() => openButton!.click());
     await flush();
   }
+
+  it("names the button after what it does and prints through a plain link", async () => {
+    const paper = (code: string, status: AstroQuizPaperSummary["status"]) => ({ ...PAPER, code, status, title: `Paper ${code}` });
+    mocks.apiClient.getAstroQuizPapers.mockResolvedValue({
+      papers: [paper("A", "NOT_STARTED"), paper("B", "IN_PROGRESS"), paper("C", "SUBMITTED")],
+      supplyPodClaimedThisWeek: false,
+    });
+    await mountPage("en");
+    for (const label of ["Start Paper", "Resume Paper", "See Results"]) {
+      expect(findButton(label), label).toBeTruthy();
+    }
+    expect(container.querySelector("a button, button a")).toBeNull();
+    const printLinks = [...container.querySelectorAll("a[aria-label]")].map((a) => a.getAttribute("aria-label"));
+    expect(printLinks).toEqual(["A", "B", "C"].map((code) => expect.stringContaining(`: Paper ${code}`)));
+  });
 
   it("lists blank questions in the submit dialog and cancelling sends nothing", async () => {
     await mountPage("en");
@@ -500,7 +521,7 @@ describe("AstroQuizPage", () => {
 
     finishSave();
     await flush();
-    expect(findButton("Start / Resume")).toBeTruthy();
+    expect(findButton("Resume Paper")).toBeTruthy();
 
     await openPaper();
     expect(answerInput().value).toBe("42");
@@ -525,7 +546,7 @@ describe("AstroQuizPage", () => {
 
     await click("Back to Papers");
     await click("Leave without saving");
-    expect(findButton("Start / Resume")).toBeTruthy();
+    expect(findButton("Resume Paper")).toBeTruthy();
   });
 
   it("sends an answer that failed to save together with the next one", async () => {
@@ -683,7 +704,7 @@ describe("AstroQuizPage", () => {
 
     mocks.authState.user = { ...mocks.authState.user, id: "stu-2" };
     await render("en");
-    expect(findButton("Start / Resume")).toBeTruthy();
+    expect(findButton("Resume Paper")).toBeTruthy();
     act(() => {
       window.dispatchEvent(new Event("pagehide"));
     });
@@ -700,7 +721,7 @@ describe("AstroQuizPage", () => {
     await click("Submit now");
     expect(mocks.apiClient.submitAstroQuizPaper.mock.calls[0]![2]).toEqual({ 1: { answer: "42" } });
     await click("Back to Papers");
-    expect(findButton("Start / Resume")).toBeTruthy();
+    expect(findButton("Resume Paper")).toBeTruthy();
     expect(mocks.apiClient.saveAstroQuizPaper).not.toHaveBeenCalled();
   });
 

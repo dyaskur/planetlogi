@@ -1,7 +1,7 @@
 {
   "mistakes": {
     "title": "Mistake Bank",
-    "rule": "Get a question right twice in a row to master it.",
+    "rule": "Get it right on two different days to master it. The numbers can change each time you try again.",
     "open": "Open",
     "mastered": "Mastered",
     "all": "Retry all open mistakes",
@@ -9,6 +9,8 @@
     "show": "Show worked solution",
     "hide": "Hide worked solution",
     "streak": "{{streak}} of 2 correct in a row",
+    "tomorrow": "Come back tomorrow",
+    "correctToday": "Right! Try again tomorrow to master it.",
     "wrong": "Mistakes: {{count}}",
     "back": "Back to the bank",
     "empty": "No questions here yet.",
@@ -21,7 +23,10 @@
     "training": "Galaxy Training",
     "daily-orbit": "Daily Orbit",
     "assignments": "Assignments",
-    "academy": "Space Academy"
+    "academy": "Space Academy",
+    "super-warp": "Super Warp",
+    "star-duels": "Star Duels",
+    "astro-quiz": "AstroQuiz"
   },
   "title": "Galaxy Training",
   "hotsWheelAria": "HOTS 4-Quadrant Wheel",
@@ -69,6 +74,8 @@
   },
   "speedDrill": {
     "title": "Timed Speed Drill",
+    "restoring": "Loading your drill…",
+    "restoreError": "We couldn't check for a drill you had started. Try again.",
     "subtitle": "Build calm math fluency with a 2-minute or 5-minute sprint at your own pace.",
     "durationLabel": "Sprint Length",
     "duration2m": "2 Minutes",

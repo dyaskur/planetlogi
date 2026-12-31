@@ -25,8 +25,13 @@ export function trimWarpAnswer(answer: WarpAnswer): WarpAnswer {
   return Object.fromEntries(Object.entries(answer).map(([key, value]) => [key, value.trim()]));
 }
 
-function hasAnswer(answer: WarpAnswer): boolean {
+export function hasAnswer(answer: WarpAnswer): boolean {
   return Object.values(answer).some((value) => value.trim().length > 0);
+}
+
+/** Whether every box of the question holds something. */
+export function isCompleteWarpAnswer(keys: string[], answer: WarpAnswer): boolean {
+  return keys.every((key) => Boolean(answer[key]?.trim()));
 }
 
 export function cloneWarpAnswers(answers: WarpAnswersMap): WarpAnswersMap {

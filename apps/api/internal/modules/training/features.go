@@ -982,6 +982,46 @@ func (s *Service) GetSpeedDrill(ctx context.Context, studentID, drillID, locale 
 	return s.renderSpeedDrillView(drill, locale, now)
 }
 
+// ActiveSpeedDrill returns the latest drill that can still be continued, so that
+// a student who left the page finds it again, on this device or another one.
+func (s *Service) ActiveSpeedDrill(ctx context.Context, studentID, locale string) (SpeedDrillView, error) {
+	now := s.nowTime()
+	var id string
+	if s.pool != nil && isUUID(studentID) {
+		err := s.pool.QueryRow(ctx, `
+			SELECT id FROM training_speed_drills
+			WHERE student_id = $1::uuid
+				AND ((status = 'ACTIVE' AND deadline_at > $2) OR (status = 'PAUSED' AND paused_at >= $3))
+			ORDER BY started_at DESC LIMIT 1
+		`, studentID, now, now.Add(-SpeedDrillMaxSinglePause)).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return SpeedDrillView{}, ErrSpeedDrillNotFound
+		}
+		if err != nil {
+			return SpeedDrillView{}, err
+		}
+	} else {
+		if err := s.lockMemoryForCtx(ctx); err != nil {
+			return SpeedDrillView{}, err
+		}
+		var latest time.Time
+		for _, d := range s.speedDrills {
+			if d.studentID != studentID {
+				continue
+			}
+			s.reconcileSpeedDrill(d, now)
+			if (d.status == SpeedDrillStatusActive || d.status == SpeedDrillStatusPaused) && (id == "" || d.startedAt.After(latest)) {
+				id, latest = d.id, d.startedAt
+			}
+		}
+		s.mu.Unlock()
+		if id == "" {
+			return SpeedDrillView{}, ErrSpeedDrillNotFound
+		}
+	}
+	return s.GetSpeedDrill(ctx, studentID, id, locale)
+}
+
 // PauseSpeedDrill pauses an active speed drill using the server clock.
 func (s *Service) PauseSpeedDrill(ctx context.Context, studentID, drillID, locale string) (SpeedDrillView, error) {
 	if err := ctx.Err(); err != nil {

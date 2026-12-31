@@ -1,7 +1,7 @@
 {
   "mistakes": {
     "title": "Bank Kesalahan",
-    "rule": "Jawab soal dengan benar dua kali berturut-turut untuk menguasainya.",
+    "rule": "Jawab benar pada dua hari yang berbeda untuk menguasainya. Angkanya bisa berganti setiap kali kamu mencoba lagi.",
     "open": "Belum dikuasai",
     "mastered": "Dikuasai",
     "all": "Coba lagi semua soal yang belum dikuasai",
@@ -9,6 +9,8 @@
     "show": "Lihat pembahasan",
     "hide": "Tutup pembahasan",
     "streak": "{{streak}} dari 2 jawaban benar berturut-turut",
+    "tomorrow": "Coba lagi besok",
+    "correctToday": "Benar! Coba lagi besok untuk menguasainya.",
     "wrong": "Jumlah kesalahan: {{count}}",
     "back": "Kembali ke bank soal",
     "empty": "Belum ada soal di sini.",
@@ -18,10 +20,13 @@
     "previous": "Sebelumnya",
     "next": "Berikutnya",
     "lesson": "Pelajaran Akademi Antariksa",
-    "training": "Galaxy Training",
+    "training": "Latihan Galaksi",
     "daily-orbit": "Orbit Harian",
     "assignments": "Tugas",
-    "academy": "Akademi Antariksa"
+    "academy": "Akademi Antariksa",
+    "super-warp": "Super Warp",
+    "star-duels": "Duel Bintang",
+    "astro-quiz": "Kuis Astro"
   },
   "title": "Latihan Galaksi",
   "hotsWheelAria": "Roda 4 Kuadran HOTS",
@@ -69,6 +74,8 @@
   },
   "speedDrill": {
     "title": "Latihan Cepat Berwaktu",
+    "restoring": "Memuat latihanmu…",
+    "restoreError": "Latihan yang sudah kamu mulai belum bisa diperiksa. Coba lagi.",
     "subtitle": "Latih kelancaran berhitung dengan tenang selama 2 atau 5 menit.",
     "durationLabel": "Durasi Sprint",
     "duration2m": "2 Menit",

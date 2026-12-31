@@ -18,13 +18,14 @@ import {
   StarRating,
 } from "@planetlogi/ui";
 import { QuestionPlayer } from "../../../components/question-player/QuestionPlayer";
-import { apiClient, useAuthStore } from "../../../store/authStore";
+import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
 import { WeeklyGoalCard } from "../dashboard/WeeklyGoalCard";
 import { PracticeReviewView } from "./PracticeReviewView";
 import { MistakeBank } from "./MistakeBank";
 import { ReviewQueueCard } from "./ReviewQueueCard";
 import { SpeedDrillView } from "./SpeedDrillView";
+import { closeDrillTab, isDrillTabOpen } from "./drillSession";
 import {
   DIFFICULTY_FILTERS,
   HOTS_CURRICULUM_CODE,
@@ -390,6 +391,8 @@ function ActivePracticeSession({
   );
 }
 
+type PracticeTab = "SKILLS" | "SPEED_DRILL" | "MISTAKES";
+
 /**
  * Keyed by routeContextKey so curriculum, grade, skill, and locale changes
  * structurally reset sticky filters, abandon in-flight startMutation/isPending
@@ -414,7 +417,15 @@ function TrainingPageContent({
   const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [topicCurriculum, setTopicCurriculum] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<"HIGH_SCORE" | "PROFICIENCY">("PROFICIENCY");
-  const [practiceTab, setPracticeTab] = useState<"SKILLS" | "SPEED_DRILL" | "MISTAKES">("SKILLS");
+  const account = useAccountScope();
+  const [practiceTab, setPracticeTab] = useState<PracticeTab>(() =>
+    // After a reload in the middle of a drill, go straight back to it.
+    !search.skill && !isMasteryCheck && isDrillTabOpen(account) ? "SPEED_DRILL" : "SKILLS"
+  );
+  function selectPracticeTab(next: PracticeTab) {
+    if (next !== "SPEED_DRILL") closeDrillTab(account);
+    setPracticeTab(next);
+  }
   const [localDifficulty, setLocalDifficulty] = useState<DifficultyFilter>(() =>
     search.difficulty ? search.difficulty : search.skill ? "all" : loadSavedDifficulty()
   );
@@ -903,7 +914,7 @@ function TrainingPageContent({
           <div className="flex flex-wrap gap-1.5 rounded-xl bg-[#0B1026] p-1">
             <button
               type="button"
-              onClick={() => setPracticeTab("SKILLS")}
+              onClick={() => selectPracticeTab("SKILLS")}
               className={`min-h-11 rounded-lg px-3.5 text-xs font-bold cursor-pointer ${
                 practiceTab === "SKILLS"
                   ? "bg-[#6366F1] text-white"
@@ -914,7 +925,7 @@ function TrainingPageContent({
             </button>
             <button
               type="button"
-              onClick={() => setPracticeTab("SPEED_DRILL")}
+              onClick={() => selectPracticeTab("SPEED_DRILL")}
               className={`inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3.5 text-xs font-bold cursor-pointer ${
                 practiceTab === "SPEED_DRILL"
                   ? "bg-[#22D3EE] text-slate-950"
@@ -927,7 +938,7 @@ function TrainingPageContent({
             <button
               type="button"
               aria-pressed={practiceTab === "MISTAKES"}
-              onClick={() => setPracticeTab("MISTAKES")}
+              onClick={() => selectPracticeTab("MISTAKES")}
               className="min-h-11 rounded-lg px-3.5 text-xs font-bold text-slate-200 aria-pressed:bg-cyan-300 aria-pressed:text-slate-950"
             >
               {t("training:mistakes.title")}
@@ -999,7 +1010,7 @@ function TrainingPageContent({
           grade={grade}
           curriculum={activeCurriculum}
           difficulty={difficulty}
-          onBackToSkills={() => setPracticeTab("SKILLS")}
+          onBackToSkills={() => selectPracticeTab("SKILLS")}
         />
       ) : (
         <>

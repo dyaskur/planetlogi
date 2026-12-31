@@ -15,10 +15,12 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
@@ -132,21 +134,23 @@ type persistedSightState struct {
 }
 
 type persistedWarpState struct {
-	ID               string    `json:"id"`
-	StudentID        string    `json:"studentId"`
-	IsPractice       bool      `json:"isPractice"`
-	Templates        []string  `json:"templates"`
-	TemplateVersions []int     `json:"templateVersions,omitempty"`
-	Seeds            []int64   `json:"seeds"`
-	Score            int       `json:"score"`
-	Finished         bool      `json:"finished"`
-	Graded           bool      `json:"graded"`
-	OnTime           bool      `json:"onTime"`
-	Deadline         time.Time `json:"deadline"`
-	PausedAt         time.Time `json:"pausedAt,omitempty"`
-	PauseCount       int       `json:"pauseCount"`
-	WeekKey          string    `json:"weekKey,omitempty"`
-	Timezone         string    `json:"timezone,omitempty"`
+	ID               string   `json:"id"`
+	StudentID        string   `json:"studentId"`
+	IsPractice       bool     `json:"isPractice"`
+	Templates        []string `json:"templates"`
+	TemplateVersions []int    `json:"templateVersions,omitempty"`
+	Seeds            []int64  `json:"seeds"`
+	Score            int      `json:"score"`
+	Finished         bool     `json:"finished"`
+	Graded           bool     `json:"graded"`
+	OnTime           bool     `json:"onTime"`
+	// Answers are the graded ones, kept until the score is recorded.
+	Answers    map[int]map[string]string `json:"answers,omitempty"`
+	Deadline   time.Time                 `json:"deadline"`
+	PausedAt   time.Time                 `json:"pausedAt,omitempty"`
+	PauseCount int                       `json:"pauseCount"`
+	WeekKey    string                    `json:"weekKey,omitempty"`
+	Timezone   string                    `json:"timezone,omitempty"`
 }
 
 type supernovaSessionsDoc struct {
@@ -214,6 +218,15 @@ type SuperWarpStart struct {
 	AutoSkipS  int            `json:"autoSkipSec"`
 	PausesLeft int            `json:"pausesLeft"`
 	Questions  []WarpQuestion `json:"questions"`
+}
+
+// SuperWarpResult is the answer to the end of a sprint. Review is sent only then,
+// because it holds the solutions.
+type SuperWarpResult struct {
+	Score   int                         `json:"score"`
+	Expired bool                        `json:"expired"`
+	Hub     HubSummary                  `json:"hub"`
+	Review  []mathengine.QuestionReview `json:"review,omitempty"`
 }
 
 // WarpClock is the server clock of a running or paused sprint. RemainingS
@@ -325,7 +338,8 @@ type warpState struct {
 	// graded means the answers were graded once and the score is frozen;
 	// new input is no longer accepted, retries only (re)record the score.
 	graded   bool
-	onTime   bool // graded before the server deadline (expired grades score 0)
+	onTime   bool                      // graded before the server deadline (expired grades score 0)
+	answers  map[int]map[string]string // the graded answers, by question number
 	deadline time.Time
 	// pausedAt is set while the sprint is paused: its clock stands still there
 	// until ResumeSuperWarp moves the deadline by the length of the pause.
@@ -354,6 +368,7 @@ func (ws *warpState) toPersisted() *persistedWarpState {
 		Finished:         ws.finished,
 		Graded:           ws.graded,
 		OnTime:           ws.onTime,
+		Answers:          ws.answers,
 		Deadline:         ws.deadline,
 		PausedAt:         ws.pausedAt,
 		PauseCount:       ws.pauseCount,
@@ -380,6 +395,7 @@ func warpFromPersisted(pw *persistedWarpState) *warpState {
 		finished:         pw.Finished,
 		graded:           pw.Graded,
 		onTime:           pw.OnTime,
+		answers:          pw.Answers,
 		deadline:         pw.Deadline,
 		pausedAt:         pw.PausedAt,
 		pauseCount:       pw.PauseCount,
@@ -1061,7 +1077,7 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	// Already graded (on time or expired): the score is frozen and new input
 	// is no longer accepted — this attempt only (re)records the ledger entry.
 	if ws.graded {
-		if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id, ws.timezone, week, s.nowClock()); err != nil {
+		if err := s.recordWarpLocked(ctx, ws, week); err != nil {
 			return 0, HubSummary{}, err
 		}
 		ws.finished = true
@@ -1101,11 +1117,7 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	}
 	score := 0
 	for i, code := range ws.templates {
-		version := 0
-		if i < len(ws.templateVersions) {
-			version = ws.templateVersions[i]
-		}
-		prob, _ := mathengine.GenerateByCodeVersion(code, version, ws.seeds[i], locale)
+		prob, _ := mathengine.GenerateByCodeVersion(code, ws.versionAt(i), ws.seeds[i], locale)
 		if mathengine.Grade(prob, answers[i+1]).IsCorrect {
 			score++
 		}
@@ -1116,7 +1128,8 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	ws.graded = true
 	ws.onTime = true
 	ws.score = score
-	if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, score, ws.id, ws.timezone, week, s.nowClock()); err != nil {
+	ws.answers = mistakes.KeepAnswers(answers, 1, len(ws.templates))
+	if err := s.recordWarpLocked(ctx, ws, week); err != nil {
 		if pErr := s.persistWarpLocked(ctx, studentID, ws, false); pErr != nil {
 			return 0, HubSummary{}, pErr
 		}
@@ -1145,6 +1158,16 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 // previous attempt applied the ledger reward but failed to persist, a retry
 // writes the score/history exactly once instead of double-counting.
 func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID, tz, sessionWeekKey string, endedAt time.Time) error {
+	return s.recordScoreWith(ctx, studentID, mode, isPractice, score, sessionID, tz, sessionWeekKey, endedAt, nil)
+}
+
+func (s *Service) recordWarpLocked(ctx context.Context, ws *warpState, week string) error {
+	return s.recordScoreWith(ctx, ws.studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id, ws.timezone, week, s.nowClock(),
+		func(tx pgx.Tx) error { return ws.captureWrong(ctx, tx) })
+}
+
+// recordScoreWith commits the rows written by after together with the score.
+func (s *Service) recordScoreWith(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID, tz, sessionWeekKey string, endedAt time.Time, after func(pgx.Tx) error) error {
 	// Practice mode NEVER alters weekly diamond S score or the ledger!
 	duplicated := false
 	if !isPractice && score > 0 && s.ledger != nil {
@@ -1184,7 +1207,13 @@ func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPra
 
 	if s.store != nil {
 		var weeklyValue int
-		if err := s.store.SaveMerged(ctx, studentID, supernovaProgressModule, func(current []byte) (any, error) {
+		save := s.store.SaveMerged
+		if txStore, ok := s.store.(txStateStore); ok && after != nil {
+			save = func(ctx context.Context, studentID, module string, merge func([]byte) (any, error)) error {
+				return txStore.SaveMergedWith(ctx, studentID, module, merge, func(tx pgx.Tx, _ any) error { return after(tx) })
+			}
+		}
+		if err := save(ctx, studentID, supernovaProgressModule, func(current []byte) (any, error) {
 			var doc supernovaProgressDoc
 			if len(current) > 0 {
 				if err := json.Unmarshal(current, &doc); err != nil {
@@ -1494,13 +1523,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			SessionID string                    `json:"sessionId"`
 			Answers   map[int]map[string]string `json:"answers"`
 		}
-	}) (*struct {
-		Body struct {
-			Score   int        `json:"score"`
-			Expired bool       `json:"expired"`
-			Hub     HubSummary `json:"hub"`
-		}
-	}, error) {
+	}) (*struct{ Body SuperWarpResult }, error) {
 		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
@@ -1516,16 +1539,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			}
 			return nil, huma.Error400BadRequest(err.Error())
 		}
-		out := &struct {
-			Body struct {
-				Score   int        `json:"score"`
-				Expired bool       `json:"expired"`
-				Hub     HubSummary `json:"hub"`
-			}
-		}{}
-		out.Body.Score = score
-		out.Body.Expired = expired
-		out.Body.Hub = hub
-		return out, nil
+		return &struct{ Body SuperWarpResult }{Body: SuperWarpResult{
+			Score:   score,
+			Expired: expired,
+			Hub:     hub,
+			Review:  h.svc.WarpReview(ident.ID, in.Body.SessionID, locale),
+		}}, nil
 	})
 }

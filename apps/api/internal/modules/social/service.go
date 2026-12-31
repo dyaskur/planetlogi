@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"hash/fnv"
+	"log/slog"
 	"math/big"
 	"net/http"
 	"slices"
@@ -24,6 +25,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/customization"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
@@ -133,6 +135,9 @@ type persistedDuel struct {
 	TemplateVersions []int             `json:"templateVersions,omitempty"`
 	Seeds            []int64           `json:"seeds"`
 	PendingGrade     *pendingDuelGrade `json:"pendingGrade,omitempty"`
+	// Answers are the graded answers by question index; null for a duel that was
+	// finished before they were kept.
+	Answers map[int]map[string]string `json:"answers"`
 }
 
 // duelsStateDoc is the durable per-student Star Duel document (newest duel
@@ -209,6 +214,9 @@ type DuelRecord struct {
 	CreatedAt        time.Time                     `json:"createdAt"`
 	CompletedAt      *time.Time                    `json:"completedAt,omitempty"`
 	Questions        []mathengine.RenderedQuestion `json:"questions,omitempty"`
+	// ReviewState is set on a finished duel whose answers were kept.
+	ReviewState string                      `json:"reviewState,omitempty" enum:"READY,WAITING" doc:"WAITING until the opponent has played the same questions"`
+	Review      []mathengine.QuestionReview `json:"review,omitempty"`
 }
 
 type DuelLobby struct {
@@ -246,6 +254,7 @@ type duelInternal struct {
 	templateVersions []int
 	seeds            []int64
 	pendingGrade     *pendingDuelGrade
+	answers          map[int]map[string]string
 }
 
 type crewInternal struct {
@@ -457,6 +466,9 @@ func clonePersistedDuel(p persistedDuel) persistedDuel {
 	}
 	if p.Record.Questions != nil {
 		out.Record.Questions = append([]mathengine.RenderedQuestion(nil), p.Record.Questions...)
+	}
+	if p.Answers != nil {
+		out.Answers = mistakes.KeepAnswers(p.Answers, 0, len(p.Templates))
 	}
 	if p.PendingGrade != nil {
 		pg := *p.PendingGrade
@@ -791,7 +803,7 @@ func (s *Service) memoryRecordsLocked(studentID string) []persistedDuel {
 	records := make([]persistedDuel, 0, len(s.studentDuels[studentID]))
 	for _, id := range s.studentDuels[studentID] {
 		if d := s.duels[id]; d != nil {
-			records = append(records, persistedDuel{ID: id, Record: d.record, Templates: d.templates, TemplateVersions: d.templateVersions, Seeds: d.seeds, PendingGrade: d.pendingGrade})
+			records = append(records, persistedDuel{ID: id, Record: d.record, Templates: d.templates, TemplateVersions: d.templateVersions, Seeds: d.seeds, PendingGrade: d.pendingGrade, Answers: d.answers})
 		}
 	}
 	return records
@@ -971,6 +983,9 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 			}
 		}
 		lobby := s.buildLobbyFromRecords(localDate, used, grade, locale, now, doc.Duels)
+		if err := s.addReviewStates(ctx, &lobby, doc.Duels, now); err != nil {
+			return DuelLobby{}, err
+		}
 		if s.pool != nil {
 			peers, err := s.matches(ctx, s.pool, studentID, grade, "", "", now)
 			if err != nil {
@@ -988,7 +1003,8 @@ func (s *Service) GetLobbyE(ctx context.Context, studentID string, grade int, tz
 	used := s.energyUsed[studentID+":"+localDate]
 	records := s.memoryRecordsLocked(studentID)
 	s.mu.Unlock()
-	return s.buildLobbyFromRecords(localDate, used, grade, locale, now, records), nil
+	lobby := s.buildLobbyFromRecords(localDate, used, grade, locale, now, records)
+	return lobby, s.addReviewStates(ctx, &lobby, records, now)
 }
 
 func (s *Service) StartDuel(ctx context.Context, studentID string, grade int, tz, locale, mode, opponentID string) (DuelRecord, int, error) {
@@ -1247,6 +1263,7 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 	}
 	if d.pendingGrade == nil {
 		score, outcome, rewardSP := gradeDuel(d.templates, d.templateVersions, d.seeds, d.record.OpponentScore, locale, answers)
+		d.answers = mistakes.KeepAnswers(answers, 0, len(d.templates))
 		d.pendingGrade = &pendingDuelGrade{
 			PlayerScore: score,
 			Outcome:     outcome,
@@ -1350,6 +1367,7 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 				completedAt = d.PendingGrade.CompletedAt
 			} else {
 				score, outcome, rewardSP = gradeDuel(d.Templates, d.TemplateVersions, d.Seeds, d.Record.OpponentScore, locale, answers)
+				d.Answers = mistakes.KeepAnswers(answers, 0, len(d.Templates))
 				completedAt = now
 			}
 			gradedOutcome := outcome
@@ -1383,6 +1401,9 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 			d.Record.CompletedAt = &completedAt
 			d.Record.Questions = nil
 			d.PendingGrade = nil
+			if err := captureDuelMistakes(ctx, tx.RawTx(), studentID, *d); err != nil {
+				return nil, err
+			}
 			out = clonePersistedDuel(*d).Record
 			out.Questions = nil
 			doc.Duels = promoteAndPruneCompleted(doc.Duels, idx, now)
@@ -1424,6 +1445,7 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 		}
 		if d.PendingGrade == nil {
 			score, outcome, rewardSP := gradeDuel(d.Templates, d.TemplateVersions, d.Seeds, d.Record.OpponentScore, locale, answers)
+			d.Answers = mistakes.KeepAnswers(answers, 0, len(d.Templates))
 			pg := pendingDuelGrade{
 				PlayerScore: score,
 				Outcome:     outcome,
@@ -2123,6 +2145,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			return nil, err
 		}
 		duel, err := h.svc.SubmitDuel(ctx, ident.ID, in.ID, locale, in.Body.Answers)
+		if err == nil {
+			// The result counts without the solutions, which the history offers too.
+			review, reviewErr := h.svc.DuelReview(ctx, ident.ID, in.ID, locale)
+			if reviewErr != nil && !errors.Is(reviewErr, ErrDuelNotFound) {
+				slog.WarnContext(ctx, "duel review unavailable", "duelID", in.ID, "err", reviewErr)
+			}
+			duel.ReviewState, duel.Review = review.State, review.Questions
+		}
 		if err != nil {
 			if errors.Is(err, ErrDuelNotActive) {
 				return nil, huma.Error409Conflict(err.Error())
@@ -2136,6 +2166,30 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			return nil, huma.Error503ServiceUnavailable("unable to submit star duel")
 		}
 		return &struct{ Body DuelRecord }{Body: duel}, nil
+	})
+
+	huma.Register(api, huma.Operation{
+		OperationID: "duels-review",
+		Method:      http.MethodGet,
+		Path:        "/api/v1/duels/{id}/review",
+		Summary:     "Solutions of a finished Star Duel, once both pilots have played",
+		Tags:        []string{"Social"},
+	}, func(ctx context.Context, in *struct {
+		AuthIn
+		ID string `path:"id"`
+	}) (*struct{ Body DuelReview }, error) {
+		ident, locale, err := h.resolve(ctx, in.AuthIn)
+		if err != nil {
+			return nil, err
+		}
+		review, err := h.svc.DuelReview(ctx, ident.ID, in.ID, locale)
+		if errors.Is(err, ErrDuelNotFound) {
+			return nil, huma.Error404NotFound(err.Error())
+		}
+		if err != nil {
+			return nil, huma.Error503ServiceUnavailable("unable to load the duel review")
+		}
+		return &struct{ Body DuelReview }{Body: review}, nil
 	})
 
 	huma.Register(api, huma.Operation{

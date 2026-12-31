@@ -9,7 +9,9 @@
     "TOP_SCHOOL": "Ujian Akhir Tahun",
     "HOTS": "Kertas HOTS"
   },
-  "openPaper": "Mulai / Lanjutkan",
+  "startPaper": "Mulai Kertas",
+  "resumePaper": "Lanjutkan Kertas",
+  "viewPaper": "Lihat Hasil",
   "printWorksheet": "Cetak A4",
   "backToPapers": "Kembali ke Daftar Kertas",
   "elapsedTimer": "Waktu Berjalan",
