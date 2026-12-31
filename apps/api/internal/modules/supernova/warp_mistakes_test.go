@@ -176,7 +176,6 @@ func TestStaleWarpCopyFollowsTheSavedSprint(t *testing.T) {
 	}
 	now = now.Add(48 * time.Hour)
 	load(a)
-	b.warpSess[start.SessionID].deadline = now // or B would drop its copy as too old
 	score, _, err := b.FinishSuperWarp(ctx, "pilot", start.SessionID, "en", answers)
 	if err != nil || score != len(start.Questions) {
 		t.Fatalf("score=%d err=%v", score, err)

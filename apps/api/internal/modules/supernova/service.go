@@ -653,11 +653,11 @@ func (s *Service) loadWarpLocked(ctx context.Context, studentID, sessionID strin
 		if ws.studentID != studentID {
 			return nil, false, nil
 		}
-		if ws.stale(now) {
-			delete(s.warpSess, sessionID)
-			return nil, false, nil
+		if !ws.stale(now) {
+			return ws, true, nil
 		}
-		return ws, true, nil
+		// The saved sprint may be newer: paused or graded by another instance.
+		delete(s.warpSess, sessionID)
 	}
 	if s.store == nil {
 		return nil, false, nil
