@@ -8,6 +8,8 @@ import { formatClockTime, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { setAppLocale } from "../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../store/authStore";
+import { ConsentField } from "../../../components/privacy/ConsentField";
+import { PRIVACY_NOTICE_VERSION } from "../../../config/privacyNotice";
 
 export function ProfileSettingsPage({
   locale,
@@ -16,7 +18,7 @@ export function ProfileSettingsPage({
   locale: Locale;
   onReauthRequired?: () => void;
 }) {
-  const { t } = useTranslation(["portals", "common"]);
+  const { t } = useTranslation(["portals", "common", "auth"]);
   const isReauthError = (err: unknown) =>
     err instanceof ApiError &&
     err.status === 403 &&
@@ -62,6 +64,7 @@ export function ProfileSettingsPage({
   const [newChildLoginId, setNewChildLoginId] = useState("");
   const [newChildPassword, setNewChildPassword] = useState("");
   const [newChildGrade, setNewChildGrade] = useState(1);
+  const [newChildConsent, setNewChildConsent] = useState(false);
   const [addChildStatus, setAddChildStatus] = useState<{
     kind: "ok" | "err";
     msg: string;
@@ -148,12 +151,16 @@ export function ProfileSettingsPage({
         password: newChildPassword,
         grade: newChildGrade,
         language: locale,
+        parentalConsentAccepted: newChildConsent,
+        privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
+        privacyNoticeLocale: locale,
       }),
     onSuccess: (res) => {
       setNewChildName("");
       setNewChildLoginId("");
       setNewChildPassword("");
       setNewChildGrade(1);
+      setNewChildConsent(false);
       setChildId(res.child.studentId);
       setAddChildStatus({ kind: "ok", msg: t("portals:profile.addChildSuccess") });
       void queryClient.invalidateQueries({ queryKey: ["profile-children", userId] });
@@ -163,6 +170,8 @@ export function ProfileSettingsPage({
       if (isReauthError(err)) {
         setAddChildStatus({ kind: "err", msg: t("portals:parentLock.reauthRequiredNotice") });
         onReauthRequired?.();
+      } else if (err instanceof ApiError && err.status === 412) {
+        setAddChildStatus({ kind: "err", msg: t("auth:consent.outdated") });
       } else if (err instanceof ApiError && err.status === 409) {
         setAddChildStatus({ kind: "err", msg: t("portals:profile.addChildConflict") });
       } else {
@@ -194,6 +203,10 @@ export function ProfileSettingsPage({
 
   function handleAddChildSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!newChildConsent) {
+      setAddChildStatus({ kind: "err", msg: t("auth:consent.required") });
+      return;
+    }
     setAddChildStatus(null);
     addChildMutation.mutate();
   }
@@ -503,6 +516,14 @@ export function ProfileSettingsPage({
                   className="mt-1 min-h-11 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white placeholder:text-slate-500"
                 />
               </div>
+
+              <ConsentField
+                id="add-child-consent"
+                locale={locale}
+                checked={newChildConsent}
+                onChange={setNewChildConsent}
+                scope="child"
+              />
 
               {addChildStatus ? (
                 <p

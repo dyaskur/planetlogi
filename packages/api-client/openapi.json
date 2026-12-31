@@ -2523,8 +2523,24 @@
             "minLength": 3,
             "type": "string"
           },
+          "parentalConsentAccepted": {
+            "type": "boolean"
+          },
           "password": {
             "description": "Child account password (6-72 bytes; validated server-side without echoing)",
+            "type": "string"
+          },
+          "privacyNoticeLocale": {
+            "description": "Language the notice was read in; defaults to the parent's language",
+            "enum": [
+              "en",
+              "id"
+            ],
+            "type": "string"
+          },
+          "privacyNoticeVersion": {
+            "description": "Version of the privacy notice the parent agreed to; anything but the current one is refused with 412",
+            "maxLength": 32,
             "type": "string"
           }
         },
@@ -5237,7 +5253,14 @@
             "format": "int64",
             "type": "integer"
           },
-          "sourceLabel": {
+          "source": {
+            "enum": [
+              "DAILY_ORBIT",
+              "STAR_DUELS",
+              "SUNDAY_METEOR",
+              "SUPER_NOVA",
+              "PRACTICE"
+            ],
             "type": "string"
           },
           "submittedAt": {
@@ -5251,7 +5274,7 @@
           "grade",
           "avatarId",
           "points",
-          "sourceLabel",
+          "source",
           "submittedAt"
         ],
         "type": "object"
@@ -6245,7 +6268,7 @@
             "type": "string"
           },
           "email": {
-            "description": "Registered parent account email",
+            "description": "Registered account email",
             "maxLength": 254,
             "minLength": 3,
             "type": "string"
@@ -6690,6 +6713,9 @@
           "preferredLocale": {
             "type": "string"
           },
+          "privacyConsentRequired": {
+            "type": "boolean"
+          },
           "profileCheckLaterUntil": {
             "format": "date-time",
             "type": "string"
@@ -6888,6 +6914,43 @@
           "activityKind",
           "activityKey",
           "homeActivity"
+        ],
+        "type": "object"
+      },
+      "PrivacyConsentInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/PrivacyConsentInputBody.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "locale": {
+            "description": "Language the notice was read in",
+            "enum": [
+              "en",
+              "id"
+            ],
+            "type": "string"
+          },
+          "parentId": {
+            "description": "Parent the form was shown to; refused with 409 when another account is signed in",
+            "maxLength": 64,
+            "type": "string"
+          },
+          "privacyNoticeVersion": {
+            "description": "Version of the notice the parent has read; anything but the current one is refused with 412",
+            "maxLength": 32,
+            "type": "string"
+          }
+        },
+        "required": [
+          "parentId",
+          "locale"
         ],
         "type": "object"
       },
@@ -7483,6 +7546,11 @@
           },
           "password": {
             "description": "Parent account password (8-72 bytes; validated server-side without echoing)",
+            "type": "string"
+          },
+          "privacyNoticeVersion": {
+            "description": "Version of the privacy notice the parent agreed to; anything but the current one is refused with 412",
+            "maxLength": 32,
             "type": "string"
           },
           "timezone": {
@@ -14638,7 +14706,72 @@
             "description": "Error"
           }
         },
-        "summary": "Request a 6-digit password reset code sent to the parent's registered email",
+        "summary": "Request a 6-digit password reset code sent to the account's registered email",
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/api/v1/auth/privacy-consent": {
+      "post": {
+        "operationId": "auth-privacy-consent",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyConsentInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OkOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Record that the signed-in parent agrees to the current privacy notice",
         "tags": [
           "Auth"
         ]

@@ -159,7 +159,6 @@ function CountingExploration({ config }: { config: CountingExplorationConfig }) 
   const trayIds = ids.filter((id) => placements[id] === "tray");
   const blueCount = blueIds.length;
   const goldCount = goldIds.length;
-  const trayCount = trayIds.length;
   const isSuccess = blueCount === config.leftTarget && goldCount === config.rightTarget;
   const overTarget = blueCount > config.leftTarget || goldCount > config.rightTarget;
 
@@ -269,25 +268,20 @@ function CountingExploration({ config }: { config: CountingExplorationConfig }) 
         {t("exploration.counting.prompt", {
           leftTarget: config.leftTarget,
           rightTarget: config.rightTarget,
-          total: config.totalObjects,
         })}
       </p>
 
       <div
         role="group"
-        aria-label={t("exploration.counting.trayLabel", { count: trayCount })}
+        aria-label={t("exploration.counting.trayTitle")}
         onDragOver={(event) => event.preventDefault()}
         onDrop={onDropTo("tray")}
         className="rounded-xl border-2 border-dashed border-slate-300 bg-white p-3"
       >
-        <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
-            {t("exploration.counting.trayTitle")}
-          </p>
-          <span className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-extrabold text-slate-700">
-            {t("exploration.counting.countLabel", { count: trayCount })}
-          </span>
-        </div>
+        {/* No number here: counting the rocks is the exercise. */}
+        <p className="text-xs font-extrabold uppercase tracking-wide text-slate-600">
+          {t("exploration.counting.trayTitle")}
+        </p>
         <div className="mt-2 flex min-h-16 flex-wrap items-center gap-2">
           {trayIds.length === 0 ? (
             <p className="text-xs font-semibold text-slate-500">{t("exploration.counting.emptyTray")}</p>
@@ -414,7 +408,6 @@ function NumberLineExploration({ config }: { config: NumberLineExplorationConfig
     position,
     start: config.start,
     hops: config.hops,
-    target,
   });
 
   const feedback = landed
@@ -424,8 +417,8 @@ function NumberLineExploration({ config }: { config: NumberLineExplorationConfig
         target,
       })
     : tooFar
-      ? t("exploration.numberLine.tooFar", { position, remaining, target })
-      : t("exploration.numberLine.progress", { position, remaining, target });
+      ? t("exploration.numberLine.tooFar", { position, remaining })
+      : t("exploration.numberLine.progress", { position, remaining });
 
   const feedbackTone = landed
     ? FEEDBACK_SUCCESS
@@ -464,7 +457,8 @@ function NumberLineExploration({ config }: { config: NumberLineExplorationConfig
               strokeLinecap="round"
             />
             {ticks.map((tick) => {
-              const isTarget = tick === target;
+              // Marking the answer before the child lands on it would give it away.
+              const isTarget = landed && tick === target;
               const isStart = tick === config.start;
               return (
                 <g key={tick}>

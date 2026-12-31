@@ -5,6 +5,7 @@ import type { Locale } from "@planetlogi/i18n/config";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { buildCurrentStudentUrl, buildPortalUrl, type PortalKey } from "../../config/portalUrls";
 import { LoginRedirect } from "../../components/auth/LoginRedirect";
+import { loginTextKeys } from "../../components/auth/loginText";
 import {
   PARENT_RETURN_ROUTES,
   STUDENT_RETURN_ROUTES,
@@ -100,7 +101,7 @@ export function PortalRoleGate({
         <p className="text-base font-extrabold text-amber-200">
           {t("portals:portalShell.sessionExpiredTitle")}
         </p>
-        <p className="text-sm text-slate-300">{t("auth:sessionExpiredBody")}</p>
+        <p className="text-sm text-slate-300">{t(loginTextKeys(portal, "sessionExpiredBody"))}</p>
         <div>
           <Link
             to="/$locale/login"

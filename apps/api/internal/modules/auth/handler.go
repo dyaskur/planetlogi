@@ -105,9 +105,19 @@ type registerOutput struct {
 	}
 }
 
+type privacyConsentInput struct {
+	CookieAccess  string `cookie:"pl_access"`
+	Authorization string `header:"Authorization"`
+	Body          struct {
+		ParentID             string `json:"parentId" maxLength:"64" doc:"Parent the form was shown to; refused with 409 when another account is signed in"`
+		PrivacyNoticeVersion string `json:"privacyNoticeVersion,omitempty" maxLength:"32" doc:"Version of the notice the parent has read; anything but the current one is refused with 412"`
+		Locale               string `json:"locale" enum:"en,id" doc:"Language the notice was read in"`
+	}
+}
+
 type passwordResetRequestInput struct {
 	Body struct {
-		Email string `json:"email" minLength:"3" maxLength:"254" doc:"Registered parent account email"`
+		Email string `json:"email" minLength:"3" maxLength:"254" doc:"Registered account email"`
 	}
 }
 
@@ -430,6 +440,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			switch {
 			case errors.Is(err, ErrInvalidInput):
 				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, ErrPrivacyNoticeOutdated):
+				return nil, huma.Error412PreconditionFailed(err.Error())
 			case errors.Is(err, ErrEmailAlreadyExists):
 				return nil, huma.Error409Conflict("email is already registered")
 			case errors.Is(err, ErrLoginIDAlreadyExists):
@@ -448,10 +460,44 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	})
 
 	huma.Register(api, huma.Operation{
+		OperationID: "auth-privacy-consent",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/auth/privacy-consent",
+		Summary:     "Record that the signed-in parent agrees to the current privacy notice",
+		Tags:        []string{"Auth"},
+		Security:    []map[string][]string{{"accessCookie": {}}, {"bearerAuth": {}}},
+	}, func(ctx context.Context, in *privacyConsentInput) (*okOutput, error) {
+		p, err := h.authenticateToken(ctx, in.CookieAccess, in.Authorization)
+		if err != nil {
+			if errors.Is(err, ErrInvalidCredentials) {
+				return nil, huma.Error401Unauthorized("unauthenticated")
+			}
+			return nil, huma.Error503ServiceUnavailable("authentication service temporarily unavailable")
+		}
+		if err := h.svc.AcceptPrivacyNotice(ctx, *p, in.Body.ParentID, in.Body.PrivacyNoticeVersion, in.Body.Locale); err != nil {
+			switch {
+			case errors.Is(err, ErrForbidden):
+				return nil, huma.Error403Forbidden("parent role required")
+			case errors.Is(err, ErrSessionLocked):
+				return nil, huma.Error403Forbidden("parent session locked; password reauthentication required")
+			case errors.Is(err, ErrConsentAccountChanged):
+				return nil, huma.Error409Conflict(err.Error())
+			case errors.Is(err, ErrPrivacyNoticeOutdated):
+				return nil, huma.Error412PreconditionFailed(err.Error())
+			default:
+				return nil, huma.Error503ServiceUnavailable("consent could not be saved; please try again")
+			}
+		}
+		out := &okOutput{}
+		out.Body.OK = true
+		return out, nil
+	})
+
+	huma.Register(api, huma.Operation{
 		OperationID: "auth-password-reset-request",
 		Method:      http.MethodPost,
 		Path:        "/api/v1/auth/password-reset/request",
-		Summary:     "Request a 6-digit password reset code sent to the parent's registered email",
+		Summary:     "Request a 6-digit password reset code sent to the account's registered email",
 		Tags:        []string{"Auth"},
 	}, func(ctx context.Context, in *passwordResetRequestInput) (*passwordResetRequestOutput, error) {
 		code, err := h.svc.RequestPasswordReset(ctx, in.Body.Email)

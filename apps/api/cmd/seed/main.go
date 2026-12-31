@@ -22,6 +22,13 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/school"
 )
 
+// The demo accounts. The student sign-in page prints this login during development
+// (apps/web/src/config/demoLogin.ts).
+const (
+	demoStudentLogin = "pilot1"
+	demoPassword     = "planet123"
+)
+
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 	cfg := config.Load()
@@ -154,7 +161,7 @@ func seedCore(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger
 		return fmt.Errorf("seed school: %w", err)
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte("planet123"), bcrypt.DefaultCost)
+	hash, err := bcrypt.GenerateFromPassword([]byte(demoPassword), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("hash demo password: %w", err)
 	}
@@ -201,10 +208,10 @@ func seedCore(ctx context.Context, pool *pgxpool.Pool, cfg config.Config, logger
 			parent_account_id, school_id, login_id, password_hash, first_name, masked_display_name,
 			grade, preferred_locale, timezone, crew_code, next_promotion_date
 		)
-		VALUES ($1, $2, 'pilot1', $3, 'Raka', 'Raka S.', 1, 'id', 'Asia/Jakarta', '100200300', '2027-07-01')
+		VALUES ($1, $2, $4, $3, 'Raka', 'Raka S.', 1, 'id', 'Asia/Jakarta', '100200300', '2027-07-01')
 		ON CONFLICT (LOWER(login_id)) DO UPDATE SET first_name = EXCLUDED.first_name
 		RETURNING id
-	`, parentID, schoolID, string(hash)).Scan(&studentID)
+	`, parentID, schoolID, string(hash), demoStudentLogin).Scan(&studentID)
 	if err != nil {
 		return fmt.Errorf("seed student: %w", err)
 	}

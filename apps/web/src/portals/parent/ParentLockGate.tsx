@@ -17,17 +17,21 @@ import {
   readPendingParentLock,
   useParentLockStore,
 } from "./parentLock";
+import { ParentConsentScreen } from "./ParentConsentScreen";
 import { ParentLockScreen } from "./ParentLockScreen";
 
 export function ParentLockGate({
   locale,
   inactivityTimeoutMs = PARENT_INACTIVITY_TIMEOUT_MS,
   trackInactivity = true,
+  requireConsent = true,
   children,
 }: {
   locale: Locale;
   inactivityTimeoutMs?: number;
   trackInactivity?: boolean;
+  /** False where a parent must get in without agreeing to the privacy notice, such as to ask us about it. */
+  requireConsent?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation("common");
@@ -220,6 +224,8 @@ export function ParentLockGate({
                 : lockReason
           }
         />
+      ) : requireConsent && user?.privacyConsentRequired ? (
+        <ParentConsentScreen key={user.id} locale={locale} parentId={user.id} />
       ) : (
         children
       )}

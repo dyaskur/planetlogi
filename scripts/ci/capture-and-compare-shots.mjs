@@ -299,11 +299,11 @@ function makeStudent(locale) {
 
 function makeLiveFeed() {
   return [
-    { id: "f1", maskedName: "Raka S.", grade: 1, avatarId: "astro_fox", points: 3, sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:40:00Z" },
-    { id: "f2", maskedName: "Maya K.", grade: 3, avatarId: "cosmic_dino", points: 2, sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:35:00Z" },
-    { id: "f3", maskedName: "Ethan L.", grade: 5, avatarId: "mini_bot", points: 3, sourceLabel: "Star Duels", submittedAt: "2026-01-15T02:30:00Z" },
-    { id: "f4", maskedName: "Siti R.", grade: 2, avatarId: "star_owl", points: 2, sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:25:00Z" },
-    { id: "f5", maskedName: "Lucas W.", grade: 6, avatarId: "mecha_pilot", points: 3, sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:20:00Z" },
+    { id: "f1", maskedName: "Raka S.", grade: 1, avatarId: "astro_fox", points: 3, source: "DAILY_ORBIT", sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:40:00Z" },
+    { id: "f2", maskedName: "Maya K.", grade: 3, avatarId: "cosmic_dino", points: 2, source: "DAILY_ORBIT", sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:35:00Z" },
+    { id: "f3", maskedName: "Ethan L.", grade: 5, avatarId: "mini_bot", points: 3, source: "STAR_DUELS", sourceLabel: "Star Duels", submittedAt: "2026-01-15T02:30:00Z" },
+    { id: "f4", maskedName: "Siti R.", grade: 2, avatarId: "star_owl", points: 2, source: "DAILY_ORBIT", sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:25:00Z" },
+    { id: "f5", maskedName: "Lucas W.", grade: 6, avatarId: "mecha_pilot", points: 3, source: "DAILY_ORBIT", sourceLabel: "Daily Orbit", submittedAt: "2026-01-15T02:20:00Z" },
   ];
 }
 

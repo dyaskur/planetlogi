@@ -41,6 +41,10 @@ function landingHtml(locale) {
   return `<!doctype html><html lang="${locale}"><head><link rel="canonical" href="https://planetlogi.example/${locale}/landing" /><link rel="alternate" hreflang="en" href="https://planetlogi.example/en/landing" /><link rel="alternate" hreflang="id" href="https://planetlogi.example/id/landing" /><link rel="alternate" hreflang="x-default" href="https://planetlogi.example/en/landing" /></head><body><h1>PlanetLogi</h1><div id="root"></div></body></html>`;
 }
 
+test("reports a missing dist directory instead of throwing", (t) => {
+  assert.equal(verifyPortalDist("student", join(createTempDir(t), "missing")).ok, false);
+});
+
 test("verifies valid public dist and rejects leaked PWA, missing worker, or scoped noindex", (t) => {
   const dir = createTempDir(t);
   writeFiles(dir, {

@@ -34,6 +34,7 @@ export const PAGE_TITLE_KEYS: Record<string, string> = {
   "whats-new": "common:nav.whatsNew",
   leaderboard: "common:nav.leaderboard",
   pricing: "marketing:pricing.title",
+  privacy: "marketing:privacy.title",
   parent: "common:nav.parentPortal",
   "parent/assignments/new": "portals:assignments.builderTitle",
   teacher: "common:nav.teacherPortal",

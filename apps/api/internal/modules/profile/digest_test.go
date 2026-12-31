@@ -235,6 +235,7 @@ func TestSelfServeSchoolGradeAndLocks(t *testing.T) {
 	parent := auth.Principal{ID: "demo-parent", Role: auth.RoleParent, DisplayName: "Budi"}
 	child, err := svc.CreateChild(ctx, parent, CreateChildInput{
 		FirstName: "Raka", LoginID: "raka2026", Password: "kidpassword", Grade: 2,
+		ParentalConsentAccepted: true, PrivacyNoticeVersion: auth.PrivacyNoticeVersion,
 	})
 	if err != nil {
 		t.Fatal(err)

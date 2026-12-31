@@ -11,10 +11,10 @@
     "demoTitle": "Coba Misi Matematika Langsung (Tanpa Login!)",
     "demoStem": "Kapten Raka mengumpulkan 3/4 kg kristal bintang di Planet Tunas dan 1/4 kg lagi di Orbit Bulan. Berapa kg total kristal yang dimiliki Raka?",
     "demoInputLabel": "Jawabanmu",
-    "demoPlaceholder": "Ketik jawabanmu (cth. 1)",
+    "demoPlaceholder": "Ketik jawabanmu di sini",
     "demoCheck": "Periksa Jawaban",
     "demoCorrect": "Tepat sekali! 3/4 + 1/4 = 4/4 = 1 kg! Siap meluncurkan Orbit Harianmu?",
-    "demoWrong": "Hampir benar! Petunjuk: jumlahkan 3/4 + 1/4 = 4/4.",
+    "demoWrong": "Hampir benar! Petunjuk: keduanya seperempatan. Ada berapa seperempatan semuanya?",
     "curriculumTitle": "Dirancang untuk SD Kelas 1–6 & 6 Kurikulum Internasional",
     "curriculumBody": "Selaras dengan Kurikulum Merdeka (SD Kelas 1–6), Singapore Primary Math, Cambridge Primary, UK National, US Common Core, dan Australian ACARA.",
     "gradesListLabel": "Jenjang kelas SD yang didukung",
@@ -25,7 +25,9 @@
     "faq2A": "Setiap pelajaran, petunjuk soal, pembahasan langkah demi langkah, buku cerita, dan suara baca bekerja mulus dalam Bahasa Indonesia dan Bahasa Inggris.",
     "legalTitle": "Informasi Demo",
     "privacyBody": "Demo ini belum menyediakan ekspor atau penghapusan data. Hindari memasukkan informasi pribadi sensitif.",
-    "termsBody": "Ini adalah pratinjau demo; pembayaran dan perubahan langganan tidak tersedia."
+    "termsBody": "Ini adalah pratinjau demo; pembayaran dan perubahan langganan tidak tersedia.",
+    "demoEmpty": "Tulis jawabanmu dulu.",
+    "privacyLink": "Baca Pemberitahuan Privasi"
   },
   "pricing": {
     "title": "Paket Sederhana untuk Keluarga & Sekolah",
@@ -74,5 +76,64 @@
     "exportReady": "Ekspor data siap: {{compliance}} • Status: {{status}}",
     "parentManaged": "Langganan diatur oleh orang tua.",
     "backToSettings": "Kembali ke profil & pengaturan"
+  },
+  "privacy": {
+    "title": "Pemberitahuan Privasi",
+    "version": "Versi {{date}}",
+    "intro": "Pemberitahuan ini untuk orang tua dan wali. Isinya: data keluarga apa yang disimpan PlanetLogi, untuk apa, dan siapa yang dapat melihatnya. PlanetLogi masih dalam tahap uji coba.",
+    "sections": {
+      "data": {
+        "title": "Data yang kami simpan",
+        "items": {
+          "parent": "Tentang Anda: nama, email atau nomor telepon, bahasa, zona waktu, dan kata sandi. Kata sandi hanya disimpan dalam bentuk teracak sehingga tidak bisa dibaca siapa pun.",
+          "child": "Tentang anak Anda: nama depan, ID login, kata sandi (juga teracak), kelas, bahasa, dan gambar profil. Jika diisi oleh Anda atau sekolah: tanggal lahir, jenis kelamin, sekolah, dan kelas di sekolah.",
+          "learning": "Kegiatan anak di sini: jawaban, hasil, waktu pengerjaan, poin, jawaban sementara, permainan, dan duel.",
+          "help": "Pesan yang Anda kirim lewat Bantuan, serta persetujuan Anda atas pemberitahuan ini beserta tanggal dan bahasanya."
+        }
+      },
+      "why": {
+        "title": "Untuk apa data dipakai",
+        "items": {
+          "use": "Untuk menjalankan akun, memilih latihan yang sesuai, mencatat poin dan kemajuan, serta menunjukkan perkembangan anak kepada Anda dan gurunya.",
+          "not": "Kami tidak menjual data ini dan tidak menampilkan iklan."
+        }
+      },
+      "who": {
+        "title": "Siapa yang dapat melihatnya",
+        "items": {
+          "family": "Anda dan anak Anda.",
+          "school": "Jika anak Anda tergabung dalam kelas di sini: guru kelas dan admin sekolahnya.",
+          "pilots": "Anak lain dan pengunjung halaman masuk siswa dapat melihat nama singkat seperti “Raka S.” atau inisial, kelas, gambar profil, dan poin. Nama lengkap, email, dan nomor telepon tidak pernah terlihat.",
+          "staff": "Staf PlanetLogi yang menjalankan situs atau menjawab pesan Anda.",
+          "services": "Perusahaan yang membantu kami menjalankan situs. Cloudflare mengirimkan halaman web dan memproses data teknis seperti alamat internet (IP). Saat soal atau cerita dibacakan, teksnya dapat dikirim ke layanan suara, tanpa nama atau akun anak Anda."
+        }
+      },
+      "device": {
+        "title": "Di perangkat Anda",
+        "items": {
+          "cookies": "Kami memakai cookie agar Anda tetap masuk dan untuk mengingat bahasa pilihan. Browser Anda juga menyimpan jawaban yang belum selesai dan pengaturan. Kami tidak memakai cookie iklan atau pelacakan."
+        }
+      },
+      "howLong": {
+        "title": "Berapa lama data disimpan",
+        "items": {
+          "time": "Selama akun masih ada. Kami belum menetapkan batas waktu yang pasti.",
+          "export": "Mengunduh semua data atau menghapus akun sendiri belum bisa dilakukan di situs ini."
+        }
+      },
+      "contact": {
+        "title": "Pertanyaan dan permintaan",
+        "items": {
+          "rights": "Anda dapat meminta untuk melihat, memperbaiki, atau menghapus data, dan dapat menarik persetujuan. Tanpa data ini, akun tidak dapat digunakan.",
+          "how": "Masuk ke portal orang tua, lalu kirim pesan kepada kami lewat Bantuan."
+        }
+      },
+      "changes": {
+        "title": "Jika pemberitahuan ini berubah",
+        "items": {
+          "ask": "Jika ada perubahan penting, kami akan meminta persetujuan Anda lagi saat Anda masuk."
+        }
+      }
+    }
   }
 }

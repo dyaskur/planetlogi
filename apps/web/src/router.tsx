@@ -50,6 +50,7 @@ import { ParentPortalPage } from "./routes/$locale/parent/ParentPortalPage";
 import { HelpPage } from "./routes/$locale/help/HelpPage";
 import { HelpTicketsPage } from "./routes/$locale/help/HelpTicketsPage";
 import { WhatsNewPage } from "./routes/$locale/whats-new/WhatsNewPage";
+import { PrivacyPage } from "./routes/$locale/privacy/PrivacyPage";
 import { SuperNovaPage } from "./routes/$locale/super-nova/SuperNovaPage";
 import { PlanetStoriesPage } from "./routes/$locale/stories/PlanetStoriesPage";
 import { AstroBuddyPage } from "./routes/$locale/astro-buddy/AstroBuddyPage";
@@ -93,7 +94,7 @@ function LocaleLayout() {
 // Shell pages a signed-out visitor may open. Every other shell page shows personal student,
 // parent, teacher or admin data, so guests are sent to the login page instead of seeing
 // placeholder accounts. The API enforces the same rule with 401 responses.
-const GUEST_SHELL_SEGMENTS = new Set(["pricing", "help", "whats-new"]);
+const GUEST_SHELL_SEGMENTS = new Set(["pricing", "help", "whats-new", "privacy"]);
 
 function isGuestShellPath(pathname: string): boolean {
   const [, , segment] = pathname.split("/");
@@ -401,6 +402,15 @@ const parentAssignmentsNewRoute = createRoute({
   },
 });
 
+const privacyRoute = createRoute({
+  getParentRoute: () => appShellRoute,
+  path: "/privacy",
+  component: function PrivacyView() {
+    const { locale } = useParams({ strict: false }) as { locale?: string };
+    return <PrivacyPage locale={normalizeLocale(locale)} />;
+  },
+});
+
 const whatsNewRoute = createRoute({
   getParentRoute: () => appShellRoute,
   path: "/whats-new",
@@ -601,6 +611,7 @@ const routeTree = rootRoute.addChildren([
       helpRoute,
       helpTicketsRoute,
       whatsNewRoute,
+      privacyRoute,
       superNovaRoute,
       storiesRoute,
       astroBuddyRoute,

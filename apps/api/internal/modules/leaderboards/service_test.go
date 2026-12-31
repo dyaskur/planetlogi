@@ -62,6 +62,7 @@ func TestMaskNameProtectsSingleAndMultipleNames(t *testing.T) {
 		"Raka":          "R. P.",
 		"  ":            "Pilot P.",
 		"maya@space.io": "M. P.",
+		"0812345678 S.": "0. S.",
 	}
 	for input, want := range cases {
 		if got := maskName(input); got != want {

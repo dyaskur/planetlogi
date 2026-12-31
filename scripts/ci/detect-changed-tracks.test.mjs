@@ -236,3 +236,9 @@ test("selects go/contract (plus student portal for academy worked examples) for 
   );
   assert.deepEqual(classifyChangedPaths([".env.example"]), { ...NONE, go: true });
 });
+
+test("runs the Go tests that read web config files when those files change", () => {
+  for (const path of ["apps/web/src/config/privacyNotice.ts", "apps/web/src/config/demoLogin.ts"]) {
+    assert.deepEqual(classifyChangedPaths([path]), { ...ALL_PORTALS, go: true }, path);
+  }
+});

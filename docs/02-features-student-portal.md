@@ -8,13 +8,15 @@
 ## 1. Authentication & Login Screen (`/login`)
 
 - **Unauthenticated Redirect**: Accessing any protected route redirects to `/[locale]/login?redirect=<encoded_path>`.
-- **Split-Screen Galaxy Layout** (stacks vertically on mobile):
-  - **Left Panel — Live Galaxy Activity Feed**: Displays anonymized real-time *"Latest Star Points Submitted"* stream (e.g., masked name + Avatar/Astro Buddy + Grade + `+3 SP earned in Daily Orbit`, refreshed via SSE or polling every 15s) to create an active community feel.
+- **Own texts per site**: students, parents and teachers each get their own title, label, button and password help (`auth:login.{student,parent,teacher}`).
+- **Layout** (stacks vertically on mobile):
+  - **Left Panel — Latest Star Points (student site only)**: one line per pilot from the last 24 hours, with masked name, grade, points and activity. The page hides the list when fewer than three pilots are left or the request fails, and never shows invented pilots.
   - **Right Panel — Sign-In Card**:
     - PlanetLogi Logo & Language Toggle (`EN` / `ID`).
-    - **Login ID** input (student username or parent email).
+    - **Login ID** (students) or **Email** (parents and teachers).
     - **Password** input with **Show / Hide** toggle button.
-    - **Sign In** CTA, *Forgot Password* link (routes to parent email/OTP recovery), and *Parent / Teacher Login* notice.
+    - Sign-in button and a link to `/forgot-password`.
+    - The demo login is only printed in development. Production builds leave it out, and `verify-web-portals.mjs` checks that.
 - **Post-Login Routing**: Redirects to `redirect` query param if valid internal path, otherwise `/[locale]/dashboard`.
 
 ---

@@ -6,6 +6,8 @@ import { Eye, EyeOff, Globe, Rocket, ShieldCheck, UserPlus } from "lucide-react"
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { ApiError } from "@planetlogi/api-client";
+import { ConsentField } from "../../../../components/privacy/ConsentField";
+import { PRIVACY_NOTICE_VERSION } from "../../../../config/privacyNotice";
 import { buildCurrentStudentUrl, buildPortalUrl } from "../../../../config/portalUrls";
 import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
@@ -91,7 +93,7 @@ export function RegisterPage({
     setCreatedNeedsLogin(false);
 
     if (!parentalConsentAccepted) {
-      setErrorMsg(t("auth:register.errorConsentRequired"));
+      setErrorMsg(t("auth:consent.required"));
       return;
     }
 
@@ -109,6 +111,7 @@ export function RegisterPage({
         locale,
         timezone: detectedTz,
         parentalConsentAccepted,
+        privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
         ...(includeChild
           ? {
               firstChild: {
@@ -138,7 +141,9 @@ export function RegisterPage({
       });
     } catch (err) {
       if (err instanceof ApiError) {
-        if (err.status === 409) {
+        if (err.status === 412) {
+          setErrorMsg(t("auth:consent.outdated"));
+        } else if (err.status === 409) {
           setErrorMsg(t("auth:register.errorConflict"));
         } else if (err.status === 429) {
           setErrorMsg(t("auth:register.errorRateLimited"));
@@ -424,19 +429,14 @@ export function RegisterPage({
             </div>
 
             <div className="space-y-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-4">
-              <label className="flex items-start gap-3 cursor-pointer">
-                <input
-                  id="reg-consent"
-                  type="checkbox"
-                  checked={parentalConsentAccepted}
-                  onChange={(e) => setParentalConsentAccepted(e.target.checked)}
-                  className="mt-1 h-4 w-4 shrink-0 rounded accent-emerald-400"
-                />
-                <span className="text-xs leading-relaxed text-slate-100">
-                  {t("auth:register.consentLabel")}
-                </span>
-              </label>
-              <p className="flex items-start gap-2 pl-7 text-xs text-emerald-200/90">
+              <ConsentField
+                id="reg-consent"
+                locale={locale}
+                checked={parentalConsentAccepted}
+                onChange={setParentalConsentAccepted}
+                scope="account"
+              />
+              <p className="flex items-start gap-2 pl-9 text-xs text-emerald-200/90">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t("auth:register.privacyNotice")}</span>
               </p>

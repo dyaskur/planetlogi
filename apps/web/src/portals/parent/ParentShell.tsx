@@ -54,16 +54,19 @@ export function ParentShell() {
       externalLinks={externalLinks}
       headerActions={
         canLock ? (
-          <GalaxyButton
-            type="button"
-            variant="secondary"
-            size="md"
-            onClick={() => void lockParentNow("manual")}
-            className="hidden sm:inline-flex min-h-11 items-center gap-1.5"
-          >
-            <Lock className="h-4 w-4" aria-hidden="true" />
-            <span>{t("parentLock.lockButton")}</span>
-          </GalaxyButton>
+          // The button's own display style beats "hidden", so the wrapper hides it. Phones have it in the menu.
+          <span className="hidden sm:inline-flex">
+            <GalaxyButton
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => void lockParentNow("manual")}
+              className="min-h-11 items-center gap-1.5"
+            >
+              <Lock className="h-4 w-4" aria-hidden="true" />
+              <span>{t("parentLock.lockButton")}</span>
+            </GalaxyButton>
+          </span>
         ) : null
       }
       mobileMenuActions={
