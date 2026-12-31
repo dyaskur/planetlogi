@@ -324,6 +324,7 @@
       "not15": "Is 15 on the red track? Red flashes at 6, then at 12. Does it land on 15?",
       "not54": "They do meet there. That's a long wait, though! Is there an earlier time?",
       "tooFar": "Red is at {{red}}, but blue is only at {{blue}}. Move red back, then help blue catch up!",
+      "nowAt": "{{name}} is at {{value}} now. Keep going!",
       "stepBack": "Red jumped past blue! Take red one jump back.",
       "delete": "Delete",
       "open": "Open the door",

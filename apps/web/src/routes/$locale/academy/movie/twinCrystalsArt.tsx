@@ -34,7 +34,7 @@ export function WallCrystal({ gem, x, y, flash, label }: { gem: Gem; x: number; 
   const uid = useId().replace(/:/g, "");
   const width = (label?.length ?? 0) * 7.3 + 18;
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g data-wall-crystal={gem.name} data-lit={flash > 0.05} transform={`translate(${x} ${y})`}>
       <defs>
         <radialGradient id={`${uid}halo`}>
           <stop offset="0" stopColor={gem.glow} stopOpacity="0.95" />
@@ -139,12 +139,17 @@ export function CaveDoor({ x, floor, open, gems, flashes, wall }: { x: number; f
 /** How a real light does it: electricity makes the tiny crystal in an LED glow, and a timer makes it blink. */
 export function LedCircuit({ glow, timer, wall, calm, labels }: { glow: number; timer: number; wall: number; calm: boolean; labels: { power: string; timer: string; led: string; crystal: string } }) {
   const label = (x: number, text: string, opacity = 1) => (
-    <text x={x} y="49" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FFFFFF" opacity={opacity}>
-      {text}
+    <text textAnchor="middle" fontSize="14" fontWeight="800" fill="#FFFFFF" opacity={opacity}>
+      {/* One word per line, so long labels stay apart in every font. */}
+      {text.split(" ").map((word, i, words) => (
+        <tspan key={word} x={x} y={(words.length > 1 ? 40 : 45) + i * 14}>
+          {word}{i < words.length - 1 ? " " : ""}
+        </tspan>
+      ))}
     </text>
   );
   return (
-    <g>
+    <g data-led={glow.toFixed(2)} data-timer={timer.toFixed(2)} transform="translate(0 -9)">
       <path d="M-114 0 H42" stroke={GOLD} strokeOpacity={0.4 + 0.6 * glow} strokeWidth="4" />
       <g transform="translate(-134 0)">
         <rect x="-24" y="-15" width="44" height="30" rx="5" fill="#475569" stroke="#FFFFFF" strokeWidth="2" />

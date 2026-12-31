@@ -18,6 +18,8 @@ const OPEN_FLASH = 0.7;
 const RUN_FROM = 1;
 const RUN_TIME = 5;
 const SECOND_FLASH = RUN_FROM + RUN_TIME;
+/** The second door replays 8, 10 and 12 half a second apart, so each flash must end before the next one starts. */
+const SHORT_FLASH = 0.2;
 /** When the electricity reaches the LED. */
 const LED_ON = 4;
 
@@ -70,17 +72,17 @@ const CUES: MovieCue[] = [
     sfx: [{ at: 2.6, kind: "pop" }, { at: 4.6, kind: "pop", step: 5 }],
   },
   {
+    id: "count",
+    say: { en: "Let's count from zero.", id: "Ayo hitung dari nol." },
+    min: 2.8,
+  },
+  {
     id: "six",
     say: {
-      en: "Let's count from zero. Six! Only red flashes, so the door stays shut.",
-      id: "Ayo hitung dari nol. Enam! Hanya merah yang menyala, jadi pintu tetap tertutup.",
+      en: "Six! Only red flashes, so the door stays shut.",
+      id: "Enam! Hanya merah yang menyala. Pintu tetap tertutup.",
     },
-    min: 6.5,
-    words: [
-      { at: 0.05, say: { en: "Let's count from zero.", id: "Ayo hitung dari nol." } },
-      { at: 2.8, say: { en: "Six! Only red flashes, so the door stays shut.", id: "Enam! Hanya merah yang menyala, jadi pintu tetap tertutup." } },
-    ],
-    sfx: [{ at: 2.8, kind: "pop" }],
+    sfx: [{ at: 0.05, kind: "pop" }],
   },
   {
     id: "nine",
@@ -135,8 +137,8 @@ const CUES: MovieCue[] = [
   {
     id: "why",
     say: {
-      en: "Red landed on 6, 12, 18. Blue landed on 9, 18. Eighteen is the first number on both tracks!",
-      id: "Merah singgah di 6, 12, 18. Biru singgah di 9, 18. Delapan belas adalah angka pertama yang sama!",
+      en: "Red landed on 6, 12, 18. Blue landed on 9, 18. After zero, 18 is the first number they share!",
+      id: "Merah singgah di 6, 12, 18. Biru singgah di 9, 18. Setelah nol, 18 angka pertama yang sama!",
     },
     sfx: [{ at: 4.6, kind: "idea" }],
   },
@@ -181,8 +183,8 @@ const CUES: MovieCue[] = [
   {
     id: "name",
     say: {
-      en: "The first number both tracks share has a name: the lowest common multiple, or LCM.",
-      id: "Angka pertama yang sama di kedua jalur punya nama: kelipatan persekutuan terkecil, atau KPK.",
+      en: "The first number they share after zero is called the lowest common multiple, or LCM.",
+      id: "Angka pertama yang sama setelah nol disebut kelipatan persekutuan terkecil, atau KPK.",
     },
     sfx: [{ at: 2.4, kind: "tada" }],
   },
@@ -214,8 +216,8 @@ const CUES: MovieCue[] = [
   {
     id: "bye",
     say: {
-      en: "So follow both tracks and look for the first match. Thanks for getting us out! Bye!",
-      id: "Jadi, ikuti kedua jalur dan cari angka pertama yang sama. Terima kasih sudah menolong kami! Dadah!",
+      en: "So follow both tracks and find the first match after zero. Thanks for getting us out! Bye!",
+      id: "Jadi, ikuti kedua jalur dan cari angka pertama yang sama setelah nol. Terima kasih! Dadah!",
     },
     sfx: [{ at: 0.4, kind: "tada" }],
   },
@@ -227,6 +229,7 @@ const POSES: Record<string, AliPose> = {
   lock: { right: 95, look: { x: 1, y: 0.2 } },
   zero: { left: 120, right: 120, mood: "wow", look: { x: 1, y: -0.4 } },
   speeds: { right: 130, look: { x: 0.8, y: -1 } },
+  count: { right: 60, look: { x: 1, y: 0.8 } },
   six: { right: 60, look: { x: 1, y: 0.8 } },
   nine: { right: 60, look: { x: 1, y: 0.8 } },
   predict: { left: 135, mood: "puzzled", look: { x: 1, y: -0.3 } },
@@ -343,14 +346,18 @@ function JumpControls({ lanes }: { lanes: { gem: Gem; name: string; at: number; 
 
 function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (next: string) => void; onOpen: () => void }) {
   const { t } = useTranslation("academy");
+  const box = useRef<HTMLDivElement>(null);
   const latest = useRef({ typed, onType });
   useEffect(() => {
     latest.current = { typed, onType };
   });
-  // The number keys of a real keyboard work too, wherever the focus is.
+  // The number keys of a real keyboard work too, wherever the focus is inside the open movie.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
+      // The player keeps these buttons mounted but hidden while the learner is back on the lesson page.
+      if (!box.current || box.current.closest(".hidden")) return;
+      if (event.target instanceof Element && event.target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return;
       const now = latest.current;
       if (/^\d$/.test(event.key)) now.onType(now.typed + event.key);
       else if (event.key === "Backspace") now.onType(now.typed.slice(0, -1));
@@ -359,7 +366,7 @@ function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (nex
     return () => document.removeEventListener("keydown", onKey);
   }, []);
   return (
-    <div className="mx-auto max-w-xl px-3 pb-3 short:pb-2">
+    <div ref={box} className="mx-auto max-w-xl px-3 pb-3 short:pb-2">
       <div className="grid grid-cols-6 gap-1.5 short-wide:gap-1">
         {["1", "2", "3", "4", "5", "delete", "6", "7", "8", "9", "0", "open"].map((key) =>
           key === "delete" ? (
@@ -440,7 +447,7 @@ function LaneSlider({ gem, y, at, label, valueText, X, onMove, children }: {
 }
 
 type Jump = { at: number; from: number; when: number };
-type JumpState = { run?: number; red: Jump; blue: Jump; touched: boolean };
+type JumpState = { run?: number; red: Jump; blue: Jump; touched: boolean; hinted?: boolean };
 type DoorState = { run?: number; typed: string; tried?: number; misses: number };
 const START: Jump = { at: 0, from: 0, when: -9 };
 
@@ -488,15 +495,19 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     const other = which === "red" ? blue : red;
     const next = mine.at + direction * GEMS[which].step;
     if (next < 0 || next > TRACK_END) return;
-    setJumps({ red, blue, run: runs.tracks, touched: true, [which]: { at: next, from: mine.at, when: wall } });
+    const [redAt, blueAt] = which === "red" ? [next, other.at] : [other.at, next];
+    const stepBack = redAt > FIRST_MATCH && blueAt === FIRST_MATCH;
+    const tooFar = redAt > FIRST_MATCH && which === "red";
+    setJumps({ red, blue, run: runs.tracks, touched: true, hinted: stepBack || tooFar, [which]: { at: next, from: mine.at, when: wall } });
     sfx("zip", next);
     if (next > 0 && next === other.at) {
       solve();
       return;
     }
-    const [redAt, blueAt] = which === "red" ? [next, other.at] : [other.at, next];
-    if (redAt > FIRST_MATCH && blueAt === FIRST_MATCH) react(t("movie.twins.stepBack"));
-    else if (redAt > FIRST_MATCH && which === "red") react(t("movie.twins.tooFar", { red: redAt, blue: blueAt }));
+    if (stepBack) react(t("movie.twins.stepBack"));
+    else if (tooFar) react(t("movie.twins.tooFar", { red: redAt, blue: blueAt }));
+    // The last hint no longer fits after this jump, so it must not stay on screen.
+    else if (fresh && jumps.hinted) react(t("movie.twins.nowAt", { name: t(`movie.twins.${which}`), value: next }));
     else speak(String(next));
   };
 
@@ -537,13 +548,13 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const light = after("solved") ? lerp(0.4 * open2, 1, since("light", 0.1, 1.8)) : room > 0 ? 0.45 * (1 - room) : 0.45 * open1;
   const quake = !calm && ((at("shut") > 0.4 && at("shut") < 1.5) || (at("open") > 1.4 && at("open") < 2.6)) ? 2.5 : 0;
 
-  const clock1 = after("open") ? FIRST_MATCH : lerp(6 * since("six", 0.8, 2), 9, since("nine", 0.3, 1.8));
+  const clock1 = after("open") ? FIRST_MATCH : lerp(6 * since("count", 0.8, 2), 9, since("nine", 0.3, 1.8));
   const clock2 = SECOND_MATCH * since("solved", RUN_FROM, RUN_TIME);
   const flashes = (gem: Gem) =>
-    Math.max(...multiples(gem.step, SECOND_MATCH).map((n) => glow(at("solved") - RUN_FROM - (n / SECOND_MATCH) * RUN_TIME, n === SECOND_MATCH ? 2.6 : 0.75)));
+    Math.max(...multiples(gem.step, SECOND_MATCH).map((n) => glow(at("solved") - RUN_FROM - (n / SECOND_MATCH) * RUN_TIME, n === SECOND_MATCH ? 2.6 : SHORT_FLASH)));
   const both = Math.max(glow(at("zero") - 0.4, 2), glow(at("open") - OPEN_FLASH, 3));
   const flash = {
-    red: Math.max(both, glow(at("speeds") - 2.6), glow(at("six") - 2.8, 2.2)),
+    red: Math.max(both, glow(at("speeds") - 2.6), glow(at("six"), 2.2)),
     blue: Math.max(both, glow(at("speeds") - 4.6), glow(at("nine") - 2.1, 2.2)),
     green: Math.max(glow(at("second") - 3), flashes(GEMS.green)),
     purple: Math.max(glow(at("second") - 4.8), flashes(GEMS.purple)),
@@ -554,7 +565,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   const redStones = landed ? [6, 12, 18] : after("tracks") ? multiples(6, red.at) : after("predict") ? (wrong.includes(15) ? [6, 12] : [6]) : multiples(6, clock1);
   const blueStones = landed ? [9, 18] : after("tracks") ? multiples(9, blue.at) : after("predict") ? [9] : multiples(9, clock1 + 0.001);
   // A try of up to 20 seconds shows what really flashed until then. Later tries would give the answer away.
-  const seen = after("solved") ? clock2 + 0.001 : mine.misses > 0 && mine.misses % 3 === 0 ? 12 : (mine.tried ?? 99) < SECOND_MATCH ? mine.tried! : 0;
+  const seen = after("solved") ? clock2 + 0.001 : turn !== "door2" ? 0 : mine.misses > 0 && mine.misses % 3 === 0 ? 12 : (mine.tried ?? 99) < SECOND_MATCH ? mine.tried! : 0;
   const popped = (jump: Jump) => (n: number) => (after("tracks") && !landed && n === jump.at ? (jump.from < jump.at ? clamp01(lightOn(jump) * 1.6 - 0.6) : 1) : 1);
 
   const lane = (which: "red" | "blue", y: number) => {
@@ -651,7 +662,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
             { gem: GEMS.blue, stones: blueStones, grow: popped(blue), children: turn === "tracks" ? lane("blue", LANE_Y[1]) : null },
           ]}
           match={at("open") > OPEN_FLASH ? FIRST_MATCH : undefined}
-          cursor={now === "six" || now === "nine" ? clock1 : undefined}
+          cursor={now === "count" || now === "six" || now === "nine" ? clock1 : undefined}
           guess={now === "predict" ? lastWrong : undefined}
         />
       ) : (

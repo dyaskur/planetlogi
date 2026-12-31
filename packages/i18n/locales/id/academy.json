@@ -324,6 +324,7 @@
       "not15": "Apakah 15 ada di jalur merah? Merah menyala di 6, lalu 12. Apakah ia singgah di 15?",
       "not54": "Keduanya memang bertemu di sana. Tapi lama sekali! Adakah waktu yang lebih awal?",
       "tooFar": "Merah di {{red}}, tapi biru baru di {{blue}}. Mundurkan merah, lalu bantu biru menyusul!",
+      "nowAt": "{{name}} sekarang di {{value}}. Lanjutkan!",
       "stepBack": "Merah melompati biru! Mundurkan merah satu lompatan.",
       "delete": "Hapus",
       "open": "Buka pintu",
