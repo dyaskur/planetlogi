@@ -1,0 +1,33 @@
+apps/api/internal/mathengine/templates_g6_pie_table.go
+  s_839ca929aabe7a::t_d4639922417151 90-91
+apps/api/internal/modules/dailyorbit/bands.go
+  s_839ca929aabe7a::t_b2623f61dad8ae 113,123-162,165-167,178-179
+apps/api/internal/modules/dailyorbit/bands_test.go
+  s_839ca929aabe7a::t_bc8ac685000a8d 37-58,62-76,79,115-116
+apps/api/internal/modules/profile/digest.go
+  s_839ca929aabe7a::t_2980cc48ecfbd1 323-330,797
+apps/api/internal/modules/profile/digest_test.go
+  s_839ca929aabe7a::t_f92f1305a5b181 78-85
+apps/web/src/routes/$locale/academy/SpaceAcademyPage.tsx
+  s_839ca929aabe7a::t_e2196612e430f0 447-448,451
+apps/web/src/routes/$locale/academy/academyResumeProgress.test.tsx
+  s_839ca929aabe7a::t_e39290ccbca284 385-410
+docs/02-features-student-portal.md
+  s_839ca929aabe7a::t_3bef6c2fd5a1d2 97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8f985b5b3e72ca3035c9f2b0ac6cb7eaf3455521",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
