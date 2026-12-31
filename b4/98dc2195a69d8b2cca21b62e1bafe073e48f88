@@ -1,0 +1,27 @@
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_5c17c5e1dc66ca::t_213ce231a9e064 21-22,74-78,82-83,85,140-141,186-187,219-220,232,349,354,358-360,369,450,498-501,507-510,551,554,557,568,665
+apps/web/src/routes/$locale/academy/movie/lessonMovies.test.tsx
+  s_5c17c5e1dc66ca::t_add1501c8c8d58 7-8,657,664,774-793,796-799,803,805-829,831-840,842-883
+apps/web/src/routes/$locale/academy/movie/twinCrystalsArt.tsx
+  s_5c17c5e1dc66ca::t_f7a792f9cbe545 37,142-148,152
+packages/i18n/locales/en/academy.json
+  s_5c17c5e1dc66ca::t_6263261e55582f 327
+packages/i18n/locales/id/academy.json
+  s_5c17c5e1dc66ca::t_e4bb280823aac4 327
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b498dc2195a69d8b2cca21b62e1bafe073e48f88",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
