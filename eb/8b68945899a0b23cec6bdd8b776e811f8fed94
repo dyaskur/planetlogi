@@ -1,0 +1,21 @@
+apps/api/internal/mathengine/pool_size_test.go
+  s_839ca929aabe7a::t_2b366ddb2a0709 210,214,219
+apps/web/src/routes/$locale/academy/SpaceAcademyPage.tsx
+  s_839ca929aabe7a::t_e1c05e810311a2 451-458
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb8b68945899a0b23cec6bdd8b776e811f8fed94",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
