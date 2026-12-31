@@ -1,0 +1,21 @@
+apps/api/internal/modules/supernova/persistence_and_puzzle_test.go
+  s_da82b0f2999e18::t_52ba5ba9f3f988 451-479
+apps/api/internal/modules/supernova/service.go
+  s_da82b0f2999e18::t_fae7eecac049d4 710-720,723,734-737,740-741,743-744,746-747,768-770,776-781
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ff4e3983cc982e65ff07208abcb4948217060dc",
+  "prompts": {},
+  "sessions": {
+    "s_da82b0f2999e18": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2c899-2e8b-7642-8c88-d393d9226ce4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
