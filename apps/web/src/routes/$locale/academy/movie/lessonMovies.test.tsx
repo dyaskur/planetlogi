@@ -4,6 +4,8 @@ import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { takeSpeechTurn } from "../../../../components/speechTurn";
 import { startMovie } from "./movieTestKit";
+import { buildTimeline } from "./timeline";
+import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
 afterEach(() => movie.stop());
@@ -642,5 +644,258 @@ describe("reduced motion", () => {
     const first = ali();
     await movie.run(0.5);
     expect(ali()).toBe(first);
+  });
+});
+
+describe.each([
+  {
+    locale: "en" as const, turn: "Your turn!", s15: "15 seconds", s18: "18 seconds", s54: "54 seconds", red: "Red", blue: "Blue",
+    forward: "jump forward", back: "jump back", redTrack: "Red track, jumps of 6", blueTrack: "Blue track, jumps of 9", open: "Open the door", del: "Delete",
+    not15: "Is 15 on the red track?", earlier: "Is there an earlier time?", tooFar: "Red is at 24, but blue is only at 0", stepBack: "Red jumped past blue",
+    empty: "Type a number first", zero: "Zero is when they started", added: "14 is 4 plus 10", tens: "Try each purple flash", notPurple: "but does purple?", notGreen: "but does green?",
+    neither: "Neither crystal flashes at 15", tooSoon: "purple hasn't flashed again yet", lcm: "LCM of 4 and 10 = 20", practice: "Go to practice", replay: "Watch again", seek: "Jump to another part",
+    crystal: "tiny crystal", timer: "timer", bike: "bike light", nowAt: "Red is at", close: "Close the movie",
+  },
+  {
+    locale: "id" as const, turn: "Giliranmu!", s15: "15 detik", s18: "18 detik", s54: "54 detik", red: "Merah", blue: "Biru",
+    forward: "lompat maju", back: "lompat mundur", redTrack: "Jalur Merah, lompat 6", blueTrack: "Jalur Biru, lompat 9", open: "Buka pintu", del: "Hapus",
+    not15: "Apakah 15 ada di jalur merah?", earlier: "Adakah waktu yang lebih awal?", tooFar: "Merah di 24, tapi biru baru di 0", stepBack: "Merah melompati biru",
+    empty: "Ketik angkanya dulu", zero: "Nol itu saat keduanya mulai", added: "14 itu 4 tambah 10", tens: "Coba setiap kali ungu menyala", notPurple: "tapi apakah ungu juga?", notGreen: "tapi apakah hijau juga?",
+    crystal: "kristal kecil", timer: "pengatur waktu", bike: "lampu sepeda", nowAt: "Merah sekarang di", close: "Tutup film",
+    neither: "Tidak ada kristal yang menyala di 15", tooSoon: "ungu belum menyala lagi", lcm: "KPK dari 4 dan 10 = 20", practice: "Lanjut ke latihan", replay: "Tonton lagi", seek: "Pindah ke bagian lain",
+  },
+])("twin crystals movie ($locale)", (copy) => {
+  const stage = () => movie.container.querySelector("svg[role=group]")!.textContent!;
+  const track = (name: string) => movie.find(name)?.getAttribute("aria-valuenow");
+  const tryDoor = async (value: string) => {
+    for (const digit of value) await movie.press(digit);
+    await movie.press(copy.open);
+  };
+
+  it("hints at wrong answers, opens both doors, names the LCM and starts clean again", async () => {
+    const onFinish = vi.fn();
+    movie = await startMovie("g4-fm-l1", copy.locale, onFinish);
+
+    // Challenge 1: the picture never shows 18 before the answer, also not with the hints.
+    await movie.run(120);
+    expect(movie.container.textContent).toContain(copy.turn);
+    expect(stage()).not.toContain("18");
+    await movie.press(copy.s15);
+    expect(movie.subtitle()).toContain(copy.not15);
+    expect(stage()).toContain("15");
+    await movie.press(copy.s54);
+    expect(movie.subtitle()).toContain(copy.earlier);
+    expect(stage()).not.toContain("18");
+    await movie.run(20);
+    expect(movie.container.textContent).toContain(copy.turn);
+    await movie.press(copy.s18);
+
+    // Challenge 2: the lights move one jump at a time and must end on the same number.
+    await movie.run(60);
+    expect(track(copy.redTrack)).toBe("0");
+    for (let i = 0; i < 4; i++) await movie.press(`${copy.red}: ${copy.forward} 6`);
+    expect(track(copy.redTrack)).toBe("24");
+    expect(movie.subtitle()).toContain(copy.tooFar);
+    await movie.press(`${copy.red}: ${copy.back} 6`);
+    await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    await movie.run(20);
+    expect(movie.container.textContent).toContain(copy.turn);
+    await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    await movie.run(1);
+    expect(movie.container.textContent).not.toContain(copy.turn);
+
+    // Challenge 3: each kind of mistake gets its own hint. Every third one shows how to search.
+    await movie.run(60);
+    const tries = [["", copy.empty], ["0", copy.zero], ["14", copy.added], ["15", copy.tens], ["40", copy.earlier], ["12", copy.notPurple], ["7", copy.tens], ["30", copy.notGreen], ["15", copy.neither], ["80", copy.earlier], ["2", copy.tooSoon]] as const;
+    for (const [value, hint] of tries) {
+      await tryDoor(value);
+      expect(movie.subtitle()).toContain(hint);
+    }
+    await movie.run(20);
+    expect(movie.container.textContent).toContain(copy.turn);
+    await movie.press("2");
+    await movie.press("1");
+    await movie.press(copy.del);
+    await movie.press("0");
+    await movie.press(copy.open);
+    await movie.run(80);
+    expect(stage()).toContain(copy.lcm);
+
+    // Watching again starts every challenge from the beginning.
+    await movie.press(copy.replay);
+    await movie.run(120);
+    expect(movie.find(copy.s15)!.getAttribute("aria-disabled")).toBe("false");
+    await movie.press(copy.s18);
+    await movie.run(60);
+    expect(track(copy.redTrack)).toBe("0");
+    expect(track(copy.blueTrack)).toBe("0");
+    await movie.keys(copy.blueTrack, "ArrowRight", "ArrowRight");
+    await movie.keys(copy.redTrack, "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowRight", "ArrowRight");
+    await movie.run(60);
+    // The digits of a keyboard work as well.
+    await movie.keys(copy.open, "2", "3", "Backspace", "0");
+    await movie.press(copy.open);
+    await movie.run(80);
+    await movie.press(copy.practice);
+    await vi.waitFor(async () => {
+      await movie.run(0.1);
+      expect(onFinish).toHaveBeenCalledOnce();
+    });
+  });
+
+  it("keeps the lights after a pause and resets them after a seek", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await movie.run(120);
+    await movie.press(copy.s18);
+    await movie.run(60);
+    await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    const pause = copy.locale === "en" ? ["Pause", "Play"] : ["Jeda", "Putar"];
+    await movie.press(pause[0]!);
+    await movie.press(pause[1]!);
+    expect(track(copy.blueTrack)).toBe("18");
+    for (let i = 0; i < 2; i++) await movie.press(`${copy.red}: ${copy.forward} 6`);
+    await movie.press(`${copy.blue}: ${copy.back} 9`);
+    await movie.press(`${copy.blue}: ${copy.back} 9`);
+    await movie.press(`${copy.blue}: ${copy.forward} 9`);
+
+    const seek = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(seek, "9999");
+      seek.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(seek.getAttribute("aria-label")).toBe(copy.seek);
+    await movie.run(2);
+    expect(movie.container.textContent).toContain(copy.turn);
+    expect(track(copy.redTrack)).toBe("0");
+    expect(track(copy.blueTrack)).toBe("0");
+  });
+
+  const lit = (kind: "door-shape" | "wall-crystal", names = ["red", "blue"]) =>
+    names.filter((name) => movie.container.querySelector(`[data-${kind}=${name}]`)?.getAttribute("data-lit") === "true").join("+");
+  const cueStart = (id: string) => buildTimeline(TWIN_CRYSTALS_MOVIE.cues, copy.locale).cues.find((cue) => cue.id === id)!.start;
+  const seekTo = async (seconds: number) => {
+    const seek = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(seek, String(seconds));
+      seek.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  };
+  const solveUpToSecondDoor = async () => {
+    await movie.run(120);
+    await movie.press(copy.s18);
+    await movie.run(60);
+    for (let i = 0; i < 3; i++) await movie.press(`${copy.red}: ${copy.forward} 6`);
+    for (let i = 0; i < 2; i++) await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    await movie.run(60);
+  };
+
+  it("lights each shape on the first door together with its crystal", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    const seen: string[] = [];
+    for (let i = 0; i < 600 && !movie.container.textContent!.includes(copy.turn); i++) {
+      await movie.run(0.1);
+      expect(lit("door-shape")).toBe(lit("wall-crystal"));
+      if (seen[seen.length - 1] !== lit("door-shape")) seen.push(lit("door-shape"));
+    }
+    // Together at zero, one by one while Ali tells the speeds, then red at 6 and blue at 9.
+    expect(seen.filter(Boolean)).toEqual(["red+blue", "red", "blue", "red", "blue"]);
+  });
+
+  it("lights both shapes on the second door only at 20, also after a seek", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    const pair = ["green", "purple"];
+    await solveUpToSecondDoor();
+    await tryDoor("20");
+    const seen: string[] = [];
+    for (let i = 0; i < 75; i++) {
+      await movie.run(0.1);
+      expect(lit("door-shape", pair)).toBe(lit("wall-crystal", pair));
+      if (seen[seen.length - 1] !== lit("door-shape", pair)) seen.push(lit("door-shape", pair));
+    }
+    // 4, 8, 10, 12, 16 and 20.
+    expect(seen.filter(Boolean)).toEqual(["green", "green", "purple", "green", "green", "green+purple"]);
+
+    for (const [second, name] of [[8, "green"], [10, "purple"], [12, "green"], [20, "green+purple"]] as const) {
+      await seekTo(cueStart("solved") + 1 + second / 4 + 0.1);
+      expect(lit("door-shape", pair)).toBe(name);
+      expect(lit("wall-crystal", pair)).toBe(name);
+    }
+  });
+
+  it.each([false, true])("explains real lights at the end, with a light that blinks unless motion is reduced (%s)", async (reduced) => {
+    if (reduced) vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await solveUpToSecondDoor();
+    await tryDoor("20");
+    for (let i = 0; i < 400 && !movie.subtitle().includes(copy.bike); i++) await movie.run(0.2);
+    expect(stage()).toContain(copy.crystal);
+    expect(stage()).toContain(copy.timer);
+    const circuit = () => movie.container.querySelector("[data-led]")!;
+    await movie.run(0.8);
+    expect(Number(circuit().getAttribute("data-timer"))).toBe(1);
+    const glow: number[] = [];
+    for (let i = 0; i < 16; i++) {
+      await movie.run(0.1);
+      glow.push(Number(circuit().getAttribute("data-led")));
+    }
+    expect(Math.max(...glow)).toBeGreaterThan(0.95);
+    if (reduced) expect(Math.min(...glow)).toBe(1);
+    else expect(Math.min(...glow)).toBeLessThan(0.05);
+  });
+
+  it("clears old tries from the tracks when the learner goes back before the second door", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await solveUpToSecondDoor();
+    await tryDoor("14");
+    expect(stage()).toContain("12");
+    await seekTo(cueStart("second") + 3);
+    expect(stage()).not.toContain("12");
+  });
+
+  it("types only while the movie is open, and keeps what was typed", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await solveUpToSecondDoor();
+    const display = () => movie.container.querySelector("[role=status]")!.textContent!.trim();
+    const key = (target: EventTarget, name: string) => act(async () => void target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true })));
+    await key(document.body, "1");
+    expect(display()).toBe("1");
+
+    const field = document.body.appendChild(document.createElement("input"));
+    await key(field, "4");
+    expect(display()).toBe("1");
+    field.remove();
+
+    await movie.press(copy.close);
+    await key(document.body, "4");
+    expect(display()).toBe("1");
+  });
+
+  it("keeps the subtitle in step with every jump after a track hint", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await movie.run(120);
+    await movie.press(copy.s18);
+    await movie.run(60);
+    for (let i = 0; i < 4; i++) await movie.press(`${copy.red}: ${copy.forward} 6`);
+    expect(movie.subtitle()).toContain(copy.tooFar);
+    for (const position of ["18", "12", "6"]) {
+      await movie.press(`${copy.red}: ${copy.back} 6`);
+      expect(track(copy.redTrack)).toBe(position);
+      expect(movie.subtitle()).toContain(`${copy.nowAt} ${position}`);
+    }
+  });
+
+  it("explains how to go back when red passes the shared number", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await movie.run(120);
+    await movie.press(copy.s18);
+    await movie.run(60);
+    for (let i = 0; i < 4; i++) await movie.press(`${copy.red}: ${copy.forward} 6`);
+    await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    await movie.press(`${copy.blue}: ${copy.forward} 9`);
+    expect(movie.subtitle()).toContain(copy.stepBack);
+    await movie.press(`${copy.red}: ${copy.back} 6`);
+    await movie.run(1);
+    expect(movie.container.textContent).not.toContain(copy.turn);
   });
 });

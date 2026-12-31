@@ -19,6 +19,7 @@ const LESSONS = {
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
   "g3-md-l1": { grade: 3, title: "Mengemas Kristal Bintang dengan Sisa", drag: packCrystalBox },
+  "g4-fm-l1": { grade: 4, title: "Menyelaraskan Mercusuar Antariksa dengan KPK", drag: tapWrongFlashTime },
 };
 
 const shot = (lesson, viewport) => ({
@@ -320,6 +321,14 @@ async function tapWrongBarChoice(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: "Lebih pendek" })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping Lebih pendek did not mark it tried"));
+}
+
+async function tapWrongFlashTime(page) {
+  await page.getByRole("button", { name: "15 detik", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="15 detik"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 15 detik did not mark it tried"));
 }
 
 async function dragClockHand(page, touch) {
