@@ -109,7 +109,8 @@ type privacyConsentInput struct {
 	CookieAccess  string `cookie:"pl_access"`
 	Authorization string `header:"Authorization"`
 	Body          struct {
-		PrivacyNoticeVersion string `json:"privacyNoticeVersion" maxLength:"32" doc:"Version of the notice the parent has read"`
+		ParentID             string `json:"parentId" maxLength:"64" doc:"Parent the form was shown to; refused with 409 when another account is signed in"`
+		PrivacyNoticeVersion string `json:"privacyNoticeVersion,omitempty" maxLength:"32" doc:"Version of the notice the parent has read; anything but the current one is refused with 412"`
 		Locale               string `json:"locale" enum:"en,id" doc:"Language the notice was read in"`
 	}
 }
@@ -473,12 +474,14 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			}
 			return nil, huma.Error503ServiceUnavailable("authentication service temporarily unavailable")
 		}
-		if err := h.svc.AcceptPrivacyNotice(ctx, *p, in.Body.PrivacyNoticeVersion, in.Body.Locale); err != nil {
+		if err := h.svc.AcceptPrivacyNotice(ctx, *p, in.Body.ParentID, in.Body.PrivacyNoticeVersion, in.Body.Locale); err != nil {
 			switch {
 			case errors.Is(err, ErrForbidden):
 				return nil, huma.Error403Forbidden("parent role required")
 			case errors.Is(err, ErrSessionLocked):
 				return nil, huma.Error403Forbidden("parent session locked; password reauthentication required")
+			case errors.Is(err, ErrConsentAccountChanged):
+				return nil, huma.Error409Conflict(err.Error())
 			case errors.Is(err, ErrPrivacyNoticeOutdated):
 				return nil, huma.Error412PreconditionFailed(err.Error())
 			default:

@@ -708,21 +708,6 @@ func generateCrewCode() (string, error) {
 	return fmt.Sprintf("%09d", 100000000+n.Int64()), nil
 }
 
-func buildMaskedName(firstName, parentName string) string {
-	first := strings.TrimSpace(firstName)
-	if fields := strings.Fields(first); len(fields) > 0 {
-		first = fields[0]
-	}
-	parentFields := strings.Fields(strings.TrimSpace(parentName))
-	if len(parentFields) > 0 {
-		last := []rune(parentFields[len(parentFields)-1])
-		if len(last) > 0 {
-			return fmt.Sprintf("%s %s.", first, strings.ToUpper(string(last[0])))
-		}
-	}
-	return first
-}
-
 func nextPromotionDate(now time.Time) time.Time {
 	year := now.Year()
 	if now.Month() >= time.July {
@@ -826,7 +811,7 @@ func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in Crea
 
 		var studentID string
 		var insertErr error
-		maskedName := buildMaskedName(firstName, actor.DisplayName)
+		maskedName := auth.BuildMaskedDisplayName(firstName, actor.DisplayName)
 		for attempt := 0; attempt < 5; attempt++ {
 			crewCode, cerr := generateCrewCode()
 			if cerr != nil {

@@ -124,7 +124,7 @@ describe("HandsOnExploration", () => {
 
     expect(group("Blue Pod:").getAttribute("aria-label")).toBe("Blue Pod: 3 of 3");
     expect(group("Gold Pod:").getAttribute("aria-label")).toBe("Gold Pod: 2 of 2");
-    expect(group("Star rock tray").getAttribute("aria-label")).toBe("Star rock tray, count 0");
+    expect(group("Star Rock Tray").querySelectorAll("[data-object-id]")).toHaveLength(0);
     expect(statusText()).toContain("3 + 2 = 5");
     expect(statusText()).toContain("5 star rocks");
 
@@ -164,7 +164,8 @@ describe("HandsOnExploration", () => {
     expect(status()).not.toContain("5");
 
     await renderExploration({ skillCode: "num-count-objects-10", locale });
-    expect(container.querySelector("p.text-sm.font-bold")?.textContent).not.toContain("5");
+    expect(container.textContent).not.toContain("5");
+    expect(container.querySelector('[role="group"]')?.getAttribute("aria-label")).not.toContain("5");
   });
 
   it("restores the initial state with Reset and Replay", async () => {
@@ -174,7 +175,7 @@ describe("HandsOnExploration", () => {
 
     click(findButtonByText("Reset"));
     expect(group("Blue Pod:").getAttribute("aria-label")).toBe("Blue Pod: 0 of 3");
-    expect(group("Star rock tray").getAttribute("aria-label")).toBe("Star rock tray, count 5");
+    expect(group("Star Rock Tray").querySelectorAll("[data-object-id]")).toHaveLength(5);
 
     click(star(1));
     click(findButtonByText("Replay"));
@@ -308,7 +309,7 @@ describe("HandsOnExploration", () => {
       lessonCode: "g1-n10-l2",
     });
     expect(group("Blue Pod:").getAttribute("aria-label")).toBe("Blue Pod: 0 of 3");
-    expect(group("Star rock tray").getAttribute("aria-label")).toBe("Star rock tray, count 5");
+    expect(group("Star Rock Tray").querySelectorAll("[data-object-id]")).toHaveLength(5);
 
     click(star(1));
     await renderExploration({

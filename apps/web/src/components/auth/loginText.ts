@@ -10,7 +10,9 @@ type LoginTextKey =
   | "forgotPassword"
   | "resetParentPasswordLink"
   | "errorInvalidCredentials"
-  | "errorGeneric";
+  | "errorGeneric"
+  | "sessionExpiredBody"
+  | "sessionExpiredCurrentAccount";
 
 /** Text keys of a sign-in form: the site's own text if it has one, else the text all sites share. */
 export function loginTextKeys(mode: LoginPortalMode, key: LoginTextKey): string[] {

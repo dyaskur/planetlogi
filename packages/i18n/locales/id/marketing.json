@@ -103,7 +103,7 @@
         "items": {
           "family": "Anda dan anak Anda.",
           "school": "Jika anak Anda tergabung dalam kelas di sini: guru kelas dan admin sekolahnya.",
-          "pilots": "Anak lain dan pengunjung halaman masuk siswa dapat melihat nama singkat seperti “Raka S.”, kelas, gambar profil, dan poin. Nama lengkap, email, dan nomor telepon tidak pernah terlihat.",
+          "pilots": "Anak lain dan pengunjung halaman masuk siswa dapat melihat nama singkat seperti “Raka S.” atau inisial, kelas, gambar profil, dan poin. Nama lengkap, email, dan nomor telepon tidak pernah terlihat.",
           "staff": "Staf PlanetLogi yang menjalankan situs atau menjawab pesan Anda.",
           "services": "Perusahaan yang membantu kami menjalankan situs. Cloudflare mengirimkan halaman web dan memproses data teknis seperti alamat internet (IP). Saat soal atau cerita dibacakan, teksnya dapat dikirim ke layanan suara, tanpa nama atau akun anak Anda."
         }

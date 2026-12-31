@@ -16,6 +16,10 @@ const PrivacyNoticeVersion = "2026-12-31"
 // ErrPrivacyNoticeOutdated means that the parent agreed to a notice that is no longer in use.
 var ErrPrivacyNoticeOutdated = errors.New("privacy notice has changed; please read it again")
 
+// ErrConsentAccountChanged means that the form was opened by someone other than the parent who
+// is signed in now, for example because another tab switched accounts.
+var ErrConsentAccountChanged = errors.New("another account is signed in now; please check and agree again")
+
 // privacyConsentRequiredSQL is true for a parent who has not accepted the current notice.
 const privacyConsentRequiredSQL = `(role = 'PARENT' AND NOT EXISTS (
 	SELECT 1 FROM parental_consents pc
@@ -38,14 +42,16 @@ type ConsentExecer interface {
 }
 
 // InsertParentalConsent records consent to the current notice. Pass the transaction that
-// creates the account or child, so that neither exists without the other. childID may be empty.
+// creates the account or child, so that neither exists without the other. An empty childID means
+// consent for the account as a whole, which is stored once for each notice.
 func InsertParentalConsent(ctx context.Context, db ConsentExecer, parentID, childID, locale string) error {
 	if locale != "id" {
 		locale = "en"
 	}
 	if _, err := db.Exec(ctx, `
-		INSERT INTO parental_consents (parent_account_id, student_id, notice_version, locale)
-		VALUES ($1::uuid, NULLIF($2, '')::uuid, $3, $4)
+		INSERT INTO parental_consents (parent_account_id, student_id, scope, notice_version, locale)
+		VALUES ($1::uuid, NULLIF($2, '')::uuid, CASE WHEN $2 = '' THEN 'ACCOUNT' ELSE 'CHILD' END, $3, $4)
+		ON CONFLICT (parent_account_id, notice_version) WHERE scope = 'ACCOUNT' DO NOTHING
 	`, parentID, childID, PrivacyNoticeVersion, locale); err != nil {
 		return fmt.Errorf("record parental consent: %w", err)
 	}
@@ -65,13 +71,16 @@ func (s *PGStore) RecordParentalConsent(ctx context.Context, parentID, locale st
 }
 
 // AcceptPrivacyNotice records that a signed-in parent agreed to the current notice.
-// A second click or a second tab adds nothing.
-func (s *Service) AcceptPrivacyNotice(ctx context.Context, p Principal, noticeVersion, locale string) error {
+// expectedParentID is the parent the form was shown to. A second click or tab adds nothing.
+func (s *Service) AcceptPrivacyNotice(ctx context.Context, p Principal, expectedParentID, noticeVersion, locale string) error {
 	if p.Role != RoleParent {
 		return ErrForbidden
 	}
 	if p.SessionLocked {
 		return ErrSessionLocked
+	}
+	if expectedParentID != p.ID {
+		return ErrConsentAccountChanged
 	}
 	if err := CheckParentalConsent(true, noticeVersion); err != nil {
 		return err

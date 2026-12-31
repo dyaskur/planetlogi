@@ -8,6 +8,7 @@ import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { PRIVACY_NOTICE_VERSION } from "../../config/privacyNotice";
+import { ApiError } from "@planetlogi/api-client";
 import { apiClient, useAuthStore } from "../../store/authStore";
 import { ParentLockGate } from "./ParentLockGate";
 
@@ -65,7 +66,7 @@ it("asks a parent without consent once and then opens the page", async () => {
 
   await act(async () => container.querySelector<HTMLInputElement>("#consent-gate")!.click());
   await submit();
-  expect(accept).toHaveBeenCalledExactlyOnceWith({ privacyNoticeVersion: PRIVACY_NOTICE_VERSION, locale: "id" });
+  expect(accept).toHaveBeenCalledExactlyOnceWith({ parentId: "p1", privacyNoticeVersion: PRIVACY_NOTICE_VERSION, locale: "id" });
   await vi.waitFor(() => expect(container.querySelector("#private")).not.toBeNull());
 });
 
@@ -73,4 +74,32 @@ it("does not ask a parent who has agreed", async () => {
   await render(PARENT);
   expect(container.querySelector("#private")).not.toBeNull();
   expect(container.querySelector("#consent-gate")).toBeNull();
+});
+
+it("never agrees for a parent who signed in from another tab", async () => {
+  const other = { ...PARENT, id: "p2", displayName: "Sari", privacyConsentRequired: true } as User;
+  const accept = vi.spyOn(apiClient, "acceptPrivacyNotice").mockRejectedValue(new ApiError(409, "another account"));
+  vi.spyOn(apiClient, "me").mockResolvedValue({ user: other });
+  await render({ ...PARENT, privacyConsentRequired: true });
+  await act(async () => container.querySelector<HTMLInputElement>("#consent-gate")!.click());
+  await submit();
+  expect(accept).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ parentId: "p1" }));
+  await vi.waitFor(() => expect(useAuthStore.getState().user?.id).toBe("p2"));
+  // The other parent gets a fresh form and has to tick the box.
+  expect(container.querySelector("#private")).toBeNull();
+  expect(container.querySelector<HTMLInputElement>("#consent-gate")!.checked).toBe(false);
+});
+
+it("ignores an answer that arrives after signing out", async () => {
+  let answer!: (value: { ok: boolean }) => void;
+  vi.spyOn(apiClient, "acceptPrivacyNotice").mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  const me = vi.spyOn(apiClient, "me").mockResolvedValue({ user: PARENT });
+  await render({ ...PARENT, privacyConsentRequired: true });
+  await act(async () => container.querySelector<HTMLInputElement>("#consent-gate")!.click());
+  await submit();
+  await act(async () => useAuthStore.getState().setUser(null));
+  me.mockClear();
+  await act(async () => { answer({ ok: true }); await new Promise((r) => setTimeout(r, 0)); });
+  expect(me).not.toHaveBeenCalled();
+  expect(container.querySelector("#private")).toBeNull();
 });

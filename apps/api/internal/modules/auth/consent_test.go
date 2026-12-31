@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -152,15 +153,15 @@ func TestExistingParentIsAskedOncePG(t *testing.T) {
 	}
 
 	svc := NewService(config.Load(), store, nil, nil)
-	if err := svc.AcceptPrivacyNotice(ctx, rec.Principal, "old", "id"); !errors.Is(err, ErrPrivacyNoticeOutdated) {
+	if err := svc.AcceptPrivacyNotice(ctx, rec.Principal, res.Parent.ID, "old", "id"); !errors.Is(err, ErrPrivacyNoticeOutdated) {
 		t.Fatalf("expected the old version to be refused, got %v", err)
 	}
 	locked := rec.Principal
 	locked.SessionLocked = true
-	if err := svc.AcceptPrivacyNotice(ctx, locked, PrivacyNoticeVersion, "id"); !errors.Is(err, ErrSessionLocked) {
+	if err := svc.AcceptPrivacyNotice(ctx, locked, res.Parent.ID, PrivacyNoticeVersion, "id"); !errors.Is(err, ErrSessionLocked) {
 		t.Fatalf("expected a locked session to be refused, got %v", err)
 	}
-	if err := svc.AcceptPrivacyNotice(ctx, Principal{ID: res.Parent.ID, Role: RoleTeacher}, PrivacyNoticeVersion, "id"); !errors.Is(err, ErrForbidden) {
+	if err := svc.AcceptPrivacyNotice(ctx, Principal{ID: res.Parent.ID, Role: RoleTeacher}, res.Parent.ID, PrivacyNoticeVersion, "id"); !errors.Is(err, ErrForbidden) {
 		t.Fatalf("expected a teacher to be refused, got %v", err)
 	}
 	for range 2 { // the second click comes from a page that already knows
@@ -168,7 +169,7 @@ func TestExistingParentIsAskedOncePG(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := svc.AcceptPrivacyNotice(ctx, *p, PrivacyNoticeVersion, "id"); err != nil {
+		if err := svc.AcceptPrivacyNotice(ctx, *p, res.Parent.ID, PrivacyNoticeVersion, "id"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -222,5 +223,132 @@ func TestLiveFeedShowsEachPilotOnceAndOnlyTheLastDayPG(t *testing.T) {
 	}
 	if seen != 1 {
 		t.Fatalf("expected one line for the pilot, got %d", seen)
+	}
+}
+
+// Every request below starts from a parent who still has to agree.
+func TestConsentEndpointPG(t *testing.T) {
+	store, pool := consentTestStore(t)
+	ctx := context.Background()
+	cfg := config.Load()
+	svc := NewService(cfg, store, nil, nil)
+	app := server.New(server.Dependencies{Config: cfg, Registrars: []server.ModuleRegistrar{NewHandler(svc, cfg).RegisterRoutes}})
+	newParent := func() Principal {
+		params := consentTestParams("e"+strings.ReplaceAll(uuid.NewString(), "-", ""), false)
+		removeAccount(t, pool, params.Email)
+		res, err := store.RegisterParent(ctx, params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `DELETE FROM parental_consents WHERE parent_account_id = $1::uuid`, res.Parent.ID); err != nil {
+			t.Fatal(err)
+		}
+		return res.Parent
+	}
+	token := func(p Principal) string {
+		pair, err := svc.issueTokens(ctx, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return pair.AccessToken
+	}
+	post := func(tok, parentID, version string) int {
+		body := map[string]any{"parentId": parentID, "locale": "id"}
+		if version != "" {
+			body["privacyNoticeVersion"] = version
+		}
+		raw, _ := json.Marshal(body)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/privacy-consent", bytes.NewReader(raw))
+		req.Header.Set("Content-Type", "application/json")
+		if tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		rec := httptest.NewRecorder()
+		app.Router.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	rows := func(p Principal) (n int) {
+		if err := pool.QueryRow(ctx, `SELECT COUNT(*) FROM parental_consents WHERE parent_account_id = $1::uuid`, p.ID).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+
+	a, b := newParent(), newParent()
+	tokA, tokB := token(a), token(b)
+	if got := post("", a.ID, PrivacyNoticeVersion); got != http.StatusUnauthorized {
+		t.Fatalf("guest: %d", got)
+	}
+	for _, version := range []string{"", "2020-01-01"} {
+		if got := post(tokA, a.ID, version); got != http.StatusPreconditionFailed {
+			t.Fatalf("version %q: %d, want 412", version, got)
+		}
+	}
+	// A's form is still open when another tab signs in as B.
+	if got := post(tokB, a.ID, PrivacyNoticeVersion); got != http.StatusConflict {
+		t.Fatalf("form of another parent: %d, want 409", got)
+	}
+	if rows(a) != 0 || rows(b) != 0 {
+		t.Fatal("a refused request must not store consent")
+	}
+
+	teacher := newParent()
+	if _, err := pool.Exec(ctx, `UPDATE user_accounts SET role = 'TEACHER' WHERE id = $1::uuid`, teacher.ID); err != nil {
+		t.Fatal(err)
+	}
+	teacher.Role = RoleTeacher
+	if got := post(token(teacher), teacher.ID, PrivacyNoticeVersion); got != http.StatusForbidden {
+		t.Fatalf("teacher: %d, want 403", got)
+	}
+
+	if got := post(tokA, a.ID, PrivacyNoticeVersion); got != http.StatusOK || rows(a) != 1 {
+		t.Fatalf("current version: %d with %d rows, want 200 and one row", got, rows(a))
+	}
+
+	resolved, err := svc.ResolvePrincipal(ctx, tokB)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.LockParentSession(ctx, *resolved); err != nil {
+		t.Fatal(err)
+	}
+	if got := post(tokB, b.ID, PrivacyNoticeVersion); got != http.StatusForbidden || rows(b) != 0 {
+		t.Fatalf("locked session: %d, want 403", got)
+	}
+}
+
+func TestSimultaneousConsentIsStoredOncePG(t *testing.T) {
+	store, pool := consentTestStore(t)
+	ctx := context.Background()
+	params := consentTestParams("s"+strings.ReplaceAll(uuid.NewString(), "-", ""), true)
+	removeAccount(t, pool, params.Email)
+	res, err := store.RegisterParent(ctx, params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stale := Principal{ID: res.Parent.ID, Role: RoleParent, PrivacyConsentRequired: true}
+	svc := NewService(config.Load(), store, nil, nil)
+	var wg sync.WaitGroup
+	for range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := svc.AcceptPrivacyNotice(ctx, stale, stale.ID, PrivacyNoticeVersion, "id"); err != nil {
+				t.Error(err)
+			}
+		}()
+	}
+	wg.Wait()
+	// Deleting the child must keep its consent next to the one for the account.
+	if _, err := pool.Exec(ctx, `DELETE FROM student_profiles WHERE id = $1::uuid`, res.Child.ID); err != nil {
+		t.Fatal(err)
+	}
+	var account, child int
+	if err := pool.QueryRow(ctx, `SELECT COUNT(*) FILTER (WHERE scope = 'ACCOUNT'), COUNT(*) FILTER (WHERE scope = 'CHILD' AND student_id IS NULL)
+		FROM parental_consents WHERE parent_account_id = $1::uuid`, res.Parent.ID).Scan(&account, &child); err != nil {
+		t.Fatal(err)
+	}
+	if account != 1 || child != 1 {
+		t.Fatalf("account rows = %d, child rows = %d, want one each", account, child)
 	}
 }

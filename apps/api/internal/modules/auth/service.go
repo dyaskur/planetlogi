@@ -1166,11 +1166,25 @@ func (s *Service) VerifyParentOTP(ctx context.Context, p Principal, submittedCod
 	return nil
 }
 
+// minFeedPilots keeps one or two active children from being singled out.
+const minFeedPilots = 3
+
+// LiveFeed is public, so it names pilots by their initials only.
 func (s *Service) LiveFeed(ctx context.Context, limit int) ([]LiveFeedItem, error) {
 	if s.store == nil {
 		return []LiveFeedItem{}, nil
 	}
-	return s.store.RecentStarPointsFeed(ctx, limit)
+	items, err := s.store.RecentStarPointsFeed(ctx, limit)
+	if err != nil {
+		return nil, err
+	}
+	if len(items) < minFeedPilots {
+		return []LiveFeedItem{}, nil
+	}
+	for i := range items {
+		items[i].MaskedName = PublicInitials(items[i].MaskedName)
+	}
+	return items, nil
 }
 
 func HasAllowedRole(actual Role, allowed ...Role) bool {
@@ -1206,22 +1220,6 @@ func validatePassword(pw string, minLen int) error {
 		return fmt.Errorf("%w: password must be at most 72 bytes", ErrInvalidInput)
 	}
 	return nil
-}
-
-func buildMaskedDisplayName(firstName, parentDisplayName string) string {
-	first := strings.TrimSpace(firstName)
-	if fields := strings.Fields(first); len(fields) > 0 {
-		first = fields[0]
-	}
-	parentFields := strings.Fields(strings.TrimSpace(parentDisplayName))
-	if len(parentFields) > 0 {
-		lastWord := parentFields[len(parentFields)-1]
-		runes := []rune(lastWord)
-		if len(runes) > 0 {
-			return fmt.Sprintf("%s %s.", first, strings.ToUpper(string(runes[0])))
-		}
-	}
-	return first
 }
 
 func nextAcademicPromotionDate(now time.Time) time.Time {
@@ -1344,7 +1342,7 @@ func (s *Service) RegisterParent(ctx context.Context, in RegisterParentInput) (*
 		}
 		params.FirstChild = &CreateChildStoreParams{
 			FirstName:         firstName,
-			MaskedDisplayName: buildMaskedDisplayName(firstName, displayName),
+			MaskedDisplayName: BuildMaskedDisplayName(firstName, displayName),
 			LoginID:           loginID,
 			PasswordHash:      string(childHash),
 			Grade:             in.FirstChild.Grade,

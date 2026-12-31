@@ -4930,8 +4930,10 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "id";
-            /** @description Version of the notice the parent has read */
-            privacyNoticeVersion: string;
+            /** @description Parent the form was shown to; refused with 409 when another account is signed in */
+            parentId: string;
+            /** @description Version of the notice the parent has read; anything but the current one is refused with 412 */
+            privacyNoticeVersion?: string;
         };
         ProficiencySummary: {
             /**

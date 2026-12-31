@@ -345,10 +345,10 @@ function SessionExpiredModalDialog({
             <h2 id="session-expired-title" className="text-xl font-extrabold text-white">
               {t("auth:sessionExpiredTitle")}
             </h2>
-            <p className="mt-1 text-sm text-slate-300">{t("auth:sessionExpiredBody")}</p>
+            <p className="mt-1 text-sm text-slate-300">{t(loginTextKeys(portalMode, "sessionExpiredBody"))}</p>
             {user?.displayName ? (
               <p className="mt-1 text-xs font-semibold text-cyan-200">
-                {t("auth:sessionExpiredCurrentAccount", { name: user.displayName })}
+                {t(loginTextKeys(portalMode, "sessionExpiredCurrentAccount"), { name: user.displayName })}
               </p>
             ) : null}
           </div>

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -261,6 +262,9 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 	if s.pool == nil {
 		return nil, ErrNotFound
 	}
+	if _, err := uuid.Parse(id); err != nil {
+		return nil, ErrNotFound
+	}
 	if role == RoleStudent {
 		var p Principal
 		var dailyRaw []byte
@@ -280,7 +284,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 			LEFT JOIN student_wallets w ON w.student_id = sp.id
 			LEFT JOIN subjects sub ON sub.code = 'math'
 			LEFT JOIN student_streaks st ON st.student_id = sp.id AND st.subject_id = sub.id
-			WHERE sp.id::text = $1
+			WHERE sp.id = $1::uuid
 		`, id).Scan(
 			&p.ID, &p.DisplayName, &p.Grade, &p.PreferredLocale, &p.Timezone,
 			&p.AvatarItemID, &p.TotalSP, &p.AstroCoins, &p.PilotLevel, &p.CurrentStreak, &p.HasActivity,
@@ -303,7 +307,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 		SELECT id::text, role, display_name, otp_enabled, preferred_locale, timezone,
 		       `+privacyConsentRequiredSQL+`
 		FROM user_accounts
-		WHERE id::text = $1
+		WHERE id = $1::uuid
 	`, id).Scan(&p.ID, &roleStr, &p.DisplayName, &p.OTPEnabled, &p.PreferredLocale, &p.Timezone, &p.PrivacyConsentRequired)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {

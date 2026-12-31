@@ -103,7 +103,7 @@
         "items": {
           "family": "You and your child.",
           "school": "If your child is in a class here: the class's teacher and the school's administrator.",
-          "pilots": "Other children, and visitors to the students' sign-in page, can see a shortened name such as “Raka S.”, the grade, the picture and points. They never see the full name, email or phone number.",
+          "pilots": "Other children, and visitors to the students' sign-in page, can see a shortened name such as “Raka S.” or initials, the grade, the picture and points. They never see the full name, email or phone number.",
           "staff": "PlanetLogi staff who run the site or answer your messages.",
           "services": "Companies that help us run the site. Cloudflare delivers the web pages and handles technical data such as the internet address (IP). When a question or story is read aloud, its text can be sent to a voice service, without your child's name or account."
         }

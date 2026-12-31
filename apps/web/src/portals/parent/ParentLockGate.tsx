@@ -225,7 +225,7 @@ export function ParentLockGate({
           }
         />
       ) : requireConsent && user?.privacyConsentRequired ? (
-        <ParentConsentScreen locale={locale} />
+        <ParentConsentScreen key={user.id} locale={locale} parentId={user.id} />
       ) : (
         children
       )}

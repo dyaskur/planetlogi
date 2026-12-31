@@ -11,7 +11,7 @@ import { apiClient, useAuthStore } from "../../store/authStore";
 import { broadcastParentSignedOut, clearParentSensitiveDomAndCaches, lockParentNow } from "./parentLock";
 
 /** Asks a parent once for consent to the current privacy notice. */
-export function ParentConsentScreen({ locale }: { locale: Locale }) {
+export function ParentConsentScreen({ locale, parentId }: { locale: Locale; parentId: string }) {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
@@ -28,13 +28,22 @@ export function ParentConsentScreen({ locale }: { locale: Locale }) {
     }
     setError(null);
     setBusy(true);
+    // Another tab can sign out or switch accounts while the request runs.
+    const sameParent = () => useAuthStore.getState().user?.id === parentId;
     try {
-      await apiClient.acceptPrivacyNotice({ privacyNoticeVersion: PRIVACY_NOTICE_VERSION, locale });
+      await apiClient.acceptPrivacyNotice({ parentId, privacyNoticeVersion: PRIVACY_NOTICE_VERSION, locale });
+      if (!sameParent()) return;
       await hydrate();
       // Still here means that the page could not check the account again.
-      if (useAuthStore.getState().user?.privacyConsentRequired) setError(t("consent.gateError"));
+      if (sameParent() && useAuthStore.getState().user?.privacyConsentRequired) setError(t("consent.gateError"));
     } catch (err) {
-      if (err instanceof ApiError && err.sessionExpired) return;
+      if (!sameParent() || (err instanceof ApiError && err.sessionExpired)) return;
+      if (err instanceof ApiError && err.status === 409) {
+        setAccepted(false);
+        setError(t("consent.accountChanged"));
+        await hydrate(); // shows the page of the account that is signed in now
+        return;
+      }
       if (err instanceof ApiError && err.status === 403) {
         void lockParentNow("reauth", { notifyServer: false });
         return;

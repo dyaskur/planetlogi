@@ -348,7 +348,7 @@ func maskName(full string) string {
 	if last == "" {
 		last = "P"
 	}
-	if strings.ContainsAny(parts[0], "@") {
+	if auth.LooksLikeContact(parts[0]) {
 		return first + ". " + last + "."
 	}
 	return parts[0] + " " + last + "."

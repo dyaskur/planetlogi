@@ -126,10 +126,12 @@ export function LoginPage({
     queryFn: () => apiClient.getLiveFeed().then((r) => r.items),
     refetchInterval: 60_000,
     retry: false,
+    networkMode: "always", // without a connection it must fail, not wait with an old list
     enabled: forStudents,
   });
 
-  const feedItems = (feedQuery.data ?? []).filter((item) => FEED_SOURCES.has(item.source));
+  // After a failed refresh the query still holds the old list, which may be over a day old.
+  const feedItems = (feedQuery.isSuccess ? feedQuery.data : []).filter((item) => FEED_SOURCES.has(item.source));
   const showFeed = forStudents && feedItems.length >= MIN_FEED_PILOTS;
 
   async function handleLocaleToggle() {
@@ -301,7 +303,7 @@ export function LoginPage({
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-9 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-cyan-300 hover:bg-white/10 cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-cyan-300 hover:bg-white/10 cursor-pointer"
                   >
                     {showPassword ? (
                       <>
@@ -344,7 +346,7 @@ export function LoginPage({
                   <Link
                     to="/$locale/register"
                     params={{ locale }}
-                    className="font-bold text-cyan-300 hover:underline"
+                    className="inline-flex min-h-11 items-center font-bold text-cyan-300 hover:underline"
                   >
                     {t("auth:createParentAccountLink")}
                   </Link>
@@ -354,7 +356,7 @@ export function LoginPage({
                   {t("auth:noAccountPrompt")}{" "}
                   <a
                     href={parentRegisterUrl}
-                    className="font-bold text-cyan-300 hover:underline"
+                    className="inline-flex min-h-11 items-center font-bold text-cyan-300 hover:underline"
                   >
                     {t("auth:createParentAccountLink")}
                   </a>
@@ -365,7 +367,7 @@ export function LoginPage({
                   {parentRegisterUrl ? (
                     <a
                       href={parentRegisterUrl}
-                      className="font-bold text-cyan-300 hover:underline"
+                      className="inline-flex min-h-11 items-center font-bold text-cyan-300 hover:underline"
                     >
                       {t("portals:portalShell.registerParent")}
                     </a>

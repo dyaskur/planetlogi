@@ -6937,14 +6937,19 @@
             ],
             "type": "string"
           },
+          "parentId": {
+            "description": "Parent the form was shown to; refused with 409 when another account is signed in",
+            "maxLength": 64,
+            "type": "string"
+          },
           "privacyNoticeVersion": {
-            "description": "Version of the notice the parent has read",
+            "description": "Version of the notice the parent has read; anything but the current one is refused with 412",
             "maxLength": 32,
             "type": "string"
           }
         },
         "required": [
-          "privacyNoticeVersion",
+          "parentId",
           "locale"
         ],
         "type": "object"

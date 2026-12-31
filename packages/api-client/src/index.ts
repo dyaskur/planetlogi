@@ -2118,7 +2118,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         }
       );
     },
-    acceptPrivacyNotice(payload: { privacyNoticeVersion: string; locale: "en" | "id" }) {
+    acceptPrivacyNotice(payload: { parentId: string; privacyNoticeVersion: string; locale: "en" | "id" }) {
       return request<{ ok: boolean }>("/api/v1/auth/privacy-consent", {
         method: "POST",
         body: JSON.stringify(payload),

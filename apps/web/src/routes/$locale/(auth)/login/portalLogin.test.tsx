@@ -41,14 +41,14 @@ describe("sign-in page of each site", () => {
     vi.restoreAllMocks();
   });
 
-  async function render(page: React.ReactNode, locale: "en" | "id") {
+  async function render(page: React.ReactNode, locale: "en" | "id", client = new QueryClient()) {
     const i18n = createInstance();
     await i18n.use(initReactI18next).init({ resources, lng: locale, fallbackLng: "en", interpolation: { escapeValue: false } });
     const router = createRouter({ routeTree: createRootRoute({ component: () => page }), history: createMemoryHistory() });
     await act(async () => {
       root.render(
         <I18nextProvider i18n={i18n}>
-          <QueryClientProvider client={new QueryClient()}>
+          <QueryClientProvider client={client}>
             <RouterProvider router={router as never} />
           </QueryClientProvider>
         </I18nextProvider>
@@ -90,6 +90,17 @@ describe("sign-in page of each site", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(container.textContent).not.toContain(resources.en.auth.liveFeedTitle);
     expect(container.textContent).not.toContain("Raka S.");
+  });
+
+  it("removes the list when a later refresh fails", async () => {
+    const feed = vi.spyOn(apiClient, "getLiveFeed").mockResolvedValueOnce({ items: [pilot(1), pilot(2), pilot(3)] });
+    const client = new QueryClient();
+    await render(<LoginPage locale="en" portalMode="student" />, "en", client);
+    await vi.waitFor(() => expect(container.textContent).toContain("Pilot 3."));
+    feed.mockRejectedValueOnce(new Error("offline"));
+    await act(async () => { await client.refetchQueries({ queryKey: ["auth-live-feed"] }); });
+    await vi.waitFor(() => expect(container.textContent).not.toContain("Pilot 3."));
+    expect(container.textContent).not.toContain(resources.en.auth.liveFeedTitle);
   });
 
   it.each(["parent", "teacher"] as const)("names the new-password page after its use for a %s", async (portalMode) => {

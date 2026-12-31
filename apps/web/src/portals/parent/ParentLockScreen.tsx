@@ -148,7 +148,7 @@ export function ParentLockScreen({
           </p>
           {user?.displayName ? (
             <p className="text-xs font-semibold text-cyan-200">
-              {t("auth:sessionExpiredCurrentAccount", { name: user.displayName })}
+              {t("auth:login.parent.sessionExpiredCurrentAccount", { name: user.displayName })}
             </p>
           ) : null}
         </div>
