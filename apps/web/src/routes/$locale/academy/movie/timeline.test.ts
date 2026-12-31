@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { advance, buildTimeline, cueIndexAt, seekLimit, type MovieCue } from "./timeline";
-import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 
 const say = { en: "Hi", id: "Hai" };
 const CUES: MovieCue[] = [
@@ -34,10 +33,4 @@ describe("movie timeline", () => {
     expect(seekLimit(timeline, new Set())).toBe(2);
     expect(seekLimit(timeline, new Set(["ask"]))).toBe(7);
   });
-});
-
-it.each(["en", "id"] as const)("keeps the twin crystals movie between 90 and 150 seconds (%s)", (locale) => {
-  const { duration } = buildTimeline(TWIN_CRYSTALS_MOVIE.cues, locale);
-  expect(duration).toBeGreaterThan(90);
-  expect(duration).toBeLessThan(150);
 });

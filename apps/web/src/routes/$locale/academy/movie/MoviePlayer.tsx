@@ -50,12 +50,16 @@ export type LessonMovie = {
   /** Frame shown behind the start button. */
   poster: { cue: string; at: number };
   recordings?: Partial<Record<Locale, Record<string, string>>>;
+  /** The same lesson with other numbers. "Watch again" plays the next one, then starts over with this movie. */
+  replays?: LessonMovie[];
 };
 
 const STAGE_HEIGHT = 440;
 const STAGE_WIDTH = 400;
 
 type Engine = {
+  /** Which set of numbers plays: 0 is the movie itself, 1 its first replay. It only changes on "Watch again". */
+  version: number;
   t: number;
   wall: number;
   playing: boolean;
@@ -75,6 +79,7 @@ type Engine = {
 };
 
 const newEngine = (): Engine => ({
+  version: 0,
   t: 0,
   wall: 0,
   playing: false,
@@ -103,8 +108,9 @@ export function MoviePlayer({
   onFinish?: () => void;
 }) {
   const { t } = useTranslation("academy");
-  const timeline = useMemo(() => buildTimeline(movie.cues, locale), [movie, locale]);
-  const [audio] = useState(() => new MovieAudio(movie.recordings?.[locale]));
+  const versions = useMemo(() => [movie, ...(movie.replays ?? [])], [movie]);
+  const timelines = useMemo(() => versions.map((v) => buildTimeline(v.cues, locale)), [versions, locale]);
+  const [audio] = useState(() => new MovieAudio(Object.assign({}, ...versions.map((v) => v.recordings?.[locale]))));
   const engine = useRef<Engine | null>(null);
   const [frame, setFrame] = useState(() => ({ ...newEngine(), speaking: false }));
   const [muted, setMuted] = useState(false);
@@ -165,7 +171,7 @@ export function MoviePlayer({
 
   const begin = useCallback(
     (e: Engine, idx: number) => {
-      const cue = timeline.cues[idx]!;
+      const cue = timelines[e.version]!.cues[idx]!;
       e.cueIdx = idx;
       e.reaction = null;
       e.nextLine = null;
@@ -175,13 +181,13 @@ export function MoviePlayer({
         e.runs[cue.id] = (e.runs[cue.id] ?? 0) + 1;
       }
     },
-    [timeline]
+    [timelines]
   );
 
   const prefetchFrom = useCallback(
-    (idx: number) => {
+    (e: Engine, idx: number) => {
       const lines: string[] = [];
-      for (const cue of timeline.cues.slice(idx, idx + 3)) {
+      for (const cue of timelines[e.version]!.cues.slice(idx, idx + 3)) {
         if (cue.words) {
           for (const w of cue.words) lines.push(pickText(w.say, locale));
         } else {
@@ -190,23 +196,23 @@ export function MoviePlayer({
       }
       audio.prefetch(lines, locale);
     },
-    [audio, locale, timeline]
+    [audio, locale, timelines]
   );
 
   const narrate = useCallback(
-    (idx: number) => {
-      const cue = timeline.cues[idx]!;
+    (e: Engine, idx: number) => {
+      const cue = timelines[e.version]!.cues[idx]!;
       if (cue.words) audio.hush();
       else audio.say(pickText(cue.say, locale), locale);
-      prefetchFrom(idx + 1);
+      prefetchFrom(e, idx + 1);
     },
-    [audio, locale, prefetchFrom, timeline]
+    [audio, locale, prefetchFrom, timelines]
   );
 
   const enter = useCallback(
     (e: Engine, idx: number) => {
       begin(e, idx);
-      narrate(idx);
+      narrate(e, idx);
     },
     [begin, narrate]
   );
@@ -221,11 +227,12 @@ export function MoviePlayer({
       const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
       last = now;
       const e = update((s) => {
+        const timeline = timelines[s.version]!;
         s.wall += dt;
         if (s.sayAt !== null) {
           if (s.wall < s.sayAt) return;
           s.sayAt = null;
-          narrate(s.cueIdx);
+          narrate(s, s.cueIdx);
         }
         if (s.nextLine !== null && s.nextDue && s.wall >= s.reactionUntil && !audio.speaking) {
           s.nextDue = false;
@@ -252,10 +259,11 @@ export function MoviePlayer({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [audio, enter, frame.playing, locale, narrate, timeline, update]);
+  }, [audio, enter, frame.playing, locale, narrate, timelines, update]);
 
   /** The line on screen, or the last word of a counted line. */
   const sayCurrentLine = (e: Engine) => {
+    const timeline = timelines[e.version]!;
     const cue = timeline.cues[cueIndexAt(timeline, e.t)]!;
     const word = cue.words?.filter((w) => cue.start + w.at <= e.t).pop();
     e.nextDue = false;
@@ -267,6 +275,7 @@ export function MoviePlayer({
     audio.unlock();
     audio.startMusic();
     update((e) => {
+      const timeline = timelines[e.version]!;
       if (e.t >= timeline.duration) e.t = 0;
       e.started = true;
       e.playing = true;
@@ -276,7 +285,7 @@ export function MoviePlayer({
       // It also repeats the line that pausing cut off. An open challenge keeps its progress.
       if (timeline.cues[idx]!.turn && e.cueIdx === idx) sayCurrentLine(e);
       else enter(e, idx);
-      prefetchFrom(idx);
+      prefetchFrom(e, idx);
     });
   };
 
@@ -284,6 +293,11 @@ export function MoviePlayer({
     update((e) => {
       e.t = 0;
       e.cueIdx = -1;
+      if (versions.length === 1) return;
+      e.version = (e.version + 1) % versions.length;
+      // Other numbers mean new questions, so the answers are not open yet.
+      e.solved.clear();
+      e.unlocked.clear();
     });
     play();
   };
@@ -291,6 +305,7 @@ export function MoviePlayer({
   const seek = (to: number) => {
     audio.hush();
     update((e) => {
+      const timeline = timelines[e.version]!;
       e.t = Math.min(to, seekLimit(timeline, e.unlocked));
       // The challenge is ready at once, so it keeps what the learner does right after the jump.
       begin(e, cueIndexAt(timeline, e.t));
@@ -318,6 +333,7 @@ export function MoviePlayer({
     });
   };
 
+  const timeline = timelines[frame.version]!;
   const showT = frame.started
     ? frame.t
     : (timeline.cues.find((c) => c.id === movie.poster.cue)?.start ?? 0) + movie.poster.at;
@@ -340,7 +356,7 @@ export function MoviePlayer({
   const view: MovieView = { x: STAGE_WIDTH / 2 - w / 2, y: STAGE_HEIGHT - h, w, h };
   const starts = new Map(timeline.cues.map((c) => [c.id, c.start]));
   const canFullscreen = typeof document !== "undefined" && Boolean(document.fullscreenEnabled);
-  const { Scene } = movie;
+  const { Scene } = versions[frame.version]!;
   // Leaving the tab pauses the movie. Working on an open challenge starts it again.
   const resume = () => {
     audio.unlock();
