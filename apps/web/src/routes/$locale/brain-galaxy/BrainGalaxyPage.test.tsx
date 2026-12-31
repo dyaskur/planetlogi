@@ -318,6 +318,30 @@ describe("BrainGalaxyPage coin transparency and confirmation", () => {
   });
 });
 
+describe("BrainGalaxyPage while closed", () => {
+  it.each([
+    ["id", "2026-12-29", "Tutup. Buka lagi hari ini pukul 08.00."],
+    ["id", "2026-12-30", "Tutup. Buka lagi besok pukul 08.00."],
+    ["en", "2026-12-30", "Closed. Opens again tomorrow at 08:00."],
+    ["id", undefined, "Sedang tutup."],
+  ] as const)("says in %s when it opens again (%s)", async (locale, nextOpenDate, text) => {
+    apiClientMock.me.mockResolvedValue({ user: { id: "stu-1", astroCoins: 43 } });
+    apiClientMock.getBrainGalaxyHub.mockResolvedValue(
+      makeHub({ isOpen: false, windowStart: "08:00", windowEnd: "18:00", nextOpenDate })
+    );
+    const el = await renderPage(locale);
+    await waitForText(el, text);
+    // Above the cards and on each of the five cards.
+    expect(el.textContent!.split(text)).toHaveLength(7);
+    const buttons = Array.from(el.querySelectorAll<HTMLButtonElement>("button[aria-describedby]"));
+    expect(buttons).toHaveLength(5);
+    for (const button of buttons) {
+      expect(button.disabled).toBe(true);
+      expect(document.getElementById(button.getAttribute("aria-describedby")!)?.textContent).toBe(text);
+    }
+  });
+});
+
 describe("BrainGalaxyPage round feedback and clock pause", () => {
   it("shows wrong feedback with rule reason and pauses clock in Rule Switcher", async () => {
     vi.useFakeTimers();

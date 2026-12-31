@@ -14,6 +14,7 @@ import { normalizeLocale, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
 import { useTranslation } from "react-i18next";
 import { detectInitialLocale, setAppLocale } from "./i18n/init";
+import { usePageTitle } from "./i18n/pageTitle";
 import { TopNavShell } from "./components/shell/TopNavShell";
 import { PortalMoveGate } from "./components/portal-move/PortalMoveGate";
 import { PortalMoveNotice } from "./components/portal-move/PortalMoveNotice";
@@ -80,6 +81,7 @@ function LocaleLayout() {
   useEffect(() => {
     void setAppLocale(locale);
   }, [locale]);
+  usePageTitle(locale);
 
   return (
     <PortalMoveGate>

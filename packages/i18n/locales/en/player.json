@@ -66,7 +66,8 @@
       "forbidden": "This account can't send reports right now.",
       "tooMany": "You've sent several reports. Please wait a few minutes and try again. Your message is still here.",
       "generic": "Your report hasn't been sent. Please try again. Your message is still here."
-    }
+    },
+    "codeLabel": "Question code (sent with your report)"
   },
   "diagram": {
     "numberLine": "Number line from {{start}} jumping {{jump}} to {{end}}",

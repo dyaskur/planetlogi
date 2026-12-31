@@ -3046,7 +3046,8 @@
               "RECOVERABLE",
               "EXPIRED",
               "TODAY",
-              "UPCOMING"
+              "UPCOMING",
+              "NOT_STARTED"
             ],
             "type": "string"
           },
@@ -3852,9 +3853,21 @@
           "billingEnabled": {
             "type": "boolean"
           },
+          "brainGalaxyAlwaysClosed": {
+            "type": "boolean"
+          },
           "brainGalaxyDailyCapMin": {
             "format": "int64",
             "type": "integer"
+          },
+          "brainGalaxyLimitedBySchool": {
+            "type": "boolean"
+          },
+          "brainGalaxyOpenEnd": {
+            "type": "string"
+          },
+          "brainGalaxyOpenStart": {
+            "type": "string"
           },
           "brainGalaxyWindowEnd": {
             "type": "string"
@@ -3901,6 +3914,10 @@
           "brainGalaxyDailyCapMin",
           "brainGalaxyWindowStart",
           "brainGalaxyWindowEnd",
+          "brainGalaxyOpenStart",
+          "brainGalaxyOpenEnd",
+          "brainGalaxyLimitedBySchool",
+          "brainGalaxyAlwaysClosed",
           "subscriptionPlanName",
           "subscriptionValidUntil",
           "billingEnabled"
@@ -4677,6 +4694,14 @@
             "type": "boolean"
           },
           "localDate": {
+            "type": "string"
+          },
+          "nextOpenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "nextOpenDate": {
+            "description": "Local date of nextOpenAt in the student's timezone",
             "type": "string"
           },
           "remainingSec": {
@@ -6579,6 +6604,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "hasActivity": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -6594,6 +6622,10 @@
             "type": "integer"
           },
           "preferredLocale": {
+            "type": "string"
+          },
+          "profileCheckLaterUntil": {
+            "format": "date-time",
             "type": "string"
           },
           "profileCheckedAt": {
@@ -7004,6 +7036,28 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ProfileCheckLaterResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ProfileCheckLaterResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "profileCheckLaterUntil": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profileCheckLaterUntil"
+        ],
         "type": "object"
       },
       "ProfileCheckResponse": {
@@ -8788,6 +8842,15 @@
             "readOnly": true,
             "type": "string"
           },
+          "answeredQuestions": {
+            "description": "Latest answers counted over all practiced skills",
+            "format": "int64",
+            "type": "integer"
+          },
+          "answersUntilOverall": {
+            "format": "int64",
+            "type": "integer"
+          },
           "attemptedSkills": {
             "format": "int64",
             "type": "integer"
@@ -8797,6 +8860,10 @@
             "type": "integer"
           },
           "competentCount": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "correctAnswers": {
             "format": "int64",
             "type": "integer"
           },
@@ -8819,6 +8886,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "hasOverall": {
+            "description": "False until there is enough practice for one overall figure",
+            "type": "boolean"
+          },
           "incompleteCount": {
             "format": "int64",
             "type": "integer"
@@ -8833,7 +8904,12 @@
             "format": "int64",
             "type": "integer"
           },
+          "overallCorrectPct": {
+            "format": "int64",
+            "type": "integer"
+          },
           "overallProficiencyPct": {
+            "description": "Deprecated: average over practiced skills. Use overallCorrectPct",
             "format": "int64",
             "type": "integer"
           },
@@ -8857,6 +8933,10 @@
               "array",
               "null"
             ]
+          },
+          "skillsUntilOverall": {
+            "format": "int64",
+            "type": "integer"
           },
           "streak": {
             "$ref": "#/components/schemas/StreakSnapshot"
@@ -8899,6 +8979,12 @@
           "totalSkills",
           "attemptedSkills",
           "overallProficiencyPct",
+          "overallCorrectPct",
+          "hasOverall",
+          "answeredQuestions",
+          "correctAnswers",
+          "skillsUntilOverall",
+          "answersUntilOverall",
           "weeklyConsistency",
           "streak",
           "strengths",
@@ -18689,6 +18775,70 @@
           }
         ],
         "summary": "Confirm or update student first-login profile check (locale, curricula, and grade/school if not school-managed)",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/v1/profile/check/later": {
+      "post": {
+        "operationId": "profile-check-later",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileCheckLaterResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Postpone the student's profile check on every device",
         "tags": [
           "Profile"
         ]

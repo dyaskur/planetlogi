@@ -37,11 +37,11 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function renderPrintRoute(element: ReactNode): Promise<{ root: Root; container: HTMLElement }> {
+async function renderPrintRoute(element: ReactNode, lng: "en" | "id" = "en"): Promise<{ root: Root; container: HTMLElement }> {
   const i18n = createInstance();
   await i18n.use(initReactI18next).init({
     resources,
-    lng: "en",
+    lng,
     fallbackLng: "en",
     interpolation: { escapeValue: false },
   });
@@ -500,6 +500,103 @@ describe("Reports i18n namespace & helpers", () => {
       expect(bestScores).toEqual(["–", "0/10"]);
       const focus = Array.from(container.querySelectorAll("li")).map((li) => li.textContent);
       expect(focus).toEqual(["zero-of-ten0%", "early-weakWorth another look: 2 of 4 correct"]);
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it.each([
+    ["en", "Not practiced yet", "Early data", "Not enough data yet. Practice 3 more skills. Answer 25 more questions.", "1 of 3", "Dec 25"],
+    ["id", "Belum dilatih", "Data awal", "Belum cukup data. Latih 3 keterampilan lagi. Jawab 25 soal lagi.", "1 dari 3", "25 Des"],
+  ] as const)("tells unpracticed skills and early data apart in %s", async (locale, untouched, early, notEnough, practiced, day) => {
+    type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+    useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT", grade: 1 } as User);
+    const skill = (code: string, attemptsCount: number, correctCount: number) => ({
+      code,
+      name: code,
+      grade: 1,
+      attemptsCount,
+      correctCount,
+      proficiencyPct: attemptsCount ? Math.round((correctCount * 100) / attemptsCount) : 0,
+      proficiencyTier: "INCOMPLETE" as const,
+      bestSessionScore: 0,
+      bestStars: 0,
+    });
+    const base = {
+      grade: 1,
+      curriculum: "ALL",
+      studentName: "Raka P.",
+      localDate: "2026-12-28",
+      incompleteCount: 3,
+      attemptedSkills: 1,
+      totalSkills: 3,
+      overallProficiencyPct: 100,
+      overallCorrectPct: 0,
+      hasOverall: false,
+      skillsUntilOverall: 3,
+      answersUntilOverall: 25,
+      streak: { hasRecord: false },
+      weeklyConsistency: {
+        hasRecordedHistory: true,
+        days: [{ date: "2026-12-25", status: "COMPLETED", orbitCompleted: true }],
+      },
+      strengths: [],
+      focusAreas: [],
+      recommendedLessons: [],
+      skills: [skill("untouched", 0, 0), skill("early", 1, 1), skill("other", 0, 0)],
+    };
+    const spy = vi.spyOn(apiClient, "getStudentReportCard");
+    type Card = Awaited<ReturnType<typeof apiClient.getStudentReportCard>>;
+    spy.mockResolvedValue(base as unknown as Card);
+    const page = <StudentReportCardPrintPage locale={locale} search={{ curriculum: "ALL", grade: 1, from: "report" }} />;
+    const { root, container } = await renderPrintRoute(page, locale);
+    try {
+      await vi.waitFor(() => expect(container.querySelectorAll("tbody tr")).toHaveLength(3));
+      const rows = Array.from(container.querySelectorAll("tbody tr")).map((row) =>
+        Array.from(row.children).map((cell) => cell.textContent)
+      );
+      expect(rows[0]!.slice(3, 5)).toEqual([untouched, "–"]);
+      expect(rows[1]!.slice(3, 5)).toEqual([early, "100%"]);
+      const box = container.querySelector('[data-testid="practiced-correct"]')!;
+      expect(box.textContent).toContain(notEnough);
+      expect(box.textContent).not.toContain("%");
+      expect(container.textContent).toContain(practiced);
+      expect(container.textContent).toContain(day);
+      expect(container.textContent).not.toContain("12-25");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
+  it("shows the share of correct answers with the number of answers behind it", async () => {
+    type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+    useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT", grade: 1 } as User);
+    vi.spyOn(apiClient, "getStudentReportCard").mockResolvedValue({
+      grade: 1,
+      curriculum: "ALL",
+      studentName: "Raka P.",
+      localDate: "2026-12-28",
+      incompleteCount: 28,
+      attemptedSkills: 8,
+      totalSkills: 33,
+      hasOverall: true,
+      overallCorrectPct: 52,
+      correctAnswers: 17,
+      answeredQuestions: 33,
+      streak: { hasRecord: false },
+      weeklyConsistency: { hasRecordedHistory: false, days: [] },
+      strengths: [],
+      focusAreas: [],
+      recommendedLessons: [],
+      skills: [],
+    } as unknown as Awaited<ReturnType<typeof apiClient.getStudentReportCard>>);
+    const { root, container } = await renderPrintRoute(
+      <StudentReportCardPrintPage locale="en" search={{ curriculum: "ALL", grade: 1, from: "report" }} />
+    );
+    try {
+      await vi.waitFor(() => expect(container.querySelector('[data-testid="practiced-correct"]')?.textContent).toContain("52%"));
+      expect(container.querySelector('[data-testid="practiced-correct"]')?.textContent).toContain("17 of the latest 33 answers");
+      expect(container.textContent).toContain("8 of 33 skills practiced");
     } finally {
       await act(async () => root.unmount());
     }

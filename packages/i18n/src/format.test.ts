@@ -6,6 +6,9 @@ import {
   formatMonthYear,
   formatNumber,
   formatShortDate,
+  formatClockTime,
+  formatDayMonth,
+  formatDateRange,
   parseStudentDecimal,
 } from "./format";
 
@@ -36,6 +39,19 @@ describe("@planetlogi/i18n", () => {
     expect(formatShortDate("2026-12-28", "id")).toBe("28 Des 2026");
     expect(formatMonthYear("2026-12", "en")).toBe("December 2026");
     expect(formatMonthYear("2026-12", "id")).toBe("Desember 2026");
+  });
+
+  it("formats days and date ranges per locale", () => {
+    expect(formatDayMonth("2026-12-25", "en")).toBe("Dec 25");
+    expect(formatDayMonth("2026-12-25", "id")).toBe("25 Des");
+    expect(formatDateRange("2026-12-28", "2027-01-03", "id")).toBe("28 Des 2026 – 3 Jan 2027");
+    expect(formatDateRange("2026-12-28", "2027-01-03", "en")).toBe("Dec 28, 2026 – Jan 3, 2027");
+    expect(formatDateRange("2026-12-21", "2026-12-27", "id")).toBe("21 Des – 27 Des 2026");
+  });
+
+  it("formats clock times per locale", () => {
+    expect(formatClockTime("08:00", "en")).toBe("08:00");
+    expect(formatClockTime("08:00", "id")).toBe("08.00");
   });
 
   it("accepts both dot and comma decimals from student keyboards", () => {

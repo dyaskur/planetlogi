@@ -30,7 +30,7 @@ function labels(locale: "en" | "id") {
       ? "Waktu keluar belum selesai disimpan. Periksa koneksimu dan coba lagi."
       : "We couldn't finish saving your exit time. Check your connection and retry.",
     closed: id
-      ? "Brain Galaxy sedang tutup. Kembali lagi pada jam buka, ya."
+      ? "Galaksi Otak sedang tutup. Kembali lagi pada jam buka, ya."
       : "Brain Galaxy is closed now. Please come back during opening hours.",
     pendingScore: (s: number) =>
       id

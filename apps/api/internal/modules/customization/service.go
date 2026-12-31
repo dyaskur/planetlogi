@@ -65,7 +65,7 @@ type DailyBadgeCard struct {
 	Tier        int    `json:"tier"`     // 0=locked, 1=Bronze, 2=Silver, 3=Gold, 4=Holographic
 	TierCode    string `json:"tierCode"` // TIER_0..TIER_4 (stable; localize in the client)
 	TierName    string `json:"tierName"` // localized display fallback
-	State       string `json:"state" enum:"EARNED,RECOVERABLE,EXPIRED,TODAY,UPCOMING" doc:"What the card offers on the student's local calendar; only RECOVERABLE days are accepted by the recovery endpoint"`
+	State       string `json:"state" enum:"EARNED,RECOVERABLE,EXPIRED,TODAY,UPCOMING,NOT_STARTED" doc:"What the card offers on the student's local calendar; only RECOVERABLE days are accepted by the recovery endpoint"`
 	Category    string `json:"category"`
 	TriviaTitle string `json:"triviaTitle"`
 	TriviaFact  string `json:"triviaFact"`
@@ -568,6 +568,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			case errors.Is(err, ErrInvalidBadgeDate),
 				errors.Is(err, ErrBadgeDateFuture),
 				errors.Is(err, ErrBadgeDateNotMissed),
+				errors.Is(err, ErrBadgeBeforeStart),
 				errors.Is(err, ErrBadgeDateTooOld):
 				return nil, huma.Error400BadRequest(err.Error())
 			default:

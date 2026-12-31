@@ -300,7 +300,65 @@ func (s *Service) confirmProfileCheckMem(studentID string, in ProfileCheckInput,
 	}, nil
 }
 
+// ProfileCheckLaterDays is how long "later" holds, on every device.
+const ProfileCheckLaterDays = 14
+
+// ProfileCheckLaterResponse says until when the profile check stays closed.
+type ProfileCheckLaterResponse struct {
+	ProfileCheckLaterUntil time.Time `json:"profileCheckLaterUntil"`
+}
+
+// PostponeProfileCheck stores "later" with the account, so the student is not
+// asked again on another device. A repeated call keeps the date that still holds.
+func (s *Service) PostponeProfileCheck(ctx context.Context, actor auth.Principal) (ProfileCheckLaterResponse, error) {
+	if actor.Role != auth.RoleStudent {
+		return ProfileCheckLaterResponse{}, ErrStudentOnly
+	}
+	if s.pool == nil || !isUUID(actor.ID) {
+		return ProfileCheckLaterResponse{ProfileCheckLaterUntil: time.Now().UTC().AddDate(0, 0, ProfileCheckLaterDays)}, nil
+	}
+	var out ProfileCheckLaterResponse
+	err := s.pool.QueryRow(ctx, `
+		UPDATE student_profiles
+		SET profile_check_later_until = CASE
+			WHEN profile_check_later_until > NOW() THEN profile_check_later_until
+			ELSE NOW() + make_interval(days => $2)
+		END
+		WHERE id = $1::uuid
+		RETURNING profile_check_later_until
+	`, actor.ID, ProfileCheckLaterDays).Scan(&out.ProfileCheckLaterUntil)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ProfileCheckLaterResponse{}, ErrProfileNotFound
+	}
+	return out, err
+}
+
 func (h *Handler) registerProfileCheckRoute(api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "profile-check-later",
+		Method:      http.MethodPost,
+		Path:        "/api/v1/profile/check/later",
+		Summary:     "Postpone the student's profile check on every device",
+		Tags:        []string{"Profile"},
+		Security:    authSecurity,
+	}, func(ctx context.Context, in *AuthIn) (*struct{ Body ProfileCheckLaterResponse }, error) {
+		actor, _, err := h.resolvePrincipal(ctx, *in)
+		if err != nil {
+			return nil, huma.Error401Unauthorized("authentication required")
+		}
+		res, err := h.svc.PostponeProfileCheck(ctx, actor)
+		switch {
+		case errors.Is(err, ErrStudentOnly):
+			return nil, huma.Error403Forbidden("student account required")
+		case errors.Is(err, ErrProfileNotFound):
+			return nil, huma.Error404NotFound(err.Error())
+		case err != nil:
+			slog.ErrorContext(ctx, "postpone profile check failed", "err", err)
+			return nil, huma.Error500InternalServerError("internal error")
+		}
+		return &struct{ Body ProfileCheckLaterResponse }{Body: res}, nil
+	})
+
 	huma.Register(api, huma.Operation{
 		OperationID: "profile-check",
 		Method:      http.MethodPost,

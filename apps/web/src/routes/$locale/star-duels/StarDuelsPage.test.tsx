@@ -235,7 +235,12 @@ describe("starting a duel", () => {
     api.getDuelLobby.mockResolvedValue(lobby({ opponents: [] }));
     await reopenPage();
     expect(container.textContent).toContain(text.noOpponents.ALL);
-    expect(button(text.randomDuel)!.disabled).toBe(true);
+    const random = button(text.randomDuel)!;
+    expect(random.disabled).toBe(true);
+    expect(document.getElementById(random.getAttribute("aria-describedby")!)?.textContent).toBe(
+      text.noOpponents.ALL
+    );
+    expect(random.className).not.toContain("#FBBF24");
   });
 
   it("clears the error of a failed start when the tab changes", async () => {

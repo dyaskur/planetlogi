@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Outlet, useParams } from "@tanstack/react-router";
 import { normalizeLocale, type Locale } from "@planetlogi/i18n/config";
 import { setAppLocale } from "../../i18n/init";
+import { usePageTitle } from "../../i18n/pageTitle";
 import { useHydrateSession } from "../../store/useHydrateSession";
 
 export function PortalRootLayout() {
@@ -16,6 +17,7 @@ export function PortalLocaleLayout() {
   useEffect(() => {
     void setAppLocale(locale);
   }, [locale]);
+  usePageTitle(locale);
 
   return <Outlet />;
 }

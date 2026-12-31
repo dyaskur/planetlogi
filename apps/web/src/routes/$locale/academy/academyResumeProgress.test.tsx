@@ -341,7 +341,7 @@ describe("Space Academy resume and skill progress (#114)", () => {
     expect(mocks.apiClient.getAcademyLesson).toHaveBeenCalledTimes(1);
     expect(mocks.apiClient.getAcademyLesson).toHaveBeenCalledWith("g3-md-l1", "en");
     const q2Btn = Array.from(container.querySelectorAll("button")).find(
-      (b) => b.textContent?.trim() === "Q2"
+      (b) => b.textContent?.trim() === "Question 2"
     )!;
     expect(q2Btn.className).toContain("bg-[#6366F1]");
   });
@@ -405,7 +405,7 @@ describe("Space Academy resume and skill progress (#114)", () => {
     expect(container.textContent).toContain("1 + 1 = ?");
     expect(container.textContent).not.toContain("2 + 1 = ?");
     const q1Button = Array.from(container.querySelectorAll("button")).find(
-      (button) => button.textContent?.trim() === "Q1"
+      (button) => button.textContent?.trim() === "Question 1"
     );
     expect(q1Button?.className).toContain("bg-[#6366F1]");
   });

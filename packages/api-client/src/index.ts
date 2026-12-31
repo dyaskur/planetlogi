@@ -24,7 +24,11 @@ export interface Principal {
   schoolName?: string;
   schoolManaged?: boolean;
   activeCurricula?: string[];
+  /** True once the student has practiced anything, with or without Star Points. */
+  hasActivity?: boolean;
   profileCheckedAt?: string | null;
+  /** Set while the student postponed the profile check. */
+  profileCheckLaterUntil?: string | null;
   onboardingCompletedAt?: string | null;
   sessionLocked?: boolean;
   reauthExpiresAt?: string | null;
@@ -467,7 +471,15 @@ export interface StudentReportCard {
   incompleteCount: number;
   totalSkills: number;
   attemptedSkills: number;
+  /** @deprecated Average over practiced skills, for web apps from before #304. */
   overallProficiencyPct: number;
+  /** Correct answers out of all counted answers. Only meaningful when `hasOverall` is true. */
+  overallCorrectPct?: number;
+  hasOverall?: boolean;
+  answeredQuestions?: number;
+  correctAnswers?: number;
+  skillsUntilOverall?: number;
+  answersUntilOverall?: number;
   weeklyConsistency: WeeklyConsistency;
   streak: StreakSnapshot;
   strengths: SkillView[];
@@ -895,6 +907,11 @@ export interface ProfileBundle {
     brainGalaxyDailyCapMin: number;
     brainGalaxyWindowStart: string;
     brainGalaxyWindowEnd: string;
+    /** The hours that really apply, the same as in the game. */
+    brainGalaxyOpenStart?: string;
+    brainGalaxyOpenEnd?: string;
+    brainGalaxyLimitedBySchool?: boolean;
+    brainGalaxyAlwaysClosed?: boolean;
     subscriptionPlanName: string;
     subscriptionValidUntil: string;
     billingEnabled: boolean;
@@ -1230,6 +1247,10 @@ export interface BrainGalaxyHub {
   accountType: "SCHOOL" | "INDIVIDUAL";
   windowStart?: string;
   windowEnd?: string;
+  /** Only while closed, and only when the schedule leaves opening hours. */
+  nextOpenAt?: string;
+  /** Local date of `nextOpenAt` in the student's timezone. */
+  nextOpenDate?: string;
   idleTimeoutSec: number;
   dailyCapSec: number;
   usedSec: number;
@@ -2651,6 +2672,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<ProfileBundle>(
         `/api/v1/profile/bundle${childId ? `?childId=${encodeURIComponent(childId)}` : ""}`
       );
+    },
+    /** "Later" is stored with the account, so no device asks again for 14 days. */
+    postponeProfileCheck() {
+      return request<{ profileCheckLaterUntil: string }>("/api/v1/profile/check/later", {
+        method: "POST",
+      });
     },
     confirmProfileCheck(payload: ProfileCheckInput) {
       return request<ProfileCheckResponse>("/api/v1/profile/check", {

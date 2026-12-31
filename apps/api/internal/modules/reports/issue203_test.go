@@ -74,8 +74,8 @@ func TestReportCardAdvisesWeakSkillsFirstThenCurriculumOrder(t *testing.T) {
 	h := NewHandler(trn, nil)
 	h.SetAcademyService(academy.NewService(nil))
 	recordOtherModuleAnswers(t, trn, "stu-203", "num-add-within-20", 12, 14)
-	recordOtherModuleAnswers(t, trn, "stu-203", "num-ordinal-position", 2, 4)
-	recordOtherModuleAnswers(t, trn, "stu-203", "measure-money-coins", 0, 2)
+	recordOtherModuleAnswers(t, trn, "stu-203", "num-ordinal-position", 2, 5)
+	recordOtherModuleAnswers(t, trn, "stu-203", "measure-money-coins", 0, 5)
 
 	card, err := h.BuildStudentReportCard(context.Background(), auth.Principal{ID: "stu-203", Role: auth.RoleStudent, Grade: 1}, "stu-203", "ALL", 1, "id")
 	if err != nil {

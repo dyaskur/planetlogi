@@ -24,10 +24,33 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
     queryFn: () => apiClient.getCustomizationOptions(locale),
     enabled: grade === (user?.grade ?? 1),
   });
+  // The signed-in user is stored at sign-in, and Star Points may have been earned since.
+  const accountQuery = useQuery({
+    queryKey: ["showcase-account", user?.id],
+    queryFn: () => apiClient.me(),
+    staleTime: 0,
+    gcTime: 0,
+    enabled: user?.role === "STUDENT" && grade === (user?.grade ?? 1),
+  });
+  const totalSp = accountQuery.data?.user.totalSp;
   const entries = showcaseQuery.data?.entries ?? [];
   const ownGrade = grade === (user?.grade ?? 1);
   const needBuddyStatus = ownGrade && entries.length === 0;
-
+  // Say only what this student still needs, and say it once.
+  const missingBuddy = ownGrade && buddyQuery.data?.buddySaved === false;
+  const missingSp = ownGrade && totalSp !== undefined && totalSp < 1;
+  const joinPrompt =
+    missingBuddy || missingSp ? (
+      <>
+        {missingBuddy ? <p>{t("showcase.missingBuddy")}</p> : null}
+        {missingSp ? <p>{t("showcase.earnHint")}</p> : null}
+        {missingBuddy ? (
+          <Link className="inline-flex min-h-11 items-center underline" to="/$locale/astro-buddy" params={{ locale }}>
+            {t("showcase.buddyLink")}
+          </Link>
+        ) : null}
+      </>
+    ) : null;
 
   return (
     <div className="space-y-6">
@@ -51,27 +74,19 @@ export function GalaxyShowcasePage({ locale }: { locale: Locale }) {
         ))}
       </div>
 
-      {entries.length > 0 && ownGrade && buddyQuery.data && !buddyQuery.data.buddySaved ? (
-        <GalaxyCard className="text-center text-slate-300">
-          <p>{t("showcase.missingBuddy")}</p>
-          <p>{t("showcase.joinHint")}</p>
-          <Link className="inline-flex min-h-11 items-center underline" to="/$locale/astro-buddy" params={{ locale }}>{t("showcase.buddyLink")}</Link>
-        </GalaxyCard>
+      {entries.length > 0 && joinPrompt ? (
+        <GalaxyCard className="text-center text-slate-300">{joinPrompt}</GalaxyCard>
       ) : null}
-      {showcaseQuery.isPending || (needBuddyStatus && buddyQuery.isPending) ? (
+      {showcaseQuery.isPending || (needBuddyStatus && (buddyQuery.isPending || accountQuery.isLoading)) ? (
         <GalaxyCard className="py-10 text-center text-slate-300">{t("showcase.loading")}</GalaxyCard>
-      ) : showcaseQuery.isError || (needBuddyStatus && buddyQuery.isError) ? (
+      ) : showcaseQuery.isError || (needBuddyStatus && (buddyQuery.isError || accountQuery.isError)) ? (
         <GalaxyCard className="py-10 text-center text-slate-300" role="alert">
           <p>{t("showcase.error")}</p>
-          <button className="min-h-11 px-4 underline" onClick={() => { void showcaseQuery.refetch(); if (needBuddyStatus) void buddyQuery.refetch(); }}>{t("showcase.retry")}</button>
+          <button className="min-h-11 px-4 underline" onClick={() => { void showcaseQuery.refetch(); if (needBuddyStatus) { void buddyQuery.refetch(); void accountQuery.refetch(); } }}>{t("showcase.retry")}</button>
         </GalaxyCard>
       ) : entries.length === 0 ? (
         <GalaxyCard className="py-10 text-center text-slate-300">
-          {needBuddyStatus && !buddyQuery.data?.buddySaved ? <>
-            <p>{t("showcase.missingBuddy")}</p>
-            <p>{t("showcase.joinHint")}</p>
-            <Link className="inline-flex min-h-11 items-center underline" to="/$locale/astro-buddy" params={{ locale }}>{t("showcase.buddyLink")}</Link>
-          </> : <><p>{t("showcase.empty")}</p>{ownGrade ? <p>{t("showcase.earnHint")}</p> : null}</>}
+          {joinPrompt ?? <p>{t("showcase.empty")}</p>}
         </GalaxyCard>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

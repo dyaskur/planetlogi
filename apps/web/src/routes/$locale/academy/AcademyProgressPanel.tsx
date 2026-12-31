@@ -444,6 +444,9 @@ export function SkillProgressList({
                       curriculum,
                       mode: "mastery-check",
                     })}
+                    aria-label={t("academy:skillProgress.independentCheckFor", {
+                      skill: skill.skillName,
+                    })}
                     className="inline-flex min-h-11 items-center rounded-lg px-2 font-bold text-cyan-300 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
                   >
                     {t("academy:skillProgress.independentCheckAction")}

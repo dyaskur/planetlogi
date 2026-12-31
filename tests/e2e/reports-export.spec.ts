@@ -32,6 +32,12 @@ const sampleStudentCard = (locale: "en" | "id") => ({
   totalSkills: 3,
   attemptedSkills: 2,
   overallProficiencyPct: 65,
+  overallCorrectPct: 0,
+  hasOverall: false,
+  answeredQuestions: 20,
+  correctAnswers: 13,
+  skillsUntilOverall: 3,
+  answersUntilOverall: 10,
   weeklyConsistency: {
     windowDays: 7,
     activeDays: 3,
@@ -265,6 +271,9 @@ for (const vp of [
         return route.fulfill({
           json: { children: [{ studentId: "child-1", firstName: "Raka", grade: 3 }] },
         });
+      }
+      if (url.pathname === "/api/v1/profile/bundle") {
+        return route.fulfill({ json: { settings: { otpEnabled: false } } });
       }
       if (url.pathname === "/api/v1/parent/overview") {
         return route.fulfill({

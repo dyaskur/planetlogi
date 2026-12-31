@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Check, Lock, Sparkles, X } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import type { Principal, ProfileCheckResponse } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { apiClient, useAuthStore } from "../../../store/authStore";
+import { useDialogFocus } from "./useDialogFocus";
 
 export const CURRICULUM_OPTIONS = [
   "KURIKULUM_MERDEKA",
@@ -37,19 +38,33 @@ export function quickCheckStorageKey(accountId: string): string {
   return `planetlogi:profile-check:v1:${accountId}`;
 }
 
+/** How long "later" holds. The server uses the same number of days. */
+export const QUICK_CHECK_LATER_MS = 14 * 24 * 60 * 60 * 1000;
+
+/** Only a help while offline: the server keeps the answer for every device. */
 export function isQuickCheckDismissed(accountId: string): boolean {
   if (typeof window === "undefined" || !accountId) return false;
   try {
-    return window.localStorage.getItem(quickCheckStorageKey(accountId)) === "dismissed";
+    const stored = window.localStorage.getItem(quickCheckStorageKey(accountId));
+    if (stored === "dismissed") {
+      // Written by an older version without a date: count the 14 days from now.
+      markQuickCheckDismissed(accountId);
+      return true;
+    }
+    return Date.parse(stored ?? "") > Date.now();
   } catch {
     return false;
   }
 }
 
-export function markQuickCheckDismissed(accountId: string): void {
+/** Without a date from the server, "later" counts 14 days from now. */
+export function markQuickCheckDismissed(accountId: string, until?: string): void {
   if (typeof window === "undefined" || !accountId) return;
   try {
-    window.localStorage.setItem(quickCheckStorageKey(accountId), "dismissed");
+    window.localStorage.setItem(
+      quickCheckStorageKey(accountId),
+      until ?? new Date(Date.now() + QUICK_CHECK_LATER_MS).toISOString()
+    );
   } catch {
     // Ignore storage errors (private browsing / quota).
   }
@@ -59,19 +74,25 @@ export interface QuickProfileCheckModalProps {
   open: boolean;
   locale: Locale;
   user: Principal;
+  /** A student with progress is asked to check the profile, not welcomed as new. */
+  returning?: boolean;
   onDismiss: () => void;
-  onConfirmed: (res: ProfileCheckResponse) => void;
+  /** `sawTour` is true when the short tour in this window was opened. */
+  onConfirmed: (res: ProfileCheckResponse, sawTour: boolean) => void;
+  /** Gets the focus when the button that opened the window is gone. */
+  focusAfterClose?: () => HTMLElement | null;
 }
 
 export function QuickProfileCheckModal({
   open,
   locale,
   user,
+  returning = false,
   onDismiss,
   onConfirmed,
+  focusAfterClose,
 }: QuickProfileCheckModalProps) {
   const { t, i18n } = useTranslation("dashboard");
-  const sessionExpired = useAuthStore((s) => s.sessionExpired);
 
   const initialGrade = user.grade ?? 1;
   const schoolManaged = Boolean(user.schoolManaged);
@@ -102,17 +123,13 @@ export function QuickProfileCheckModal({
     onDismiss();
   }, [onDismiss]);
 
-  useEffect(() => {
-    if (!open || sessionExpired) return;
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        handleClose();
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, sessionExpired, handleClose]);
+  // In the tour the profile is already saved, so leaving it must not count as "later".
+  const handleEscape = () => {
+    if (saving) return;
+    if (confirmedResponse) onConfirmed(confirmedResponse, true);
+    else handleClose();
+  };
+  useDialogFocus({ open, dialogRef, onEscape: handleEscape, content: mode, focusAfterClose });
 
   if (!open) return null;
 
@@ -144,14 +161,15 @@ export function QuickProfileCheckModal({
       };
       const res = await apiClient.confirmProfileCheck(payload);
       setConfirmedResponse(res);
-      if (preferredLocale !== i18n.language) {
+      // Someone else may have signed in on this device in the meantime.
+      if (preferredLocale !== i18n.language && useAuthStore.getState().user?.id === user.id) {
         void i18n.changeLanguage(preferredLocale);
       }
       if (launchTour) {
         setMode("tour");
         setTourStep(0);
       } else {
-        onConfirmed(res);
+        onConfirmed(res, false);
       }
     } catch {
       setErrorMsg(t("quickCheck.saveError"));
@@ -163,7 +181,7 @@ export function QuickProfileCheckModal({
   async function finishTour(markComplete: boolean) {
     if (!markComplete || !confirmedResponse) {
       if (confirmedResponse) {
-        onConfirmed(confirmedResponse);
+        onConfirmed(confirmedResponse, true);
       } else {
         handleClose();
       }
@@ -176,9 +194,9 @@ export function QuickProfileCheckModal({
         activeCurricula: selectedCurricula,
         completeOnboarding: true,
       });
-      onConfirmed(res);
+      onConfirmed(res, true);
     } catch {
-      onConfirmed(confirmedResponse);
+      onConfirmed(confirmedResponse, true);
     } finally {
       setSaving(false);
     }
@@ -195,46 +213,31 @@ export function QuickProfileCheckModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="quick-profile-check-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm sm:p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-3 backdrop-blur-sm focus:outline-none sm:p-4"
     >
       <GalaxyCard className="max-h-[92vh] w-full max-w-xl overflow-y-auto border-cyan-400/40 bg-[#131B3A] p-4 shadow-2xl sm:p-6">
         {mode === "profile" ? (
           <div className="space-y-4 sm:space-y-5">
-            <div className="flex items-start justify-between gap-3">
-              <div className="space-y-1">
+            <div className="space-y-1">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/20 px-3 py-1 text-xs font-bold text-cyan-200">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   {t("quickCheck.badge")}
                 </span>
                 <h2 id="quick-profile-check-title" className="text-xl font-extrabold text-white">
-                  {t("quickCheck.title", { name: user.displayName })}
+                  {t(returning ? "quickCheck.returningTitle" : "quickCheck.title", { name: user.displayName })}
                 </h2>
-                <p className="text-sm text-slate-300">{t("quickCheck.subtitle")}</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleClose}
-                aria-label={t("quickCheck.dismiss")}
-                className={`flex ${targetSizeClass} min-w-11 shrink-0 items-center justify-center rounded-xl text-slate-300 hover:bg-[#1E2A55] hover:text-white cursor-pointer`}
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
+                <p className="text-sm text-slate-300">
+                  {t(returning ? "quickCheck.returningSubtitle" : "quickCheck.subtitle")}
+                </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-200">
-                  {t("quickCheck.schoolLabel")}
-                  {schoolManaged ? <Lock className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" /> : null}
-                </span>
-                {schoolManaged ? (
-                  <div
-                    data-testid="school-readonly"
-                    className={`flex ${targetSizeClass} items-center rounded-xl border border-amber-400/30 bg-[#0B1026]/80 px-3 text-sm font-semibold text-slate-100`}
-                  >
-                    {schoolName || t("quickCheck.schoolEmpty")}
-                  </div>
-                ) : (
+            {/* The school decides school and grade, so its students aren't asked about them. */}
+            {!schoolManaged ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block space-y-1.5">
+                  <span className="block text-xs font-bold uppercase tracking-wide text-slate-200">
+                    {t("quickCheck.schoolLabel")}
+                  </span>
                   <input
                     type="text"
                     value={schoolName}
@@ -242,22 +245,12 @@ export function QuickProfileCheckModal({
                     placeholder={t("quickCheck.schoolPlaceholder")}
                     className={`${targetSizeClass} w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-3 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none`}
                   />
-                )}
-              </label>
+                </label>
 
-              <label className="block space-y-1.5">
-                <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-200">
-                  {t("quickCheck.gradeLabel")}
-                  {schoolManaged ? <Lock className="h-3.5 w-3.5 text-amber-300" aria-hidden="true" /> : null}
-                </span>
-                {schoolManaged ? (
-                  <div
-                    data-testid="grade-readonly"
-                    className={`flex ${targetSizeClass} items-center rounded-xl border border-amber-400/30 bg-[#0B1026]/80 px-3 text-sm font-semibold text-slate-100`}
-                  >
-                    {t("quickCheck.gradeOption", { grade })}
-                  </div>
-                ) : (
+                <label className="block space-y-1.5">
+                  <span className="block text-xs font-bold uppercase tracking-wide text-slate-200">
+                    {t("quickCheck.gradeLabel")}
+                  </span>
                   <select
                     value={grade}
                     onChange={(e) => setGrade(Number(e.target.value))}
@@ -269,14 +262,8 @@ export function QuickProfileCheckModal({
                       </option>
                     ))}
                   </select>
-                )}
-              </label>
-            </div>
-
-            {schoolManaged ? (
-              <p className="rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
-                {t("quickCheck.schoolLockedHint")}
-              </p>
+                </label>
+              </div>
             ) : null}
 
             <div className="space-y-2">
@@ -321,13 +308,25 @@ export function QuickProfileCheckModal({
                       type="button"
                       aria-pressed={active}
                       onClick={() => toggleCurriculum(code)}
-                      className={`flex ${targetSizeClass} items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm font-semibold transition-colors cursor-pointer ${
+                      className={`flex ${targetSizeClass} items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition-colors cursor-pointer ${
                         active
                           ? "border-emerald-300/70 bg-emerald-500/20 text-white"
                           : "border-indigo-400/25 bg-[#0B1026]/70 text-slate-200 hover:bg-[#1E2A55]"
                       }`}
                     >
-                      <span>{t(`quickCheck.curricula.${code}`)}</span>
+                      <span className="min-w-0">
+                        <span className="block">
+                          {t(`quickCheck.curricula.${code}`)}
+                          {user.activeCurricula?.includes(code) ? (
+                            <span className="ml-1.5 inline-block rounded-full bg-cyan-500/20 px-2 py-0.5 text-[11px] font-bold text-cyan-200">
+                              {t("quickCheck.chosenBadge")}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="block text-xs font-normal text-slate-300">
+                          {t(`quickCheck.curriculaInfo.${code}`)}
+                        </span>
+                      </span>
                       {active ? <Check className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" /> : null}
                     </button>
                   );

@@ -203,10 +203,15 @@ async function stillClock(page) {
     });
 }
 
+/** Children don't see question codes, so look for the text of the question. */
+function secondQuestion(page) {
+  return page.getByText(/^Raka (punya 9 bintang|has 9 stars)/);
+}
+
 async function answerFirst(page, value) {
   await answerBox(page).fill(value);
   await saveButton(page).click();
-  await page.getByText("visual-quiz-q2").waitFor({ state: "visible" });
+  await secondQuestion(page).waitFor({ state: "visible" });
   await page.waitForLoadState("networkidle");
 }
 
@@ -297,7 +302,7 @@ async function checkNavigation(page, shotInfo, at) {
   check((await answerBox(page).inputValue()) === "14", "the language switch lost the answer");
   api.failSaves = false;
   await saveButton(page).click();
-  await page.getByText("visual-quiz-q2").waitFor({ state: "visible" });
+  await secondQuestion(page).waitFor({ state: "visible" });
   await page.waitForLoadState("networkidle");
   check(savedValue() === "14", `the answer was not saved after the connection came back (server has "${savedValue()}")`);
   await stillClock(page);

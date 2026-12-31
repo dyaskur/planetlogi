@@ -15,26 +15,30 @@ const (
 
 // Principal is the authenticated identity stored inside JWT claims & request context.
 type Principal struct {
-	ID                    string     `json:"id"`
-	Role                  Role       `json:"role"`
-	DisplayName           string     `json:"displayName"`
-	Grade                 int        `json:"grade,omitempty"`
-	PreferredLocale       string     `json:"preferredLocale"`
-	Timezone              string     `json:"timezone"`
-	OTPEnabled            bool       `json:"otpEnabled,omitempty"`
-	AvatarItemID          string     `json:"avatarItemId,omitempty"`
-	TotalSP               int64      `json:"totalSp"`
-	AstroCoins            int64      `json:"astroCoins"`
-	PilotLevel            int        `json:"pilotLevel,omitempty"`
-	CurrentStreak         int        `json:"currentStreak"`
-	SchoolName            string     `json:"schoolName,omitempty"`
-	SchoolManaged         bool       `json:"schoolManaged,omitempty"`
-	ActiveCurricula       []string   `json:"activeCurricula,omitempty"`
-	ProfileCheckedAt      *time.Time `json:"profileCheckedAt,omitempty"`
-	OnboardingCompletedAt *time.Time `json:"onboardingCompletedAt,omitempty"`
-	SessionID             string     `json:"-"`
-	SessionLocked         bool       `json:"sessionLocked,omitempty"`
-	ReauthExpiresAt       *time.Time `json:"reauthExpiresAt,omitempty"`
+	ID              string `json:"id"`
+	Role            Role   `json:"role"`
+	DisplayName     string `json:"displayName"`
+	Grade           int    `json:"grade,omitempty"`
+	PreferredLocale string `json:"preferredLocale"`
+	Timezone        string `json:"timezone"`
+	OTPEnabled      bool   `json:"otpEnabled,omitempty"`
+	AvatarItemID    string `json:"avatarItemId,omitempty"`
+	TotalSP         int64  `json:"totalSp"`
+	AstroCoins      int64  `json:"astroCoins"`
+	PilotLevel      int    `json:"pilotLevel,omitempty"`
+	CurrentStreak   int    `json:"currentStreak"`
+	// HasActivity is true once the student has practiced anything, with or without Star Points.
+	HasActivity      bool       `json:"hasActivity,omitempty"`
+	SchoolName       string     `json:"schoolName,omitempty"`
+	SchoolManaged    bool       `json:"schoolManaged,omitempty"`
+	ActiveCurricula  []string   `json:"activeCurricula,omitempty"`
+	ProfileCheckedAt *time.Time `json:"profileCheckedAt,omitempty"`
+	// ProfileCheckLaterUntil is set only while the student's "later" still holds.
+	ProfileCheckLaterUntil *time.Time `json:"profileCheckLaterUntil,omitempty"`
+	OnboardingCompletedAt  *time.Time `json:"onboardingCompletedAt,omitempty"`
+	SessionID              string     `json:"-"`
+	SessionLocked          bool       `json:"sessionLocked,omitempty"`
+	ReauthExpiresAt        *time.Time `json:"reauthExpiresAt,omitempty"`
 }
 
 // CredentialRecord is returned by Store lookups during password verification.

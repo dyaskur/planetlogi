@@ -6,6 +6,7 @@ import { CalendarDays, Flame } from "lucide-react";
 import { formatNumber, type Locale } from "@planetlogi/i18n";
 import {
   CurrencyPill,
+  GalaxyButton,
   GalaxyCard,
   galaxyButtonClass,
   getPlanetForGrade,
@@ -19,9 +20,10 @@ import {
 import {
   QuickProfileCheckModal,
   isQuickCheckDismissed,
+  QUICK_CHECK_LATER_MS,
   markQuickCheckDismissed,
 } from "./QuickProfileCheckModal";
-import type { ProfileCheckResponse } from "@planetlogi/api-client";
+import type { Principal, ProfileCheckResponse } from "@planetlogi/api-client";
 import { WeeklyGoalCard } from "./WeeklyGoalCard";
 import { ACADEMY_ALL_CURRICULA } from "../academy/curriculumPreference";
 import { AcademyProgressPanel } from "../academy/AcademyProgressPanel";
@@ -31,23 +33,44 @@ type PillarKey = (typeof PILLARS)[number];
 
 // Fallback when localStorage throws (e.g., restricted/private mode) so returning to the dashboard does not re-open the tour in the same session.
 const sessionDismissedAccounts = new Set<string>();
-const sessionDismissedQuickCheckAccounts = new Set<string>();
+// Until when each account said "later" (ms), for the same reason.
+const sessionQuickCheckLater = new Map<string, number>();
+
+/** True until the date stored with the account or in this session has passed. */
+function saidLater(account: string, storedUntil: string | null | undefined): boolean {
+  const now = Date.now();
+  return (sessionQuickCheckLater.get(account) ?? 0) > now || Date.parse(storedUntil ?? "") > now;
+}
+
+/**
+ * Changes a few fields of the signed-in student. `setUser` is for signing in: a late answer that calls it
+ * during a logout would cancel that logout.
+ */
+function patchStudent(studentId: string | undefined, patch: Partial<Principal>) {
+  useAuthStore.setState((s) => (s.user && s.user.id === studentId ? { user: { ...s.user, ...patch } } : {}));
+}
 
 export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const { t } = useTranslation(["dashboard", "common", "training"]);
   const user = useAuthStore((s) => s.user);
-  const setUser = useAuthStore((s) => s.setUser);
   const account = useAccountScope();
   const [pillar, setPillar] = useState<PillarKey>("challenges");
   const [manualTourOpen, setManualTourOpen] = useState(false);
   const [dismissedAccounts, setDismissedAccounts] = useState<Record<string, boolean>>({});
-  const [dismissedQuickChecks, setDismissedQuickChecks] = useState<Record<string, boolean>>({});
+  // Which account pressed the card, so another account on this device doesn't get the window.
+  const [quickCheckRequestedBy, setQuickCheckRequestedBy] = useState<string | null>(null);
+  // The answer lives outside React; this renders the page again after one.
+  const [, setQuickCheckAnswered] = useState(0);
   const quickCheckDismissed =
-    sessionDismissedQuickCheckAccounts.has(account) ||
-    Boolean(dismissedQuickChecks[account]) ||
-    isQuickCheckDismissed(account);
-  const quickCheckOpen =
-    user?.role === "STUDENT" && !user.profileCheckedAt && !quickCheckDismissed;
+    saidLater(account, user?.profileCheckLaterUntil) || isQuickCheckDismissed(account);
+  const needsQuickCheck =
+    user?.role === "STUDENT" &&
+    !user.profileCheckedAt &&
+    !quickCheckDismissed;
+  // Only a new student is welcomed with a window. The others get a card on this page.
+  const isNewStudent =
+    !user?.hasActivity && (user?.totalSp ?? 0) === 0 && (user?.currentStreak ?? 0) === 0;
+  const quickCheckOpen = needsQuickCheck && (isNewStudent || quickCheckRequestedBy === account);
   const tourDismissed =
     sessionDismissedAccounts.has(account) ||
     Boolean(dismissedAccounts[account]) ||
@@ -55,8 +78,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const shouldAutoOpenTour =
     !quickCheckOpen &&
     user?.role === "STUDENT" &&
-    (user.totalSp ?? 0) === 0 &&
-    (user.currentStreak ?? 0) === 0 &&
+    isNewStudent &&
     !tourDismissed;
   const tourOpen = manualTourOpen || shouldAutoOpenTour;
 
@@ -68,30 +90,42 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   }, [account]);
 
   const handleDismissQuickCheck = useCallback(() => {
-    sessionDismissedQuickCheckAccounts.add(account);
-    setDismissedQuickChecks((prev) => ({ ...prev, [account]: true }));
+    sessionQuickCheckLater.set(account, Date.now() + QUICK_CHECK_LATER_MS);
+    setQuickCheckAnswered((n) => n + 1);
     markQuickCheckDismissed(account);
-  }, [account]);
+    setQuickCheckRequestedBy(null);
+    const studentId = user?.id;
+    apiClient
+      .postponeProfileCheck()
+      .then(({ profileCheckLaterUntil }) => {
+        // The account may already hold an earlier date, so this device follows the server.
+        sessionQuickCheckLater.set(account, Date.parse(profileCheckLaterUntil));
+        markQuickCheckDismissed(account, profileCheckLaterUntil);
+        patchStudent(studentId, { profileCheckLaterUntil });
+      })
+      .catch(() => {
+        // Offline: this device remembers it, other devices ask once more.
+      });
+  }, [account, user?.id]);
 
   const handleConfirmQuickCheck = useCallback(
-    (res: ProfileCheckResponse) => {
-      sessionDismissedQuickCheckAccounts.add(account);
-      setDismissedQuickChecks((prev) => ({ ...prev, [account]: true }));
+    (res: ProfileCheckResponse, sawTour: boolean) => {
+      // One tour is enough: don't open the longer one right after it.
+      if (sawTour) handleCloseTour();
+      sessionQuickCheckLater.set(account, Date.now() + QUICK_CHECK_LATER_MS);
+      setQuickCheckAnswered((n) => n + 1);
       markQuickCheckDismissed(account);
-      if (user) {
-        setUser({
-          ...user,
-          grade: res.grade,
-          schoolName: res.schoolName,
-          schoolManaged: res.schoolManaged,
-          preferredLocale: res.preferredLocale,
-          activeCurricula: res.activeCurricula,
-          profileCheckedAt: res.profileCheckedAt ?? new Date().toISOString(),
-          onboardingCompletedAt: res.onboardingCompletedAt ?? user.onboardingCompletedAt,
-        });
-      }
+      patchStudent(user?.id, {
+        grade: res.grade,
+        schoolName: res.schoolName,
+        schoolManaged: res.schoolManaged,
+        preferredLocale: res.preferredLocale,
+        activeCurricula: res.activeCurricula,
+        profileCheckedAt: res.profileCheckedAt ?? new Date().toISOString(),
+        ...(res.onboardingCompletedAt ? { onboardingCompletedAt: res.onboardingCompletedAt } : {}),
+      });
     },
-    [account, setUser, user]
+    [account, handleCloseTour, user?.id]
   );
   const tabRefs = useRef<Record<PillarKey, HTMLButtonElement | null>>({
     challenges: null,
@@ -176,7 +210,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
                 <Link
                   to="/$locale/exp-level"
                   params={{ locale }}
-                  className="rounded-full bg-indigo-500/30 px-2 py-0.5 text-indigo-100 hover:bg-indigo-500/50"
+                  className="inline-flex min-h-11 items-center rounded-full bg-indigo-500/30 px-3 text-indigo-100 hover:bg-indigo-500/50"
                 >
                   ⚡ {t("common:common.level", { level: user?.pilotLevel ?? 2 })}
                 </Link>
@@ -199,7 +233,9 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               ) : (
                 <CalendarDays className="h-4 w-4 text-slate-300" aria-hidden="true" />
               )}
-              <span>{t("dashboard:streakDays", { count: streakCount })}</span>
+              <span>
+                {t("dashboard:orbitStreak")}: {t("dashboard:streakDays", { count: streakCount })}
+              </span>
             </Link>
             <Link
               to="/$locale/report"
@@ -221,6 +257,24 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
 
       {/* Center 4-Pillar Hub */}
       <section className="lg:col-span-6 space-y-4">
+        {user && needsQuickCheck && !isNewStudent ? (
+          <GalaxyCard data-testid="quick-check-card" className="space-y-3">
+            <div>
+              <h2 className="text-base font-bold text-white">
+                {t("dashboard:quickCheck.returningTitle", { name })}
+              </h2>
+              <p className="text-sm text-slate-300">{t("dashboard:quickCheck.returningSubtitle")}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <GalaxyButton className="min-h-12" onClick={() => setQuickCheckRequestedBy(account)}>
+                {t("dashboard:quickCheck.cardAction")}
+              </GalaxyButton>
+              <GalaxyButton className="min-h-12" variant="secondary" onClick={() => { handleDismissQuickCheck(); tabRefs.current[pillar]?.focus(); }}>
+                {t("dashboard:quickCheck.dismiss")}
+              </GalaxyButton>
+            </div>
+          </GalaxyCard>
+        ) : null}
         <div
           role="tablist"
           aria-label={t("dashboard:pillarsLabel")}
@@ -373,6 +427,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
                 label={t("common:currencies.sp")}
               />
             </div>
+            <p className="text-[11px] text-slate-400">{t("dashboard:wallet.todaySpHint")}</p>
             <div className="flex items-center justify-between text-xs text-slate-300">
               <span>{t("dashboard:wallet.totalSp")}</span>
               <CurrencyPill
@@ -408,8 +463,10 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
           open={quickCheckOpen}
           locale={locale}
           user={user}
+          returning={!isNewStudent}
           onDismiss={handleDismissQuickCheck}
           onConfirmed={handleConfirmQuickCheck}
+          focusAfterClose={() => tabRefs.current[pillar]}
         />
       ) : null}
       <OnboardingTourModal open={tourOpen} onClose={handleCloseTour} />

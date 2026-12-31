@@ -83,6 +83,7 @@ func newIsolatedPGTestEnv(t *testing.T) *isolatedPGEnv {
 			avatar_item_id      TEXT NOT NULL DEFAULT 'astro_fox',
 			astro_buddy_config  JSONB NOT NULL DEFAULT '{}'::jsonb,
 			astro_buddy_name    TEXT NOT NULL DEFAULT 'Starry Pilot',
+			created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 		)`, quotedSchema),
 		fmt.Sprintf(`CREATE TABLE %s.student_wallets (
@@ -127,6 +128,16 @@ func newIsolatedPGTestEnv(t *testing.T) *isolatedPGEnv {
 			created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			UNIQUE (student_id, subject_id, local_date)
 		)`, quotedSchema, quotedSchema, quotedSchema),
+		fmt.Sprintf(`CREATE TABLE %s.student_weekly_progress (
+			student_id UUID NOT NULL REFERENCES %s.student_profiles(id) ON DELETE CASCADE,
+			local_date DATE NOT NULL,
+			PRIMARY KEY (student_id, local_date)
+		)`, quotedSchema, quotedSchema),
+		fmt.Sprintf(`CREATE TABLE %s.brain_galaxy_game_sessions (
+			id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			student_id UUID NOT NULL REFERENCES %s.student_profiles(id) ON DELETE CASCADE,
+			local_date DATE NOT NULL
+		)`, quotedSchema, quotedSchema),
 	}
 	for _, stmt := range ddl {
 		if _, err := adminPool.Exec(ctx, stmt); err != nil {
@@ -450,6 +461,13 @@ func TestDailyBadgesTiersAndRecoveryPersistAcrossRestartPG(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return fixedNow })
 
 	studentID := env.createStudent(t, 40)
+	// The student played for the first time in September.
+	if _, err := env.pool.Exec(ctx, `
+		INSERT INTO currency_transactions (student_id, subject_id, currency, delta, balance_after, source_type, source_id, idempotency_key, created_at)
+		VALUES ($1::uuid, $2::uuid, 'SP', 1, 1, 'TRAINING', 'first', 'first-activity', $3)
+	`, studentID, env.mathSubjectID, time.Date(2026, 9, 1, 3, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
 
 	// 1. Fresh student must see all 30 November days Locked (tier 0) — no simulation.
 	initial, err := svc.GetMonthlyBadges(ctx, studentID, "Asia/Jakarta", "2026-11", "en")
@@ -864,5 +882,117 @@ func TestSaveBuddyRejectsCorruptedShowcaseSharedStatePG(t *testing.T) {
 	}
 	if !strings.Contains(string(raw), `"corrupted"`) {
 		t.Fatalf("corrupted showcase payload was overwritten: %s", raw)
+	}
+}
+
+func TestDaysBeforeTheStudentStartedAreNotForSalePG(t *testing.T) {
+	env := newIsolatedPGTestEnv(t)
+	ctx := context.Background()
+	svc := NewServiceWithPG(env.pool, economy.NewPGLedger(env.pool))
+	svc.SetClockForTest(func() time.Time { return time.Date(2026, 12, 31, 3, 0, 0, 0, time.UTC) })
+
+	// Without activity the first day is the day the account was made: 23 December in Jakarta.
+	fresh := env.createStudent(t, 40)
+	if _, err := env.pool.Exec(ctx, `UPDATE student_profiles SET created_at = $2 WHERE id = $1::uuid`,
+		fresh, time.Date(2026, 12, 22, 18, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	// A child imported by a school can have an account long before the first activity.
+	active := env.createStudent(t, 40)
+	if _, err := env.pool.Exec(ctx, `UPDATE student_profiles SET created_at = $2 WHERE id = $1::uuid`,
+		active, time.Date(2026, 11, 1, 3, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.pool.Exec(ctx, `
+		INSERT INTO currency_transactions (student_id, subject_id, currency, delta, balance_after, source_type, source_id, idempotency_key, created_at)
+		VALUES ($1::uuid, $2::uuid, 'SP', 1, 1, 'TRAINING', 'first', 'first-activity-active', $3)
+	`, active, env.mathSubjectID, time.Date(2026, 12, 22, 18, 0, 0, 0, time.UTC)); err != nil {
+		t.Fatal(err)
+	}
+
+	students := map[string]string{"new account": fresh, "first activity": active}
+	// Activity without a reward leaves no transaction; the first transaction here is from the 28th.
+	for name, stmt := range map[string]string{
+		"practice without points": `INSERT INTO student_weekly_progress (student_id, local_date) VALUES ($1::uuid, '2026-12-23')`,
+		"brain galaxy game":       `INSERT INTO brain_galaxy_game_sessions (student_id, local_date) VALUES ($1::uuid, '2026-12-23')`,
+		"super nova with zero": `INSERT INTO phase2_state (student_id, module, payload)
+			VALUES ($1::uuid, 'supernova_progress_v1', '{"history":[{"recordedAt":""},{"recordedAt":"2026-02-31"},{"recordedAt":"0001-01-01T00:00:00Z"},{},{"score":0,"recordedAt":"2026-12-22T18:00:00Z"}]}')`,
+	} {
+		id := env.createStudent(t, 40)
+		students[name] = id
+		if _, err := env.pool.Exec(ctx, `UPDATE student_profiles SET created_at = '2026-11-01T03:00:00Z' WHERE id = $1::uuid`, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, stmt, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `
+			INSERT INTO currency_transactions (student_id, subject_id, currency, delta, balance_after, source_type, source_id, idempotency_key, created_at)
+			VALUES ($1::uuid, $2::uuid, 'SP', 1, 1, 'TRAINING', 'later', 'later-' || $1::text, '2026-12-28T03:00:00Z')
+		`, id, env.mathSubjectID); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for name, studentID := range students {
+		t.Run(name, func(t *testing.T) {
+			states := badgeStates(t, svc, studentID, "Asia/Jakarta", "2026-12")
+			for date, want := range map[string]string{
+				"2026-12-01": BadgeStateNotStarted, "2026-12-22": BadgeStateNotStarted,
+				"2026-12-23": BadgeStateRecoverable, "2026-12-31": BadgeStateToday,
+			} {
+				if states[date] != want {
+					t.Errorf("%s = %q, want %q", date, states[date], want)
+				}
+			}
+			if _, err := svc.RecoverMissedBadge(ctx, studentID, "Asia/Jakarta", "2026-12-22", "id"); !errors.Is(err, ErrBadgeBeforeStart) {
+				t.Errorf("recover the day before the start: err = %v, want ErrBadgeBeforeStart", err)
+			}
+			if ac := env.walletAC(t, studentID); ac != 40 {
+				t.Errorf("wallet = %d AC after the refusal, want 40", ac)
+			}
+			if _, err := svc.RecoverMissedBadge(ctx, studentID, "Asia/Jakarta", "2026-12-23", "id"); err != nil {
+				t.Errorf("recover the first day: %v", err)
+			}
+		})
+	}
+}
+
+func TestOneBadSuperNovaDateKeepsTheOthersPG(t *testing.T) {
+	env := newIsolatedPGTestEnv(t)
+	ctx := context.Background()
+	svc := NewServiceWithPG(env.pool, economy.NewPGLedger(env.pool))
+	svc.SetClockForTest(func() time.Time { return time.Date(2026, 12, 31, 3, 0, 0, 0, time.UTC) })
+	tierWith := func(history string) int {
+		t.Helper()
+		id := env.createStudent(t, 0)
+		if _, err := env.pool.Exec(ctx, `
+			INSERT INTO daily_orbit_sessions (student_id, subject_id, local_date, tier, questions_json, correct_count, completed_at)
+			VALUES ($1::uuid, $2::uuid, '2026-12-30', 'ELEMENTARY', '{"completedCount":10}', 5, NOW())
+		`, id, env.mathSubjectID); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `INSERT INTO phase2_state (student_id, module, payload) VALUES ($1::uuid, 'supernova_progress_v1', $2::jsonb)`, id, history); err != nil {
+			t.Fatal(err)
+		}
+		cards, err := svc.GetMonthlyBadges(ctx, id, "Asia/Jakarta", "2026-12", "id")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, c := range cards {
+			if c.Date == "2026-12-30" {
+				return c.Tier
+			}
+		}
+		t.Fatal("no card for 30 December")
+		return 0
+	}
+	const played = `{"score":0,"recordedAt":"2026-12-30T05:00:00Z"}`
+	without, with := tierWith(`{"history":[]}`), tierWith(`{"history":[`+played+`]}`)
+	if with <= without {
+		t.Fatalf("a Super Nova game doesn't raise the tier: %d to %d", without, with)
+	}
+	if got := tierWith(`{"history":[{"recordedAt":"broken"},` + played + `]}`); got != with {
+		t.Errorf("tier beside a broken entry = %d, want %d", got, with)
 	}
 }

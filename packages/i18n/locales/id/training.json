@@ -17,11 +17,11 @@
     "stale": "Soal ini sudah diperbarui di tab lain, jadi kita lanjut ke soal berikutnya.",
     "previous": "Sebelumnya",
     "next": "Berikutnya",
-    "lesson": "Pelajaran Space Academy",
+    "lesson": "Pelajaran Akademi Antariksa",
     "training": "Galaxy Training",
     "daily-orbit": "Orbit Harian",
     "assignments": "Tugas",
-    "academy": "Space Academy"
+    "academy": "Akademi Antariksa"
   },
   "title": "Latihan Galaksi",
   "hotsWheelAria": "Roda 4 Kuadran HOTS",
@@ -193,5 +193,7 @@
     "result": "Hasil cek mandiri: {{correct}} dari {{answered}} benar"
   },
   "continuePractice": "Lanjutkan: {{skill}}, soal {{step}}",
-  "continueAction": "Lanjutkan"
+  "continueAction": "Lanjutkan",
+  "emptyDifficulty": "Belum ada materi untuk level \"{{level}}\" di sini. Coba level lain.",
+  "showAllLevels": "Tampilkan semua level"
 }

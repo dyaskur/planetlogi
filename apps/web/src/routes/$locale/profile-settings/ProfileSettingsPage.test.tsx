@@ -143,8 +143,8 @@ it.each(["en", "id"] as const)("shows localized disabled reminder and window in 
   vi.spyOn(apiClient, "getStreakStatus").mockResolvedValue({ reminderEnabled: false } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>);
   const container = await renderPage(false, locale);
   await vi.waitFor(() => expect(container.textContent).toContain(resources[locale].portals.profile.reminderOff));
-  expect(container.textContent).toContain(resources[locale].portals.profile.brainWindowLabel);
-  expect(container.textContent).toContain("08:00 – 20:00");
+  expect(container.textContent).toContain(resources[locale].portals.profile.brainOpenLabel);
+  expect(container.textContent).toContain(locale === "id" ? "08.00 – 20.00" : "08:00 – 20:00");
   expect(container.querySelector("input, select")).toBeNull();
 });
 
@@ -177,4 +177,24 @@ it("refreshes a cached reminder when the student returns to their profile", asyn
   const second = await renderPage(false, "en", client);
   await vi.waitFor(() => expect(second.textContent).toContain("19:00"));
   expect(request).toHaveBeenCalledTimes(2);
+});
+
+it.each([
+  ["en", "Brain Galaxy opening hours: 08:00 – 18:00 (limited by the school)"],
+  ["id", "Jam buka Galaksi Otak: 08.00 – 18.00 (dibatasi oleh sekolah)"],
+] as const)("shows the hours that really apply in %s", async (locale, text) => {
+  type User = NonNullable<ReturnType<typeof useAuthStore.getState>["user"]>;
+  useAuthStore.getState().setUser({ id: "student-1", role: "STUDENT" } as User);
+  vi.spyOn(apiClient, "getProfileBundle").mockResolvedValue({
+    ...BUNDLE,
+    settings: {
+      ...BUNDLE.settings,
+      brainGalaxyOpenStart: "08:00",
+      brainGalaxyOpenEnd: "18:00",
+      brainGalaxyLimitedBySchool: true,
+    },
+  });
+  vi.spyOn(apiClient, "getStreakStatus").mockResolvedValue({ reminderEnabled: false } as Awaited<ReturnType<typeof apiClient.getStreakStatus>>);
+  const container = await renderPage(false, locale);
+  await vi.waitFor(() => expect(container.textContent).toContain(text));
 });

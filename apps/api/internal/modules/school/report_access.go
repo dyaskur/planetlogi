@@ -21,7 +21,8 @@ type ClassStudentReportSource struct {
 	MasteryCount     int
 	CompetentCount   int
 	BeginningCount   int
-	AvgMasteryPct    int
+	// AvgMasteryPct is the share of correct answers, as on the student's own report card.
+	AvgMasteryPct int
 }
 
 // ClassReportSource is the authorized, PII-minimized snapshot for a single
@@ -195,7 +196,7 @@ func (s *Service) authorizedClassReportPG(ctx context.Context, actorID, role, cl
 		       COUNT(tss.skill_code) FILTER (WHERE tss.recent_window_count > 0 AND tss.proficiency_tier = 'MASTERY')::int,
 		       COUNT(tss.skill_code) FILTER (WHERE tss.recent_window_count > 0 AND tss.proficiency_tier = 'COMPETENT')::int,
 		       COUNT(tss.skill_code) FILTER (WHERE tss.recent_window_count > 0 AND tss.proficiency_tier = 'BEGINNING')::int,
-		       COALESCE(ROUND(AVG(tss.proficiency_pct) FILTER (WHERE tss.recent_window_count > 0))::int, 0)
+		       COALESCE(ROUND(100.0 * SUM(tss.recent_correct_count) / NULLIF(SUM(tss.recent_window_count), 0))::int, 0)
 		FROM student_profiles sp
 		LEFT JOIN student_wallets w ON w.student_id = sp.id
 		LEFT JOIN subjects subj ON subj.code = 'math'

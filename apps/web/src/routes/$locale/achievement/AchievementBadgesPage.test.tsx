@@ -61,6 +61,7 @@ const RECOVERABLE = "2026-12-25";
 const EXPIRED = "2026-10-31";
 const TODAY = "2026-12-28";
 const UPCOMING = "2026-12-29";
+const NOT_STARTED = "2026-12-01";
 
 const cards = [
   cardFor(EARNED, "EARNED", 2),
@@ -68,6 +69,7 @@ const cards = [
   cardFor(EXPIRED, "EXPIRED"),
   cardFor(TODAY, "TODAY"),
   cardFor(UPCOMING, "UPCOMING"),
+  cardFor(NOT_STARTED, "NOT_STARTED"),
 ];
 
 const mounted: Array<{ unmount: () => void }> = [];
@@ -184,6 +186,17 @@ describe.each(["en", "id"] as const)("AchievementBadgesPage day states (%s)", (l
     const { tile, dialog } = await mountPage(locale);
     const card = tile(UPCOMING);
     expect(card.textContent).toContain(locale === "id" ? "Segera hadir" : "Coming soon");
+    expect(card.textContent).not.toContain(missed);
+    expect(card.textContent).not.toMatch(/\d+ AC/);
+    expect(card.getAttribute("role")).toBeNull();
+    await press(card);
+    expect(dialog()).toBeNull();
+  });
+
+  it("shows a day before the first one as neutral, without a price or a press", async () => {
+    const { tile, dialog } = await mountPage(locale);
+    const card = tile(NOT_STARTED);
+    expect(card.textContent).toContain(locale === "id" ? "Sebelum kamu bergabung" : "Before you joined");
     expect(card.textContent).not.toContain(missed);
     expect(card.textContent).not.toMatch(/\d+ AC/);
     expect(card.getAttribute("role")).toBeNull();

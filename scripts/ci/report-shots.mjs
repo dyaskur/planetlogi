@@ -49,7 +49,7 @@ function makeSkills(locale) {
     };
   };
   return [
-    skill(2, "num-ordinal-position", "g1-numbers-10", text.numbers, [2, 4]),
+    skill(2, "num-ordinal-position", "g1-numbers-10", text.numbers, [2, 5]),
     skill(3, "num-bonds-10", "g1-numbers-10", text.numbers, [0, 0]),
     skill(0, "num-add-within-20", "g1-add-sub", text.addSub, [12, 14]),
     skill(1, "num-sub-within-20", "g1-add-sub", text.addSub, [0, 10], 0),
@@ -91,11 +91,19 @@ function makeCard(locale, skills) {
     incompleteCount: 4,
     totalSkills: 6,
     attemptedSkills: 4,
-    overallProficiencyPct: 34,
+    // Four of the five skills needed for a total, so the card says what is missing.
+    overallProficiencyPct: 31,
+    overallCorrectPct: 0,
+    hasOverall: false,
+    answeredQuestions: skills.reduce((sum, sk) => sum + sk.attemptsCount, 0),
+    correctAnswers: skills.reduce((sum, sk) => sum + sk.correctCount, 0),
+    skillsUntilOverall: 1,
+    answersUntilOverall: 0,
     weeklyConsistency: { windowDays: 7, activeDays: 0, orbitCompletedDays: 0, frozenDays: 0, hasRecordedHistory: false, days: [] },
     streak: { currentStreak: 0, longestStreak: 0, cryoShields: 0, maxCryoShields: 3, todayCorrectCount: 0, dailyMilestoneTarget: 5, hasRecord: false },
     strengths: [byCode("num-add-within-20")],
-    focusAreas: advice.map(byCode),
+    // Skills with fewer than 5 answers are early data, not a focus area.
+    focusAreas: advice.map(byCode).filter((sk) => sk.attemptsCount >= 5),
     recommendedLessons: [...advice, "num-bonds-10", "measure-clock-oclock-half"].map(lesson),
     skills,
   };

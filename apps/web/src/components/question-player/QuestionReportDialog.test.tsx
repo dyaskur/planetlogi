@@ -43,6 +43,35 @@ const question: RenderedQuestion = {
   hints: [],
 };
 
+it("shows the question code only in the report window", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const i18n = createInstance();
+  await i18n.use(initReactI18next).init({
+    lng: "id",
+    resources: resources as unknown as Record<string, Record<string, Record<string, unknown>>>,
+    ns: ["player"],
+    interpolation: { escapeValue: false },
+  });
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  const root = createRoot(container);
+  await act(async () =>
+    root.render(
+      <I18nextProvider i18n={i18n}>
+        <QuestionPlayer mode="GALAXY_TRAINING" question={question} locale="id" onSubmit={vi.fn()} />
+      </I18nextProvider>
+    )
+  );
+  expect(container.textContent).not.toContain(question.id);
+  const report = Array.from(container.querySelectorAll("button")).find((b) =>
+    [b.textContent, b.getAttribute("aria-label"), b.title].some((s) => s?.includes(resources.id.player.reportQuestion))
+  );
+  await act(async () => report!.click());
+  expect(container.querySelector('[role="dialog"]')?.textContent).toContain(question.id);
+  await act(async () => root.unmount());
+  container.remove();
+});
+
 describe("question report", () => {
   let container: HTMLDivElement;
   let root: Root;

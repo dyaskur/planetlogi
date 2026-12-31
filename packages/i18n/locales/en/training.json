@@ -193,5 +193,7 @@
     "result": "Independent check result: {{correct}} of {{answered}} correct"
   },
   "continuePractice": "Continue: {{skill}}, question {{step}}",
-  "continueAction": "Continue"
+  "continueAction": "Continue",
+  "emptyDifficulty": "There are no skills at the \"{{level}}\" level here. Try another level.",
+  "showAllLevels": "Show all levels"
 }

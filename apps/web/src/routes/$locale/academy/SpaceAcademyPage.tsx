@@ -807,13 +807,13 @@ function SpaceAcademyLessonView({
             >
               {t("academy:stages.doLearn")}
             </h2>
-            <div className="flex gap-1.5">
+            <div className="flex flex-wrap gap-1.5">
               {lesson.doAndLearn.map((item) => (
                 <button
                   key={item.index}
                   type="button"
                   onClick={() => setSelectedQIdx(item.index)}
-                  className={`min-h-11 min-w-11 rounded-xl border text-xs font-bold cursor-pointer ${
+                  className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
                     item.index === activeQ.index
                       ? "border-[#22D3EE] bg-[#6366F1] text-white"
                       : item.solved
@@ -823,7 +823,7 @@ function SpaceAcademyLessonView({
                           : "border-indigo-400/25 bg-[#1E2A55] text-slate-200"
                   }`}
                 >
-                  Q{item.index}
+                  {t("academy:questionTab", { index: item.index })}
                 </button>
               ))}
             </div>

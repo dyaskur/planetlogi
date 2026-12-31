@@ -731,15 +731,18 @@ func grade4ExpandedTemplates() []TemplateMeta {
 					cols    []LocaleText
 					unit    LocaleText
 					stemTpl LocaleText
+					// Full row names for the sentence, when the table shows short ones.
+					stemRows []LocaleText
 				}
 				themes := []tableTheme{
 					{
-						title:   LocaleText{EN: "Station Crystal Log", ID: "Catatan Kristal Stasiun"},
-						rowHdr:  LocaleText{EN: "Day", ID: "Hari"},
-						rows:    []LocaleText{{EN: "Mon", ID: "Sen"}, {EN: "Tue", ID: "Sel"}, {EN: "Wed", ID: "Rab"}, {EN: "Thu", ID: "Kam"}},
-						cols:    []LocaleText{{EN: "Alpha", ID: "Alfa"}, {EN: "Beta", ID: "Beta"}, {EN: "Gamma", ID: "Gamma"}},
-						unit:    LocaleText{EN: "crystals", ID: "kristal"},
-						stemTpl: LocaleText{EN: "According to the table, how many crystals were logged by Team %s on %s?", ID: "Berdasarkan tabel, berapa kristal yang dicatat Tim %s pada hari %s?"},
+						title:    LocaleText{EN: "Station Crystal Log", ID: "Catatan Kristal Stasiun"},
+						rowHdr:   LocaleText{EN: "Day", ID: "Hari"},
+						rows:     []LocaleText{{EN: "Mon", ID: "Sen"}, {EN: "Tue", ID: "Sel"}, {EN: "Wed", ID: "Rab"}, {EN: "Thu", ID: "Kam"}},
+						cols:     []LocaleText{{EN: "Alpha", ID: "Alfa"}, {EN: "Beta", ID: "Beta"}, {EN: "Gamma", ID: "Gamma"}},
+						unit:     LocaleText{EN: "crystals", ID: "kristal"},
+						stemTpl:  LocaleText{EN: "According to the table, how many crystals were logged by Team %s on %s?", ID: "Berdasarkan tabel, berapa kristal yang dicatat Tim %s pada hari %s?"},
+						stemRows: []LocaleText{{EN: "Monday", ID: "Senin"}, {EN: "Tuesday", ID: "Selasa"}, {EN: "Wednesday", ID: "Rabu"}, {EN: "Thursday", ID: "Kamis"}},
 					},
 					{
 						title:   LocaleText{EN: "Solar Panel Output (kWh)", ID: "Output Panel Surya (kWh)"},
@@ -788,11 +791,15 @@ func grade4ExpandedTemplates() []TemplateMeta {
 				ans := values[targetR][targetC]
 				rowName := th.rows[targetR].For(locale)
 				colName := th.cols[targetC].For(locale)
+				stemRow := rowName
+				if th.stemRows != nil {
+					stemRow = th.stemRows[targetR].For(locale)
+				}
 				var stem string
 				if themeIdx == 1 {
-					stem = fmt.Sprintf(th.stemTpl.For(locale), rowName, colName)
+					stem = fmt.Sprintf(th.stemTpl.For(locale), stemRow, colName)
 				} else {
-					stem = fmt.Sprintf(th.stemTpl.For(locale), colName, rowName)
+					stem = fmt.Sprintf(th.stemTpl.For(locale), colName, stemRow)
 				}
 				diag := &DiagramSpec{
 					Type: "data_table",

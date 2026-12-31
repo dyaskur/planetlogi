@@ -488,7 +488,7 @@ func (s *Service) GetEventsHub(tz, locale string) EventsHub {
 
 	notice := mathengine.LocaleText{
 		EN: "Open every Sunday 06:00–22:00 local time.",
-		ID: "Buka setiap Minggu 06:00–22:00 waktu lokal.",
+		ID: "Buka setiap Minggu 06.00–22.00 waktu lokal.",
 	}.For(locale)
 	entries := append(sampleCreatorEntries(locale, now), s.creatorList...)
 	return EventsHub{

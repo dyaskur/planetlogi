@@ -4,11 +4,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, Download, Printer } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
-import { formatShortDate, type Locale } from "@planetlogi/i18n";
+import { formatDayMonth, formatShortDate, type Locale } from "@planetlogi/i18n";
 import { buildCurrentStudentUrl } from "../../../config/portalUrls";
 import { apiClient, useAccountScope, useAuthStore } from "../../../store/authStore";
 import { triggerCsvDownload } from "./downloadCsv";
 import { bestScoreText } from "./bestScore";
+import { EARLY_DATA_ANSWERS, skillStatusKey } from "./skillStatus";
 
 export interface StudentReportPrintSearch {
   curriculum?: string;
@@ -229,13 +230,52 @@ export function StudentReportCardPrintPage({
                   {t("reports:studentCard.title")}
                 </h1>
               </div>
-              <div className="rounded-lg border-2 border-slate-900 px-4 py-2 text-center">
-                <p className="text-[11px] font-bold uppercase text-slate-700">
-                  {t("reports:studentCard.overallProficiency")}
-                </p>
-                <p className="text-2xl font-extrabold planetlogi-tabular">
-                  {card.attemptedSkills > 0 ? `${card.overallProficiencyPct}%` : "—"}
-                </p>
+              <div className="flex flex-wrap gap-2">
+                <div className="rounded-lg border-2 border-slate-900 px-4 py-2 text-center">
+                  <p className="text-[11px] font-bold uppercase text-slate-700">
+                    {t("reports:studentCard.attemptedSkills")}
+                  </p>
+                  <p className="text-2xl font-extrabold planetlogi-tabular">
+                    {t("reports:studentCard.practicedValue", {
+                      attempted: card.attemptedSkills,
+                      total: card.totalSkills,
+                    })}
+                  </p>
+                </div>
+                <div
+                  data-testid="practiced-correct"
+                  className="max-w-60 rounded-lg border-2 border-slate-900 px-4 py-2 text-center"
+                >
+                  <p className="text-[11px] font-bold uppercase text-slate-700">
+                    {t("reports:studentCard.practicedCorrect")}
+                  </p>
+                  {card.hasOverall ? (
+                    <>
+                      <p className="text-2xl font-extrabold planetlogi-tabular">
+                        {card.overallCorrectPct}%
+                      </p>
+                      <p className="text-[11px] text-slate-700 planetlogi-tabular">
+                        {t("reports:studentCard.practicedCorrectDetail", {
+                          correct: card.correctAnswers,
+                          answered: card.answeredQuestions,
+                        })}
+                      </p>
+                    </>
+                  ) : card.hasOverall === undefined ? (
+                    // An API from before #304 doesn't say how much was answered.
+                    <p className="text-2xl font-extrabold">–</p>
+                  ) : (
+                    <p className="text-xs font-semibold text-slate-800">
+                      {t("reports:studentCard.notEnoughData")}{" "}
+                      {card.skillsUntilOverall
+                        ? `${t("reports:studentCard.needSkills", { count: card.skillsUntilOverall })} `
+                        : null}
+                      {card.answersUntilOverall
+                        ? `${t("reports:studentCard.needAnswers", { count: card.answersUntilOverall })} ${t("reports:studentCard.latestAnswersNote")}`
+                        : null}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -287,7 +327,7 @@ export function StudentReportCardPrintPage({
             <h2 className="text-base font-extrabold text-slate-950">
               {t("reports:studentCard.summaryTitle")}
             </h2>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               <div className="rounded-lg border border-emerald-700/40 bg-emerald-50/70 p-3 text-center">
                 <p className="text-2xl font-extrabold text-emerald-900 planetlogi-tabular">
                   {card.masteryCount}
@@ -308,9 +348,15 @@ export function StudentReportCardPrintPage({
               </div>
               <div className="rounded-lg border border-slate-400 bg-slate-50 p-3 text-center">
                 <p className="text-2xl font-extrabold text-slate-800 planetlogi-tabular">
-                  {card.incompleteCount}
+                  {Math.max(0, card.incompleteCount - (card.totalSkills - card.attemptedSkills))}
                 </p>
                 <p className="text-xs font-bold text-slate-800">{t("common:proficiency.incomplete")}</p>
+              </div>
+              <div className="col-span-2 rounded-lg border border-dashed border-slate-400 p-3 text-center sm:col-span-1">
+                <p className="text-2xl font-extrabold text-slate-700 planetlogi-tabular">
+                  {card.totalSkills - card.attemptedSkills}
+                </p>
+                <p className="text-xs font-bold text-slate-700">{t("reports:studentCard.notPracticed")}</p>
               </div>
             </div>
             <p className="text-xs text-slate-700">
@@ -376,7 +422,7 @@ export function StudentReportCardPrintPage({
                           key={d.date}
                           className={`rounded border px-1 py-1.5 text-center text-[10px] leading-tight ${cls}`}
                         >
-                          <div className="font-bold planetlogi-tabular">{d.date.slice(5)}</div>
+                          <div className="font-bold planetlogi-tabular">{formatDayMonth(d.date, locale)}</div>
                           <div>{t(`reports:studentCard.dayStatus.${d.status}`)}</div>
                         </div>
                       );
@@ -566,11 +612,11 @@ export function StudentReportCardPrintPage({
                               sk.proficiencyTier
                             )}`}
                           >
-                            {t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
+                            {t(skillStatusKey(sk))}
                           </span>
                         </td>
                         <td className="py-2 pr-2 text-right font-bold planetlogi-tabular">
-                          {sk.proficiencyPct}%
+                          {sk.attemptsCount > 0 ? `${sk.proficiencyPct}%` : "–"}
                         </td>
                         <td className="py-2 pr-2 text-right planetlogi-tabular">
                           {sk.attemptsCount}
@@ -582,6 +628,9 @@ export function StudentReportCardPrintPage({
                     ))}
                   </tbody>
                 </table>
+                {card.skills.some((sk) => sk.attemptsCount > 0 && sk.attemptsCount < EARLY_DATA_ANSWERS) ? (
+                  <p className="mt-2 text-[11px] text-slate-600">{t("reports:studentCard.earlyDataNote")}</p>
+                ) : null}
               </div>
             )}
           </section>

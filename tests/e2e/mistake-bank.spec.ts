@@ -43,7 +43,7 @@ for (const locale of ["en", "id"] as const) {
       await page.goto(`/${locale}/training`);
       const button = (name: string) => page.getByRole("button", { name, exact: true });
       await button(title).click();
-      const lesson = page.getByRole("link", { name: en ? "Space Academy lesson" : "Pelajaran Space Academy" });
+      const lesson = page.getByRole("link", { name: en ? "Space Academy lesson" : "Pelajaran Akademi Antariksa" });
       const href = new URL((await lesson.getAttribute("href"))!, page.url());
       expect(href.pathname).toBe(`/${locale}/academy`);
       expect(Object.fromEntries(href.searchParams)).toMatchObject({

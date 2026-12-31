@@ -1620,6 +1620,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profile/check/later": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Postpone the student's profile check on every device */
+        post: operations["profile-check-later"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profile/children": {
         parameters: {
             query?: never;
@@ -3581,7 +3598,7 @@ export interface components {
              * @description What the card offers on the student's local calendar; only RECOVERABLE days are accepted by the recovery endpoint
              * @enum {string}
              */
-            state: "EARNED" | "RECOVERABLE" | "EXPIRED" | "TODAY" | "UPCOMING";
+            state: "EARNED" | "RECOVERABLE" | "EXPIRED" | "TODAY" | "UPCOMING" | "NOT_STARTED";
             /** Format: int64 */
             tier: number;
             tierCode: string;
@@ -3865,8 +3882,12 @@ export interface components {
         };
         FamilySettings: {
             billingEnabled: boolean;
+            brainGalaxyAlwaysClosed: boolean;
             /** Format: int64 */
             brainGalaxyDailyCapMin: number;
+            brainGalaxyLimitedBySchool: boolean;
+            brainGalaxyOpenEnd: string;
+            brainGalaxyOpenStart: string;
             brainGalaxyWindowEnd: string;
             brainGalaxyWindowStart: string;
             dailyOrbitCurricula: string[] | null;
@@ -4129,6 +4150,10 @@ export interface components {
             isLockedByTimer: boolean;
             isOpen: boolean;
             localDate: string;
+            /** Format: date-time */
+            nextOpenAt?: string;
+            /** @description Local date of nextOpenAt in the student's timezone */
+            nextOpenDate?: string;
             /** Format: int64 */
             remainingSec: number;
             /** Format: int64 */
@@ -4740,6 +4765,7 @@ export interface components {
             displayName: string;
             /** Format: int64 */
             grade?: number;
+            hasActivity?: boolean;
             id: string;
             /** Format: date-time */
             onboardingCompletedAt?: string;
@@ -4747,6 +4773,8 @@ export interface components {
             /** Format: int64 */
             pilotLevel?: number;
             preferredLocale: string;
+            /** Format: date-time */
+            profileCheckLaterUntil?: string;
             /** Format: date-time */
             profileCheckedAt?: string;
             /** Format: date-time */
@@ -4886,6 +4914,16 @@ export interface components {
             /** @enum {string} */
             preferredLocale?: "en" | "id";
             schoolName?: string;
+        };
+        ProfileCheckLaterResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ProfileCheckLaterResponse.json
+             */
+            readonly $schema?: string;
+            /** Format: date-time */
+            profileCheckLaterUntil: string;
         };
         ProfileCheckResponse: {
             /**
@@ -5485,17 +5523,28 @@ export interface components {
              * @example https://example.com/schemas/StudentReportCard.json
              */
             readonly $schema?: string;
+            /**
+             * Format: int64
+             * @description Latest answers counted over all practiced skills
+             */
+            answeredQuestions: number;
+            /** Format: int64 */
+            answersUntilOverall: number;
             /** Format: int64 */
             attemptedSkills: number;
             /** Format: int64 */
             beginningCount: number;
             /** Format: int64 */
             competentCount: number;
+            /** Format: int64 */
+            correctAnswers: number;
             curriculum: string;
             focusAreas: components["schemas"]["SkillView"][] | null;
             generatedAt: string;
             /** Format: int64 */
             grade: number;
+            /** @description False until there is enough practice for one overall figure */
+            hasOverall: boolean;
             /** Format: int64 */
             incompleteCount: number;
             localDate: string;
@@ -5503,10 +5552,17 @@ export interface components {
             /** Format: int64 */
             masteryCount: number;
             /** Format: int64 */
+            overallCorrectPct: number;
+            /**
+             * Format: int64
+             * @description Deprecated: average over practiced skills. Use overallCorrectPct
+             */
             overallProficiencyPct: number;
             recommendedLessons: components["schemas"]["RecommendedLesson"][] | null;
             schoolName?: string;
             skills: components["schemas"]["SkillView"][] | null;
+            /** Format: int64 */
+            skillsUntilOverall: number;
             streak: components["schemas"]["StreakSnapshot"];
             strengths: components["schemas"]["SkillView"][] | null;
             studentName: string;
@@ -10852,6 +10908,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileCheckResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-check-later": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileCheckLaterResponse"];
                 };
             };
             /** @description Error */

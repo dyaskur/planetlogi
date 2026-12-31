@@ -1171,7 +1171,10 @@ func grade1ExpandedTemplates() []TemplateMeta {
 					nil,
 					[]SolutionStep{
 						{Text: LocaleText{EN: fmt.Sprintf("The whole is %d and one part is %d.", whole, known), ID: fmt.Sprintf("Keseluruhannya %d dan satu bagiannya %d.", whole, known)}.For(locale)},
-						{Text: fmt.Sprintf("%d + %d = %d and %d − %d = %d", known, missing, whole, whole, known, missing)},
+						{Text: LocaleText{
+							EN: fmt.Sprintf("%d + %d = %d and %d − %d = %d", known, missing, whole, whole, known, missing),
+							ID: fmt.Sprintf("%d + %d = %d dan %d − %d = %d", known, missing, whole, whole, known, missing),
+						}.For(locale)},
 					}), StagedHintSpec{Kind: "missing_addend", A: known, Target: whole})
 			},
 		},

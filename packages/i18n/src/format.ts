@@ -53,6 +53,32 @@ export function formatShortDate(value: string | Date, locale: Locale): string {
   }).format(date);
 }
 
+/** Formats a "HH:MM" clock time: "08:00" (en) or "08.00" (id). */
+export function formatClockTime(value: string, locale: Locale): string {
+  return locale === "id" ? value.replace(":", ".") : value;
+}
+
+/** Formats an ISO date ("YYYY-MM-DD") without the year, such as "Dec 25" (en) or "25 Des" (id). */
+export function formatDayMonth(value: string, locale: Locale): string {
+  const date = new Date(`${value.trim()}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(INTL_LOCALE_MAP[locale], {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  }).format(date);
+}
+
+/**
+ * Formats two ISO dates as one range. The year is written once when both dates share it:
+ * "21 Des – 27 Des 2026", but "28 Des 2026 – 3 Jan 2027".
+ */
+export function formatDateRange(start: string, end: string, locale: Locale): string {
+  const sameYear = start.slice(0, 4) === end.slice(0, 4);
+  const first = sameYear ? formatDayMonth(start, locale) : formatShortDate(start, locale);
+  return `${first} – ${formatShortDate(end, locale)}`;
+}
+
 /**
  * Formats a "YYYY-MM" month key as a localized month and year label
  * such as "December 2026" (en) or "Desember 2026" (id).

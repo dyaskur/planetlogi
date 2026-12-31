@@ -181,6 +181,9 @@ export function QuestionReportDialog({ question, mode, open, onClose }: Question
                 {t("feedbackModal.privacy")}
               </p>
             </div>
+            <p className="break-all text-xs text-slate-300">
+              {t("feedbackModal.codeLabel")}: <span className="font-mono">{question.id}</span>
+            </p>
             {error ? (
               <p
                 role="alert"

@@ -26,6 +26,7 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/streak"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/training"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
 
 var (
@@ -88,9 +89,14 @@ type FamilySettings struct {
 	BrainGalaxyDailyCapMin int      `json:"brainGalaxyDailyCapMin"`
 	BrainGalaxyWindowStart string   `json:"brainGalaxyWindowStart"`
 	BrainGalaxyWindowEnd   string   `json:"brainGalaxyWindowEnd"`
-	SubscriptionPlanName   string   `json:"subscriptionPlanName"`
-	SubscriptionValidUntil string   `json:"subscriptionValidUntil"`
-	BillingEnabled         bool     `json:"billingEnabled"`
+	// The hours that really apply: the parent's hours within the school or default hours.
+	BrainGalaxyOpenStart       string `json:"brainGalaxyOpenStart"`
+	BrainGalaxyOpenEnd         string `json:"brainGalaxyOpenEnd"`
+	BrainGalaxyLimitedBySchool bool   `json:"brainGalaxyLimitedBySchool"`
+	BrainGalaxyAlwaysClosed    bool   `json:"brainGalaxyAlwaysClosed"`
+	SubscriptionPlanName       string `json:"subscriptionPlanName"`
+	SubscriptionValidUntil     string `json:"subscriptionValidUntil"`
+	BillingEnabled             bool   `json:"billingEnabled"`
 }
 
 type ProfileBundle struct {
@@ -310,12 +316,34 @@ func (s *Service) loadBundlePG(ctx context.Context, childID string) (ProfileBund
 	b.Settings.BrainGalaxyDailyCapMin = capSec / 60
 	b.Settings.BrainGalaxyWindowStart = clockMinutes(winStart)
 	b.Settings.BrainGalaxyWindowEnd = clockMinutes(winEnd)
+	b.applyBrainGalaxyHours()
 	b.Settings.OTPEnabled = otp
 	b.Settings.SubscriptionPlanName = "PlanetLogi Galaxy All-Access"
 	b.Settings.SubscriptionValidUntil = "Open Beta"
 	b.Settings.BillingEnabled = s.billingFlag
 	_ = parentID
 	return b, nil
+}
+
+func parseClock(raw string) (int, bool) {
+	t, err := time.Parse("15:04", clockMinutes(raw))
+	if err != nil {
+		return 0, false
+	}
+	return t.Hour()*60 + t.Minute(), true
+}
+
+// applyBrainGalaxyHours fills in the hours the game really uses, so the profile
+// never shows other hours than Brain Galaxy itself.
+func (b *ProfileBundle) applyBrainGalaxyHours() {
+	start, okStart := parseClock(b.Settings.BrainGalaxyWindowStart)
+	end, okEnd := parseClock(b.Settings.BrainGalaxyWindowEnd)
+	school := b.Child.SchoolManaged || b.Child.SchoolID != "" || b.Child.ClassroomID != ""
+	h := timewindow.EffectiveBrainGalaxyHours(school, okStart && okEnd, start, end)
+	b.Settings.BrainGalaxyOpenStart = fmt.Sprintf("%02d:%02d", h.StartMinutes/60, h.StartMinutes%60)
+	b.Settings.BrainGalaxyOpenEnd = fmt.Sprintf("%02d:%02d", h.EndMinutes/60, h.EndMinutes%60)
+	b.Settings.BrainGalaxyLimitedBySchool = h.LimitedBySchool
+	b.Settings.BrainGalaxyAlwaysClosed = h.IsEmpty()
 }
 
 func (s *Service) getOrCreateLocked(studentID string) *ProfileBundle {
@@ -352,6 +380,7 @@ func (s *Service) getOrCreateLocked(studentID string) *ProfileBundle {
 		}
 		s.profiles[studentID] = b
 	}
+	b.applyBrainGalaxyHours()
 	return b
 }
 
@@ -600,6 +629,7 @@ func (s *Service) UpdateSettings(ctx context.Context, actor auth.Principal, in U
 	if in.BrainGalaxyWindowEnd != "" {
 		b.Settings.BrainGalaxyWindowEnd = in.BrainGalaxyWindowEnd
 	}
+	b.applyBrainGalaxyHours()
 	*s.getOrCreateLocked(childID) = b
 	s.mu.Unlock()
 	return b, nil
@@ -1044,13 +1074,7 @@ func (s *Service) GetParentOverview(ctx context.Context, actor auth.Principal, l
 		ov.CompetentCount = prof.CompetentCount
 		ov.BeginningCount = prof.BeginningCount
 		ov.IncompleteCount = prof.IncompleteCount
-		for _, sk := range prof.Skills {
-			if sk.ProficiencyTier == training.TierMastery && len(ov.StrengthSkills) < 3 {
-				ov.StrengthSkills = append(ov.StrengthSkills, sk)
-			} else if (sk.ProficiencyTier == training.TierBeginning || sk.ProficiencyTier == training.TierIncomplete) && len(ov.FocusSkills) < 3 {
-				ov.FocusSkills = append(ov.FocusSkills, sk)
-			}
-		}
+		ov.StrengthSkills, ov.FocusSkills = reports.StrengthsAndFocusAreas(prof.Skills, 3)
 	}
 	return ov, nil
 }

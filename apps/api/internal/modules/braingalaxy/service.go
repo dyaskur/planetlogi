@@ -68,6 +68,8 @@ type HubStatus struct {
 	AccountType     string                `json:"accountType"` // SCHOOL | INDIVIDUAL
 	WindowStart     string                `json:"windowStart,omitempty"`
 	WindowEnd       string                `json:"windowEnd,omitempty"`
+	NextOpenAt      *time.Time            `json:"nextOpenAt,omitempty"`
+	NextOpenDate    string                `json:"nextOpenDate,omitempty" doc:"Local date of nextOpenAt in the student's timezone"`
 	IdleTimeoutSec  int                   `json:"idleTimeoutSec"`
 	DailyCapSec     int                   `json:"dailyCapSec"`
 	UsedSec         int                   `json:"usedSec"`
@@ -142,6 +144,7 @@ type resolvedPolicy struct {
 	Timezone      string
 	IsOpen        bool
 	WindowEndAt   time.Time
+	NextOpenAt    *time.Time // nil while open, and when the schedule leaves no hours
 }
 
 type HeartbeatOptions struct {
@@ -324,16 +327,14 @@ func computeResolvedPolicy(cfg ParentLimitConfig, hasCfg bool, now time.Time, tz
 	}
 	acct := "INDIVIDUAL"
 	capSec := DefaultDailyCapSec
+	school := hasCfg && strings.EqualFold(cfg.AccountType, "SCHOOL")
 	base := timewindow.BrainGalaxyDefaultWindow
-	if hasCfg && strings.EqualFold(cfg.AccountType, "SCHOOL") {
+	if school {
 		acct = "SCHOOL"
 		base = timewindow.BrainGalaxySchoolWindow
 	}
-	baseStart := base.StartHour*60 + base.StartMinute
-	baseEnd := base.EndHour*60 + base.EndMinute
-	effStart := baseStart
-	effEnd := baseEnd
 
+	hasExplicitWindow := false
 	if hasCfg {
 		if cfg.DailyCapMin < 0 {
 			capSec = 0
@@ -342,32 +343,24 @@ func computeResolvedPolicy(cfg ParentLimitConfig, hasCfg bool, now time.Time, tz
 		} else {
 			capSec = cfg.DailyCapMin * 60
 		}
-		hasExplicitWindow := cfg.HasWindow || cfg.StartHour != 0 || cfg.StartMinute != 0 || cfg.EndHour != 0 || cfg.EndMinute != 0
-		if hasExplicitWindow {
-			pStart := cfg.StartHour*60 + cfg.StartMinute
-			pEnd := cfg.EndHour*60 + cfg.EndMinute
-			if pStart > effStart {
-				effStart = pStart
-			}
-			if pEnd < effEnd {
-				effEnd = pEnd
-			}
-		}
+		hasExplicitWindow = cfg.HasWindow || cfg.StartHour != 0 || cfg.StartMinute != 0 || cfg.EndHour != 0 || cfg.EndMinute != 0
 	}
+	hours := timewindow.EffectiveBrainGalaxyHours(school, hasExplicitWindow,
+		cfg.StartHour*60+cfg.StartMinute, cfg.EndHour*60+cfg.EndMinute)
+	effStart, effEnd := hours.StartMinutes, hours.EndMinutes
 
-	isEmpty := effStart >= effEnd
+	isEmpty := hours.IsEmpty()
 	var eval timewindow.Evaluation
+	var nextOpenAt *time.Time
 	if isEmpty {
 		eval = timewindow.Evaluate(now, tz, base)
 		eval.IsOpen = false
 	} else {
-		w := timewindow.Window{
-			StartHour:   effStart / 60,
-			StartMinute: effStart % 60,
-			EndHour:     effEnd / 60,
-			EndMinute:   effEnd % 60,
+		eval = timewindow.Evaluate(now, tz, hours.Window())
+		if !eval.IsOpen && enforceHours {
+			next := timewindow.NextOpenTime(now, tz, hours.Window())
+			nextOpenAt = &next
 		}
-		eval = timewindow.Evaluate(now, tz, w)
 	}
 
 	isOpen := eval.IsOpen || !enforceHours
@@ -392,6 +385,7 @@ func computeResolvedPolicy(cfg ParentLimitConfig, hasCfg bool, now time.Time, tz
 		Timezone:      tz,
 		IsOpen:        isOpen,
 		WindowEndAt:   windowEndAt,
+		NextOpenAt:    nextOpenAt,
 	}
 }
 
@@ -445,7 +439,7 @@ func windowNotice(policy resolvedPolicy, locale string) string {
 	}
 	return mathengine.LocaleText{
 		EN: fmt.Sprintf("Open %s–%s local time • Healthy cap: %d min/day", policy.WindowStart, policy.WindowEnd, policy.CapSec/60),
-		ID: fmt.Sprintf("Buka %s–%s waktu lokal • Batas sehat: %d menit/hari", policy.WindowStart, policy.WindowEnd, policy.CapSec/60),
+		ID: fmt.Sprintf("Buka %s–%s waktu lokal • Batas sehat: %d menit/hari", strings.ReplaceAll(policy.WindowStart, ":", "."), strings.ReplaceAll(policy.WindowEnd, ":", "."), policy.CapSec/60),
 	}.For(locale)
 }
 
@@ -693,6 +687,10 @@ func (s *Service) GetHubContext(ctx context.Context, studentID, tz, locale strin
 				WindowEndAt: active.WindowEndAt,
 			}
 		}
+		nextOpenDate := ""
+		if policy.NextOpenAt != nil {
+			nextOpenDate = policy.NextOpenAt.Format("2006-01-02")
+		}
 		hub = HubStatus{
 			LocalDate:       policy.LocalDate,
 			IsOpen:          policy.IsOpen,
@@ -700,6 +698,8 @@ func (s *Service) GetHubContext(ctx context.Context, studentID, tz, locale strin
 			AccountType:     policy.AccountType,
 			WindowStart:     policy.WindowStart,
 			WindowEnd:       policy.WindowEnd,
+			NextOpenAt:      policy.NextOpenAt,
+			NextOpenDate:    nextOpenDate,
 			IdleTimeoutSec:  IdleTimeoutSec,
 			DailyCapSec:     policy.CapSec,
 			UsedSec:         usedSec,

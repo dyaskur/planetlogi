@@ -232,7 +232,7 @@ for (const locale of ["en", "id"] as const) {
         expect(bounds?.width).toBeGreaterThanOrEqual(44);
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await expect(page.getByRole("button", { name: "Q2" })).toHaveClass(/bg-\[#6366F1\]/);
+      await expect(page.getByRole("button", { name: locale === "id" ? "Soal 2" : "Question 2", exact: true })).toHaveClass(/bg-\[#6366F1\]/);
     });
   }
 }

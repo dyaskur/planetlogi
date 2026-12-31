@@ -78,3 +78,27 @@ func TestNextOpenTimeAcrossTimezones(t *testing.T) {
 		t.Fatalf("expected Monday 2026-11-30 06:00 UTC after Sat close, got %s", nextAfterSat.Format(time.RFC3339))
 	}
 }
+
+func TestEffectiveBrainGalaxyHours(t *testing.T) {
+	for _, tc := range []struct {
+		name               string
+		school, parent     bool
+		start, end         int
+		wantStart, wantEnd int
+		limited, empty     bool
+	}{
+		{"home without parent hours", false, false, 0, 0, 480, 1200, false, false},
+		{"school without parent hours", true, false, 0, 0, 480, 1080, false, false},
+		{"parent until 20:00 at a school", true, true, 480, 1200, 480, 1080, true, false},
+		{"parent within the school hours", true, true, 540, 1020, 540, 1020, false, false},
+		{"parent wider than the default at home", false, true, 360, 1320, 480, 1200, false, false},
+		{"parent hours after the school closes", true, true, 1100, 1200, 1100, 1080, true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := EffectiveBrainGalaxyHours(tc.school, tc.parent, tc.start, tc.end)
+			if h.StartMinutes != tc.wantStart || h.EndMinutes != tc.wantEnd || h.LimitedBySchool != tc.limited || h.IsEmpty() != tc.empty {
+				t.Errorf("got %+v empty=%v", h, h.IsEmpty())
+			}
+		})
+	}
+}

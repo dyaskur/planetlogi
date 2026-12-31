@@ -224,12 +224,11 @@
   },
   "showcase": {
     "title": "Galaxy Showcase",
-    "subtitle": "Top pilots and their custom Astro Buddies ranked by Star Points (requires at least 1 SP)!",
+    "subtitle": "Top pilots and their custom Astro Buddies, ranked by all the Star Points they have ever earned!",
     "gradeFilter": "Grade {{grade}}",
     "rankLabel": "Rank #{{rank}}",
-    "spLabel": "{{sp}} SP",
+    "spLabel": "{{sp}} SP in total",
     "empty": "No saved Astro Buddies are showing in this grade yet.",
-    "joinHint": "Save your Astro Buddy and earn at least 1 SP to join the showcase.",
     "buddyLink": "Create your Astro Buddy",
     "loading": "Loading the showcase…",
     "error": "Could not load the showcase.",
@@ -266,6 +265,7 @@
     },
     "loading": "Loading your star badges…",
     "loadError": "We couldn't load your star badges. Check your connection and try again.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "notStarted": "Before you joined"
   }
 }

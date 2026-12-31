@@ -121,7 +121,7 @@ describe("QuickProfileCheckModal", () => {
     act(() => root.unmount());
   });
 
-  it("shows assigned school and grade read-only for school-enrolled students", async () => {
+  it("does not ask students of a school about school and grade", async () => {
     const i18n = await makeI18n("id");
     const schoolStudent: Principal = {
       ...baseStudent,
@@ -146,12 +146,14 @@ describe("QuickProfileCheckModal", () => {
       );
     });
 
-    expect(container.querySelector('[data-testid="school-readonly"]')?.textContent).toContain(
-      "SDN Bintang Galaksi 01"
+    expect(container.textContent).not.toContain("SDN Bintang Galaksi 01");
+    expect(container.textContent).not.toContain("Kelas 4");
+    // Language and curricula are still theirs to choose, and the current choice is marked.
+    const curriculum = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.includes("Singapore MOE")
     );
-    expect(container.querySelector('[data-testid="grade-readonly"]')?.textContent).toContain(
-      "Kelas 4"
-    );
+    expect(curriculum?.textContent).toContain("Sudah diatur untukmu");
+    expect(curriculum?.textContent).toContain("model batang");
     expect(container.querySelector('input[type="text"]')).toBeNull();
     expect(container.querySelector("select")).toBeNull();
     act(() => root.unmount());
@@ -192,6 +194,9 @@ describe("QuickProfileCheckModal", () => {
     markQuickCheckDismissed("stu-1");
     expect(isQuickCheckDismissed("stu-1")).toBe(true);
     expect(isQuickCheckDismissed("stu-2")).toBe(false);
+
+    vi.spyOn(Date, "now").mockReturnValue(Date.now() + 15 * 24 * 60 * 60 * 1000);
+    expect(isQuickCheckDismissed("stu-1")).toBe(false);
     act(() => root.unmount());
   });
 
