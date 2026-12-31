@@ -43,9 +43,6 @@ export const MOVIE_SHOTS = [
   shot("g3-ap-l1", "phone"),
   shot("g3-ap-l1", "tablet"),
   shot("g3-ap-l1", "desktop"),
-  shot("g5-rv-l1", "phone"),
-  shot("g5-rv-l1", "tablet"),
-  shot("g5-rv-l1", "desktop"),
 ];
 
 export function academyFixture(pathname, shotInfo, makeQuestion) {

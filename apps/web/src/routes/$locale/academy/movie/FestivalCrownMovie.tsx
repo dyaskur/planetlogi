@@ -114,8 +114,8 @@ const CUES: MovieCue[] = [
     id: "share",
     turn: true,
     say: {
-      en: "Put one gem in every unit. Keep going until the tray is empty, then test the crown!",
-      id: "Masukkan satu permata ke setiap unit. Ulangi sampai nampannya kosong, lalu uji mahkotanya!",
+      en: "Put one gem in every unit until the tray is empty, then test the crown!",
+      id: "Bagikan satu permata ke setiap unit sampai nampannya kosong, lalu uji mahkotanya!",
     },
   },
   {
