@@ -447,7 +447,7 @@
   "portalChooser": {
     "badge": "Choose a Portal",
     "title": "Where would you like to go?",
-    "subtitle": "Each PlanetLogi portal runs with its own sign-in so families and staff stay separated cleanly.",
+    "subtitle": "Each PlanetLogi site has its own sign-in, so you may need to sign in again. If you are already signed in to a site, it opens your page right away.",
     "ambiguousNotice": "This legacy link could belong to more than one portal. Choose the portal for your account to continue.",
     "selectPrompt": "Select a portal below:",
     "continueLabel": "Continue",

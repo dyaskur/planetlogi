@@ -36,6 +36,8 @@ type Principal struct {
 	// ProfileCheckLaterUntil is set only while the student's "later" still holds.
 	ProfileCheckLaterUntil *time.Time `json:"profileCheckLaterUntil,omitempty"`
 	OnboardingCompletedAt  *time.Time `json:"onboardingCompletedAt,omitempty"`
+	// PrivacyConsentRequired is set for a parent who has not accepted the current privacy notice.
+	PrivacyConsentRequired bool       `json:"privacyConsentRequired,omitempty"`
 	SessionID              string     `json:"-"`
 	SessionLocked          bool       `json:"sessionLocked,omitempty"`
 	ReauthExpiresAt        *time.Time `json:"reauthExpiresAt,omitempty"`
@@ -54,7 +56,7 @@ type LiveFeedItem struct {
 	Grade       int       `json:"grade"`
 	AvatarID    string    `json:"avatarId"`
 	Points      int64     `json:"points"`
-	SourceLabel string    `json:"sourceLabel"`
+	Source      string    `json:"source" enum:"DAILY_ORBIT,STAR_DUELS,SUNDAY_METEOR,SUPER_NOVA,PRACTICE"`
 	SubmittedAt time.Time `json:"submittedAt"`
 }
 
@@ -74,6 +76,7 @@ type RegisterParentInput struct {
 	Locale                  string              `json:"locale,omitempty" enum:"en,id"`
 	Timezone                string              `json:"timezone,omitempty" maxLength:"64"`
 	ParentalConsentAccepted bool                `json:"parentalConsentAccepted"`
+	PrivacyNoticeVersion    string              `json:"privacyNoticeVersion,omitempty" maxLength:"32" doc:"Version of the privacy notice the parent agreed to; anything but the current one is refused with 412"`
 	FirstChild              *RegisterChildInput `json:"firstChild,omitempty"`
 }
 

@@ -38,11 +38,13 @@ function buildLandingCopy(locale: Locale) {
   };
 }
 
+export type LandingDemoState = "idle" | "empty" | "correct" | "wrong";
+
 export interface LandingViewProps {
   locale: Locale;
   registerHref?: string;
   demoAnswer: string;
-  demoState: "idle" | "correct" | "wrong";
+  demoState: LandingDemoState;
   demoAttempt: number;
   onDemoAnswerChange?: (value: string) => void;
   onDemoSubmit?: (event: FormEvent<HTMLFormElement>) => void;
@@ -179,6 +181,14 @@ export function LandingView({
                   <span>{copy.demoCorrect}</span>
                 </p>
               ) : null}
+              {demoState === "empty" ? (
+                <p
+                  key={`empty-${demoAttempt}`}
+                  className="rounded-xl bg-cyan-500/20 px-4 py-2.5 text-sm font-semibold text-cyan-100"
+                >
+                  {copy.demoEmpty}
+                </p>
+              ) : null}
               {demoState === "wrong" ? (
                 <p
                   key={`wrong-${demoAttempt}`}
@@ -199,14 +209,12 @@ export function LandingView({
                 {copy.curriculumTitle}
               </h2>
               <p className="text-sm leading-relaxed text-slate-300">{copy.curriculumBody}</p>
-              <ul aria-label={copy.gradesListLabel} className="flex flex-wrap gap-2 pt-1">
+              <ul
+                aria-label={copy.gradesListLabel}
+                className="list-inside list-disc columns-2 pt-1 text-sm font-semibold text-slate-200 sm:columns-3"
+              >
                 {copy.grades.map((gradeLabel) => (
-                  <li
-                    key={gradeLabel}
-                    className="rounded-lg bg-indigo-500/25 px-3 py-1 text-xs font-bold text-cyan-200"
-                  >
-                    <span aria-hidden="true">🪐</span> {gradeLabel}
-                  </li>
+                  <li key={gradeLabel}>{gradeLabel}</li>
                 ))}
               </ul>
             </GalaxyCard>
@@ -239,6 +247,10 @@ export function LandingView({
             </h2>
             <p className="text-xs text-slate-300">{copy.privacyBody}</p>
             <p className="text-xs text-slate-400">{copy.termsBody}</p>
+            <a
+              href={`/${locale}/privacy`}
+              className={`inline-flex min-h-11 items-center text-sm font-bold text-cyan-300 hover:underline ${focusRing}`}
+            >{copy.privacyLink}</a>
           </GalaxyCard>
         </section>
         <a className={`mx-auto flex min-h-11 w-fit items-center font-bold text-cyan-300 hover:underline ${focusRing}`} href={`/${locale}/whats-new`}>{resources[locale].common.nav.whatsNew}</a>

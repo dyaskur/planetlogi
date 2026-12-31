@@ -11,6 +11,7 @@ import { LandingPage } from "../../routes/$locale/(marketing)/LandingPage";
 import { PricingPage } from "../../routes/$locale/pricing/PricingPage";
 import { HelpPage } from "../../routes/$locale/help/HelpPage";
 import { WhatsNewPage } from "../../routes/$locale/whats-new/WhatsNewPage";
+import { PrivacyPage } from "../../routes/$locale/privacy/PrivacyPage";
 import { AdminPortalRedirectPage } from "../../routes/$locale/admin-redirect/AdminPortalRedirectPage";
 import { PortalLocaleLayout, PortalRootLayout } from "../shared/PortalRootLayout";
 import { PortalNotFound } from "../shared/PortalNotFound";
@@ -133,6 +134,15 @@ const whatsNewRoute = createRoute({
   },
 });
 
+const privacyRoute = createRoute({
+  getParentRoute: () => publicShellRoute,
+  path: "/privacy",
+  component: function PublicPrivacyView() {
+    const { locale } = useParams({ strict: false }) as { locale?: string };
+    return <PrivacyPage locale={normalizeLocale(locale)} />;
+  },
+});
+
 const notFoundSplatRoute = createRoute({
   getParentRoute: () => publicShellRoute,
   path: "/$",
@@ -162,6 +172,7 @@ const routeTree = rootRoute.addChildren([
       pricingRoute,
       helpRoute,
       whatsNewRoute,
+      privacyRoute,
       notFoundSplatRoute,
     ]),
   ]),

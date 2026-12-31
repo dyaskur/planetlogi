@@ -32,6 +32,8 @@ export interface Principal {
   onboardingCompletedAt?: string | null;
   sessionLocked?: boolean;
   reauthExpiresAt?: string | null;
+  /** Set for a parent who has not accepted the current privacy notice. */
+  privacyConsentRequired?: boolean;
 }
 
 export interface LiveFeedItem {
@@ -40,7 +42,7 @@ export interface LiveFeedItem {
   grade: number;
   avatarId: string;
   points: number;
-  sourceLabel: string;
+  source: "DAILY_ORBIT" | "STAR_DUELS" | "SUNDAY_METEOR" | "SUPER_NOVA" | "PRACTICE";
   submittedAt: string;
 }
 
@@ -862,6 +864,7 @@ export interface RegisterParentPayload {
   locale?: "en" | "id";
   timezone?: string;
   parentalConsentAccepted: boolean;
+  privacyNoticeVersion: string;
   firstChild?: RegisterChildPayload;
 }
 
@@ -874,6 +877,9 @@ export interface CreateChildPayload {
   gender?: "MALE" | "FEMALE" | "UNSPECIFIED";
   birthday?: string;
   avatarItemId?: string;
+  parentalConsentAccepted: boolean;
+  privacyNoticeVersion: string;
+  privacyNoticeLocale?: "en" | "id";
 }
 
 export interface ResetChildPasswordPayload {
@@ -2111,6 +2117,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
           body: JSON.stringify(payload),
         }
       );
+    },
+    acceptPrivacyNotice(payload: { privacyNoticeVersion: string; locale: "en" | "id" }) {
+      return request<{ ok: boolean }>("/api/v1/auth/privacy-consent", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
     },
     requestPasswordReset(email: string) {
       return request<{ sent: boolean; devCode?: string }>("/api/v1/auth/password-reset/request", {

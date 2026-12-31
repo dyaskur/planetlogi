@@ -321,7 +321,7 @@
     "skipToDoLearn": "Lewati ke Latihan Terbimbing",
     "counting": {
       "title": "Kelompokkan Batu Bintang",
-      "prompt": "Masukkan {{leftTarget}} batu bintang ke Pod Biru dan {{rightTarget}} ke Pod Emas agar menjadi {{total}} semuanya.",
+      "prompt": "Masukkan {{leftTarget}} batu bintang ke Pod Biru dan {{rightTarget}} ke Pod Emas. Berapa jumlah semuanya?",
       "trayTitle": "Baki Batu Bintang",
       "blueTitle": "Pod Biru",
       "goldTitle": "Pod Emas",
@@ -342,15 +342,15 @@
     "numberLine": {
       "title": "Lompat di Garis Bilangan",
       "prompt": "Mulai dari {{start}} dan melompat maju {{hops}} kali untuk mendarat di jawabannya.",
-      "lineLabel": "Garis bilangan dari {{min}} sampai {{max}}. Penanda ada di {{position}}. Mulai dari {{start}} dan melompat maju {{hops}} kali untuk mencapai {{target}}.",
+      "lineLabel": "Garis bilangan dari {{min}} sampai {{max}}. Penanda ada di {{position}}. Mulai dari {{start}} dan melompat maju {{hops}} kali.",
       "hopBack": "Mundur 1",
       "hopForward": "Maju 1",
       "hopBackLabel": "Mundur 1 dari {{position}}",
       "hopForwardLabel": "Maju 1 dari {{position}}",
       "positionLabel": "Posisi {{position}}",
       "keyboardHint": "Gunakan tombol panah, atau tekan Enter atau Spasi, untuk melompat.",
-      "progress": "Di {{position}}. Melompat maju {{remaining}} lagi untuk mendarat di {{target}}.",
-      "tooFar": "Di {{position}}. Mundur {{remaining}} untuk mendarat di {{target}}.",
+      "progress": "Di {{position}}. Melompat maju {{remaining}} lagi. Kamu mendarat di mana?",
+      "tooFar": "Di {{position}}. Itu kelewatan. Mundur {{remaining}}. Kamu mendarat di mana?",
       "landed": "Kamu mendarat di {{target}}! {{start}} + {{hops}} = {{target}}.",
       "matchLabel": "Benda pendamping: {{blue}} bintang biru dan {{gold}} bintang emas, seluruhnya {{total}} bintang."
     },

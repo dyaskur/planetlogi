@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { resources } from "@planetlogi/i18n";
 import { describe, expect, it } from "vitest";
+import { LandingPage } from "./LandingPage";
 import { checkLandingDemoAnswer } from "./LandingView";
 import { renderLandingStatic } from "./renderLandingStatic";
 
@@ -15,6 +19,27 @@ describe("Landing demo answer checking", () => {
     for (const answer of ["", "   ", "0", "2", "99", "3/4", "1.5"]) {
       expect(checkLandingDemoAnswer(answer), `expected "${answer}" to be rejected`).toBe(false);
     }
+  });
+});
+
+describe("Landing mission", () => {
+  it.each(["en", "id"] as const)("keeps the answer to itself and asks for one when the box is empty (%s)", async (locale) => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const copy = resources[locale].marketing.landing;
+    expect(copy.demoPlaceholder).not.toMatch(/\d/);
+    for (const answer of copy.demoWrong.match(/[\d/.,]*\d/g) ?? []) expect(checkLandingDemoAnswer(answer)).toBe(false);
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => root.render(<LandingPage locale={locale} />));
+    await act(async () => {
+      container.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    });
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(copy.demoEmpty);
+    expect(container.querySelector(`a[href="/${locale}/privacy"]`)).not.toBeNull();
+    await act(async () => root.unmount());
+    container.remove();
   });
 });
 

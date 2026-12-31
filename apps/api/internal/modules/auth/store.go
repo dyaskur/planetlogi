@@ -203,7 +203,8 @@ func (s *PGStore) findUserAccountByEmail(ctx context.Context, email string) (*Cr
 	var rec CredentialRecord
 	var roleStr string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale, timezone
+		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale, timezone,
+		       `+privacyConsentRequiredSQL+`
 		FROM user_accounts
 		WHERE lower(email) = lower($1)
 		LIMIT 1
@@ -215,6 +216,7 @@ func (s *PGStore) findUserAccountByEmail(ctx context.Context, email string) (*Cr
 		&rec.Principal.OTPEnabled,
 		&rec.Principal.PreferredLocale,
 		&rec.Principal.Timezone,
+		&rec.Principal.PrivacyConsentRequired,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -230,7 +232,8 @@ func (s *PGStore) findUserAccountByPhone(ctx context.Context, phone string) (*Cr
 	var rec CredentialRecord
 	var roleStr string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale, timezone
+		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale, timezone,
+		       `+privacyConsentRequiredSQL+`
 		FROM user_accounts
 		WHERE phone = $1
 		LIMIT 1
@@ -242,6 +245,7 @@ func (s *PGStore) findUserAccountByPhone(ctx context.Context, phone string) (*Cr
 		&rec.Principal.OTPEnabled,
 		&rec.Principal.PreferredLocale,
 		&rec.Principal.Timezone,
+		&rec.Principal.PrivacyConsentRequired,
 	)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -296,10 +300,11 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 	var p Principal
 	var roleStr string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id::text, role, display_name, otp_enabled, preferred_locale, timezone
+		SELECT id::text, role, display_name, otp_enabled, preferred_locale, timezone,
+		       `+privacyConsentRequiredSQL+`
 		FROM user_accounts
 		WHERE id::text = $1
-	`, id).Scan(&p.ID, &roleStr, &p.DisplayName, &p.OTPEnabled, &p.PreferredLocale, &p.Timezone)
+	`, id).Scan(&p.ID, &roleStr, &p.DisplayName, &p.OTPEnabled, &p.PreferredLocale, &p.Timezone, &p.PrivacyConsentRequired)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound
@@ -310,35 +315,42 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 	return &p, nil
 }
 
-func formatFeedSourceLabel(sourceType string) string {
+// feedSource turns the ledger's source into a code that the page translates.
+func feedSource(sourceType string) string {
 	switch strings.ToUpper(strings.TrimSpace(sourceType)) {
-	case "DAILY_ORBIT":
-		return "Daily Orbit"
+	case "DAILY_ORBIT", "DAILY_ORBIT_BONUS":
+		return "DAILY_ORBIT"
 	case "STAR_DUEL_WIN", "STAR_DUEL_DRAW", "STAR_DUEL_LOSS", "STAR_DUELS":
-		return "Star Duels"
+		return "STAR_DUELS"
 	case "SUNDAY_METEOR":
-		return "Sunday Meteor"
+		return "SUNDAY_METEOR"
 	case "SUPER_SIGHT", "SUPER_WARP":
-		return "Super Nova"
+		return "SUPER_NOVA"
 	default:
-		return "Daily Orbit"
+		return "PRACTICE"
 	}
 }
 
+// RecentStarPointsFeed lists the latest Star Points of the last 24 hours, one line per student.
 func (s *PGStore) RecentStarPointsFeed(ctx context.Context, limit int) ([]LiveFeedItem, error) {
 	if limit <= 0 || limit > 25 {
 		limit = 10
 	}
+	items := make([]LiveFeedItem, 0, limit)
 	if s.pool == nil {
-		return defaultLiveFeed(), nil
+		return items, nil
 	}
 	rows, err := s.pool.Query(ctx, `
-		SELECT ct.id::text, sp.masked_display_name, sp.grade, sp.avatar_item_id,
-		       ct.delta, ct.source_type, ct.created_at
-		FROM currency_transactions ct
-		JOIN student_profiles sp ON sp.id = ct.student_id
-		WHERE ct.currency = 'SP' AND ct.delta > 0
-		ORDER BY ct.created_at DESC
+		SELECT latest.id::text, sp.masked_display_name, sp.grade, sp.avatar_item_id,
+		       latest.delta, latest.source_type, latest.created_at
+		FROM (
+			SELECT DISTINCT ON (student_id) id, student_id, delta, source_type, created_at
+			FROM currency_transactions
+			WHERE currency = 'SP' AND delta > 0 AND created_at > NOW() - INTERVAL '24 hours'
+			ORDER BY student_id, created_at DESC, id
+		) latest
+		JOIN student_profiles sp ON sp.id = latest.student_id
+		ORDER BY latest.created_at DESC, latest.id
 		LIMIT $1
 	`, limit)
 	if err != nil {
@@ -346,34 +358,16 @@ func (s *PGStore) RecentStarPointsFeed(ctx context.Context, limit int) ([]LiveFe
 	}
 	defer rows.Close()
 
-	items := make([]LiveFeedItem, 0, limit)
 	for rows.Next() {
 		var item LiveFeedItem
 		var rawSource string
 		if err := rows.Scan(&item.ID, &item.MaskedName, &item.Grade, &item.AvatarID, &item.Points, &rawSource, &item.SubmittedAt); err != nil {
 			return nil, err
 		}
-		item.SourceLabel = formatFeedSourceLabel(rawSource)
+		item.Source = feedSource(rawSource)
 		items = append(items, item)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	if len(items) == 0 {
-		return defaultLiveFeed(), nil
-	}
-	return items, nil
-}
-
-func defaultLiveFeed() []LiveFeedItem {
-	now := time.Now().UTC()
-	return []LiveFeedItem{
-		{ID: "seed-1", MaskedName: "Raka S.", Grade: 1, AvatarID: "astro_fox", Points: 3, SourceLabel: "Daily Orbit", SubmittedAt: now.Add(-1 * time.Minute)},
-		{ID: "seed-2", MaskedName: "Maya K.", Grade: 3, AvatarID: "cosmic_dino", Points: 2, SourceLabel: "Daily Orbit", SubmittedAt: now.Add(-3 * time.Minute)},
-		{ID: "seed-3", MaskedName: "Ethan L.", Grade: 5, AvatarID: "mini_bot", Points: 3, SourceLabel: "Star Duels", SubmittedAt: now.Add(-5 * time.Minute)},
-		{ID: "seed-4", MaskedName: "Siti R.", Grade: 2, AvatarID: "star_owl", Points: 2, SourceLabel: "Daily Orbit", SubmittedAt: now.Add(-8 * time.Minute)},
-		{ID: "seed-5", MaskedName: "Lucas W.", Grade: 6, AvatarID: "mecha_pilot", Points: 3, SourceLabel: "Daily Orbit", SubmittedAt: now.Add(-11 * time.Minute)},
-	}
+	return items, rows.Err()
 }
 
 func generateCrewCode() (string, error) {
@@ -502,6 +496,14 @@ func (s *PGStore) RegisterParent(ctx context.Context, params RegisterParentStore
 			AvatarItemID:    avatar,
 			PilotLevel:      1,
 		}
+	}
+
+	childID := ""
+	if result.Child != nil {
+		childID = result.Child.ID
+	}
+	if err := InsertParentalConsent(ctx, tx, parentID, childID, params.PreferredLocale); err != nil {
+		return nil, err
 	}
 
 	if err := tx.Commit(ctx); err != nil {

@@ -6,7 +6,8 @@ import { useTranslation } from "react-i18next";
 import { Eye, EyeOff, Globe, Rocket, Sparkles } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, CurrencyPill, galaxyButtonClass } from "@planetlogi/ui";
-import { ApiError, type LiveFeedItem } from "@planetlogi/api-client";
+import { ApiError } from "@planetlogi/api-client";
+import { loginTextKeys, type LoginPortalMode } from "../../../../components/auth/loginText";
 import { navigateToAdminPortal } from "../../../../config/adminUrl";
 import { MOVED_PORTALS, movedLoginUrl } from "../../../../config/portalMove";
 import { buildPortalUrl } from "../../../../config/portalUrls";
@@ -20,21 +21,19 @@ import { setAppLocale } from "../../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../../store/authStore";
 import { openedBeforeSignOut, startVisit } from "../../../../store/signOutMarker";
 
-export type LoginPortalMode = "all" | "student" | "parent" | "teacher";
-
 const RETURN_ROUTES = {
   student: STUDENT_RETURN_ROUTES,
   parent: PARENT_RETURN_ROUTES,
   teacher: TEACHER_RETURN_ROUTES,
 } as const;
 
-const FALLBACK_FEED: LiveFeedItem[] = [
-  { id: "f1", maskedName: "Raka S.", grade: 1, avatarId: "astro_fox", points: 3, sourceLabel: "Daily Orbit", submittedAt: "" },
-  { id: "f2", maskedName: "Maya K.", grade: 3, avatarId: "cosmic_dino", points: 2, sourceLabel: "Daily Orbit", submittedAt: "" },
-  { id: "f3", maskedName: "Ethan L.", grade: 5, avatarId: "mini_bot", points: 3, sourceLabel: "Star Duels", submittedAt: "" },
-  { id: "f4", maskedName: "Siti R.", grade: 2, avatarId: "star_owl", points: 2, sourceLabel: "Daily Orbit", submittedAt: "" },
-  { id: "f5", maskedName: "Lucas W.", grade: 6, avatarId: "mecha_pilot", points: 3, sourceLabel: "Daily Orbit", submittedAt: "" },
-];
+/** Below this the list would say more about single children than about the galaxy. */
+const MIN_FEED_PILOTS = 3;
+
+const FEED_SOURCES = new Set(["DAILY_ORBIT", "STAR_DUELS", "SUNDAY_METEOR", "SUPER_NOVA", "PRACTICE"]);
+
+// Matches apps/api/cmd/seed. Production builds leave it out, so no password is ever printed there.
+const DEMO_LOGIN = import.meta.env.DEV ? "pilot1 / planet123" : null;
 
 function MovedLoginLinks({ locale }: { locale: Locale }) {
   const { t } = useTranslation("portals");
@@ -81,6 +80,9 @@ export function LoginPage({
         })
       : null;
 
+  const text = (key: Parameters<typeof loginTextKeys>[1]) => t(loginTextKeys(portalMode, key));
+  const forStudents = portalMode === "all" || portalMode === "student";
+
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -124,11 +126,13 @@ export function LoginPage({
   const feedQuery = useQuery({
     queryKey: ["auth-live-feed"],
     queryFn: () => apiClient.getLiveFeed().then((r) => r.items),
-    refetchInterval: 15_000,
+    refetchInterval: 60_000,
     retry: false,
+    enabled: forStudents,
   });
 
-  const feedItems = feedQuery.data ?? FALLBACK_FEED;
+  const feedItems = (feedQuery.data ?? []).filter((item) => FEED_SOURCES.has(item.source));
+  const showFeed = forStudents && feedItems.length >= MIN_FEED_PILOTS;
 
   async function handleLocaleToggle() {
     const nextLocale: Locale = locale === "en" ? "id" : "en";
@@ -177,9 +181,9 @@ export function LoginPage({
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setErrorMsg(t("auth:errorInvalidCredentials"));
+        setErrorMsg(text("errorInvalidCredentials"));
       } else {
-        setErrorMsg(t("auth:errorGeneric"));
+        setErrorMsg(text("errorGeneric"));
       }
     } finally {
       setSubmitting(false);
@@ -210,8 +214,8 @@ export function LoginPage({
       </div>
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-8 px-4 py-6 sm:px-6 lg:grid-cols-12">
-        {/* Left Panel: Live Anonymized Star Points Feed */}
-        <section aria-label={t("auth:liveFeedTitle")} className="order-2 lg:order-1 lg:col-span-6">
+        {/* Left Panel: Star Points of the last day, with masked names */}
+        {showFeed ? <section aria-label={t("auth:liveFeedTitle")} className="order-2 lg:order-1 lg:col-span-6">
           <GalaxyCard className="space-y-4">
             <div className="flex items-center gap-2.5">
               <Sparkles className="h-5 w-5 text-[#FBBF24]" aria-hidden="true" />
@@ -236,7 +240,7 @@ export function LoginPage({
                         {t("common:common.grade", { grade: item.grade })} •{" "}
                         {t("auth:liveFeedEarned", {
                           points: item.points,
-                          source: item.sourceLabel,
+                          source: t(`auth:liveFeedSource.${item.source}`),
                         })}
                       </p>
                     </div>
@@ -246,19 +250,19 @@ export function LoginPage({
               ))}
             </ul>
           </GalaxyCard>
-        </section>
+        </section> : null}
 
         {/* Right Panel: Sign-In Form */}
-        <section className="order-1 lg:order-2 lg:col-span-6">
-          <GalaxyCard className="mx-auto max-w-md space-y-5 p-6 sm:p-8">
+        <section className={`order-1 lg:order-2 ${showFeed ? "lg:col-span-6" : "lg:col-span-12"}`}>
+          <GalaxyCard className="mx-auto w-full max-w-md space-y-5 p-6 sm:p-8">
             <div>
               {portalMode !== "all" ? (
                 <p className="mb-2 inline-flex rounded-full border border-cyan-400/35 bg-cyan-500/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cyan-200">
                   {t(`portals:portalShell.${portalMode}Badge`)}
                 </p>
               ) : null}
-              <h1 className="text-2xl font-extrabold text-white">{t("auth:title")}</h1>
-              <p className="mt-1 text-sm text-slate-300">{t("auth:subtitle")}</p>
+              <h1 className="text-2xl font-extrabold text-white">{text("title")}</h1>
+              <p className="mt-1 text-sm text-slate-300">{text("subtitle")}</p>
             </div>
 
             {portalMode === "all" ? <MovedLoginLinks locale={locale} /> : null}
@@ -266,7 +270,7 @@ export function LoginPage({
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label htmlFor="loginId" className="block text-sm font-semibold text-slate-200">
-                  {t("auth:loginIdLabel")}
+                  {text("loginIdLabel")}
                 </label>
                 <input
                   id="loginId"
@@ -275,7 +279,7 @@ export function LoginPage({
                   required
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
-                  placeholder={t("auth:loginIdPlaceholder")}
+                  placeholder={text("loginIdPlaceholder")}
                   className="mt-1.5 min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none"
                 />
               </div>
@@ -331,7 +335,7 @@ export function LoginPage({
                 disabled={submitting}
                 className="w-full"
               >
-                {submitting ? t("auth:signingIn") : t("auth:submit")}
+                {submitting ? text("signingIn") : text("submit")}
               </GalaxyButton>
             </form>
 
@@ -375,18 +379,20 @@ export function LoginPage({
                 <p>{t("portals:portalShell.teacherOnboardingNote")}</p>
               )}
               <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-                <span>{t("auth:forgotPassword")}</span>
+                <span>{text("forgotPassword")}</span>
                 <Link
                   to="/$locale/forgot-password"
                   params={{ locale }}
-                  className="font-semibold text-cyan-300 hover:underline"
+                  className="inline-flex min-h-11 items-center font-semibold text-cyan-300 hover:underline"
                 >
-                  {t("auth:resetParentPasswordLink")}
+                  {text("resetParentPasswordLink")}
                 </Link>
               </p>
-              <p className="rounded-lg bg-[#1E2A55]/70 px-3 py-1.5 font-mono text-cyan-200">
-                {t("auth:demoHint")}
-              </p>
+              {DEMO_LOGIN && forStudents ? (
+                <p className="rounded-lg bg-[#1E2A55]/70 px-3 py-1.5 font-mono text-cyan-200">
+                  {t("auth:demoHint", { login: DEMO_LOGIN })}
+                </p>
+              ) : null}
             </div>
           </GalaxyCard>
         </section>

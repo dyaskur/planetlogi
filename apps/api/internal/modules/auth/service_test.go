@@ -125,7 +125,7 @@ func (m *memoryStore) FindByIDAndRole(_ context.Context, id string, role Role) (
 }
 
 func (m *memoryStore) RecentStarPointsFeed(_ context.Context, _ int) ([]LiveFeedItem, error) {
-	return defaultLiveFeed(), nil
+	return []LiveFeedItem{}, nil
 }
 
 func TestAuthLoginRBACRefreshRotationAndOTP(t *testing.T) {
@@ -721,7 +721,7 @@ func TestRegisterParentConflictsRateLimitAndConsent(t *testing.T) {
 		"password":                "strongpass123",
 		"displayName":             "Ibu Rina",
 		"locale":                  "id",
-		"parentalConsentAccepted": true,
+		"parentalConsentAccepted": true, "privacyNoticeVersion": PrivacyNoticeVersion,
 		"firstChild": map[string]any{
 			"firstName": "Bima",
 			"loginId":   "bima2026",
@@ -744,7 +744,7 @@ func TestRegisterParentConflictsRateLimitAndConsent(t *testing.T) {
 		"email":                   "NEWPARENT@example.com",
 		"password":                "strongpass123",
 		"displayName":             "Another Parent",
-		"parentalConsentAccepted": true,
+		"parentalConsentAccepted": true, "privacyNoticeVersion": PrivacyNoticeVersion,
 	})
 	if rec.Code != http.StatusConflict {
 		t.Fatalf("expected 409 on duplicate email, got %d: %s", rec.Code, rec.Body.String())
@@ -755,7 +755,7 @@ func TestRegisterParentConflictsRateLimitAndConsent(t *testing.T) {
 		"email":                   "secondparent@example.com",
 		"password":                "strongpass123",
 		"displayName":             "Pak Andi",
-		"parentalConsentAccepted": true,
+		"parentalConsentAccepted": true, "privacyNoticeVersion": PrivacyNoticeVersion,
 		"firstChild": map[string]any{
 			"firstName": "Bima Two",
 			"loginId":   "BIMA2026",
@@ -782,14 +782,14 @@ func TestRegisterParentConflictsRateLimitAndConsent(t *testing.T) {
 			"email":                   "newparent@example.com",
 			"password":                "strongpass123",
 			"displayName":             "Spammer",
-			"parentalConsentAccepted": true,
+			"parentalConsentAccepted": true, "privacyNoticeVersion": PrivacyNoticeVersion,
 		})
 	}
 	rateRec := postJSON("/api/v1/auth/register", map[string]any{
 		"email":                   "newparent@example.com",
 		"password":                "strongpass123",
 		"displayName":             "Spammer",
-		"parentalConsentAccepted": true,
+		"parentalConsentAccepted": true, "privacyNoticeVersion": PrivacyNoticeVersion,
 	})
 	if rateRec.Code != http.StatusTooManyRequests {
 		t.Fatalf("expected 429 after register rate limit, got %d: %s", rateRec.Code, rateRec.Body.String())

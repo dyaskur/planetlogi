@@ -26,6 +26,7 @@ All four independent entry points live under `apps/web/src/portals/{public,stude
 | `/$locale/help` | Shared | `public`, `student`, `parent`, `teacher` | Guest OK (feedback requires auth) | `locale` | Local account session for feedback submission | `HelpPage` | All 4 portals |
 | `/$locale/help/tickets` | Shared | `student`, `parent`, `teacher` (`public` chooser) | Authenticated | `locale` | Student keeps observed assignment exemption; parent/teacher clear all on expiry | `HelpTicketsPage` | Authenticated portals |
 | `/$locale/whats-new` | Shared | `public`, `student`, `parent`, `teacher` | Guest OK | `locale` | Static changelog entries | `WhatsNewPage` | All 4 portals |
+| `/$locale/privacy` | Shared | `public`, `parent` | Guest OK | `locale` | Static notice; its version is `PRIVACY_NOTICE_VERSION` | `PrivacyPage` | `planetlogi.yaskur.net`, `parent.planetlogi.yaskur.net` |
 | `/$locale/leaderboard` | Student | `student` | `STUDENT` (`public` shows the portal chooser) | `locale` | Masked names only (no PII) | `LeaderboardPage` | `student` |
 | `/$locale/profile-settings` | Shared | `student`, `parent`, `teacher` (`public` chooser) | Authenticated | `locale` | Parent edits require OTP when enabled; student read-only family controls | `ProfileSettingsPage` | Authenticated portals |
 | `/$locale/profile-settings/subscription` | `parent` | `public` (chooser) | `PARENT` (API enforced) | `locale` | Parent/teacher `clearAllQueriesOnExpiry: true` | `SubscriptionPage` | `parent.planetlogi.yaskur.net` |

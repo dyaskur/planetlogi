@@ -74,6 +74,10 @@ type CreateChildInput struct {
 	Gender       string `json:"gender,omitempty"`
 	Birthday     string `json:"birthday,omitempty"`
 	AvatarItemID string `json:"avatarItemId,omitempty"`
+
+	ParentalConsentAccepted bool   `json:"parentalConsentAccepted,omitempty"`
+	PrivacyNoticeVersion    string `json:"privacyNoticeVersion,omitempty" maxLength:"32" doc:"Version of the privacy notice the parent agreed to; anything but the current one is refused with 412"`
+	PrivacyNoticeLocale     string `json:"privacyNoticeLocale,omitempty" enum:"en,id" doc:"Language the notice was read in; defaults to the parent's language"`
 }
 
 type ResetChildPasswordInput struct {
@@ -773,6 +777,12 @@ func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in Crea
 	if err := validateCreateChildInput(in); err != nil {
 		return ChildProfile{}, err
 	}
+	if err := auth.CheckParentalConsent(in.ParentalConsentAccepted, in.PrivacyNoticeVersion); err != nil {
+		if errors.Is(err, auth.ErrInvalidInput) {
+			return ChildProfile{}, fmt.Errorf("%w: parental consent is required", ErrInvalidInput)
+		}
+		return ChildProfile{}, err
+	}
 
 	firstName := strings.TrimSpace(in.FirstName)
 	loginID := strings.TrimSpace(in.LoginID)
@@ -873,6 +883,14 @@ func (s *Service) CreateChild(ctx context.Context, actor auth.Principal, in Crea
 		}
 		if streakTag.RowsAffected() == 0 {
 			return ChildProfile{}, fmt.Errorf("init child streak: math subject not found")
+		}
+
+		noticeLocale := in.PrivacyNoticeLocale
+		if noticeLocale == "" {
+			noticeLocale = actor.PreferredLocale
+		}
+		if err := auth.InsertParentalConsent(ctx, tx, actor.ID, studentID, noticeLocale); err != nil {
+			return ChildProfile{}, err
 		}
 
 		if err := tx.Commit(ctx); err != nil {
@@ -1239,6 +1257,8 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 				return nil, huma.Error403Forbidden(err.Error())
 			case errors.Is(err, ErrInvalidInput):
 				return nil, huma.Error400BadRequest(err.Error())
+			case errors.Is(err, auth.ErrPrivacyNoticeOutdated):
+				return nil, huma.Error412PreconditionFailed(err.Error())
 			case errors.Is(err, ErrLoginIDConflict):
 				return nil, huma.Error409Conflict("student login id is already taken")
 			default:

@@ -175,6 +175,7 @@ func TestCreateChildAndResetChildPassword(t *testing.T) {
 	// Student cannot create child
 	if _, err := svc.CreateChild(ctx, student, CreateChildInput{
 		FirstName: "Luna", LoginID: "luna2026", Password: "kidpassword", Grade: 2,
+		ParentalConsentAccepted: true, PrivacyNoticeVersion: auth.PrivacyNoticeVersion,
 	}); !errors.Is(err, ErrParentOnly) {
 		t.Fatalf("expected ErrParentOnly for student, got %v", err)
 	}
@@ -182,6 +183,7 @@ func TestCreateChildAndResetChildPassword(t *testing.T) {
 	// Grade outside 1-6 rejected
 	if _, err := svc.CreateChild(ctx, parent, CreateChildInput{
 		FirstName: "Luna", LoginID: "luna2026", Password: "kidpassword", Grade: 7,
+		ParentalConsentAccepted: true, PrivacyNoticeVersion: auth.PrivacyNoticeVersion,
 	}); !errors.Is(err, ErrInvalidInput) {
 		t.Fatalf("expected ErrInvalidInput for grade 7, got %v", err)
 	}
@@ -189,6 +191,7 @@ func TestCreateChildAndResetChildPassword(t *testing.T) {
 	// Valid child creation succeeds
 	created, err := svc.CreateChild(ctx, parent, CreateChildInput{
 		FirstName: "Luna", LoginID: "luna2026", Password: "kidpassword", Grade: 4,
+		ParentalConsentAccepted: true, PrivacyNoticeVersion: auth.PrivacyNoticeVersion,
 	})
 	if err != nil {
 		t.Fatalf("CreateChild failed: %v", err)
@@ -200,6 +203,7 @@ func TestCreateChildAndResetChildPassword(t *testing.T) {
 	// Duplicate loginId rejected with ErrLoginIDConflict
 	if _, err := svc.CreateChild(ctx, parent, CreateChildInput{
 		FirstName: "Luna 2", LoginID: "LUNA2026", Password: "kidpassword", Grade: 5,
+		ParentalConsentAccepted: true, PrivacyNoticeVersion: auth.PrivacyNoticeVersion,
 	}); !errors.Is(err, ErrLoginIDConflict) {
 		t.Fatalf("expected ErrLoginIDConflict, got %v", err)
 	}
@@ -323,12 +327,14 @@ func TestProfileHandlersEnforceParentLockReauthAndChildOwnership(t *testing.T) {
 	parentB := auth.Principal{ID: "parent-b", Role: auth.RoleParent}
 	childA, err := svc.CreateChild(context.Background(), parentA, CreateChildInput{
 		FirstName: "Alya", LoginID: "alya-lock", Password: "kidpassword", Grade: 2,
+		ParentalConsentAccepted: true, PrivacyNoticeVersion: auth.PrivacyNoticeVersion,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	childB, err := svc.CreateChild(context.Background(), parentB, CreateChildInput{
 		FirstName: "Bima", LoginID: "bima-lock", Password: "kidpassword", Grade: 4,
+		ParentalConsentAccepted: true, PrivacyNoticeVersion: auth.PrivacyNoticeVersion,
 	})
 	if err != nil {
 		t.Fatal(err)

@@ -22,6 +22,7 @@ import { HelpPage } from "../../routes/$locale/help/HelpPage";
 import { HelpTicketsPage } from "../../routes/$locale/help/HelpTicketsPage";
 import { PricingPage } from "../../routes/$locale/pricing/PricingPage";
 import { WhatsNewPage } from "../../routes/$locale/whats-new/WhatsNewPage";
+import { PrivacyPage } from "../../routes/$locale/privacy/PrivacyPage";
 import { AdminPortalRedirectPage } from "../../routes/$locale/admin-redirect/AdminPortalRedirectPage";
 import { parseLoginSearch, parseParentAssignChildId, parseParentAssignSkill } from "../../config/returnPath";
 import { PortalLocaleLayout, PortalRootLayout } from "../shared/PortalRootLayout";
@@ -127,12 +128,15 @@ const parentShellRoute = createRoute({
   component: ParentShell,
 });
 
-function withParentGate(render: (locale: ReturnType<typeof normalizeLocale>) => React.ReactNode) {
+function withParentGate(
+  render: (locale: ReturnType<typeof normalizeLocale>) => React.ReactNode,
+  requireConsent = true
+) {
   return function ParentProtectedRouteView() {
     const { locale } = useParams({ strict: false }) as { locale?: string };
     const normalized = normalizeLocale(locale);
     return (
-      <ParentLockGate locale={normalized} trackInactivity={false}>
+      <ParentLockGate locale={normalized} trackInactivity={false} requireConsent={requireConsent}>
         {render(normalized)}
       </ParentLockGate>
     );
@@ -196,7 +200,7 @@ const subscriptionRoute = createRoute({
 const helpTicketsRoute = createRoute({
   getParentRoute: () => parentShellRoute,
   path: "/help/tickets",
-  component: withParentGate((locale) => <HelpTicketsPage locale={locale} />),
+  component: withParentGate((locale) => <HelpTicketsPage locale={locale} />, false),
 });
 const helpRoute = createRoute({
   getParentRoute: () => parentShellRoute,
@@ -222,6 +226,15 @@ const whatsNewRoute = createRoute({
     return <WhatsNewPage locale={normalizeLocale(locale)} portalMode="parent" />;
   },
 });
+const privacyRoute = createRoute({
+  getParentRoute: () => parentShellRoute,
+  path: "/privacy",
+  component: function ParentPrivacyView() {
+    const { locale } = useParams({ strict: false }) as { locale?: string };
+    return <PrivacyPage locale={normalizeLocale(locale)} />;
+  },
+});
+
 const notFoundSplatRoute = createRoute({
   getParentRoute: () => parentShellRoute,
   path: "/$",
@@ -250,6 +263,7 @@ const routeTree = rootRoute.addChildren([
       helpTicketsRoute,
       pricingRoute,
       whatsNewRoute,
+      privacyRoute,
       notFoundSplatRoute,
     ]),
   ]),

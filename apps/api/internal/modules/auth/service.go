@@ -1168,7 +1168,7 @@ func (s *Service) VerifyParentOTP(ctx context.Context, p Principal, submittedCod
 
 func (s *Service) LiveFeed(ctx context.Context, limit int) ([]LiveFeedItem, error) {
 	if s.store == nil {
-		return defaultLiveFeed(), nil
+		return []LiveFeedItem{}, nil
 	}
 	return s.store.RecentStarPointsFeed(ctx, limit)
 }
@@ -1270,8 +1270,8 @@ func (s *Service) checkRateLimit(
 // RegisterParent creates a new B2C parent account (and optional first child profile),
 // persists initial student_wallets and student_streaks rows, and signs the parent in.
 func (s *Service) RegisterParent(ctx context.Context, in RegisterParentInput) (*RegisterParentResult, TokenPair, error) {
-	if !in.ParentalConsentAccepted {
-		return nil, TokenPair{}, fmt.Errorf("%w: parental consent is required", ErrInvalidInput)
+	if err := CheckParentalConsent(in.ParentalConsentAccepted, in.PrivacyNoticeVersion); err != nil {
+		return nil, TokenPair{}, err
 	}
 	email, err := normalizeEmail(in.Email)
 	if err != nil {

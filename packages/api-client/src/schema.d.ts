@@ -694,8 +694,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Request a 6-digit password reset code sent to the parent's registered email */
+        /** Request a 6-digit password reset code sent to the account's registered email */
         post: operations["auth-password-reset-request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/privacy-consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record that the signed-in parent agrees to the current privacy notice */
+        post: operations["auth-privacy-consent"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3442,8 +3459,16 @@ export interface components {
             grade: number;
             language?: string;
             loginId: string;
+            parentalConsentAccepted?: boolean;
             /** @description Child account password (6-72 bytes; validated server-side without echoing) */
             password: string;
+            /**
+             * @description Language the notice was read in; defaults to the parent's language
+             * @enum {string}
+             */
+            privacyNoticeLocale?: "en" | "id";
+            /** @description Version of the privacy notice the parent agreed to; anything but the current one is refused with 412 */
+            privacyNoticeVersion?: string;
         };
         CreateSchoolInput: {
             /**
@@ -4350,7 +4375,8 @@ export interface components {
             maskedName: string;
             /** Format: int64 */
             points: number;
-            sourceLabel: string;
+            /** @enum {string} */
+            source: "DAILY_ORBIT" | "STAR_DUELS" | "SUNDAY_METEOR" | "SUPER_NOVA" | "PRACTICE";
             /** Format: date-time */
             submittedAt: string;
         };
@@ -4696,7 +4722,7 @@ export interface components {
              * @example https://example.com/schemas/PasswordResetRequestInputBody.json
              */
             readonly $schema?: string;
-            /** @description Registered parent account email */
+            /** @description Registered account email */
             email: string;
         };
         PasswordResetRequestOutputBody: {
@@ -4829,6 +4855,7 @@ export interface components {
             /** Format: int64 */
             pilotLevel?: number;
             preferredLocale: string;
+            privacyConsentRequired?: boolean;
             /** Format: date-time */
             profileCheckLaterUntil?: string;
             /** Format: date-time */
@@ -4890,6 +4917,21 @@ export interface components {
             skillName: string;
             topicCode: string;
             topicName: string;
+        };
+        PrivacyConsentInputBody: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/PrivacyConsentInputBody.json
+             */
+            readonly $schema?: string;
+            /**
+             * @description Language the notice was read in
+             * @enum {string}
+             */
+            locale: "en" | "id";
+            /** @description Version of the notice the parent has read */
+            privacyNoticeVersion: string;
         };
         ProficiencySummary: {
             /**
@@ -5111,6 +5153,8 @@ export interface components {
             parentalConsentAccepted: boolean;
             /** @description Parent account password (8-72 bytes; validated server-side without echoing) */
             password: string;
+            /** @description Version of the privacy notice the parent agreed to; anything but the current one is refused with 412 */
+            privacyNoticeVersion?: string;
             timezone?: string;
         };
         RenderedQuestion: {
@@ -8479,6 +8523,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PasswordResetRequestOutputBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "auth-privacy-consent": {
+        parameters: {
+            query?: never;
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyConsentInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOutputBody"];
                 };
             };
             /** @description Error */

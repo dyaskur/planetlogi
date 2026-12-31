@@ -447,7 +447,7 @@
   "portalChooser": {
     "badge": "Pilih Portal",
     "title": "Mau menuju ke portal mana?",
-    "subtitle": "Setiap portal PlanetLogi menggunakan proses masuk tersendiri agar sesi keluarga dan staf tetap terpisah rapi.",
+    "subtitle": "Setiap situs PlanetLogi punya proses masuk sendiri, jadi Anda mungkin perlu masuk lagi. Jika sudah masuk di salah satu situs, halaman Anda langsung terbuka.",
     "ambiguousNotice": "Tautan lama ini dapat merujuk ke lebih dari satu portal. Pilih portal sesuai akun Anda untuk melanjutkan.",
     "selectPrompt": "Pilih salah satu portal di bawah:",
     "continueLabel": "Lanjutkan",

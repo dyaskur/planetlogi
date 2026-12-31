@@ -321,7 +321,7 @@
     "skipToDoLearn": "Skip to Do & Learn",
     "counting": {
       "title": "Group the Star Rocks",
-      "prompt": "Put {{leftTarget}} star rocks in the Blue Pod and {{rightTarget}} in the Gold Pod to make {{total}} altogether.",
+      "prompt": "Put {{leftTarget}} star rocks in the Blue Pod and {{rightTarget}} in the Gold Pod. How many are there altogether?",
       "trayTitle": "Star Rock Tray",
       "blueTitle": "Blue Pod",
       "goldTitle": "Gold Pod",
@@ -342,15 +342,15 @@
     "numberLine": {
       "title": "Hop Along the Number Line",
       "prompt": "Start at {{start}} and hop forward {{hops}} times to land on the answer.",
-      "lineLabel": "Number line from {{min}} to {{max}}. The marker is at {{position}}. Start at {{start}} and hop forward {{hops}} times to reach {{target}}.",
+      "lineLabel": "Number line from {{min}} to {{max}}. The marker is at {{position}}. Start at {{start}} and hop forward {{hops}} times.",
       "hopBack": "Hop back 1",
       "hopForward": "Hop forward 1",
       "hopBackLabel": "Hop back 1 from {{position}}",
       "hopForwardLabel": "Hop forward 1 from {{position}}",
       "positionLabel": "Position {{position}}",
       "keyboardHint": "Use the arrow keys, or press Enter or Space, to hop.",
-      "progress": "At {{position}}. Hop forward {{remaining}} more to land on {{target}}.",
-      "tooFar": "At {{position}}. Hop back {{remaining}} to land on {{target}}.",
+      "progress": "At {{position}}. Hop forward {{remaining}} more. Where do you land?",
+      "tooFar": "At {{position}}. That is too far. Hop back {{remaining}}. Where do you land?",
       "landed": "You landed on {{target}}! {{start}} + {{hops}} = {{target}}.",
       "matchLabel": "Matching objects: {{blue}} blue stars and {{gold}} gold stars, {{total}} stars in all."
     },

@@ -171,6 +171,12 @@ export function verifyPortalDist(portal, distDir, options = {}) {
     );
   }
 
+  // The demo login is a development aid. A printed password that is out of date turned visitors away once (#314).
+  const demoLeaks = collectFilesRecursive(distDir).filter(
+    (rel) => /\.(?:js|html|json)$/.test(rel) && readFileSync(filePath(rel), "utf8").includes("planet123")
+  );
+  record("no file contains the demo password", demoLeaks.length === 0, demoLeaks.join(", "));
+
   // Prerendering check (public only)
   const prerenderFiles = ["en.html", "id.html", "en/landing.html", "id/landing.html"];
   if (config.prerender) {

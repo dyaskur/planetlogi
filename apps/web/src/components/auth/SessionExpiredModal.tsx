@@ -19,6 +19,7 @@ import { navigateToAdminPortal } from "../../config/adminUrl";
 import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
 import { recordSignOut, startVisit } from "../../store/signOutMarker";
+import { loginTextKeys } from "./loginText";
 
 interface SessionExpiredModalProps {
   locale: Locale;
@@ -298,9 +299,9 @@ function SessionExpiredModalDialog({
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        setErrorMsg(t("auth:errorInvalidCredentials"));
+        setErrorMsg(t(loginTextKeys(portalMode, "errorInvalidCredentials")));
       } else {
-        setErrorMsg(t("auth:errorGeneric"));
+        setErrorMsg(t(loginTextKeys(portalMode, "errorGeneric")));
       }
     } finally {
       setSubmitting(false);
@@ -359,7 +360,7 @@ function SessionExpiredModalDialog({
               htmlFor="relogin-identifier"
               className="block text-sm font-semibold text-slate-200"
             >
-              {t("auth:loginIdLabel")}
+              {t(loginTextKeys(portalMode, "loginIdLabel"))}
             </label>
             <input
               ref={identifierInputRef}
@@ -372,7 +373,7 @@ function SessionExpiredModalDialog({
                 setIdentifier(e.target.value);
                 if (errorMsg) setErrorMsg(null);
               }}
-              placeholder={t("auth:loginIdPlaceholder")}
+              placeholder={t(loginTextKeys(portalMode, "loginIdPlaceholder"))}
               className="mt-1.5 min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none"
             />
           </div>
@@ -433,7 +434,7 @@ function SessionExpiredModalDialog({
               {loggingOut ? t("auth:loggingOut") : t("auth:sessionExpiredGoToLogin")}
             </GalaxyButton>
             <GalaxyButton type="submit" disabled={submitting || loggingOut}>
-              {submitting ? t("auth:signingIn") : t("auth:sessionExpiredSubmit")}
+              {submitting ? t(loginTextKeys(portalMode, "signingIn")) : t("auth:sessionExpiredSubmit")}
             </GalaxyButton>
           </div>
         </form>

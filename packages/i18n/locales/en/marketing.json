@@ -11,10 +11,10 @@
     "demoTitle": "Try a Live Math Mission (No Login Required!)",
     "demoStem": "Captain Raka collects 3/4 kg of star crystals on Planet Sprout and 1/4 kg more on Moon Orbit. How many kg of crystals does Raka have in total?",
     "demoInputLabel": "Your answer",
-    "demoPlaceholder": "Type your answer (e.g. 1)",
+    "demoPlaceholder": "Type your answer here",
     "demoCheck": "Check Answer",
     "demoCorrect": "Spot on! 3/4 + 1/4 = 4/4 = 1 kg! Ready to launch your Daily Orbit?",
-    "demoWrong": "Almost! Hint: add 3/4 + 1/4 = 4/4.",
+    "demoWrong": "Almost! Hint: both parts are quarters. How many quarters are there altogether?",
     "curriculumTitle": "Built for Grades 1–6 & 6 International Curricula",
     "curriculumBody": "Aligned with Kurikulum Merdeka (SD Kelas 1–6), Singapore Primary Math, Cambridge Primary, UK National, US Common Core, and Australian ACARA.",
     "gradesListLabel": "Supported elementary grades",
@@ -25,7 +25,9 @@
     "faq2A": "Every lesson, math hint, worked solution, storybook, and voice read-aloud works seamlessly in both English and Bahasa Indonesia.",
     "legalTitle": "Demo Notice",
     "privacyBody": "This demo does not currently offer data export or deletion. Avoid entering sensitive personal information.",
-    "termsBody": "This is a demo preview; payments and subscription changes are not available."
+    "termsBody": "This is a demo preview; payments and subscription changes are not available.",
+    "demoEmpty": "Type an answer first.",
+    "privacyLink": "Read the Privacy Notice"
   },
   "pricing": {
     "title": "Simple Plans for Families & Schools",
@@ -74,5 +76,64 @@
     "exportReady": "Data export ready: {{compliance}} • Status: {{status}}",
     "parentManaged": "Subscriptions are managed by a parent.",
     "backToSettings": "Back to profile & settings"
+  },
+  "privacy": {
+    "title": "Privacy Notice",
+    "version": "Version of {{date}}",
+    "intro": "This notice is for parents and guardians. It says which data PlanetLogi stores about your family, why, and who can see it. PlanetLogi is still in its trial phase.",
+    "sections": {
+      "data": {
+        "title": "What we store",
+        "items": {
+          "parent": "About you: your name, your email or phone number, your language, your time zone and your password. The password is stored only in scrambled form, so nobody can read it.",
+          "child": "About your child: first name, login ID, password (also scrambled), grade, language and picture. If you or the school fill them in: birthday, gender, school and class.",
+          "learning": "What your child does here: answers, results, times, points, saved drafts, games and duels.",
+          "help": "Messages that you send us through Help, and the consent you give for this notice, with its date and language."
+        }
+      },
+      "why": {
+        "title": "What we use it for",
+        "items": {
+          "use": "To run the account, choose suitable exercises, keep points and progress, and show you and the teacher how your child is doing.",
+          "not": "We don't sell this data and we don't show advertising."
+        }
+      },
+      "who": {
+        "title": "Who can see it",
+        "items": {
+          "family": "You and your child.",
+          "school": "If your child is in a class here: the class's teacher and the school's administrator.",
+          "pilots": "Other children, and visitors to the students' sign-in page, can see a shortened name such as “Raka S.”, the grade, the picture and points. They never see the full name, email or phone number.",
+          "staff": "PlanetLogi staff who run the site or answer your messages.",
+          "services": "Companies that help us run the site. Cloudflare delivers the web pages and handles technical data such as the internet address (IP). When a question or story is read aloud, its text can be sent to a voice service, without your child's name or account."
+        }
+      },
+      "device": {
+        "title": "On your device",
+        "items": {
+          "cookies": "We use cookies to keep you signed in and remember your language. Your browser also keeps unfinished answers and settings. We use no advertising or tracking cookies."
+        }
+      },
+      "howLong": {
+        "title": "How long we keep it",
+        "items": {
+          "time": "As long as the account exists. We have not set a fixed end date yet.",
+          "export": "Downloading all your data or deleting the account yourself is not possible on the site yet."
+        }
+      },
+      "contact": {
+        "title": "Questions and requests",
+        "items": {
+          "rights": "You can ask to see, correct or delete the data, and you can withdraw your consent. Without this data the account cannot be used.",
+          "how": "Sign in to the parent site and send us a message through Help."
+        }
+      },
+      "changes": {
+        "title": "When this notice changes",
+        "items": {
+          "ask": "If something important changes, we ask for your consent again when you sign in."
+        }
+      }
+    }
   }
 }

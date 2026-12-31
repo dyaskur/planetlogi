@@ -269,7 +269,6 @@ function CountingExploration({ config }: { config: CountingExplorationConfig }) 
         {t("exploration.counting.prompt", {
           leftTarget: config.leftTarget,
           rightTarget: config.rightTarget,
-          total: config.totalObjects,
         })}
       </p>
 
@@ -414,7 +413,6 @@ function NumberLineExploration({ config }: { config: NumberLineExplorationConfig
     position,
     start: config.start,
     hops: config.hops,
-    target,
   });
 
   const feedback = landed
@@ -424,8 +422,8 @@ function NumberLineExploration({ config }: { config: NumberLineExplorationConfig
         target,
       })
     : tooFar
-      ? t("exploration.numberLine.tooFar", { position, remaining, target })
-      : t("exploration.numberLine.progress", { position, remaining, target });
+      ? t("exploration.numberLine.tooFar", { position, remaining })
+      : t("exploration.numberLine.progress", { position, remaining });
 
   const feedbackTone = landed
     ? FEEDBACK_SUCCESS
@@ -464,7 +462,8 @@ function NumberLineExploration({ config }: { config: NumberLineExplorationConfig
               strokeLinecap="round"
             />
             {ticks.map((tick) => {
-              const isTarget = tick === target;
+              // Marking the answer before the child lands on it would give it away.
+              const isTarget = landed && tick === target;
               const isStart = tick === config.start;
               return (
                 <g key={tick}>

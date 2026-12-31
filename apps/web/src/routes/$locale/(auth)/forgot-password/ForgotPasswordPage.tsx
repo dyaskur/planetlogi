@@ -21,6 +21,9 @@ export function ForgotPasswordPage({
   const publicHomeUrl =
     portalMode === "all" ? null : buildPortalUrl("public", locale, "home");
 
+  // Parents and teachers reset their own password. A child reads this page with a parent.
+  const own = portalMode === "parent" || portalMode === "teacher" ? "Account" : "";
+
   const [step, setStep] = useState<"request" | "confirm" | "done">("request");
   const [email, setEmail] = useState("");
   const [submittedEmail, setSubmittedEmail] = useState("");
@@ -162,14 +165,14 @@ export function ForgotPasswordPage({
                 {t("auth:resetPassword.title")}
               </h1>
             </div>
-            <p className="text-sm text-slate-300">{t("auth:resetPassword.subtitle")}</p>
+            <p className="text-sm text-slate-300">{t(`auth:resetPassword.subtitle${own}`)}</p>
           </div>
 
           {step === "request" ? (
             <form onSubmit={handleRequest} className="space-y-4">
               <div>
                 <label htmlFor="reset-email" className="block text-sm font-semibold text-slate-200">
-                  {t("auth:resetPassword.emailLabel")}
+                  {t(`auth:resetPassword.emailLabel${own}`)}
                 </label>
                 <input
                   id="reset-email"
@@ -179,7 +182,7 @@ export function ForgotPasswordPage({
                   disabled={submitting}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("auth:resetPassword.emailPlaceholder")}
+                  placeholder={t(`auth:resetPassword.emailPlaceholder${own}`)}
                   className="mt-1.5 min-h-12 w-full rounded-xl border border-indigo-400/30 bg-[#0B1026] px-4 text-base text-white placeholder:text-slate-500 focus:border-[#22D3EE] focus:outline-none disabled:opacity-60"
                 />
               </div>
@@ -313,7 +316,7 @@ export function ForgotPasswordPage({
           )}
 
           <div className="space-y-2 border-t border-indigo-400/20 pt-4 text-center text-xs text-slate-300">
-            <p>{t("auth:resetPassword.studentHint")}</p>
+            {own ? null : <p>{t("auth:resetPassword.studentHint")}</p>}
             <Link
               to="/$locale/login"
               params={{ locale }}
