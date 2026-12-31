@@ -289,7 +289,8 @@ func (st *sightState) toPersisted() *persistedSightState {
 }
 
 func sightFromPersisted(ps *persistedSightState) *sightState {
-	puzzle := generateSightPuzzle(ps.Seed, ps.IsPractice, ps.PuzzleID)
+	// Saved seeds already identify the exact layout, including pre-partition sessions.
+	puzzle := sightPuzzleFromSeed(ps.Seed, ps.IsPractice, ps.PuzzleID)
 	targets := ps.Targets
 	if len(targets) == 0 {
 		targets = puzzle.targets
@@ -797,20 +798,8 @@ func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale str
 	var puzzle sightPuzzle
 	var title mathengine.LocaleText
 	if isPractice {
-		// Avoid revealing any of this week's first few challenge layouts.
-		challengeSigs := make(map[string]bool, 5)
-		for att := 1; att <= 5; att++ {
-			cp := generateSightPuzzle(challengeSightSeed(week, att), false, "check")
-			challengeSigs[cp.spotSig] = true
-		}
-		for try := 0; try < 32; try++ {
-			seed := practiceSightSeed(randSeed())
-			cand := generateSightPuzzle(seed, true, fmt.Sprintf("ss-practice-%x", seed&0xFFFFFF))
-			if !challengeSigs[cand.spotSig] || try == 31 {
-				puzzle = cand
-				break
-			}
-		}
+		seed := practiceSightSeed(randSeed())
+		puzzle = generateSightPuzzle(seed, true, fmt.Sprintf("ss-practice-%x", seed&0xFFFFFF))
 		title = mathengine.LocaleText{
 			EN: "Cosmic Observatory (Practice)",
 			ID: "Observatorium Kosmik (Latihan)",
@@ -825,6 +814,9 @@ func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale str
 		}
 	}
 
+	if len(puzzle.targets) != SuperSightDiffCount {
+		return SuperSightSession{}, errors.New("super sight: no eligible layout")
+	}
 	st := &sightState{
 		id:         id,
 		studentID:  studentID,

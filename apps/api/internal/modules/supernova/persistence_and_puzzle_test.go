@@ -1,11 +1,14 @@
 package supernova
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -292,10 +295,8 @@ func TestSuperSightChallengeFairnessAndPracticeVariety(t *testing.T) {
 	if s1.PuzzleID != s2.PuzzleID {
 		t.Fatalf("challenge attempt 1 puzzle ID mismatch: %q vs %q", s1.PuzzleID, s2.PuzzleID)
 	}
-	rawA, _ := json.Marshal(s1.SceneA)
-	rawB, _ := json.Marshal(s2.SceneA)
-	if string(rawA) != string(rawB) {
-		t.Fatal("same week & attempt produced different SceneA for two students")
+	if !slices.Equal(s1.SceneA, s2.SceneA) || !slices.Equal(s1.SceneB, s2.SceneB) {
+		t.Fatal("same week and attempt produced different scenes for two students")
 	}
 
 	// Response JSON must not contain a plain "differences" list.
@@ -391,5 +392,70 @@ func TestWeekNSessionDoesNotAffectWeekNPlusOneScore(t *testing.T) {
 	svc.SetClockForTest(func() time.Time { return weekNPlus1 })
 	if got := svc.GetHub(ctx, "pilot", "Asia/Jakarta", 1).WeeklyDiamondScore; got != 0 {
 		t.Fatalf("week N+1 score leaked from week N: got %d, want 0", got)
+	}
+}
+
+func TestSightModeSeparation(t *testing.T) {
+	// The partition assumes each catalog index identifies a unique position.
+	catalogPositions := map[[2]float64]bool{}
+	for _, item := range sightCatalog {
+		pos := [2]float64{item.base.X, item.base.Y}
+		if catalogPositions[pos] {
+			t.Fatalf("duplicate catalog position %v", pos)
+		}
+		catalogPositions[pos] = true
+	}
+	type layout [SuperSightDiffCount][2]float64
+	positions := func(p sightPuzzle) layout {
+		t.Helper()
+		if len(p.targets) != SuperSightDiffCount {
+			t.Fatalf("got %d targets", len(p.targets))
+		}
+		var l layout
+		for i, tgt := range p.targets {
+			l[i] = [2]float64{tgt.X, tgt.Y}
+		}
+		slices.SortFunc(l[:], func(a, b [2]float64) int {
+			if c := cmp.Compare(a[0], b[0]); c != 0 {
+				return c
+			}
+			return cmp.Compare(a[1], b[1])
+		})
+		return l
+	}
+	challenge := generateSightPuzzle(challengeSightSeed("2026-W53", 6), false, "challenge")
+	practice := generateSightPuzzle(practiceSightSeed(7511), true, "practice")
+	if positions(challenge) == positions(practice) {
+		t.Fatalf("practice revealed attempt six: %v", positions(challenge))
+	}
+	seen := map[layout]bool{}
+	for i := int64(1); i <= 4096; i++ {
+		seen[positions(generateSightPuzzle(practiceSightSeed(i), true, "practice"))] = true
+	}
+	if len(seen) < 1000 {
+		t.Fatalf("only %d practice layouts", len(seen))
+	}
+	for w := 1; w <= 53; w++ {
+		week := fmt.Sprintf("2026-W%02d", w)
+		for a := 1; a <= 100; a++ {
+			p := generateSightPuzzle(challengeSightSeed(week, a), false, "challenge")
+			if seen[positions(p)] {
+				t.Fatalf("%s attempt %d overlaps practice", week, a)
+			}
+		}
+	}
+}
+
+func TestSightResumesLegacyLayout(t *testing.T) {
+	// Before mode separation this challenge seed produced an odd index sum.
+	seed := challengeSightSeed("2026-W53", 6)
+	legacy := sightPuzzleFromSeed(seed, false, "legacy")
+	if !legacy.practiceLayout {
+		t.Fatal("expected a layout now reserved for practice")
+	}
+	legacy.targets[0].Found = true
+	restored := sightFromPersisted(&persistedSightState{Seed: seed, PuzzleID: legacy.id, Targets: legacy.targets})
+	if !slices.Equal(restored.sceneA, legacy.sceneA) || !slices.Equal(restored.sceneB, legacy.sceneB) || !slices.Equal(restored.targets, legacy.targets) {
+		t.Fatal("resuming a saved session changed its scene or progress")
 	}
 }
