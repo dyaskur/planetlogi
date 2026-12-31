@@ -138,7 +138,7 @@ const CUES: MovieCue[] = [
     id: "why",
     say: {
       en: "Red landed on 6, 12, 18. Blue landed on 9, 18. After zero, 18 is the first number they share!",
-      id: "Merah singgah di 6, 12, 18. Biru singgah di 9, 18. Setelah nol, 18 angka pertama yang sama!",
+      id: "Merah singgah di 6, 12, 18. Biru singgah di 9, 18. Setelah nol, 18 adalah angka pertama yang sama!",
     },
     sfx: [{ at: 4.6, kind: "idea" }],
   },
@@ -498,7 +498,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     const [redAt, blueAt] = which === "red" ? [next, other.at] : [other.at, next];
     const stepBack = redAt > FIRST_MATCH && blueAt === FIRST_MATCH;
     const tooFar = redAt > FIRST_MATCH && which === "red";
-    setJumps({ red, blue, run: runs.tracks, touched: true, hinted: stepBack || tooFar, [which]: { at: next, from: mine.at, when: wall } });
+    setJumps({ red, blue, run: runs.tracks, touched: true, hinted: stepBack || tooFar || (fresh && jumps.hinted), [which]: { at: next, from: mine.at, when: wall } });
     sfx("zip", next);
     if (next > 0 && next === other.at) {
       solve();
@@ -506,7 +506,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     }
     if (stepBack) react(t("movie.twins.stepBack"));
     else if (tooFar) react(t("movie.twins.tooFar", { red: redAt, blue: blueAt }));
-    // The last hint no longer fits after this jump, so it must not stay on screen.
+    // After a hint, every jump updates the subtitle, so it never shows an old position.
     else if (fresh && jumps.hinted) react(t("movie.twins.nowAt", { name: t(`movie.twins.${which}`), value: next }));
     else speak(String(next));
   };

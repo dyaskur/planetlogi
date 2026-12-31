@@ -654,14 +654,14 @@ describe.each([
     not15: "Is 15 on the red track?", earlier: "Is there an earlier time?", tooFar: "Red is at 24, but blue is only at 0", stepBack: "Red jumped past blue",
     empty: "Type a number first", zero: "Zero is when they started", added: "14 is 4 plus 10", tens: "Try each purple flash", notPurple: "but does purple?", notGreen: "but does green?",
     neither: "Neither crystal flashes at 15", tooSoon: "purple hasn't flashed again yet", lcm: "LCM of 4 and 10 = 20", practice: "Go to practice", replay: "Watch again", seek: "Jump to another part",
-    crystal: "tiny crystal", timer: "timer", bike: "bike light", nowAt: "Red is at 18 now", close: "Close the movie",
+    crystal: "tiny crystal", timer: "timer", bike: "bike light", nowAt: "Red is at", close: "Close the movie",
   },
   {
     locale: "id" as const, turn: "Giliranmu!", s15: "15 detik", s18: "18 detik", s54: "54 detik", red: "Merah", blue: "Biru",
     forward: "lompat maju", back: "lompat mundur", redTrack: "Jalur Merah, lompat 6", blueTrack: "Jalur Biru, lompat 9", open: "Buka pintu", del: "Hapus",
     not15: "Apakah 15 ada di jalur merah?", earlier: "Adakah waktu yang lebih awal?", tooFar: "Merah di 24, tapi biru baru di 0", stepBack: "Merah melompati biru",
     empty: "Ketik angkanya dulu", zero: "Nol itu saat keduanya mulai", added: "14 itu 4 tambah 10", tens: "Coba setiap kali ungu menyala", notPurple: "tapi apakah ungu juga?", notGreen: "tapi apakah hijau juga?",
-    crystal: "kristal kecil", timer: "pengatur waktu", bike: "lampu sepeda", nowAt: "Merah sekarang di 18", close: "Tutup film",
+    crystal: "kristal kecil", timer: "pengatur waktu", bike: "lampu sepeda", nowAt: "Merah sekarang di", close: "Tutup film",
     neither: "Tidak ada kristal yang menyala di 15", tooSoon: "ungu belum menyala lagi", lcm: "KPK dari 4 dan 10 = 20", practice: "Lanjut ke latihan", replay: "Tonton lagi", seek: "Pindah ke bagian lain",
   },
 ])("twin crystals movie ($locale)", (copy) => {
@@ -871,16 +871,18 @@ describe.each([
     expect(display()).toBe("1");
   });
 
-  it("removes a track hint as soon as a jump makes it wrong", async () => {
+  it("keeps the subtitle in step with every jump after a track hint", async () => {
     movie = await startMovie("g4-fm-l1", copy.locale);
     await movie.run(120);
     await movie.press(copy.s18);
     await movie.run(60);
     for (let i = 0; i < 4; i++) await movie.press(`${copy.red}: ${copy.forward} 6`);
     expect(movie.subtitle()).toContain(copy.tooFar);
-    await movie.press(`${copy.red}: ${copy.back} 6`);
-    expect(track(copy.redTrack)).toBe("18");
-    expect(movie.subtitle()).toContain(copy.nowAt);
+    for (const position of ["18", "12", "6"]) {
+      await movie.press(`${copy.red}: ${copy.back} 6`);
+      expect(track(copy.redTrack)).toBe(position);
+      expect(movie.subtitle()).toContain(`${copy.nowAt} ${position}`);
+    }
   });
 
   it("explains how to go back when red passes the shared number", async () => {

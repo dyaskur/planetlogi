@@ -150,7 +150,7 @@ export function LedCircuit({ glow, timer, wall, calm, labels }: { glow: number; 
   );
   return (
     <g data-led={glow.toFixed(2)} data-timer={timer.toFixed(2)} transform="translate(0 -9)">
-      <path d="M-114 0 H42" stroke={GOLD} strokeOpacity={0.4 + 0.6 * glow} strokeWidth="4" />
+      <path d="M-114 0 H34" stroke={GOLD} strokeOpacity={0.4 + 0.6 * glow} strokeWidth="4" />
       <g transform="translate(-134 0)">
         <rect x="-24" y="-15" width="44" height="30" rx="5" fill="#475569" stroke="#FFFFFF" strokeWidth="2" />
         <rect x="20" y="-6" width="6" height="12" fill="#FFFFFF" />
@@ -163,15 +163,15 @@ export function LedCircuit({ glow, timer, wall, calm, labels }: { glow: number; 
         <circle cx="-46" r="3" fill={GOLD} />
       </g>
       {label(-46, labels.timer, timer)}
-      <g transform="translate(52 0)">
+      <g transform="translate(44 0)">
         <circle r="31" fill="#F87171" opacity={0.4 * glow} />
         <path d="M-16 18 V-6 A16 16 0 0 1 16 -6 V18 Z" fill="#F87171" fillOpacity={0.3 + 0.35 * glow} stroke="#FFFFFF" strokeWidth="2.5" />
         <rect x="-20" y="18" width="40" height="6" rx="2" fill="#CBD5E1" />
         <path d="M0 -5 L7 2 L0 9 L-7 2 Z" fill={glow > 0.5 ? "#FFFFFF" : "#FCA5A5"} stroke={INK} strokeWidth="1.5" />
       </g>
-      {label(52, labels.led)}
-      <path d="M62 2 H90" stroke="#FFFFFF" strokeWidth="2" />
-      <text x="94" y="7" fontSize="14" fontWeight="800" fill={GOLD}>
+      {label(44, labels.led)}
+      <path d="M54 2 H78" stroke="#FFFFFF" strokeWidth="2" />
+      <text x="82" y="7" fontSize="14" fontWeight="800" fill={GOLD}>
         {labels.crystal}
       </text>
     </g>
