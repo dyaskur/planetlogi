@@ -448,11 +448,14 @@ function SpaceAcademyLessonView({
   }, [lessonQuery.data]);
 
   // Browser back and forward change only the address.
-  useEffect(() => {
-    if (explicitQuestion === null) return;
-    setSelectedQIdx(explicitQuestion);
-    setActionError(null);
-  }, [explicitQuestion]);
+  const [addressQuestion, setAddressQuestion] = useState(explicitQuestion);
+  if (explicitQuestion !== addressQuestion) {
+    setAddressQuestion(explicitQuestion);
+    if (explicitQuestion !== null) {
+      setSelectedQIdx(explicitQuestion);
+      setActionError(null);
+    }
+  }
 
   const selectQuestion = (question: number, replace = false) => {
     setSelectedQIdx(question);
