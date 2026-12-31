@@ -373,8 +373,7 @@ func buildBaseTemplates() []TemplateMeta {
 						SkillName:      LocaleText{EN: "Comparing Unit Fractions", ID: "Membandingkan Pecahan Satuan"}.For(locale),
 						CurriculumCode: "CAMBRIDGE_0096", Difficulty: 2, InputType: InputMCQ, Locale: locale,
 						Stem: stem, TTSText: VerbalizeMath(stem, locale),
-						Diagram: &DiagramSpec{Type: "fraction_compare", Params: map[string]any{"fractions": [][2]int{{1, dMid}, {1, dSmall}, {1, dLarge}}}},
-						Hints:   []string{hint},
+						Hints: []string{hint},
 						Options: []MCQOption{
 							{Key: "A", Label: fmt.Sprintf("1/%d", dMid)},
 							{Key: "B", Label: fmt.Sprintf("1/%d", dSmall)},
@@ -385,6 +384,7 @@ func buildBaseTemplates() []TemplateMeta {
 						CorrectAnswers: map[string]string{"choice": correctKey},
 						Steps: []SolutionStep{
 							{Text: step, Diagram: diag},
+							{Text: hint, Diagram: &DiagramSpec{Type: "fraction_compare", Params: map[string]any{"fractions": [][2]int{{1, dMid}, {1, dSmall}, {1, dLarge}}}}},
 						},
 					},
 					GradingStrategy: "mcq",

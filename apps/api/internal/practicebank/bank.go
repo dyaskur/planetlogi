@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"math"
 	"strconv"
 	"strings"
 
@@ -136,7 +137,7 @@ var questionBarProportions = map[string][]float64{
 	"PL-CUR-G4-127": {20, 5, 8, 6}, // Keep the given quarter and two fifths.
 	"PL-CUR-G4-242": {4, 6, 1},     // Plans for four and six stickers per student.
 	"PL-CUR-G6-026": {1, 2, 3},     // The pencil case costs more than the folder.
-	"PL-CUR-G6-029": {3, 5, 6, 14}, // 6C raised twice as much as 6B.
+	"PL-CUR-G6-029": {4, 7, 8, 19}, // 6C raised twice as much as 6B.
 }
 
 // Published bar models can store the answer as the width of a "?" bar.
@@ -192,6 +193,17 @@ func (i *Item) questionDiagram() *mathengine.DiagramSpec {
 				n = upper * 0.75
 			default:
 				n = (lower + upper) / 2
+			}
+			// A schematic multiplier can accidentally reconstruct the hidden
+			// amount. Move toward the farther boundary while retaining order.
+			if math.Abs(n-target) < 0.05*target {
+				if upper == 0 {
+					n = lower * 1.8
+				} else if upper-target > target-lower {
+					n = upper*0.9 + lower*0.1
+				} else {
+					n = lower*0.9 + upper*0.1
+				}
 			}
 			b["units"] = n
 		}

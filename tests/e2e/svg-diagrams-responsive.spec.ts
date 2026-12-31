@@ -41,7 +41,7 @@ const FIXTURES: DiagramFixture[] = [
   {
     code: "fraction-three", grade: 2, difficulty: 2, skillCode: "frac-intro-compare",
     skillName: "Unit fractions", inputType: "single_numeric",
-    stem: { en: "Which denominator gives the largest share?", id: "Penyebut mana yang memberi bagian terbesar?" },
+    stem: { en: "How many parts are shaded across all three bars?", id: "Berapa jumlah bagian yang diarsir pada ketiga batang?" },
     diagram: { type: "fraction_compare", params: { fractions: [[1, 6], [1, 4], [1, 12]] } },
     aria: { en: "Fraction bar: 1 of 6", id: "Batang pecahan: 1 dari 6" },
     forbidden: [/largest|greatest|terbesar/i], hasSvg: true,

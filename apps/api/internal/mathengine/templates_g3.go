@@ -451,16 +451,20 @@ func grade3ExpandedTemplates() []TemplateMeta {
 					EN: fmt.Sprintf("A telescope kit costs %d Astro Coins and a star map costs %d Astro Coins. What is the total cost?", a, b),
 					ID: fmt.Sprintf("Kit teleskop berharga %d Koin Astro dan peta bintang berharga %d Koin Astro. Berapa total harganya?", a, b),
 				}.For(locale)
-				diagram := &DiagramSpec{Type: "bar_model", Params: map[string]any{"bars": []map[string]any{
-					{"label": LocaleText{EN: "Kit", ID: "Kit"}.For(locale), "units": a, "value": fmt.Sprint(a)},
-					{"label": LocaleText{EN: "Map", ID: "Peta"}.For(locale), "units": b, "value": fmt.Sprint(b)},
-					{"label": "Total", "parts": []int{a, b}, "value": "?"},
-				}}}
+				model := func(last map[string]any) *DiagramSpec {
+					return &DiagramSpec{Type: "bar_model", Params: map[string]any{"bars": []map[string]any{
+						{"label": LocaleText{EN: "Kit", ID: "Kit"}.For(locale), "units": a, "value": fmt.Sprint(a)},
+						{"label": LocaleText{EN: "Map", ID: "Peta"}.For(locale), "units": b, "value": fmt.Sprint(b)},
+						last,
+					}}}
+				}
+				diagram := model(map[string]any{"label": "Total", "parts": []int{a, b}, "value": "?"})
+				solved := model(map[string]any{"label": "Total", "units": total, "value": fmt.Sprint(total)})
 				return AttachStagedHints(buildSingleNumeric("g3_money_add_sub", seed, 3, "measure-money-total-g3",
 					LocaleText{EN: "Adding Prices", ID: "Menjumlahkan Harga"}, "KURIKULUM_MERDEKA", 2, "", LocaleText{},
 					locale, stem, fmt.Sprintf("%d", total), LocaleText{EN: "coins", ID: "koin"}.For(locale),
 					[]string{LocaleText{EN: "Add both prices together.", ID: "Jumlahkan kedua harga."}.For(locale)}, diagram,
-					[]SolutionStep{{Diagram: diagram, Text: fmt.Sprintf("%d + %d = %d", a, b, total)}}),
+					[]SolutionStep{{Diagram: solved, Text: fmt.Sprintf("%d + %d = %d", a, b, total)}}),
 					StagedHintSpec{Kind: "add", A: a, B: b})
 			},
 		},

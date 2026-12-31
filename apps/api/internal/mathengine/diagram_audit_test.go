@@ -59,6 +59,13 @@ func TestRegistryQuestionDiagrams(t *testing.T) {
 						t.Fatalf("%s missing question or solution model", m.Code)
 					}
 				}
+				if m.Code == "g3_money_add_sub" {
+					question := q.Diagram.Params["bars"].([]map[string]any)[2]
+					solved := p.Solution.Steps[0].Diagram.Params["bars"].([]map[string]any)[2]
+					if question["value"] != "?" || solved["value"] != p.Solution.CorrectAnswers["answer"] {
+						t.Fatal("money total must appear only after grading")
+					}
+				}
 				if q.Diagram == nil {
 					continue
 				}

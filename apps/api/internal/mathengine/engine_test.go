@@ -395,11 +395,14 @@ func TestQuestionDiagramsDoNotLeakAnswers(t *testing.T) {
 			if !ok {
 				t.Fatalf("missing g2_unit_fraction_mcq template")
 			}
-			if d := fracProb.Question.Diagram; d == nil || d.Type != "fraction_compare" || len(d.Params["fractions"].([][2]int)) != 3 {
+			if fracProb.Question.Diagram != nil {
 				t.Fatalf("g2_unit_fraction_mcq question must not show winning fraction diagram before answer (seed=%d locale=%s)", seed, locale)
 			}
-			if len(fracProb.Solution.Steps) == 0 || fracProb.Solution.Steps[0].Diagram == nil || fracProb.Solution.Steps[0].Diagram.Type != "fraction_bar" {
+			if len(fracProb.Solution.Steps) < 2 || fracProb.Solution.Steps[0].Diagram == nil || fracProb.Solution.Steps[0].Diagram.Type != "fraction_bar" {
 				t.Fatalf("expected fraction_bar diagram in g2_unit_fraction_mcq worked solution")
+			}
+			if d := fracProb.Solution.Steps[1].Diagram; d == nil || d.Type != "fraction_compare" || len(d.Params["fractions"].([][2]int)) != 3 {
+				t.Fatal("missing three-way comparison in worked solution")
 			}
 		}
 	}

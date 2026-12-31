@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"os"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -80,6 +81,33 @@ func TestCuratedBarWidthsDoNotDiscloseAnswer(t *testing.T) {
 		"PL-CUR-G4-127": {0, map[int]float64{3: 7}, []int{1, 2}},
 	}
 	for _, q := range pack.Questions {
+		if d := q.Diagram; d != nil && d.Type == "bar_model" {
+			answer, _ := q.Answer.(string)
+			target, _ := strconv.ParseFloat(answer, 64)
+			item := Item{Code: q.Code}
+			item.Media.Diagram = d
+			item.Rule.Answer = answer
+			bars := item.questionDiagram().Params["bars"].([]map[string]any)
+			for i, row := range d.Params["bars"].([]any) {
+				b := row.(map[string]any)
+				if b["value"] != "?" || b["units"] != target {
+					continue
+				}
+				for j, ref := range d.Params["bars"].([]any) {
+					given := ref.(map[string]any)
+					// Only a printed numeric amount provides a known scale.
+					label, _ := given["value"].(string)
+					amount, err := strconv.ParseFloat(label, 64)
+					if err != nil || amount != given["units"] {
+						continue
+					}
+					inferred := bars[i]["relativeWidth"].(float64) / bars[j]["relativeWidth"].(float64) * given["units"].(float64)
+					if math.Abs(inferred-target) < 0.05*target {
+						t.Errorf("%s hidden bar %d recoverable from row %d", q.Code, i, j)
+					}
+				}
+			}
+		}
 		tc, ok := cases[q.Code]
 		if !ok {
 			continue

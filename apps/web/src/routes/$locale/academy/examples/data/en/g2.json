@@ -478,25 +478,6 @@
       "hints": [
         "When numerators are 1, the smaller denominator gives a larger piece."
       ],
-      "diagram": {
-        "type": "fraction_compare",
-        "params": {
-          "fractions": [
-            [
-              1,
-              4
-            ],
-            [
-              1,
-              2
-            ],
-            [
-              1,
-              7
-            ]
-          ]
-        }
-      },
       "options": [
         {
           "key": "A",
@@ -519,6 +500,28 @@
             "params": {
               "denominator": 2,
               "numerator": 1
+            }
+          }
+        },
+        {
+          "text": "When numerators are 1, the smaller denominator gives a larger piece.",
+          "diagram": {
+            "type": "fraction_compare",
+            "params": {
+              "fractions": [
+                [
+                  1,
+                  4
+                ],
+                [
+                  1,
+                  2
+                ],
+                [
+                  1,
+                  7
+                ]
+              ]
             }
           }
         }
