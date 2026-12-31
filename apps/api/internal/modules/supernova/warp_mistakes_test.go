@@ -2,9 +2,11 @@ package supernova
 
 import (
 	"context"
+	"errors"
 	"os"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -136,6 +138,73 @@ func TestTwoInstancesShareOneWarpGradePG(t *testing.T) {
 			if len(review) != len(start.Questions) || review[0].IsCorrect != (scores[0] > 0) {
 				t.Fatalf("round %d: review of instance %d doesn't fit score %d", round, i, scores[0])
 			}
+		}
+	}
+}
+
+// An instance that still has the running sprint in memory can't undo the grade
+// or judge the sprint by an old clock.
+func TestStaleWarpCopyFollowsTheSavedSprint(t *testing.T) {
+	ctx := t.Context()
+	store := newMemoryStateStore()
+	now := time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC)
+	instance := func() *Service {
+		s := NewServiceWithStore(store, nil)
+		s.SetClockForTest(func() time.Time { return now })
+		return s
+	}
+	a, b := instance(), instance()
+	start, err := a.StartSuperWarp(ctx, "pilot", warpTZ, "en", 1, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	load := func(s *Service) {
+		t.Helper()
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if _, ok, err := s.loadWarpLocked(ctx, "pilot", start.SessionID); !ok || err != nil {
+			t.Fatal(ok, err)
+		}
+	}
+	load(b)
+	b.GetHub(ctx, "pilot", warpTZ, 1) // and the weekly score of 0
+	answers := warpAnswersFromScreen(t, a, start, "en")
+
+	// Paused on A for two days, which B doesn't know. Its finish still counts.
+	if _, err := a.PauseSuperWarp(ctx, "pilot", start.SessionID, 1); err != nil {
+		t.Fatal(err)
+	}
+	now = now.Add(48 * time.Hour)
+	load(a)
+	b.warpSess[start.SessionID].deadline = now // or B would drop its copy as too old
+	score, _, err := b.FinishSuperWarp(ctx, "pilot", start.SessionID, "en", answers)
+	if err != nil || score != len(start.Questions) {
+		t.Fatalf("score=%d err=%v", score, err)
+	}
+
+	// A still sees a paused sprint.
+	if _, err := a.ResumeSuperWarp(ctx, "pilot", start.SessionID, 1); !errors.Is(err, ErrWarpFinished) {
+		t.Fatalf("resume of a graded sprint: %v", err)
+	}
+	if _, err := a.PauseSuperWarp(ctx, "pilot", start.SessionID, 2); !errors.Is(err, ErrWarpFinished) {
+		t.Fatalf("pause of a graded sprint: %v", err)
+	}
+	// Another sprint of the student doesn't push the result out, although the
+	// deadline was two days ago.
+	if _, err := a.StartSuperWarp(ctx, "pilot", warpTZ, "en", 1, true); err != nil {
+		t.Fatal(err)
+	}
+	c := instance()
+	for _, s := range []*Service{a, b, c} {
+		again, hub, err := s.FinishSuperWarp(ctx, "pilot", start.SessionID, "en", nil)
+		if err != nil || again != score || hub.WeeklyDiamondScore != score {
+			t.Fatalf("again: score=%d weekly=%d err=%v", again, hub.WeeklyDiamondScore, err)
+		}
+	}
+	now = now.Add(staleSessionRetention + time.Minute)
+	for _, s := range []*Service{a, b, c} {
+		if _, _, err := s.FinishSuperWarp(ctx, "pilot", start.SessionID, "en", nil); !errors.Is(err, ErrWarpNotFound) {
+			t.Fatalf("a day later: %v", err)
 		}
 	}
 }

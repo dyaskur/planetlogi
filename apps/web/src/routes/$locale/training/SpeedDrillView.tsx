@@ -116,7 +116,7 @@ export function SpeedDrillView({
     if (drill.status === "ACTIVE" || drill.status === "PAUSED") rememberDrill(account, drill.drillId);
     else forgetDrill(account);
   }, [drill, account]);
-  useEffect(() => () => pauseOnLeave(drillRef.current, locale), [locale]);
+  useEffect(() => () => pauseOnLeave(account, drillRef.current, locale), [account, locale]);
 
   const isRunning = drill?.status === "ACTIVE" || drill?.status === "PAUSED";
   const isFinished = drill?.status === "COMPLETED" || drill?.status === "EXPIRED";
@@ -187,7 +187,7 @@ export function SpeedDrillView({
   });
 
   const pauseMutation = useMutation({
-    mutationFn: () => changeDrillClock(apiClient.pauseSpeedDrill(drill!.drillId, locale)),
+    mutationFn: () => changeDrillClock(account, apiClient.pauseSpeedDrill(drill!.drillId, locale)),
     onSuccess: (updated) => {
       setErrorMsg(null);
       setDrill(updated);
@@ -205,7 +205,7 @@ export function SpeedDrillView({
   });
 
   const resumeMutation = useMutation({
-    mutationFn: () => changeDrillClock(apiClient.resumeSpeedDrill(drill!.drillId, locale)),
+    mutationFn: () => changeDrillClock(account, apiClient.resumeSpeedDrill(drill!.drillId, locale)),
     onSuccess: (updated) => {
       setErrorMsg(null);
       setDrill(updated);

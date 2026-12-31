@@ -681,6 +681,24 @@ describe("Issue #100 training & weekly goal UI", () => {
       expect(mocks.apiClient.getSpeedDrill).toHaveBeenCalledTimes(1);
     });
 
+    it("comes back although a pause never gets a reply", async () => {
+      window.sessionStorage.setItem("pl_speed_drill_stu-1", JSON.stringify({ id: "spd-9", open: true }));
+      mocks.apiClient.getSpeedDrill.mockResolvedValue(drill());
+      await open();
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      try {
+        mocks.apiClient.pauseSpeedDrill.mockReturnValue(new Promise(() => {}));
+        await leave();
+        await act(async () => void vi.advanceTimersByTime(5000));
+      } finally {
+        vi.useRealTimers();
+      }
+      // Closing the page at the end of this test must not wait again.
+      mocks.apiClient.pauseSpeedDrill.mockResolvedValue(drill({ status: "PAUSED" }));
+      await open();
+      expect(container.textContent).toContain("Drill 3");
+    });
+
     it("shows the result of a drill that ended in the meantime, once", async () => {
       window.sessionStorage.setItem("pl_speed_drill_stu-1", JSON.stringify({ id: "spd-9", open: true }));
       mocks.apiClient.getSpeedDrill.mockResolvedValue(drill({ status: "EXPIRED", remainingSec: 0, reviewItems: [] }));

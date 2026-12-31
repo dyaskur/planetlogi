@@ -53,30 +53,47 @@ export function isDrillTabOpen(account: string): boolean {
   return load(account)?.open === true;
 }
 
-/** The pause or resume that is on its way, with the drill it leads to or null when it failed. */
-let clockChange: Promise<SpeedDrillView | null> | null = null;
+/** How long leaving and coming back wait for a pause or resume without a reply. */
+const CLOCK_WAIT_MS = 5000;
+
+/** Per account, the pause or resume that is on its way: the drill it leads to, or null when it failed. */
+const clockChanges = new Map<string, Promise<SpeedDrillView | null>>();
 
 /** Every pause and resume goes through here, so that leaving and coming back can wait for it. */
-export function changeDrillClock(request: Promise<SpeedDrillView>): Promise<SpeedDrillView> {
-  trackClock(request.catch(() => null));
+export function changeDrillClock(
+  account: string,
+  request: Promise<SpeedDrillView>
+): Promise<SpeedDrillView> {
+  trackClock(account, request.catch(() => null));
   return request;
 }
 
-function trackClock(change: Promise<SpeedDrillView | null>) {
-  clockChange = change;
-  void change.then(() => {
-    if (clockChange === change) clockChange = null;
+function trackClock(account: string, change: Promise<SpeedDrillView | null>) {
+  // A reply that never comes must not keep the child away from the drill.
+  let timer: ReturnType<typeof setTimeout>;
+  const limit = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), CLOCK_WAIT_MS);
   });
+  const bounded = Promise.race([change, limit]).finally(() => {
+    clearTimeout(timer);
+    if (clockChanges.get(account) === bounded) clockChanges.delete(account);
+  });
+  clockChanges.set(account, bounded);
 }
 
 /** Stops the clock of a drill whose page closes, while it has pauses left. */
-export function pauseOnLeave(drill: SpeedDrillView | null, locale: string) {
-  if (drill) trackClock(pauseIfRunning(drill, locale));
+export function pauseOnLeave(account: string, drill: SpeedDrillView | null, locale: string) {
+  if (drill) trackClock(account, pauseIfRunning(account, drill, locale));
 }
 
-async function pauseIfRunning(shown: SpeedDrillView, locale: string): Promise<SpeedDrillView | null> {
+async function pauseIfRunning(
+  account: string,
+  shown: SpeedDrillView,
+  locale: string
+): Promise<SpeedDrillView | null> {
   // The page may close right after a tap on Pause or Resume; what counts is where that leads.
-  const drill = (clockChange && (await clockChange)) || shown;
+  const change = clockChanges.get(account);
+  const drill = (change && (await change)) || shown;
   // Without a pause the clock runs on, and the drill can still be continued.
   if (drill.status !== "ACTIVE" || drill.pauseCount >= drill.maxPauses) return drill;
   return apiClient.pauseSpeedDrill(drill.drillId, locale).catch(() => null);
@@ -94,7 +111,7 @@ async function orNull(request: Promise<SpeedDrillView>): Promise<SpeedDrillView 
 /** The drill to go on with, or the result of the one that ended in the meantime. */
 export async function restoreDrill(account: string, locale: string): Promise<SpeedDrillView | null> {
   // A page that comes back at once must not see the drill as still running.
-  await clockChange;
+  await clockChanges.get(account);
   const drill = await findDrill(account, locale);
   const running = drill?.status === "ACTIVE" || drill?.status === "PAUSED";
   // The last answer was sent, but the page closed before it could end the drill.
