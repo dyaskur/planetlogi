@@ -1,0 +1,19 @@
+apps/api/internal/modules/supernova/service.go
+  s_839ca929aabe7a::t_5d8ee10daf648a 656-657,659-660
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f56ac656c20082eea4e73d73bd42b9fc83b6417",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
