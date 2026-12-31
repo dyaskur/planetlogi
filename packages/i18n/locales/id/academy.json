@@ -6,11 +6,11 @@
   "openLesson": "Buka Pelajaran",
   "backToTopics": "Kembali ke Daftar Topik",
   "stages": {
-    "storyLaunch": "1. Cerita Pembuka",
-    "watchLearn": "2. Tonton & Pelajari",
-    "doLearn": "3. Latihan Terbimbing (Raih 1 Gulungan Bintang)",
-    "selfCheck": "4. Cek Mandiri Misi",
-    "watchPlay": "1–2. Tonton & Mainkan"
+    "storyLaunch": "{{num}}. Cerita Pembuka",
+    "watchLearn": "{{num}}. Tonton & Pelajari",
+    "doLearn": "{{num}}. Latihan Terbimbing (Raih 1 Gulungan Bintang)",
+    "selfCheck": "{{num}}. Cek Mandiri Misi",
+    "watchPlay": "{{num}}. Tonton & Mainkan"
   },
   "teaching": {
     "title": "Pelajari Konsepnya",
@@ -102,10 +102,12 @@
     "unassessed": "Belum dinilai",
     "empty": "Belum ada progres kemampuan di tampilan ini.",
     "viewAll": "Lihat semua progres kemampuan di Akademi Antariksa →",
+    "showAll": "Lihat semua kemampuan ({{count}})",
+    "showFewer": "Tampilkan lebih sedikit",
     "separateNote": "Penyelesaian Akademi dan Gulungan Bintang ditampilkan terpisah dari kemahiran dan bintang terbaik Latihan Galaksi.",
     "trainingMasteryUnassessed": "Kemahiran Latihan: Belum dinilai",
     "trainingMasteryUnavailable": "Kemahiran Latihan: Belum tersedia sekarang",
-    "trainingMasteryValue": "Kemahiran Latihan: {{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "trainingMasteryValue": "Kemahiran Latihan: {{tier}} — {{pct}}% ({{correct}} dari {{attempts}} benar)",
     "independentCheckAction": "Cek mandiri →",
     "independentCheckFor": "Cek mandiri: {{skill}}"
   },
@@ -117,8 +119,7 @@
   },
   "workedExample": {
     "badge": "Contoh Soal",
-    "stepProgress": "Langkah {{current}} dari {{total}}",
-    "stepTabLabel": "Langkah {{num}}: {{label}}",
+    "stepProgress": "Bagian {{current}} dari {{total}}",
     "stepUnderstand": "Pahami Soal",
     "stepSolve": "Langkah {{num}}",
     "stepAnswer": "Cek Jawaban",
@@ -382,7 +383,7 @@
     "loadError": "Tidak bisa memeriksa Kemahiran Latihan sekarang. Coba lagi ya.",
     "unassessed": "Belum dinilai",
     "unassessedHint": "Kerjakan cek mandiri baru untuk mengukur kemahiran.",
-    "value": "{{tier}} — {{pct}}% ({{correct}}/{{attempts}})",
+    "value": "{{tier}} — {{pct}}% ({{correct}} dari {{attempts}} benar)",
     "assistedNotice": "Kamu memakai petunjuk di soal terpandu. Itu tetap dihitung untuk penyelesaian Akademi, tetapi bukan kemahiran mandiri.",
     "assistedQuestionNote": "Petunjuk dipakai — soal terpandu ini dihitung untuk penyelesaian pelajaran, bukan kemahiran mandiri.",
     "action": "Mulai cek kemahiran mandiri",

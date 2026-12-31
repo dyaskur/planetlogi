@@ -320,6 +320,14 @@ func ClassifyDigestSkills(skills []DigestSkillSummary) (strengths []DigestSkillS
 	return strengths, focusAreas, weakestCode
 }
 
+// digestAccuracyPct rounds like the skill percentages in the same digest.
+func digestAccuracyPct(correct, solved int) int {
+	if solved <= 0 {
+		return 0
+	}
+	return (correct*200 + solved) / (2 * solved)
+}
+
 // BuildWeeklyDigest is a pure, deterministic builder producing bilingual en/id weekly
 // progress digest content. Subjects never contain child names or unnecessary PII.
 func BuildWeeklyDigest(parentID, locale, channel, weekKey, webOrigin, unsubToken string, children []WeeklyDigestChildSummary, now time.Time) WeeklyDigestPayload {
@@ -759,11 +767,6 @@ func (s *Service) buildChildSummariesPG(ctx context.Context, parentID, locale st
 			return nil, fmt.Errorf("digest attempts: %w", err)
 		}
 
-		accuracy := 0
-		if solved > 0 {
-			accuracy = (correct * 100) / solved
-		}
-
 		skillRows, err := s.pool.Query(ctx, `
 			SELECT ts.skill_code,
 			       COALESCE(NULLIF(sk.translations->$2::text->>'name', ''), NULLIF(sk.translations->'en'->>'name', ''), ts.skill_code),
@@ -791,7 +794,7 @@ func (s *Service) buildChildSummariesPG(ctx context.Context, parentID, locale st
 			CurrentStreak:       c.streak,
 			CryoShields:         c.cryo,
 			QuestionsSolved:     solved,
-			AccuracyPct:         accuracy,
+			AccuracyPct:         digestAccuracyPct(correct, solved),
 			Strengths:           strengths,
 			FocusAreas:          focusAreas,
 			WeakestSkillCode:    weakest,

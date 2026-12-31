@@ -1545,6 +1545,10 @@ function TrainingPageContent({
                                       label={t(`common:proficiency.${sk.proficiencyTier.toLowerCase()}`)}
                                       pct={sk.proficiencyPct}
                                       attemptedCount={sk.attemptsCount}
+                                      countLabel={t("training:questionsOfTarget", {
+                                        count: sk.attemptsCount,
+                                        target: 10,
+                                      })}
                                     />
                                     {sk.nationalAvgPct != null ? (
                                       <>

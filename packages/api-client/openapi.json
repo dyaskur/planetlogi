@@ -8098,10 +8098,22 @@
             "format": "int64",
             "type": "integer"
           },
+          "curriculaFilled": {
+            "description": "True when the active curricula have too few kinds of question for this grade and tier, so questions from the grade's other curricula were added",
+            "type": "boolean"
+          },
           "isOpen": {
             "type": "boolean"
           },
           "localDate": {
+            "type": "string"
+          },
+          "nextOpenDate": {
+            "description": "While closed: local date of the next opening in the student's timezone",
+            "type": "string"
+          },
+          "nextOpenTime": {
+            "description": "While closed: local time (HH:MM) of the next opening",
             "type": "string"
           },
           "placementAvailable": {

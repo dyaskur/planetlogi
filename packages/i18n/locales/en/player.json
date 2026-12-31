@@ -96,6 +96,7 @@
     "shapeLabeled": "Geometric shape labeled {{label}}",
     "pictograph": "Picture graph (1 symbol = {{scale}}): {{rows}}",
     "barChart": "Bar chart: {{bars}}",
+    "barChartZero": "{{label}} (0)",
     "barChartLabeled": "Bar chart ({{yLabel}}): {{bars}}",
     "barChartScaledVertical": "Vertical bar chart, axis in steps of {{step}}. {{bars}}",
     "barChartScaledHorizontal": "Horizontal bar chart, axis in steps of {{step}}. {{bars}}",

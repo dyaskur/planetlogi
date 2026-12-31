@@ -1,6 +1,7 @@
 package mathengine
 
 import (
+	"maps"
 	"math"
 	"math/rand"
 	"slices"
@@ -34,6 +35,12 @@ type PickRules struct {
 	// Priority optionally ranks skills for each draw before sorting by level.
 	// Lower values win after avoiding duplicates and overrepresented topics.
 	Priority func(draw int, skill string) int
+	// Mix optionally sets how many questions of each level the set has, and
+	// replaces MinLevel and MaxLevel. Its numbers must add up to Count.
+	Mix map[int]int
+	// Prefer optionally names template codes that go ahead of others that fit
+	// the same place in Mix.
+	Prefer map[string]bool
 }
 
 // PickTemplates chooses a varied question set from pool and returns it in
@@ -46,23 +53,41 @@ func PickTemplates(pool []TemplateMeta, rules PickRules) []TemplateMeta {
 	if len(pool) == 0 || rules.Count <= 0 {
 		return nil
 	}
-	pool, inRange := poolForRange(pool, rules)
-	band := levelBands(pool)
-	targets, spaced := planLevels(pool, inRange, band, rules.Count)
+	var band map[int]int
+	var targets []int
+	var spaced bool
+	if len(rules.Mix) > 0 {
+		pool = poolForMix(pool, rules)
+		band = levelBands(pool)
+		targets, spaced = planMix(pool, band, rules.Mix)
+	} else {
+		var inRange func(int) bool
+		pool, inRange = poolForRange(pool, rules)
+		band = levelBands(pool)
+		targets, spaced = planLevels(pool, inRange, band, rules.Count)
+	}
 
 	p := newPicker(pool, band, rules, spaced)
+	if len(rules.Mix) > 0 {
+		p.topicMax = max(p.topicMax, topicMaxForPlan(pool, band, targets))
+		p.preferFew(rules)
+	}
 	open := make([]int, 0, rules.Count)
 	for pos := 0; pos < rules.Count; pos++ {
 		if _, ok := rules.Fixed[pos]; !ok {
 			open = append(open, pos)
 		}
 	}
-	for _, pos := range open {
-		p.wanted[targets[pos]]++
+	if len(rules.Mix) > 0 {
+		p.wantMix(targets, rules.Fixed)
+	} else {
+		for _, pos := range open {
+			p.wanted[targets[pos]]++
+		}
 	}
 	picked := make([]TemplateMeta, 0, len(open))
 	for _, pos := range open {
-		picked = append(picked, p.next(pos, rules.Priority))
+		picked = append(picked, p.next(pos, rules))
 	}
 	sort.SliceStable(picked, func(i, j int) bool { return picked[i].Difficulty < picked[j].Difficulty })
 
@@ -145,7 +170,7 @@ func levelBands(pool []TemplateMeta) map[int]int {
 	return band
 }
 
-func sortedKeys(m map[int]int) []int {
+func sortedKeys[V any](m map[int]V) []int {
 	keys := make([]int, 0, len(m))
 	for k := range m {
 		keys = append(keys, k)
@@ -278,6 +303,7 @@ type picker struct {
 	topicMax  int
 	levels    []int       // level bands of the pool, lowest first
 	wanted    map[int]int // questions still to pick per level band
+	few       bool        // the preferred templates are too few for a set
 }
 
 func newPicker(pool []TemplateMeta, band map[int]int, rules PickRules, spaced bool) *picker {
@@ -318,6 +344,14 @@ func newPicker(pool []TemplateMeta, band map[int]int, rules PickRules, spaced bo
 	return p
 }
 
+// setsWaited returns how many earlier sets passed the template over.
+func (p *picker) setsWaited(t TemplateMeta) int {
+	if sets, ok := p.waited[t.Code]; ok {
+		return sets
+	}
+	return p.sets
+}
+
 func (p *picker) use(t TemplateMeta) {
 	p.templates[t.Code]++
 	p.skills[t.SkillCode]++
@@ -327,8 +361,8 @@ func (p *picker) use(t TemplateMeta) {
 // next picks one more template. The reasons against a template are listed from
 // the strongest to the weakest. Waiting time counts across all levels, so a
 // skill cannot be kept out by others of its topic day after day.
-func (p *picker) next(draw int, priority func(int, string) int) TemplateMeta {
-	reasons := func(t TemplateMeta, order int) [9]int {
+func (p *picker) next(draw int, rules PickRules) TemplateMeta {
+	reasons := func(t TemplateMeta, order int) [10]int {
 		last := 0
 		if p.lastSkill[t.SkillCode] {
 			last = 1
@@ -343,42 +377,64 @@ func (p *picker) next(draw int, priority func(int, string) int) TemplateMeta {
 			used = math.MaxInt - sets
 		}
 		rank := 0
-		if priority != nil {
-			rank = priority(draw, t.SkillCode)
+		if rules.Priority != nil {
+			rank = rules.Priority(draw, t.SkillCode)
 		}
-		return [9]int{
-			p.skills[t.SkillCode],
-			p.templates[t.Code],
-			max(0, p.topics[t.TopicCode]+1-p.topicMax),
-			rank,
-			early,
-			off,
-			last,
-			used,
-			order,
+		other := 0
+		if len(rules.Prefer) > 0 && !rules.Prefer[t.Code] {
+			other = 1
 		}
+		crowded := 2 * max(0, p.topics[t.TopicCode]+1-p.topicMax)
+		if len(rules.Mix) > 0 && p.blocksOtherLevel(t) {
+			crowded++
+		}
+		if len(rules.Mix) > 0 {
+			return [10]int{p.skills[t.SkillCode], p.templates[t.Code], crowded, off, other, rank, early, last, used, order}
+		}
+		return [10]int{p.skills[t.SkillCode], p.templates[t.Code], other, crowded, rank, early, off, last, used, order}
 	}
 	// A level that has just enough suitable templates left goes first, before
 	// other levels use up its topics, unless some template is overdue.
-	why := make([][9]int, len(p.pool))
+	why := make([][10]int, len(p.pool))
 	free := map[int]int{}
 	overdue := false
+	longest, longestWait := -1, 0 // level of the overdue template that waited longest
 	for i, t := range p.pool {
 		r := reasons(t, p.order[i])
 		why[i] = r
-		if r[0]+r[1]+r[2]+r[3]+r[4]+r[5] > 0 {
+		if r[0]+r[1]+r[2]+r[3]+r[4]+r[5]+r[6] > 0 {
 			continue
 		}
 		free[p.band[t.Difficulty]]++
-		sets, ok := p.waited[t.Code]
-		overdue = overdue || sets >= overdueSets || (!ok && p.sets >= overdueSets)
+		if sets := p.setsWaited(t); sets >= overdueSets {
+			overdue = true
+			if sets > longestWait {
+				longest, longestWait = p.band[t.Difficulty], sets
+			}
+		}
 	}
 	tight := map[int]bool{}
+	if len(rules.Mix) > 0 {
+		// The mix is a promise about the levels, so each question comes from a
+		// level that still needs one: that of a small preferred
+		// group, then that of an overdue template, then the level that has the least choice left.
+		if longest < 0 {
+			longest = p.scarcestLevel(free)
+		}
+		if l, ok := p.preferredLevel(rules.Prefer); ok {
+			longest = l
+		}
+		// Without a place left in its topics, the nearest other level helps out.
+		tight[longest] = slices.ContainsFunc(p.pool, func(t TemplateMeta) bool {
+			return p.band[t.Difficulty] == longest && p.skills[t.SkillCode] == 0 && p.topics[t.TopicCode] < p.topicMax
+		})
+	}
 	for l, n := range p.wanted {
-		if !overdue && n > 0 && free[l] > 0 && free[l] <= n {
+		if len(rules.Mix) == 0 && !overdue && n > 0 && free[l] > 0 && free[l] <= n {
 			tight[l] = true
 		}
 	}
+	maps.DeleteFunc(tight, func(_ int, only bool) bool { return !only })
 	best := -1
 	for i, t := range p.pool {
 		if len(tight) > 0 && !tight[p.band[t.Difficulty]] {

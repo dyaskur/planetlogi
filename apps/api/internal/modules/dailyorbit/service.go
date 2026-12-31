@@ -110,9 +110,12 @@ type SessionView struct {
 	LocalDate            string      `json:"localDate"`
 	IsOpen               bool        `json:"isOpen"`
 	WindowNotice         string      `json:"windowNotice,omitempty"`
+	NextOpenDate         string      `json:"nextOpenDate,omitempty" doc:"While closed: local date of the next opening in the student's timezone"`
+	NextOpenTime         string      `json:"nextOpenTime,omitempty" doc:"While closed: local time (HH:MM) of the next opening"`
 	Tier                 Tier        `json:"tier"`
 	UnlockedTiers        []Tier      `json:"unlockedTiers"`
 	ActiveCurricula      []string    `json:"activeCurricula"`
+	CurriculaFilled      bool        `json:"curriculaFilled,omitempty" doc:"True when the active curricula have too few kinds of question for this grade and tier, so questions from the grade's other curricula were added"`
 	ChangeQuestionUsed   int         `json:"changeQuestionUsed"`
 	ChangeQuestionLimit  int         `json:"changeQuestionLimit"`
 	CorrectCount         int         `json:"correctCount"`
@@ -294,21 +297,6 @@ func deriveSlotSeed(studentID, localDate string, slotIdx int, tier Tier) int64 {
 	return int64(h.Sum64()&0x000fffffffffffff) + 1
 }
 
-// tierLevels returns the difficulty range of a tier.
-func tierLevels(tier Tier) (minLevel, maxLevel int) {
-	switch tier {
-	case TierElementary:
-		return 1, 3
-	case TierIntermediate:
-		return 2, 4
-	case TierAdvanced:
-		return 3, 5
-	case TierMaster:
-		return 4, 5
-	}
-	return 1, 5
-}
-
 // templatesForPrefs returns the grade's templates that belong to the active
 // curricula, or all of the grade when none does.
 func templatesForPrefs(prefs *studentPrefs) []mathengine.TemplateMeta {
@@ -353,20 +341,21 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 	if len(fixed) == len(sess.slots) {
 		return nil
 	}
-	minLevel, maxLevel := tierLevels(prefs.tier)
-	pool := slices.DeleteFunc(templatesForPrefs(prefs), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
+	band, own, others := orbitPlan(prefs)
+	pool := slices.DeleteFunc(slices.Concat(own, others), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
 	if len(pool) == 0 {
 		return ErrNoEligibleQuestions
 	}
 	picked := mathengine.PickTemplates(pool, mathengine.PickRules{
 		Count:    len(sess.slots),
 		Seed:     derivePickSeed(studentID, sess.localDate, prefs),
-		MinLevel: minLevel,
-		MaxLevel: maxLevel,
+		Mix:      band.mix,
+		Prefer:   preferredCodes(own, others),
 		Recent:   recent,
 		Fixed:    fixed,
 		Priority: skillPriority(prefs.skills),
 	})
+	logFilledFromBelow(prefs, band, picked)
 	changed := map[int]bool{}
 	for i, sl := range sess.slots {
 		// A slot that keeps its template keeps its generator version too: the
@@ -518,7 +507,7 @@ func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localD
 	sess := &internalSession{
 		localDate: localDate,
 		tier:      prefs.tier,
-		slots:     make([]*internalSlot, 10),
+		slots:     make([]*internalSlot, slotsPerDay),
 	}
 	for i := range sess.slots {
 		idx := i + 1
@@ -817,29 +806,39 @@ func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSessio
 	if current.Code == "" {
 		return mathengine.TemplateMeta{}, false
 	}
-	minLevel, maxLevel := tierLevels(prefs.tier)
+	skills := map[string]bool{}
+	topics := map[string]int{}
+	metas := map[string]mathengine.TemplateMeta{}
+	for _, m := range mathengine.Registry() {
+		metas[m.Code] = m
+	}
+	for i, sl := range sess.slots {
+		if i != pos {
+			m := metas[sl.templateCode]
+			skills[m.SkillCode] = true
+			topics[m.TopicCode]++
+		}
+	}
+	band, own, others := orbitPlan(prefs)
 	var candidates []mathengine.TemplateMeta
 	nearest := 100
-	for _, t := range templatesForPrefs(prefs) {
-		if len(prefs.activeCurricula) > 0 && t.CurriculumCode != "" && !slices.Contains(prefs.activeCurricula, t.CurriculumCode) && !slices.ContainsFunc(t.Curricula, func(c string) bool { return slices.Contains(prefs.activeCurricula, c) }) {
-			continue
-		}
-		if used[t.Code] {
+	for _, t := range slices.Concat(own, others) {
+		if used[t.Code] || topics[t.TopicCode] >= maxPerTopic {
 			continue
 		}
 		distance := t.Difficulty - current.Difficulty
 		switch mode {
 		case "easier":
-			if distance >= 0 || t.Difficulty < minLevel-1 || t.Difficulty > maxLevel {
+			if distance >= 0 || t.Difficulty < band.min-1 {
 				continue
 			}
 			distance = -distance
 		case "harder":
-			if distance <= 0 || t.Difficulty > maxLevel+1 || t.Difficulty < minLevel {
+			if distance <= 0 || t.Difficulty > band.max+1 {
 				continue
 			}
 		case "topic":
-			if t.TopicCode == current.TopicCode || distance != 0 || t.Difficulty < minLevel || t.Difficulty > maxLevel {
+			if t.TopicCode == current.TopicCode || distance != 0 {
 				continue
 			}
 		default:
@@ -858,19 +857,6 @@ func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSessio
 	}
 	// Among equally close candidates, prefer a new skill and a less crowded topic,
 	// then the skill least recently seen. Never relax the requested relation.
-	skills := map[string]bool{}
-	topics := map[string]int{}
-	metas := map[string]mathengine.TemplateMeta{}
-	for _, m := range mathengine.Registry() {
-		metas[m.Code] = m
-	}
-	for i, sl := range sess.slots {
-		if i != pos {
-			m := metas[sl.templateCode]
-			skills[m.SkillCode] = true
-			topics[m.TopicCode]++
-		}
-	}
 	bestSkill, bestTopic, bestAge := 2, 100, -1
 	var preferred []mathengine.TemplateMeta
 	for _, c := range candidates {
@@ -1123,6 +1109,7 @@ func (s *Service) todaySPBreakdownLocked(ctx context.Context, studentID, tz, loc
 }
 
 func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, tz, locale string) (SessionView, error) {
+	_, _, others := orbitPlan(prefs)
 	unlocked := make([]Tier, 0, 4)
 	for _, t := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
 		if prefs.unlockedSP() >= TierUnlockSP[t] {
@@ -1170,14 +1157,23 @@ func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *
 	if err != nil {
 		return SessionView{}, err
 	}
+	isOpen := !s.enforceOpen || eval.IsOpen
+	var nextOpenDate, nextOpenTime string
+	if !isOpen {
+		next := timewindow.NextOpenTime(eval.LocalTime, tz, timewindow.DailyOrbitWindow)
+		nextOpenDate, nextOpenTime = next.Format("2006-01-02"), next.Format("15:04")
+	}
 	return SessionView{
 		LocalDate:            sess.localDate,
-		IsOpen:               !s.enforceOpen || eval.IsOpen,
+		IsOpen:               isOpen,
+		NextOpenDate:         nextOpenDate,
+		NextOpenTime:         nextOpenTime,
 		WindowNotice:         eval.Reason,
 		Tier:                 sess.tier,
 		PlacementAvailable:   canPlace(prefs, sess),
 		UnlockedTiers:        unlocked,
 		ActiveCurricula:      prefs.activeCurricula,
+		CurriculaFilled:      usesAny(sess.slots, others),
 		ChangeQuestionUsed:   sess.changeQuestionUsed,
 		ChangeQuestionLimit:  MaxChangeQuestionsPerDay,
 		CorrectCount:         sess.correctCount,

@@ -370,7 +370,7 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
     await renderLesson("en", "g1-wn-l4");
 
-    expect(container.textContent).not.toContain(resources.en.academy.stages.storyLaunch);
+    expect(container.textContent).not.toContain(resources.en.academy.stages.storyLaunch.replace("{{num}}. ", ""));
     expect(container.textContent).not.toContain(resources.en.academy.videoPlaceholder);
     expect(container.querySelector("video")).toBeNull();
     expect(container.querySelector("iframe")).toBeNull();
@@ -437,7 +437,7 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
     expect(container.querySelectorAll("iframe").length).toBe(2);
     expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
-    expect(container.textContent).not.toContain(resources.en.academy.stages.watchPlay);
+    expect(container.textContent).not.toContain(resources.en.academy.stages.watchPlay.replace("{{num}}. ", ""));
   });
 
   it("explicit YouTube fallback action switches to worked example and retries back to video", async () => {
@@ -664,7 +664,7 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
     await renderLesson("en", "g1-unknown-999");
 
-    expect(container.textContent).not.toContain(resources.en.academy.stages.watchLearn);
+    expect(container.textContent).not.toContain(resources.en.academy.stages.watchLearn.replace("{{num}}. ", ""));
     expect(container.querySelector('[data-testid="worked-example-player"]')).toBeNull();
 
     // Now test a real concept clip failing when no worked example exists:
@@ -688,6 +688,17 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     expect(container.textContent).not.toContain(resources.en.academy.media.loadFailedWithFallback);
   });
 
+  it.each([
+    ["without a story", {}, ["1. Watch & Learn", "2. Do & Learn (Earn 1 Star Scroll)", "3. Mission Self-Check"]],
+    ["with a story", { storyVideoUrl: "https://cdn.example/story.mp4" },
+      ["1. Story Launch", "2. Watch & Learn", "3. Do & Learn (Earn 1 Star Scroll)", "4. Mission Self-Check"]],
+  ])("numbers the steps from 1 %s", async (_name, media, steps) => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4", media));
+    await renderLesson("en", "g1-wn-l4");
+    const texts = [...container.querySelectorAll("h2, p")].map((n) => n.textContent ?? "").filter((x) => /^\d\. /.test(x));
+    expect(texts).toEqual(steps);
+  });
+
   it("focuses the Do & Learn heading (not an empty div) when jumping to Guided Practice", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
 
@@ -700,7 +711,7 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
       practiceBtn.click();
     });
     expect(document.activeElement?.tagName).toBe("H2");
-    expect(document.activeElement?.textContent).toBe(resources.en.academy.stages.doLearn);
+    expect(document.activeElement?.textContent).toBe("2. Do & Learn (Earn 1 Star Scroll)");
   });
 
   it("falls back on movie failure and clears stale movieFailed across EN -> ID -> EN round-trip", async () => {

@@ -361,14 +361,33 @@
       "conceptTitle": "Menggabungkan Diagram Lingkaran dan Tabel",
       "source": "mathengine",
       "seed": 792772,
-      "stem": "Diagram lingkaran menunjukkan pilihan 280 siswa di sekolah X. Pada catatan survei sekolah Y, 19 siswa memilih kategori C. Berapa jumlah siswa yang memilih C di kedua sekolah?",
-      "conceptSummary": "Cari jumlah pemilih C di sekolah X dari diagram, lalu tambahkan jumlah dari sekolah Y.",
+      "stem": "Diagram lingkaran menunjukkan pilihan 280 siswa di sekolah X. Tabel menunjukkan pilihan siswa di sekolah Y. Berapa jumlah siswa yang memilih C di kedua sekolah?",
+      "conceptSummary": "Hitung 50% dari 280 untuk sekolah X. Lalu lihat baris C pada tabel untuk sekolah Y dan jumlahkan kedua bilangan.",
       "hints": [
-        "Cari jumlah pemilih C di sekolah X dari diagram, lalu tambahkan jumlah dari sekolah Y."
+        "Hitung 50% dari 280 untuk sekolah X. Lalu lihat baris C pada tabel untuk sekolah Y dan jumlahkan kedua bilangan."
       ],
       "diagram": {
-        "type": "pie_chart",
+        "type": "pie_with_table",
         "params": {
+          "columns": [
+            "Kategori",
+            "Siswa"
+          ],
+          "pieTitle": "Sekolah X",
+          "rows": [
+            [
+              "A",
+              "6"
+            ],
+            [
+              "B",
+              "8"
+            ],
+            [
+              "C",
+              "16"
+            ]
+          ],
           "slices": [
             {
               "color": "#6366F1",
@@ -385,15 +404,16 @@
               "label": "C",
               "pct": 50
             }
-          ]
+          ],
+          "tableTitle": "Sekolah Y"
         }
       },
       "steps": [
         {
-          "text": "50% dari 280 = 140. Tambahkan jumlah dari sekolah Y: 140 + 19 = 159 siswa."
+          "text": "Sekolah X: 50% dari 280 = 140. Baris C pada tabel: 16. Jumlah: 140 + 16 = 156 siswa."
         }
       ],
-      "answer": "159 siswa",
+      "answer": "156 siswa",
       "recap": "Sekarang coba soal serupa untuk Menggabungkan Diagram Lingkaran dan Tabel di Latihan Terbimbing."
     },
     "g6-dp-l2": {

@@ -48,7 +48,11 @@ func TestIssue130LessonsAndWorkedExamples(t *testing.T) {
 		}
 		for code, skill := range lessons {
 			e, ok := bundle.Examples[code]
-			if !ok || e.SkillCode != skill || e.Stem == "" || e.Answer == "" || e.Diagram == nil || e.Diagram.Type != "pie_chart" {
+			wantType := "pie_chart"
+			if code == "g6-dp-l11" {
+				wantType = "pie_with_table"
+			}
+			if !ok || e.SkillCode != skill || e.Stem == "" || e.Answer == "" || e.Diagram == nil || e.Diagram.Type != wantType {
 				t.Fatalf("%s %s missing example: %+v", locale, code, e)
 			}
 		}

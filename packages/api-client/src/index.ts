@@ -173,9 +173,14 @@ export interface DailyOrbitSession {
   localDate: string;
   isOpen: boolean;
   windowNotice?: string;
+  /** While closed: date and time (HH:MM) of the next opening in the student's timezone. */
+  nextOpenDate?: string;
+  nextOpenTime?: string;
   tier: DailyOrbitTier;
   unlockedTiers: DailyOrbitTier[];
   activeCurricula: string[];
+  /** True when questions from the grade's other curricula were added to the active ones. */
+  curriculaFilled?: boolean;
   changeQuestionUsed: number;
   changeQuestionLimit: number;
   correctCount: number;

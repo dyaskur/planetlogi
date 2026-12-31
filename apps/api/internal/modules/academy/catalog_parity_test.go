@@ -292,6 +292,9 @@ func seedLegacyStudentProgress(svc *Service, studentID string) {
 		if pr149WidenedTemplates[l.templateCode] {
 			gv--
 		}
+		if l.templateCode == "g3_bar_chart_read" {
+			gv = 1 // widened twice since the snapshot
+		}
 		progMap[l.code] = &lessonProgress{
 			generatorVersion:   gv,
 			seedVersion:        0,

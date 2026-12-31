@@ -16,8 +16,6 @@ import (
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/timewindow"
 )
 
-var allTiers = []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster}
-
 var metaByCode = sync.OnceValue(func() map[string]mathengine.TemplateMeta {
 	metas := map[string]mathengine.TemplateMeta{}
 	for _, tmpl := range mathengine.Registry() {
@@ -67,10 +65,10 @@ func TestDailyOrbitShowsEverySkillWithinTwoWeeks(t *testing.T) {
 					prefs := studentPrefs{grade: grade, tier: tier, activeCurricula: curricula}
 					svc := NewService(nil, nil)
 
-					minLevel, maxLevel := tierLevels(tier)
+					band := bandFor(grade, tier)
 					missing := map[string]bool{}
 					for _, tmpl := range templatesForPrefs(&prefs) {
-						if tmpl.Difficulty >= minLevel && tmpl.Difficulty <= maxLevel {
+						if tmpl.Difficulty >= band.min && tmpl.Difficulty <= band.max {
 							missing[tmpl.SkillCode] = true
 						}
 					}
@@ -223,8 +221,8 @@ func TestSetTierKeepsAnsweredSlotsAndTheirSkills(t *testing.T) {
 	}
 }
 
-// Three question types for ten slots: they repeat, but with other numbers.
-func TestSmallCurriculumRepeatsWithOtherNumbers(t *testing.T) {
+// A small curriculum never shows the same question twice in a day.
+func TestSmallCurriculumDoesNotRepeatAQuestion(t *testing.T) {
 	for grade := 1; grade <= 6; grade++ {
 		for n := 0; n < 10; n++ {
 			studentID := fmt.Sprintf("hots-%d", n)
@@ -271,8 +269,9 @@ func TestChangeQuestionFollowsTheRequest(t *testing.T) {
 						t.Fatalf("%s: %v", studentID, err)
 					}
 					selected := templateMeta(t, view.Question.TemplateCode)
-					if !slices.ContainsFunc(templatesForPrefs(&prefs), func(m mathengine.TemplateMeta) bool { return m.Code == selected.Code }) {
-						t.Fatalf("%s: outside curriculum", studentID)
+					_, own, others := orbitPlan(&prefs)
+					if !slices.ContainsFunc(slices.Concat(own, others), func(m mathengine.TemplateMeta) bool { return m.Code == selected.Code }) {
+						t.Fatalf("%s: neither from the curriculum nor from the questions added to it", studentID)
 					}
 					for _, old := range before.Slots {
 						if old.Question.TemplateCode == selected.Code {
@@ -339,6 +338,7 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 
 	recent := [][]string{slotTemplates(reloaded.slots)}
 	seen := map[string]bool{}
+	repeated := 0
 	for day := 1; day <= 12; day++ {
 		now = now.AddDate(0, 0, 1)
 		first := getToday(t, service(), studentID)
@@ -355,7 +355,7 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 			codes = append(codes, code)
 			seen[code] = true
 			if slices.Contains(recent[0], code) {
-				t.Fatalf("day %d repeats %s from the day before", day, sl.Question.TemplateCode)
+				repeated++
 			}
 		}
 		stored, err := service().recentTemplatesPG(ctx, studentID, now.Format("2006-01-02"))
@@ -364,8 +364,15 @@ func TestDailyOrbitPGVariesAcrossDaysAndKeepsStartedPath(t *testing.T) {
 		}
 		recent = append([][]string{codes}, recent...)
 	}
-	if want := len(mathengine.TemplatesForGrade(1)); len(seen) != want {
-		t.Fatalf("saw %d of %d question types in 12 days", len(seen), want)
+	// Grade 1 has twelve kinds of level 1, half of them in one topic, so now and
+	// then one comes back the next day.
+	if repeated > 8 {
+		t.Errorf("%d of 120 questions repeat the day before", repeated)
+	}
+	for _, tmpl := range mathengine.TemplatesForGrade(1) {
+		if tmpl.Difficulty <= bandFor(1, TierElementary).max && !seen[tmpl.Code] {
+			t.Errorf("%s did not come up in 12 days", tmpl.Code)
+		}
 	}
 }
 
@@ -596,8 +603,7 @@ func TestSetCurriculaAndSetTierRejectEmptyEligiblePool(t *testing.T) {
 		t.Fatal(err)
 	}
 	sess := svc.sessions[id+":"+before.LocalDate]
-	hots := &studentPrefs{grade: 2, tier: TierElementary, activeCurricula: []string{"HOTS_WHEEL"}}
-	for _, tmpl := range templatesForPrefs(hots) {
+	for _, tmpl := range mathengine.TemplatesForGrade(2) {
 		sess.replaced = append(sess.replaced, tmpl.Code)
 	}
 	questions := slotTemplates(sess.slots)

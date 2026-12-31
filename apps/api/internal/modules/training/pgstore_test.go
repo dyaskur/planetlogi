@@ -371,14 +371,14 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 		return createStudentRaw(raw, summaryWindowCount, summaryCorrect, summaryPct)
 	}
 
-	// 2 & 3. 49 real qualifying students: 11-attempt [true*9, false*2] -> (9*100)/11 = 81%.
+	// 2 & 3. 49 real qualifying students: 11-attempt [true*9, false*2] -> 9/11 = 82%.
 	// Deliberately corrupt summary columns on the first few rows to prove RefreshSkillAverages ignores them.
-	win81 := makeBoolWindow(9, 11)
-	if gotPct, _ := ComputeProficiency(win81); gotPct != 81 {
-		t.Fatalf("expected ComputeProficiency(9/11) = 81, got %d", gotPct)
+	win82 := makeBoolWindow(9, 11)
+	if gotPct, _ := ComputeProficiency(win82); gotPct != 82 {
+		t.Fatalf("expected ComputeProficiency(9/11) = 82, got %d", gotPct)
 	}
 	for i := 0; i < MinBenchmarkQualifyingStudents-1; i++ {
-		summaryPct := 81
+		summaryPct := 82
 		summaryCorrect := 9
 		summaryWindow := 11
 		if i < 5 {
@@ -386,12 +386,12 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 			summaryCorrect = 1
 			summaryWindow = 5
 		}
-		createStudentWithWindow(win81, summaryWindow, summaryCorrect, summaryPct)
+		createStudentWithWindow(win82, summaryWindow, summaryCorrect, summaryPct)
 	}
 
 	// 5 students with 9 real boolean attempts (<10) must be excluded.
-	// Give reporterID 6/9 true (66% INCOMPLETE) so we can verify personal stats survive missing-table degradation.
-	reporterID := createStudentWithWindow(makeBoolWindow(6, 9), 9, 6, 66)
+	// Give reporterID 6/9 true (67% INCOMPLETE) so we can verify personal stats survive missing-table degradation.
+	reporterID := createStudentWithWindow(makeBoolWindow(6, 9), 9, 6, 67)
 	for i := 0; i < 4; i++ {
 		createStudentWithWindow(makeBoolWindow(0, 9), 9, 0, 0)
 	}
@@ -419,9 +419,9 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 		t.Fatalf("expected nil GetHOTSWheelContext NationalAvgPct with 49 qualifying students, got %d", *avg)
 	}
 
-	// 50th real qualifying student: 16-attempt [true*9, false*7] -> (9*100)/16 = 56%.
+	// 50th real qualifying student: 16-attempt [true*9, false*7] -> 9/16 = 56%.
 	// Corrupt its summary column to proficiency_pct = 10 to prove only recent_results is trusted.
-	// Real average = (49*81 + 56) / 50 = 80.5 -> ROUND = 81.
+	// Real average = (49*82 + 56) / 50 = 81.48 -> ROUND = 81.
 	win56 := makeBoolWindow(9, 16)
 	if gotPct, _ := ComputeProficiency(win56); gotPct != 56 {
 		t.Fatalf("expected ComputeProficiency(9/16) = 56, got %d", gotPct)
@@ -556,14 +556,14 @@ func TestRefreshSkillAveragesThresholdAndAttemptFilterPG(t *testing.T) {
 		if lv.NationalAvgPct != nil {
 			t.Fatalf("expected nil ListSkillsContext NationalAvgPct without benchmark table, got %d", *lv.NationalAvgPct)
 		}
-		if lv.AttemptsCount != 9 || lv.CorrectCount != 6 || lv.ProficiencyPct != 66 || lv.ProficiencyTier != TierIncomplete {
+		if lv.AttemptsCount != 9 || lv.CorrectCount != 6 || lv.ProficiencyPct != 67 || lv.ProficiencyTier != TierIncomplete {
 			t.Fatalf("expected personal stats preserved in ListSkillsContext, got %+v", lv)
 		}
 		wv := skillViewFromWheel(reporterID)
 		if wv.NationalAvgPct != nil {
 			t.Fatalf("expected nil GetHOTSWheelContext NationalAvgPct without benchmark table, got %d", *wv.NationalAvgPct)
 		}
-		if wv.AttemptsCount != 9 || wv.CorrectCount != 6 || wv.ProficiencyPct != 66 || wv.ProficiencyTier != TierIncomplete {
+		if wv.AttemptsCount != 9 || wv.CorrectCount != 6 || wv.ProficiencyPct != 67 || wv.ProficiencyTier != TierIncomplete {
 			t.Fatalf("expected personal stats preserved in GetHOTSWheelContext, got %+v", wv)
 		}
 	})

@@ -248,6 +248,16 @@ describe("DailyOrbitPage", () => {
     expect(container.querySelector('button[aria-label="Soal 4, belum dijawab, 1 SP"]')).not.toBeNull();
   });
 
+  it.each([
+    ["en", "2026-12-29", "Opens today at 06:00."],
+    ["en", "2026-12-30", "Opens tomorrow at 06:00."],
+    ["id", "2026-12-29", "Buka hari ini pukul 06.00."],
+    ["id", "2026-12-30", "Buka besok pukul 06.00."],
+  ] as const)("names the next opening while closed (%s, %s)", async (locale, nextOpenDate, text) => {
+    await renderDailyOrbit(locale, { ...makeSession(["PENDING"]), isOpen: false, nextOpenDate, nextOpenTime: "06:00" });
+    expect(document.body.textContent).toContain(text);
+  });
+
   it("shows summary when all 10 questions are answered and links to practice weak skill", async () => {
     const session = makeSession([
       "CORRECT",
@@ -381,5 +391,12 @@ describe("DailyOrbitPage", () => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(container.textContent).not.toContain("Pilih minimal satu");
+  });
+
+  it("says when a small curriculum was filled up from the others", async () => {
+    const session = makeSession(Array(10).fill("PENDING"));
+    const note = "Sebagian soal diambil dari kurikulum lain";
+    expect((await renderDailyOrbit("id", session)).textContent).not.toContain(note);
+    expect((await renderDailyOrbit("id", { ...session, curriculaFilled: true })).textContent).toContain(note);
   });
 });

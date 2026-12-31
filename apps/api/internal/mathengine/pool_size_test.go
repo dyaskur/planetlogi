@@ -65,7 +65,7 @@ var widenedTemplates = map[string]struct {
 	"g1_number_bonds_10":   {expectedVersion: 2, isMCQ: false},
 	"g1_pictograph_read":   {expectedVersion: 2, isMCQ: false},
 	"g2_scaled_pictograph": {expectedVersion: 2, isMCQ: false},
-	"g3_bar_chart_read":    {expectedVersion: 2, isMCQ: false},
+	"g3_bar_chart_read":    {expectedVersion: 3, isMCQ: false},
 }
 
 func canonicalENFingerprint(q RenderedQuestion) string {
@@ -207,16 +207,16 @@ func TestWidenedTemplatesVersioningParityGradingAndSafety(t *testing.T) {
 							}
 						}
 					}
-					// Verify v0/v1 legacy vs v2 widened.
+					// Verify v0/v1 legacy vs the current widened version.
 					rawLegacy := meta.LegacyGenerate(rand.New(rand.NewSource(seed)), "en", seed)
 					v0, _ := GenerateByCodeVersion(code, 0, seed, "en")
 					v1, _ := GenerateByCodeVersion(code, 1, seed, "en")
-					v2, _ := GenerateByCodeVersion(code, 2, seed, "en")
+					v2, _ := GenerateByCodeVersion(code, spec.expectedVersion, seed, "en")
 					if !reflect.DeepEqual(v0, rawLegacy) || !reflect.DeepEqual(v1, rawLegacy) {
 						t.Fatalf("%s: v0/v1 must match LegacyGenerate", label)
 					}
 					if !reflect.DeepEqual(v2, en) {
-						t.Fatalf("%s: v2 must match GenerateByCode", label)
+						t.Fatalf("%s: the current version must match GenerateByCode", label)
 					}
 				}
 

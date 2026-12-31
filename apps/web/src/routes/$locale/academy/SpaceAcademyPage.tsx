@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -39,6 +40,8 @@ import { resolveLessonAvailability, YOUTUBE_ID_RE } from "./lessonAvailability";
 import { LessonMovieSlot } from "./movie/LessonMovieSlot";
 import { TeachingBodySection } from "./TeachingBodySection";
 import { WorkedExamplePlayer } from "./WorkedExamplePlayer";
+
+const SKILL_PREVIEW_COUNT = 3;
 
 type LessonMutationVars = {
   sessionKey: string;
@@ -170,6 +173,7 @@ function LessonMediaSection({
   locale,
   resolvedLessonGrade,
   onPractice,
+  onStepCount,
 }: {
   lesson: {
     code: string;
@@ -185,6 +189,8 @@ function LessonMediaSection({
   locale: Locale;
   resolvedLessonGrade: number;
   onPractice: () => void;
+  /** Number of steps shown here, so that the steps below continue the count. */
+  onStepCount: (count: number) => void;
 }) {
   const { t } = useTranslation(["academy"]);
   const [storyMediaFailed, setStoryMediaFailed] = useState(false);
@@ -240,6 +246,8 @@ function LessonMediaSection({
 
   const showStoryCard = availability.storySlot !== "hidden";
   const showConceptCard = availability.conceptSlot !== "hidden" || availability.showConceptFailureBanner;
+  const stepCount = [showStoryCard, showConceptCard, availability.showMovie].filter(Boolean).length;
+  useEffect(() => onStepCount(stepCount), [onStepCount, stepCount]);
   const hasConfirmedConceptFallback =
     conceptHasWalkthrough || workedExampleAvailability === "available";
 
@@ -250,7 +258,7 @@ function LessonMediaSection({
           {showStoryCard ? (
             <GalaxyCard className="space-y-2.5">
               <p className="text-xs font-bold uppercase text-amber-300">
-                {t("academy:stages.storyLaunch")}
+                {t("academy:stages.storyLaunch", { num: 1 })}
               </p>
               {availability.storySlot === "video" ? (
                 <LessonVideo
@@ -280,7 +288,7 @@ function LessonMediaSection({
           {showConceptCard ? (
             <GalaxyCard className="space-y-2.5">
               <p className="text-xs font-bold uppercase text-cyan-300">
-                {t("academy:stages.watchLearn")}
+                {t("academy:stages.watchLearn", { num: showStoryCard ? 2 : 1 })}
               </p>
               {availability.showConceptFailureBanner ? (
                 <MediaFailureNotice
@@ -339,7 +347,7 @@ function LessonMediaSection({
       ) : null}
       {availability.showMovie ? (
         <div className="space-y-2.5">
-          <h2 className="text-lg font-extrabold text-white">{t("academy:stages.watchPlay")}</h2>
+          <h2 className="text-lg font-extrabold text-white">{t("academy:stages.watchPlay", { num: stepCount })}</h2>
           <LessonMovieSlot
             key={`${lesson.code}-${locale}`}
             lessonCode={lesson.code as Parameters<typeof LessonMovieSlot>[0]["lessonCode"]}
@@ -366,6 +374,7 @@ function SpaceAcademyLessonView({
   grade,
   sessionKey,
   onBackToTopics,
+  onQuestionChange,
 }: {
   locale: Locale;
   activeLessonCode: string;
@@ -373,6 +382,8 @@ function SpaceAcademyLessonView({
   grade: number;
   sessionKey: string;
   onBackToTopics: (targetGrade: number, validatedCurriculum?: string) => void;
+  /** Puts the visible question in the address, so that reload and back return to it. */
+  onQuestionChange: (question: number, replace: boolean) => void;
 }) {
   const { t } = useTranslation(["academy", "common"]);
   const queryClient = useQueryClient();
@@ -380,6 +391,7 @@ function SpaceAcademyLessonView({
   const openLoginModal = useAuthStore((s) => s.openLoginModal);
   const explicitQuestion = parseValidQuestion(search.question);
   const [selectedQIdx, setSelectedQIdx] = useState<number | null>(explicitQuestion);
+  const [mediaSteps, setMediaSteps] = useState(1);
   const initializedQRef = useRef(explicitQuestion !== null);
   const [actionError, setActionError] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -411,7 +423,11 @@ function SpaceAcademyLessonView({
   });
 
   useEffect(() => {
-    if (!lessonQuery.data || requestedStep !== "SELF_CHECK" || stepFocusedRef.current) return;
+    if (requestedStep !== "SELF_CHECK") {
+      stepFocusedRef.current = false; // Going back to the step focuses it again.
+      return;
+    }
+    if (!lessonQuery.data || stepFocusedRef.current) return;
     stepFocusedRef.current = true;
     selfCheckRef.current?.scrollIntoView?.({ behavior: "smooth" });
     selfCheckRef.current?.focus({ preventScroll: true });
@@ -428,8 +444,28 @@ function SpaceAcademyLessonView({
     if (initializedQRef.current || !lessonQuery.data) return;
     initializedQRef.current = true;
     const firstUnsolved = lessonQuery.data.doAndLearn.find((item) => !item.solved);
-    setSelectedQIdx(firstUnsolved?.index ?? 1);
+    // Back or forward may have chosen a question while the lesson was loading.
+    const question = explicitQuestion ?? firstUnsolved?.index ?? 1;
+    setSelectedQIdx(question);
+    // A link to the self-check keeps its own address.
+    if (explicitQuestion === null && !search.step) onQuestionChange(question, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lessonQuery.data]);
+
+  // Browser back and forward change only the address.
+  const [addressQuestion, setAddressQuestion] = useState(explicitQuestion);
+  if (explicitQuestion !== addressQuestion) {
+    setAddressQuestion(explicitQuestion);
+    if (explicitQuestion !== null) {
+      setSelectedQIdx(explicitQuestion);
+      setActionError(null);
+    }
+  }
+
+  const selectQuestion = (question: number, replace = false) => {
+    setSelectedQIdx(question);
+    if (question !== explicitQuestion) onQuestionChange(question, replace);
+  };
 
   const trainingCurriculaQuery = useQuery({
     queryKey: ["training-curricula", locale],
@@ -598,7 +634,7 @@ function SpaceAcademyLessonView({
       void queryClient.invalidateQueries({ queryKey: ["academy-topics", vars.sessionKey] });
       if (mountedRef.current) {
         setActionError(null);
-        setSelectedQIdx(1);
+        selectQuestion(1, true);
       }
     },
     onError: (err, vars) => {
@@ -783,6 +819,7 @@ function SpaceAcademyLessonView({
           locale={locale}
           resolvedLessonGrade={resolvedLessonGrade}
           onPractice={goToGuidedPractice}
+          onStepCount={setMediaSteps}
         />
 
         {/* Hands-on exploration before guided practice; falls through when the skill has no config. */}
@@ -805,14 +842,14 @@ function SpaceAcademyLessonView({
               tabIndex={-1}
               className="scroll-mt-24 text-lg font-extrabold text-white outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE] rounded-md"
             >
-              {t("academy:stages.doLearn")}
+              {t("academy:stages.doLearn", { num: mediaSteps + 1 })}
             </h2>
             <div className="flex flex-wrap gap-1.5">
               {lesson.doAndLearn.map((item) => (
                 <button
                   key={item.index}
                   type="button"
-                  onClick={() => setSelectedQIdx(item.index)}
+                  onClick={() => selectQuestion(item.index)}
                   className={`min-h-11 min-w-11 rounded-xl border px-3 text-xs font-bold cursor-pointer ${
                     item.index === activeQ.index
                       ? "border-[#22D3EE] bg-[#6366F1] text-white"
@@ -923,7 +960,7 @@ function SpaceAcademyLessonView({
                 setId: lesson.setId,
               });
             }}
-            onNext={activeQ.index < 4 ? () => setSelectedQIdx(activeQ.index + 1) : undefined}
+            onNext={activeQ.index < 4 ? () => selectQuestion(activeQ.index + 1) : undefined}
           />
 
           {activeQ.assisted ? (
@@ -951,7 +988,7 @@ function SpaceAcademyLessonView({
               tabIndex={-1}
               className="scroll-mt-24 rounded-md text-lg font-extrabold text-white outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]"
             >
-              {t("academy:stages.selfCheck")}
+              {t("academy:stages.selfCheck", { num: mediaSteps + 2 })}
             </h2>
             {catalogsPending ? (
               <span className="inline-flex min-h-11 items-center text-xs font-semibold text-slate-300">
@@ -1139,6 +1176,8 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   const search = parseAcademySearch(rawSearch);
   const user = useAuthStore((s) => s.user);
   const openLoginModal = useAuthStore((s) => s.openLoginModal);
+  const [skillsExpanded, setSkillsExpanded] = useState(false);
+  const skillListRef = useRef<HTMLDivElement>(null);
   const urlGrade = parseValidGrade(search.grade);
   const hasInvalidUrlGrade = search.grade !== undefined && urlGrade === null;
   const grade = urlGrade ?? user?.grade ?? 1;
@@ -1242,7 +1281,7 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
   if (activeLessonCode) {
     return (
       <SpaceAcademyLessonView
-        key={`${activeLessonCode}:${search.question ?? ""}:${search.step ?? ""}`}
+        key={activeLessonCode}
         locale={locale}
         activeLessonCode={activeLessonCode}
         search={search}
@@ -1258,11 +1297,26 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             }),
           });
         }}
+        onQuestionChange={(question, replace) => {
+          void navigate({
+            to: "/$locale/academy",
+            params: { locale },
+            search: buildAcademySearch({ ...search, step: undefined, question }),
+            replace,
+            resetScroll: false,
+          });
+        }}
       />
     );
   }
 
   const topicsList = topicsQuery.data?.topics ?? [];
+  const skillCount = topicsQuery.data?.skillProgress?.length ?? 0;
+  const showAllSkills = () => {
+    flushSync(() => setSkillsExpanded(true));
+    skillListRef.current?.scrollIntoView?.({ behavior: "smooth" });
+    skillListRef.current?.focus({ preventScroll: true });
+  };
 
   return (
     <div className="space-y-6">
@@ -1411,17 +1465,14 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
             trainingSkillsLoading={trainingSkillsQuery.isPending}
             trainingSkillsError={trainingSkillsQuery.isError}
           />
-          {Array.isArray(topicsQuery.data.skillProgress) ? (
-            <div className="border-t border-indigo-400/20 pt-3">
-              <SkillProgressList
-                locale={locale}
-                curriculum={effectiveCurriculum}
-                skills={topicsQuery.data.skillProgress}
-                trainingSkills={trainingSkillsQuery.data?.skills}
-                trainingSkillsLoading={trainingSkillsQuery.isPending}
-                trainingSkillsError={trainingSkillsQuery.isError}
-              />
-            </div>
+          {skillCount > SKILL_PREVIEW_COUNT ? (
+            <button
+              type="button"
+              onClick={showAllSkills}
+              className="inline-flex min-h-11 items-center text-sm font-bold text-cyan-300 hover:underline cursor-pointer"
+            >
+              {t("academy:skillProgress.showAll", { count: skillCount })}
+            </button>
           ) : null}
         </GalaxyCard>
       ) : null}
@@ -1518,9 +1569,11 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
                         <span>{l.title}</span>
                       </p>
                       <p className="text-xs text-slate-300">
-                        {started
-                          ? t("academy:resume.lessonProgress", { pct: l.completionPct })
-                          : t("academy:resume.notStarted")}
+                        {!started
+                          ? t("academy:resume.notStarted")
+                          : l.completionPct > 0
+                            ? t("academy:resume.lessonProgress", { pct: l.completionPct })
+                            : t("academy:resume.inProgress")}
                       </p>
                     </div>
                     <GalaxyButton
@@ -1545,6 +1598,24 @@ export function SpaceAcademyPage({ locale }: { locale: Locale }) {
           </GalaxyCard>
         ))}
       </div>
+
+      {skillCount > 0 && !topicsQuery.isError ? (
+        <div ref={skillListRef} tabIndex={-1} className="scroll-mt-24 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-[#22D3EE]">
+          <GalaxyCard>
+            <SkillProgressList
+              locale={locale}
+              curriculum={effectiveCurriculum}
+              skills={topicsQuery.data?.skillProgress}
+              trainingSkills={trainingSkillsQuery.data?.skills}
+              trainingSkillsLoading={trainingSkillsQuery.isPending}
+              trainingSkillsError={trainingSkillsQuery.isError}
+              limit={SKILL_PREVIEW_COUNT}
+              expanded={skillsExpanded}
+              onToggle={() => setSkillsExpanded((open) => !open)}
+            />
+          </GalaxyCard>
+        </div>
+      ) : null}
     </div>
   );
 }

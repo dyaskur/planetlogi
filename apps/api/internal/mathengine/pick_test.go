@@ -158,3 +158,19 @@ func TestPickTemplatesFillsUpFromTheNearestLevel(t *testing.T) {
 		t.Fatalf("want at least 5 questions of level 1-3 and the rest of level 4, got %d and %v", inRange, other)
 	}
 }
+
+// An answered question counts for its own level, not for its place in the path.
+func TestMixCountsFixedQuestionsByTheirLevel(t *testing.T) {
+	mix := map[int]int{3: 7, 4: 3}
+	for seed := int64(1); seed <= 50; seed++ {
+		levels := map[int]int{4: 1}
+		for _, m := range PickTemplates(TemplatesForGrade(3), PickRules{Count: 10, Seed: seed, Mix: mix, Fixed: map[int]string{0: "g3_hots_sum_diff"}}) {
+			if m.Code != "" {
+				levels[m.Difficulty]++
+			}
+		}
+		if levels[3] != 7 || levels[4] != 3 {
+			t.Fatalf("seed %d: %v, want %v", seed, levels, mix)
+		}
+	}
+}

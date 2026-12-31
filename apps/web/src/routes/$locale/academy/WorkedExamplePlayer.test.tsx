@@ -81,7 +81,9 @@ describe("WorkedExamplePlayer", () => {
     const tabs = Array.from(tablist.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
     const panel = player.querySelector('[role="tabpanel"]') as HTMLElement;
     expect(tabs.length).toBeGreaterThanOrEqual(3);
-    expect(tabs[0]!.getAttribute("aria-label")).toContain("Understand the Problem");
+    expect(tabs[0]!.textContent).toContain("Understand the Problem");
+    // The tab is named by its own text, so a reader never hears "Step 2: Step 1".
+    expect(tabs.every((tab) => !tab.hasAttribute("aria-label"))).toBe(true);
     expect(tabs[0]!.getAttribute("aria-controls")).toBe(panel.id);
     expect(panel.getAttribute("aria-labelledby")).toBe(tabs[0]!.id);
 

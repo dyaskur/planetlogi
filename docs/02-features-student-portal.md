@@ -92,8 +92,10 @@ The core daily habit loop engineered to take **15–20 minutes**.
   4. **Master** (Unlocks at **100 total SP**)
 - **Which questions come up**:
   - The path differs per student and per day, and stays the same after a reload. It avoids the skills of the last days, so every skill that fits the tier and curricula comes round within two weeks.
-  - Within a day no skill comes twice and one topic gives at most two questions, as long as the chosen curricula have enough question types.
-  - The level never goes down along the path. A tier with fewer than ten skills in a grade is filled up from the nearest level.
+  - Within a day no skill comes twice and one topic gives at most two questions, or three where a level has question types in a few topics only. A changed question keeps to the limit of three.
+  - The level never goes down along the path. Each tier has a fixed mix of levels per grade (`dailyorbit/bands.go`), because the grades have very different numbers of question types per level. At least seven of the ten questions are of the tier's own levels, and each tier is harder on average than the one before. Levels of the tiers (Elementary / Intermediate / Advanced / Master): grade 1 `1–2 / 1–2 / 2–3 / 2–3`, grade 2 `1–2 / 2–3 / 2–3 / 3–4`, grade 3 `2–3 / 2–3 / 3–4 / 3–4`, grade 4 `2–3 / 2–3 / 3–4 / 3–4`, grade 5 `2–3 / 3–4 / 3–4 / 4–5`, grade 6 `2–4 / 3–4 / 4–5 / 4–5`. Two tiers with the same levels differ in the share of harder questions. Questions below the tier's levels are logged (`daily orbit tier filled from below`).
+  - When the chosen curricula have too few skills of a level that the tier needs, questions of that level from the grade's other curricula are added, and the page says so. The chosen curricula go first. One with fewer than ten skills may put up to three questions of the tier's levels or above on the path beyond the mix, so that they come up in every tier, but never so many that two tiers become equally hard.
+  - The optional level check places a child in Master only if it asked a question of level 4 or 5. Grades 1 and 2 stop at Advanced.
   - Choosing another tier or curriculum replaces only the questions that are not answered yet. Going back to the first choice brings the first questions back.
 - **Active Curriculum(s) Filter Popover**:
   - Allows toggling active question pools for Daily Orbit: **HOTS** and **Singapore Math MOE (G1–G6)** enabled by default, plus **Kurikulum Merdeka**, **Cambridge Primary 0096**, and **Challenging Maths**.

@@ -361,14 +361,33 @@
       "conceptTitle": "Combine a Pie Chart and a Table",
       "source": "mathengine",
       "seed": 792772,
-      "stem": "The pie chart shows choices from 280 students in school X. In school Y's survey record, 19 students chose category C. How many students chose C across both schools?",
-      "conceptSummary": "Find the number choosing C in school X from the chart, then add school Y's count.",
+      "stem": "The pie chart shows the choices of 280 students in school X. The table shows the choices of students in school Y. How many students chose C in both schools together?",
+      "conceptSummary": "Find 50% of 280 for school X. Then look at row C of the table for school Y and add the two numbers.",
       "hints": [
-        "Find the number choosing C in school X from the chart, then add school Y's count."
+        "Find 50% of 280 for school X. Then look at row C of the table for school Y and add the two numbers."
       ],
       "diagram": {
-        "type": "pie_chart",
+        "type": "pie_with_table",
         "params": {
+          "columns": [
+            "Category",
+            "Students"
+          ],
+          "pieTitle": "School X",
+          "rows": [
+            [
+              "A",
+              "6"
+            ],
+            [
+              "B",
+              "8"
+            ],
+            [
+              "C",
+              "16"
+            ]
+          ],
           "slices": [
             {
               "color": "#6366F1",
@@ -385,15 +404,16 @@
               "label": "C",
               "pct": 50
             }
-          ]
+          ],
+          "tableTitle": "School Y"
         }
       },
       "steps": [
         {
-          "text": "50% of 280 = 140. Adding school Y's count gives 140 + 19 = 159 students."
+          "text": "School X: 50% of 280 = 140. Row C of the table: 16. Together: 140 + 16 = 156 students."
         }
       ],
-      "answer": "159 students",
+      "answer": "156 students",
       "recap": "Now try similar problems for Combine a Pie Chart and a Table in Guided Practice."
     },
     "g6-dp-l2": {

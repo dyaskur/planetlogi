@@ -107,7 +107,8 @@ func placementBatch(t *testing.T, svc *Service, id, locale string, n int) []Plac
 }
 
 func TestPlacementScoring(t *testing.T) {
-	for n, want := range []Tier{TierElementary, TierElementary, TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
+	// Grade 1 has no question above level 3, so five right answers stop at Advanced.
+	for n, want := range []Tier{TierElementary, TierElementary, TierElementary, TierIntermediate, TierAdvanced, TierAdvanced} {
 		svc := NewService(nil, nil)
 		svc.enforceOpen = false
 		id := fmt.Sprint(n)
@@ -168,7 +169,7 @@ func TestAdaptivePlacementPG(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved := getToday(t, service(), id)
-	if saved.PlacementAvailable || saved.Tier != TierMaster || !slices.Contains(saved.UnlockedTiers, TierMaster) {
+	if saved.PlacementAvailable || saved.Tier != TierAdvanced || !slices.Contains(saved.UnlockedTiers, TierAdvanced) || slices.Contains(saved.UnlockedTiers, TierMaster) {
 		t.Fatal("lost placement")
 	}
 	if _, err := service().placement(ctx, id, 1, "UTC", "en", batch); !errors.Is(err, errPlacementUnavailable) {

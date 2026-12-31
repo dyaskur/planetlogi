@@ -10,7 +10,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type { Locale } from "@planetlogi/i18n";
+import { formatClockTime, type Locale } from "@planetlogi/i18n";
 import {
   ApiError,
   type DailyOrbitPlacementAnswer,
@@ -313,6 +313,13 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
         <p className="text-4xl">🌙</p>
         <h1 className="text-2xl font-extrabold text-white">{t("daily-orbit:closedTitle")}</h1>
         <p className="text-sm text-slate-300">{t("daily-orbit:closedBody")}</p>
+        {session.nextOpenDate && session.nextOpenTime ? (
+          <p className="text-base font-bold text-amber-200">
+            {t(session.nextOpenDate === session.localDate ? "daily-orbit:opensToday" : "daily-orbit:opensTomorrow", {
+              time: formatClockTime(session.nextOpenTime, locale),
+            })}
+          </p>
+        ) : null}
       </GalaxyCard>
     );
   }
@@ -487,6 +494,10 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
             </div>
           </div>
         </div>
+
+        {session.curriculaFilled ? (
+          <p className="text-sm text-slate-300">{t("daily-orbit:curriculaFilled")}</p>
+        ) : null}
 
         {/* 10-Question Cosmic Progression Path (Circles -> Hexagons -> Stars) */}
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">

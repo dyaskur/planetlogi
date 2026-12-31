@@ -316,6 +316,42 @@ describe("Space Academy resume and skill progress (#114)", () => {
     }
   );
 
+  it("lists three skills below the lessons until the child asks for all", async () => {
+    const base = makeTopics();
+    const [worked, fresh] = base.skillProgress!;
+    const skillProgress = [
+      ...Array.from({ length: 35 }, (_, i) => ({ ...fresh!, skillCode: `fresh-${i}`, skillName: `Fresh ${i}` })),
+      worked!,
+    ];
+    mocks.apiClient.getAcademyTopics.mockResolvedValue({ ...base, skillProgress });
+    await renderAt("/en/academy?grade=3", "en");
+    const cards = () => [...container.querySelectorAll("[data-skill-progress]")];
+    const buttons = () => [...container.querySelectorAll("button")].filter((b) => b.textContent === "View all skills (36)");
+
+    expect(cards()).toHaveLength(3);
+    expect(cards()[0]!.getAttribute("data-skill-progress")).toBe("num-div-remainder");
+    const row = container.querySelector("[data-lesson-row]")!;
+    expect(row.compareDocumentPosition(cards()[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    await act(async () => buttons()[0]!.click()); // the short way from the top of the page
+    expect(cards()).toHaveLength(36);
+    const toggle = container.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    await act(async () => toggle.click());
+    expect(cards()).toHaveLength(3);
+  });
+
+  it("describes the lesson to continue, not the totals of another grade", async () => {
+    const base = makeTopics();
+    base.topics[0]!.lessons[0]!.completionPct = 0;
+    mocks.apiClient.getAcademyTopics.mockResolvedValue({ ...base, resume: { ...base.resume!, grade: 5, completionPct: 0 } });
+    await renderAt("/en/academy?grade=3", "en");
+    const panel = container.querySelector('[data-testid="academy-progress-resume"]')!;
+    expect(panel.querySelector('[data-testid="academy-resume-lesson"]')?.textContent).toBe("Grade 5 • In progress");
+    expect(panel.textContent).not.toContain("of 2 completed");
+    expect(container.querySelector('[data-lesson-row="g3-md-l1"]')?.textContent).not.toContain("0%");
+  });
+
   it("links a started lesson row to the saved lesson and first unsolved question", async () => {
     mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
     mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLessonDetail("g3-md-l1"));
@@ -344,6 +380,51 @@ describe("Space Academy resume and skill progress (#114)", () => {
       (b) => b.textContent?.trim() === "Question 2"
     )!;
     expect(q2Btn.className).toContain("bg-[#6366F1]");
+  });
+
+  it.each([
+    ["the question in the address", "&question=2", "2"],
+    ["the first unsolved question", "", "1"],
+  ])("opens %s when the address changes while the lesson loads", async (_name, query, expected) => {
+    let resolveLesson!: (value: AcademyLessonDetail) => void;
+    mocks.apiClient.getAcademyTopics.mockResolvedValue(makeTopics());
+    mocks.apiClient.getAcademyLesson.mockReturnValue(
+      new Promise<AcademyLessonDetail>((resolve) => {
+        resolveLesson = resolve;
+      })
+    );
+    const { router } = await renderAt("/en/academy?grade=3&lesson=g3-md-l1", "en");
+    if (query) {
+      await act(async () => {
+        await router.navigate({ to: `/en/academy?grade=3&lesson=g3-md-l1${query}` as never });
+      });
+    }
+    await act(async () => {
+      resolveLesson(makeLessonDetail("g3-md-l1"));
+    });
+    await flush();
+
+    expect(container.textContent).toContain(`${expected} + 1 = ?`);
+    expect(String((router.state.location.search as { question?: unknown }).question)).toBe(expected);
+  });
+
+  it("focuses the self-check again when the browser goes back to it", async () => {
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLessonDetail("g3-md-l1"));
+    const { router } = await renderAt("/en/academy?grade=3&lesson=g3-md-l1&step=SELF_CHECK", "en");
+    const heading = document.activeElement;
+    expect(heading?.tagName).toMatch(/^H\d$/);
+
+    const tab = Array.from(container.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.textContent?.trim() === "Question 2");
+    await act(async () => {
+      tab!.focus();
+      tab!.click();
+    });
+    await flush();
+    expect(document.activeElement).not.toBe(heading);
+
+    await act(async () => router.history.back());
+    await flush();
+    expect(document.activeElement).toBe(heading);
   });
 
   it("keeps question feedback and worked solution visible after answering without ?question=", async () => {
