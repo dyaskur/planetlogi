@@ -1,0 +1,25 @@
+apps/api/internal/modules/customization/badges.go
+  s_839ca929aabe7a::t_7e58774754155a 250,258,261-272,275,283-284,286-287
+apps/api/internal/modules/customization/badges_pg_test.go
+  s_839ca929aabe7a::t_8dc86f38ee501e 131-140,913-937
+apps/web/src/routes/$locale/dashboard/DashboardPreviewPage.test.tsx
+  s_839ca929aabe7a::t_6a48ed05762fc4 220-228
+apps/web/src/routes/$locale/dashboard/DashboardPreviewPage.tsx
+  s_839ca929aabe7a::t_177045e20ab318 60-61,73,96,267
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e2de8cbc340c6fa112147fdc7ff99d87326f54a0",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
