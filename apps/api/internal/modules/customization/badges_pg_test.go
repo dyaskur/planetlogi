@@ -128,6 +128,16 @@ func newIsolatedPGTestEnv(t *testing.T) *isolatedPGEnv {
 			created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
 			UNIQUE (student_id, subject_id, local_date)
 		)`, quotedSchema, quotedSchema, quotedSchema),
+		fmt.Sprintf(`CREATE TABLE %s.student_weekly_progress (
+			student_id UUID NOT NULL REFERENCES %s.student_profiles(id) ON DELETE CASCADE,
+			local_date DATE NOT NULL,
+			PRIMARY KEY (student_id, local_date)
+		)`, quotedSchema, quotedSchema),
+		fmt.Sprintf(`CREATE TABLE %s.brain_galaxy_game_sessions (
+			id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+			student_id UUID NOT NULL REFERENCES %s.student_profiles(id) ON DELETE CASCADE,
+			local_date DATE NOT NULL
+		)`, quotedSchema, quotedSchema),
 	}
 	for _, stmt := range ddl {
 		if _, err := adminPool.Exec(ctx, stmt); err != nil {
@@ -900,7 +910,31 @@ func TestDaysBeforeTheStudentStartedAreNotForSalePG(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	for name, studentID := range map[string]string{"new account": fresh, "first activity": active} {
+	students := map[string]string{"new account": fresh, "first activity": active}
+	// Activity without a reward leaves no transaction; the first transaction here is from the 28th.
+	for name, stmt := range map[string]string{
+		"practice without points": `INSERT INTO student_weekly_progress (student_id, local_date) VALUES ($1::uuid, '2026-12-23')`,
+		"brain galaxy game":       `INSERT INTO brain_galaxy_game_sessions (student_id, local_date) VALUES ($1::uuid, '2026-12-23')`,
+		"super nova with zero": `INSERT INTO phase2_state (student_id, module, payload)
+			VALUES ($1::uuid, 'supernova_progress_v1', '{"history":[{"score":0,"recordedAt":"2026-12-22T18:00:00Z"}]}')`,
+	} {
+		id := env.createStudent(t, 40)
+		students[name] = id
+		if _, err := env.pool.Exec(ctx, `UPDATE student_profiles SET created_at = '2026-11-01T03:00:00Z' WHERE id = $1::uuid`, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, stmt, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := env.pool.Exec(ctx, `
+			INSERT INTO currency_transactions (student_id, subject_id, currency, delta, balance_after, source_type, source_id, idempotency_key, created_at)
+			VALUES ($1::uuid, $2::uuid, 'SP', 1, 1, 'TRAINING', 'later', 'later-' || $1::text, '2026-12-28T03:00:00Z')
+		`, id, env.mathSubjectID); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for name, studentID := range students {
 		t.Run(name, func(t *testing.T) {
 			states := badgeStates(t, svc, studentID, "Asia/Jakarta", "2026-12")
 			for date, want := range map[string]string{

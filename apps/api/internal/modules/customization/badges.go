@@ -247,6 +247,7 @@ func (s *Service) localToday(tz string) (time.Time, string, error) {
 }
 
 // firstBadgeDay returns the local day on which the student first did something.
+// Practice and games count too when they gave no reward and so left no transaction.
 // Without any activity it is the day the account was made. Days before it were
 // never missed, so they are not offered for Astro Coins.
 func (s *Service) firstBadgeDay(ctx context.Context, studentID, tz string) (time.Time, error) {
@@ -254,15 +255,24 @@ func (s *Service) firstBadgeDay(ctx context.Context, studentID, tz string) (time
 		return time.Time{}, nil
 	}
 	var created time.Time
-	var firstTx *time.Time
-	var firstOrbit *time.Time
+	var firstMoment, firstDate *time.Time
 	err := s.pool.QueryRow(ctx, `
 		SELECT sp.created_at,
-		       (SELECT MIN(created_at) FROM currency_transactions WHERE student_id = sp.id),
-		       (SELECT MIN(local_date) FROM daily_orbit_sessions WHERE student_id = sp.id)
+		       LEAST(
+		           (SELECT MIN(created_at) FROM currency_transactions WHERE student_id = sp.id),
+		           (SELECT MIN((h->>'recordedAt')::timestamptz)
+		            FROM phase2_state ps,
+		                 jsonb_array_elements(CASE WHEN jsonb_typeof(ps.payload->'history') = 'array' THEN ps.payload->'history' ELSE '[]'::jsonb END) h
+		            WHERE ps.student_id = sp.id AND ps.module = 'supernova_progress_v1')
+		       ),
+		       LEAST(
+		           (SELECT MIN(local_date) FROM daily_orbit_sessions WHERE student_id = sp.id),
+		           (SELECT MIN(local_date) FROM student_weekly_progress WHERE student_id = sp.id),
+		           (SELECT MIN(local_date) FROM brain_galaxy_game_sessions WHERE student_id = sp.id)
+		       )
 		FROM student_profiles sp
 		WHERE sp.id = $1::uuid
-	`, studentID).Scan(&created, &firstTx, &firstOrbit)
+	`, studentID).Scan(&created, &firstMoment, &firstDate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return time.Time{}, nil
 	}
@@ -270,11 +280,11 @@ func (s *Service) firstBadgeDay(ctx context.Context, studentID, tz string) (time
 		return time.Time{}, err
 	}
 	first := ""
-	if firstTx != nil {
-		first = timewindow.LocalDateString(*firstTx, tz)
+	if firstMoment != nil {
+		first = timewindow.LocalDateString(*firstMoment, tz)
 	}
-	if firstOrbit != nil {
-		if day := firstOrbit.Format("2006-01-02"); first == "" || day < first {
+	if firstDate != nil {
+		if day := firstDate.Format("2006-01-02"); first == "" || day < first {
 			first = day
 		}
 	}

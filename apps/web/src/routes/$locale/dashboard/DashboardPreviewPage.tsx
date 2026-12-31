@@ -57,7 +57,8 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   const [pillar, setPillar] = useState<PillarKey>("challenges");
   const [manualTourOpen, setManualTourOpen] = useState(false);
   const [dismissedAccounts, setDismissedAccounts] = useState<Record<string, boolean>>({});
-  const [quickCheckRequested, setQuickCheckRequested] = useState(false);
+  // Which account pressed the card, so another account on this device doesn't get the window.
+  const [quickCheckRequestedBy, setQuickCheckRequestedBy] = useState<string | null>(null);
   // The answer lives outside React; this renders the page again after one.
   const [, setQuickCheckAnswered] = useState(0);
   const quickCheckDismissed =
@@ -69,7 +70,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   // Only a new student is welcomed with a window. The others get a card on this page.
   const isNewStudent =
     !user?.hasActivity && (user?.totalSp ?? 0) === 0 && (user?.currentStreak ?? 0) === 0;
-  const quickCheckOpen = needsQuickCheck && (isNewStudent || quickCheckRequested);
+  const quickCheckOpen = needsQuickCheck && (isNewStudent || quickCheckRequestedBy === account);
   const tourDismissed =
     sessionDismissedAccounts.has(account) ||
     Boolean(dismissedAccounts[account]) ||
@@ -92,7 +93,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
     sessionQuickCheckLater.set(account, Date.now() + QUICK_CHECK_LATER_MS);
     setQuickCheckAnswered((n) => n + 1);
     markQuickCheckDismissed(account);
-    setQuickCheckRequested(false);
+    setQuickCheckRequestedBy(null);
     const studentId = user?.id;
     apiClient
       .postponeProfileCheck()
@@ -263,7 +264,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
               <p className="text-sm text-slate-300">{t("dashboard:quickCheck.returningSubtitle")}</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <GalaxyButton className="min-h-12" onClick={() => setQuickCheckRequested(true)}>
+              <GalaxyButton className="min-h-12" onClick={() => setQuickCheckRequestedBy(account)}>
                 {t("dashboard:quickCheck.cardAction")}
               </GalaxyButton>
               <GalaxyButton className="min-h-12" variant="secondary" onClick={() => { handleDismissQuickCheck(); tabRefs.current[pillar]?.focus(); }}>

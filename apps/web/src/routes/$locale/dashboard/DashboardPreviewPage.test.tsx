@@ -217,6 +217,15 @@ describe("profile check", () => {
     expect(document.activeElement?.getAttribute("role")).toBe("tab");
   });
 
+  it("doesn't open the window for another account on the same device", async () => {
+    const page = await open({ id: "student-first", totalSp: 5 });
+    await page.press(text.cardAction);
+    expect(page.windowTitle()).toBeDefined();
+    await act(async () => useAuthStore.setState((s) => ({ user: { ...s.user!, id: "student-second" } })));
+    expect(page.windowTitle()).toBeUndefined();
+    expect(page.card()).not.toBeNull();
+  });
+
   it("asks nothing when the profile was checked", async () => {
     const page = await open({ totalSp: 5, profileCheckedAt: "2026-12-29T00:00:00Z" });
     expect(page.windowTitle()).toBeUndefined();
