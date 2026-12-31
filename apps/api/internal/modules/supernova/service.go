@@ -1185,13 +1185,13 @@ func (s *Service) gradeWarpLocked(ctx context.Context, ws *warpState, locale str
 		if !ws.onTime {
 			return nil
 		}
+		ws.answers = mistakes.KeepAnswers(answers, 1, len(ws.templates))
 		for i, code := range ws.templates {
 			prob, _ := mathengine.GenerateByCodeVersion(code, ws.versionAt(i), ws.seeds[i], locale)
-			if mathengine.Grade(prob, answers[i+1]).IsCorrect {
+			if mathengine.Grade(prob, ws.answers[i+1]).IsCorrect {
 				ws.score++
 			}
 		}
-		ws.answers = mistakes.KeepAnswers(answers, 1, len(ws.templates))
 		return nil
 	})
 	if err == nil && !first {

@@ -681,22 +681,57 @@ describe("Issue #100 training & weekly goal UI", () => {
       expect(mocks.apiClient.getSpeedDrill).toHaveBeenCalledTimes(1);
     });
 
+    it("pauses a drill whose start is answered after the child has left", async () => {
+      let started: (drill: object) => void = () => {};
+      mocks.apiClient.startSpeedDrill.mockReturnValue(new Promise<object>((done) => (started = done)));
+      await open();
+      const startBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes(start)
+      )!;
+      await act(async () => startBtn.click());
+      await leave();
+      expect(mocks.apiClient.pauseSpeedDrill).not.toHaveBeenCalled();
+      started(drill());
+      await flush();
+      expect(mocks.apiClient.pauseSpeedDrill).toHaveBeenCalledWith("spd-9", "en");
+    });
+
+    it("asks the server whether to pause when a resume got no reply", async () => {
+      window.sessionStorage.setItem("pl_speed_drill_stu-1", JSON.stringify({ id: "spd-9", open: true }));
+      mocks.apiClient.getSpeedDrill.mockResolvedValueOnce(drill({ status: "PAUSED", pauseCount: 1 }));
+      await open();
+      mocks.apiClient.getSpeedDrill.mockResolvedValue(drill({ pauseCount: 1 }));
+      const button = Array.from(container.querySelectorAll("button")).find((b) =>
+        b.textContent?.includes(resources.en.training.speedDrill.resumeBtn)
+      )!;
+      let fail = () => {};
+      mocks.apiClient.resumeSpeedDrill.mockReturnValueOnce(
+        new Promise((_done, reject) => (fail = () => reject(new Error("offline"))))
+      );
+      await act(async () => button.click());
+      await leave();
+      fail();
+      await flush();
+      expect(mocks.apiClient.pauseSpeedDrill).toHaveBeenCalledTimes(1);
+    });
+
     it("comes back although a pause never gets a reply", async () => {
       window.sessionStorage.setItem("pl_speed_drill_stu-1", JSON.stringify({ id: "spd-9", open: true }));
       mocks.apiClient.getSpeedDrill.mockResolvedValue(drill());
       await open();
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+      let reply: (drill: object) => void = () => {};
+      mocks.apiClient.pauseSpeedDrill.mockReturnValueOnce(new Promise<object>((done) => (reply = done)));
+      await leave();
+      vi.useFakeTimers({ shouldAdvanceTime: true });
       try {
-        mocks.apiClient.pauseSpeedDrill.mockReturnValue(new Promise(() => {}));
-        await leave();
-        await act(async () => void vi.advanceTimersByTime(5000));
+        await open();
+        expect(container.textContent).not.toContain("Drill 3");
+        await act(async () => vi.advanceTimersByTimeAsync(5000));
+        expect(container.textContent).toContain("Drill 3");
       } finally {
         vi.useRealTimers();
       }
-      // Closing the page at the end of this test must not wait again.
-      mocks.apiClient.pauseSpeedDrill.mockResolvedValue(drill({ status: "PAUSED" }));
-      await open();
-      expect(container.textContent).toContain("Drill 3");
+      reply(drill({ status: "PAUSED", pauseCount: 1 }));
     });
 
     it("shows the result of a drill that ended in the meantime, once", async () => {

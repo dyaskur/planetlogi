@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { QuestionReview } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { answerText, formatAnswerForLocale } from "./answerText";
+import { DiagramRenderer } from "./DiagramRenderer";
 import { QuestionStem } from "./QuestionStem";
 
 const rank = (item: QuestionReview) => (item.isCorrect ? 2 : item.answered ? 0 : 1);
@@ -78,9 +79,12 @@ function ReviewItem({ item, locale }: { item: QuestionReview; locale: Locale }) 
             <span className="sr-only">: {t("reviewQuestion", { index: item.index })}</span>
           </button>
           {open ? (
-            <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-200">
+            <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-200">
               {steps.map((step, idx) => (
-                <li key={idx}>{step.text}</li>
+                <li key={idx} className="space-y-2">
+                  <span>{step.text}</span>
+                  {step.diagram ? <DiagramRenderer diagram={step.diagram} /> : null}
+                </li>
               ))}
             </ol>
           ) : null}

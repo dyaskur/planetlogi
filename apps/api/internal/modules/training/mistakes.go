@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"log/slog"
+	"regexp"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -117,10 +118,13 @@ func (m mistakeRow) freshSeed() int64 {
 	return seed
 }
 
-// signature is the same for two seeds that ask for the same thing.
+var stemNumber = regexp.MustCompile(`\d+`)
+
+// signature is the same for two seeds that ask for the same calculation. Names
+// and things in the story don't count, only its numbers do.
 func (m mistakeRow) signature(seed int64) string {
 	prob, _ := mathengine.GenerateByCodeVersion(m.code, m.version, seed, "en")
-	raw, _ := json.Marshal([]any{prob.Question.Stem, prob.Question.Diagram, prob.Solution.CorrectAnswers})
+	raw, _ := json.Marshal([]any{stemNumber.FindAllString(prob.Question.Stem, -1), prob.Question.Diagram, prob.Question.Options, prob.Solution.CorrectAnswers})
 	return string(raw)
 }
 

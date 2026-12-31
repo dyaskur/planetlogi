@@ -9,6 +9,7 @@ import (
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
+	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 )
 
 // The opponent of an outgoing duel gets the same questions under this ID.
@@ -76,6 +77,9 @@ func (s *Service) reviewStates(ctx context.Context, duels []persistedDuel, now t
 		// Without a database the opponents are made up and never play.
 		if s.pool != nil && p.Record.Direction == "OUTGOING" && now.Before(p.Record.CompletedAt.Add(reviewWaitMax)) {
 			states[p.ID] = ReviewWaiting
+			if !reqguard.IsUUID(p.Record.Opponent.ID) {
+				continue
+			}
 			opponents = append(opponents, p.Record.Opponent.ID)
 			replies = append(replies, replyPrefix+p.ID)
 		}
@@ -86,7 +90,7 @@ func (s *Service) reviewStates(ctx context.Context, duels []persistedDuel, now t
 	rows, err := s.pool.Query(ctx, `
  SELECT d->>'id' FROM phase2_state st
  CROSS JOIN LATERAL jsonb_array_elements(coalesce(st.payload->'duels','[]'::jsonb)) d
- WHERE st.student_id::text=ANY($1::text[]) AND st.module=$2::text
+ WHERE st.student_id=ANY($1::uuid[]) AND st.module=$2::text
  AND d->>'id'=ANY($3::text[]) AND d->'record'->>'status'='COMPLETED'`, opponents, duelsStateModule, replies)
 	if err != nil {
 		return nil, err

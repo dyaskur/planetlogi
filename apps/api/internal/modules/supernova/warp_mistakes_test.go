@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -37,9 +38,13 @@ func TestWrongWarpAnswersReachTheMistakeBankPG(t *testing.T) {
 		answers[1][key] = "9999"
 	}
 	delete(answers, 2)
+	// Too long to be stored: it counts as open in the score as well as in the review.
+	for key, value := range answers[3] {
+		answers[3][key] = value + strings.Repeat(" ", 80)
+	}
 	for range 2 {
 		score, _, err := svc.FinishSuperWarp(ctx, student, start.SessionID, "en", answers)
-		if err != nil || score != len(start.Questions)-2 {
+		if err != nil || score != len(start.Questions)-3 {
 			t.Fatalf("score=%d err=%v", score, err)
 		}
 	}
@@ -49,7 +54,7 @@ func TestWrongWarpAnswersReachTheMistakeBankPG(t *testing.T) {
 		t.Fatalf("%d mistakes, first %q, err=%v", count, instance, err)
 	}
 	review := svc.WarpReview(student, start.SessionID, "id")
-	if len(review) != len(start.Questions) || !review[0].Answered || review[0].IsCorrect || review[1].Answered || !review[2].IsCorrect || review[0].Question.Locale != "id" {
+	if len(review) != len(start.Questions) || !review[0].Answered || review[0].IsCorrect || review[1].Answered || review[2].Answered || !review[3].IsCorrect || review[0].Question.Locale != "id" {
 		t.Fatalf("review: %+v", review)
 	}
 	if got := svc.WarpReview("someone-else", start.SessionID, "en"); got != nil {
@@ -88,6 +93,10 @@ func TestTwoInstancesShareOneWarpGradePG(t *testing.T) {
 	for round := range 8 {
 		student := newWarpStudent(t, pool)
 		services := []*Service{NewServiceWithPG(pool, nil), NewServiceWithPG(pool, nil)}
+		for _, service := range services {
+			// A Tuesday morning in Jakarta, when Super Nova is open.
+			service.SetClockForTest(func() time.Time { return time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC) })
+		}
 		start, err := services[0].StartSuperWarp(ctx, student, warpTZ, "en", 1, false)
 		if err != nil {
 			t.Fatal(err)

@@ -69,16 +69,23 @@ export function changeDrillClock(
 }
 
 function trackClock(account: string, change: Promise<SpeedDrillView | null>) {
-  // A reply that never comes must not keep the child away from the drill.
-  let timer: ReturnType<typeof setTimeout>;
+  clockChanges.set(account, change);
+  void change.then(() => {
+    if (clockChanges.get(account) === change) clockChanges.delete(account);
+  });
+}
+
+/** Null also when there is no reply in time, which must not keep the child away from the drill. */
+async function waitForClock(change: Promise<SpeedDrillView | null>): Promise<SpeedDrillView | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<null>((resolve) => {
     timer = setTimeout(() => resolve(null), CLOCK_WAIT_MS);
   });
-  const bounded = Promise.race([change, limit]).finally(() => {
+  try {
+    return await Promise.race([change, limit]);
+  } finally {
     clearTimeout(timer);
-    if (clockChanges.get(account) === bounded) clockChanges.delete(account);
-  });
-  clockChanges.set(account, bounded);
+  }
 }
 
 /** Stops the clock of a drill whose page closes, while it has pauses left. */
@@ -91,9 +98,16 @@ async function pauseIfRunning(
   shown: SpeedDrillView,
   locale: string
 ): Promise<SpeedDrillView | null> {
-  // The page may close right after a tap on Pause or Resume; what counts is where that leads.
+  let drill = shown;
+  // The page may close right after a tap on Pause or Resume; what counts is where
+  // that leads. Without a reply only the server knows.
   const change = clockChanges.get(account);
-  const drill = (change && (await change)) || shown;
+  if (change) {
+    drill =
+      (await waitForClock(change)) ??
+      (await apiClient.getSpeedDrill(shown.drillId, locale).catch(() => null)) ??
+      shown;
+  }
   // Without a pause the clock runs on, and the drill can still be continued.
   if (drill.status !== "ACTIVE" || drill.pauseCount >= drill.maxPauses) return drill;
   return apiClient.pauseSpeedDrill(drill.drillId, locale).catch(() => null);
@@ -111,7 +125,8 @@ async function orNull(request: Promise<SpeedDrillView>): Promise<SpeedDrillView 
 /** The drill to go on with, or the result of the one that ended in the meantime. */
 export async function restoreDrill(account: string, locale: string): Promise<SpeedDrillView | null> {
   // A page that comes back at once must not see the drill as still running.
-  await clockChanges.get(account);
+  const change = clockChanges.get(account);
+  if (change) await waitForClock(change);
   const drill = await findDrill(account, locale);
   const running = drill?.status === "ACTIVE" || drill?.status === "PAUSED";
   // The last answer was sent, but the page closed before it could end the drill.

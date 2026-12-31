@@ -363,7 +363,10 @@ describe("typed answers", () => {
         {
           index: 1, question: number("q1"), answered: true, isCorrect: false,
           submittedAnswer: { answer: "5" },
-          workedSolution: { correctAnswers: { answer: "6" }, steps: [] },
+          workedSolution: {
+            correctAnswers: { answer: "6" },
+            steps: [{ text: "Hitung.", diagram: { type: "object_count", params: { count: 6, icon: "star" } } }],
+          },
         },
       ],
     });
@@ -385,5 +388,28 @@ describe("typed answers", () => {
       expect(container.textContent).toContain(`${resources.id.player.correctAnswer}: 6`)
     );
     expect(api.getDuelReview).toHaveBeenLastCalledWith("duel-1", "id");
+    // The solution shows its own picture, not only the text.
+    const show = Array.from(container.querySelectorAll("button")).find((b) =>
+      b.textContent?.startsWith(resources.id.player.reviewShow)
+    )!;
+    expect(container.querySelector('[role="img"]')).toBeNull();
+    await act(async () => show.click());
+    expect(container.querySelector('[role="img"]')).not.toBeNull();
+  });
+
+  it("doesn't cover a duel that was opened before the review arrived", async () => {
+    const done = { ...DUEL, id: "duel-9", status: "COMPLETED", outcome: "WIN", reviewState: "READY" } as DuelRecord;
+    api.getDuelLobby.mockResolvedValue(lobby({ active: [DUEL], history: [done] }));
+    let reply: (review: object) => void = () => {};
+    api.getDuelReview.mockReturnValueOnce(new Promise<object>((resolve) => (reply = resolve)));
+    await openPage("/id/star-duels?tab=history");
+    const button = (label: string) =>
+      Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.startsWith(label));
+    await vi.waitFor(() => expect(button(text.reviewOpen)).toBeTruthy());
+    await act(async () => button(text.reviewOpen)!.click());
+    await act(async () => button(text.resume.split("{{")[0]!)!.click());
+    expect(button(text.submitDuel)).toBeTruthy();
+    await act(async () => reply({ state: "READY", questions: [] }));
+    expect(button(text.submitDuel)).toBeTruthy();
   });
 });

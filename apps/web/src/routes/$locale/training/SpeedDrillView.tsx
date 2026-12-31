@@ -117,6 +117,13 @@ export function SpeedDrillView({
     else forgetDrill(account);
   }, [drill, account]);
   useEffect(() => () => pauseOnLeave(account, drillRef.current, locale), [account, locale]);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const isRunning = drill?.status === "ACTIVE" || drill?.status === "PAUSED";
   const isFinished = drill?.status === "COMPLETED" || drill?.status === "EXPIRED";
@@ -174,6 +181,10 @@ export function SpeedDrillView({
     onSuccess: (started) => {
       // Also when the page has closed by now: the drill runs on the server.
       rememberDrill(account, started.drillId);
+      if (!mountedRef.current) {
+        pauseOnLeave(account, started, locale);
+        return;
+      }
       setErrorMsg(null);
       setLastFeedback(null);
       setDrill(started);

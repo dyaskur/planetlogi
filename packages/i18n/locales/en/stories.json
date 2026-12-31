@@ -33,7 +33,7 @@
     "practiceHistoryScore": "Practice: {{score}} S",
     "scoreAward": "+{{score}} S",
     "warpTitle": "Super Warp",
-    "warpDesc": "2-minute rapid-fire math sprint with a 10-second timer per question! An answer you have typed still counts when the 10 seconds end.",
+    "warpDesc": "2-minute rapid-fire math sprint with a 10-second timer per question! An answer you have typed in full still counts when the 10 seconds end.",
     "warpStart": "Launch Super Warp",
     "warpTimeLeft": "Sprint Time",
     "warpQuestionTimer": "Question Timer",

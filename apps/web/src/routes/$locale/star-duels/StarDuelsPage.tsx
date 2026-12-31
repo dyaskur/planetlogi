@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -75,7 +75,11 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
     });
   }
 
+  // Counts what was opened, so that a late review doesn't cover a duel opened since.
+  const openedRef = useRef(0);
+
   function openDuel(duel: DuelRecord) {
+    openedRef.current += 1;
     setErrMsg(null);
     setCompletedDuel(null);
     setAnswers(loadDuelAnswers(account, duel.id));
@@ -153,10 +157,17 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
 
   const reviewMut = useMutation({
     mutationFn: (duel: DuelRecord) => apiClient.getDuelReview(duel.id, locale),
-    onMutate: () => setErrMsg(null),
-    onError: () => setErrMsg(t("duels.reviewError")),
-    onSuccess: (review, duel) =>
-      setCompletedDuel({ ...duel, reviewState: review.state, review: review.questions }),
+    onMutate: () => {
+      setErrMsg(null);
+      return openedRef.current;
+    },
+    onError: (_error, _duel, opened) => {
+      if (opened === openedRef.current) setErrMsg(t("duels.reviewError"));
+    },
+    onSuccess: (review, duel, opened) => {
+      if (opened !== openedRef.current) return;
+      setCompletedDuel({ ...duel, reviewState: review.state, review: review.questions });
+    },
   });
 
   function confirmStart() {

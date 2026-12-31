@@ -33,7 +33,7 @@
     "practiceHistoryScore": "Latihan: {{score}} S",
     "scoreAward": "+{{score}} S",
     "warpTitle": "Super Warp",
-    "warpDesc": "Sprint matematika cepat 2 menit dengan pengatur waktu 10 detik per soal! Jawaban yang sudah kamu ketik tetap dihitung saat 10 detik habis.",
+    "warpDesc": "Sprint matematika cepat 2 menit dengan pengatur waktu 10 detik per soal! Jawaban yang sudah kamu ketik lengkap tetap dihitung saat 10 detik habis.",
     "warpStart": "Mulai Super Warp",
     "warpTimeLeft": "Waktu Sprint",
     "warpQuestionTimer": "Timer Soal",

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -342,5 +343,22 @@ func TestActiveSpeedDrill(t *testing.T) {
 	now = now.Add(2 * time.Minute)
 	if _, err := s.ActiveSpeedDrill(ctx, "drill-a", "en"); !errors.Is(err, ErrSpeedDrillNotFound) {
 		t.Fatalf("expired drill: %v", err)
+	}
+}
+
+// Another name in the story doesn't make the same sum a new question.
+func TestRetryNumbersIgnoreNames(t *testing.T) {
+	numbers := regexp.MustCompile(`\d+`)
+	for seed := range int64(40) {
+		row := mistakeRow{code: "g1_add_within_20", version: mathengine.CurrentTemplateVersion("g1_add_within_20"), seed: seed}
+		previous := ""
+		for row.revision = 0; row.revision <= 8; row.revision++ {
+			prob, _ := row.problem("en")
+			sum := strings.Join(numbers.FindAllString(prob.Question.Stem, -1), "+")
+			if sum == previous {
+				t.Fatalf("seed %d revision %d asks for %s again: %q", seed, row.revision, sum, prob.Question.Stem)
+			}
+			previous = sum
+		}
 	}
 }

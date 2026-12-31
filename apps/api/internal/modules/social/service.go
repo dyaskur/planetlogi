@@ -1262,8 +1262,9 @@ func (s *Service) SubmitDuel(ctx context.Context, studentID, duelID, locale stri
 		return DuelRecord{}, ErrDuelNotFound
 	}
 	if d.pendingGrade == nil {
+		answers = mistakes.KeepAnswers(answers, 0, len(d.templates))
 		score, outcome, rewardSP := gradeDuel(d.templates, d.templateVersions, d.seeds, d.record.OpponentScore, locale, answers)
-		d.answers = mistakes.KeepAnswers(answers, 0, len(d.templates))
+		d.answers = answers
 		d.pendingGrade = &pendingDuelGrade{
 			PlayerScore: score,
 			Outcome:     outcome,
@@ -1366,8 +1367,9 @@ func (s *Service) submitDuelSingleTx(ctx context.Context, studentID, duelID, loc
 				rewardSP = d.PendingGrade.RewardSP
 				completedAt = d.PendingGrade.CompletedAt
 			} else {
+				answers = mistakes.KeepAnswers(answers, 0, len(d.Templates))
 				score, outcome, rewardSP = gradeDuel(d.Templates, d.TemplateVersions, d.Seeds, d.Record.OpponentScore, locale, answers)
-				d.Answers = mistakes.KeepAnswers(answers, 0, len(d.Templates))
+				d.Answers = answers
 				completedAt = now
 			}
 			gradedOutcome := outcome
@@ -1444,8 +1446,9 @@ func (s *Service) submitDuelNonTxLedger(ctx context.Context, studentID, duelID, 
 			return nil, ErrDuelNotFound
 		}
 		if d.PendingGrade == nil {
+			answers = mistakes.KeepAnswers(answers, 0, len(d.Templates))
 			score, outcome, rewardSP := gradeDuel(d.Templates, d.TemplateVersions, d.Seeds, d.Record.OpponentScore, locale, answers)
-			d.Answers = mistakes.KeepAnswers(answers, 0, len(d.Templates))
+			d.Answers = answers
 			pg := pendingDuelGrade{
 				PlayerScore: score,
 				Outcome:     outcome,
