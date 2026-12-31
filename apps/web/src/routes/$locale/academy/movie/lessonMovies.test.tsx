@@ -644,3 +644,75 @@ describe("reduced motion", () => {
     expect(ali()).toBe(first);
   });
 });
+
+describe.each([
+  {
+    locale: "id" as const,
+    hint15: "Lima belas adalah enam tambah sembilan",
+    hint54: "Mereka memang bertemu di 54",
+    hint14: "Empat belas adalah empat tambah sepuluh",
+    hint40: "Mereka memang bertemu di 40",
+    hop6: "Gerakkan kristal 6 detik",
+    hop9: "Gerakkan kristal 9 detik",
+    eighteen: "Delapan belas",
+    practice: "Lanjut ke latihan",
+  },
+  {
+    locale: "en" as const,
+    hint15: "Fifteen is six plus nine",
+    hint54: "They do meet at 54",
+    hint14: "Fourteen is four plus ten",
+    hint40: "They do meet at 40",
+    hop6: "Move the 6-second crystal",
+    hop9: "Move the 9-second crystal",
+    eighteen: "Eighteen",
+    practice: "Go to practice",
+  },
+])("twin crystals movie ($locale)", (copy) => {
+  it("predicts 18, hops both tracks, solves the second door, and finishes on LCM", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await movie.run(120);
+
+    // Challenge 1: 15 and 54 get their own hints, and the child can keep trying.
+    expect(movie.find("15")).toBeDefined();
+    expect(movie.find("54")).toBeDefined();
+    expect(movie.find("18")).toBeDefined();
+    await movie.keys("15", "Enter");
+    expect(movie.subtitle()).toContain(copy.hint15);
+    await movie.press("54");
+    expect(movie.subtitle()).toContain(copy.hint54);
+    await movie.press("18");
+    await movie.run(1);
+    expect(movie.subtitle().toLowerCase()).toContain(copy.eighteen.toLowerCase());
+
+    // Challenge 2: hop the 6-second crystal 0 -> 6 -> 12 -> 18 and the 9-second one 0 -> 9 -> 18.
+    await movie.run(60);
+    const status = () => movie.container.querySelector("[data-testid=tracks-status]")?.textContent ?? "";
+    expect(movie.find(copy.hop6)).toBeDefined();
+    expect(movie.find(copy.hop9)).toBeDefined();
+    expect(status()).toContain("0");
+    await movie.press(copy.hop6);
+    await movie.press(copy.hop6);
+    expect(status()).toContain("12");
+    await movie.press(copy.hop9);
+    await movie.press(copy.hop9);
+    expect(status()).toContain("18");
+    await movie.press(copy.hop6);
+    expect(movie.find(copy.hop6)).toBeUndefined();
+    await movie.run(1);
+    expect(movie.subtitle().toLowerCase()).toContain(copy.eighteen.toLowerCase());
+
+    // Challenge 3: 14 and 40 get their own hints, then 20 opens the second door and names LCM.
+    await movie.run(60);
+    expect(movie.find("14")).toBeDefined();
+    expect(movie.find("40")).toBeDefined();
+    await movie.press("14");
+    expect(movie.subtitle()).toContain(copy.hint14);
+    await movie.press("40");
+    expect(movie.subtitle()).toContain(copy.hint40);
+    await movie.press("20");
+
+    await movie.run(120);
+    expect(movie.find(copy.practice)).toBeDefined();
+  });
+});
