@@ -179,6 +179,8 @@ export interface DailyOrbitSession {
   tier: DailyOrbitTier;
   unlockedTiers: DailyOrbitTier[];
   activeCurricula: string[];
+  /** True when questions from the grade's other curricula were added to the active ones. */
+  curriculaFilled?: boolean;
   changeQuestionUsed: number;
   changeQuestionLimit: number;
   correctCount: number;

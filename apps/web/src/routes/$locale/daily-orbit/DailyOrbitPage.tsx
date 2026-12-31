@@ -495,6 +495,10 @@ export function DailyOrbitPage({ locale }: { locale: Locale }) {
           </div>
         </div>
 
+        {session.curriculaFilled ? (
+          <p className="text-sm text-slate-300">{t("daily-orbit:curriculaFilled")}</p>
+        ) : null}
+
         {/* 10-Question Cosmic Progression Path (Circles -> Hexagons -> Stars) */}
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
           {session.slots.map((slot) => {

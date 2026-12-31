@@ -8098,6 +8098,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "curriculaFilled": {
+            "description": "True when the active curricula have too few kinds of question for this grade, so questions from its other curricula were added",
+            "type": "boolean"
+          },
           "isOpen": {
             "type": "boolean"
           },

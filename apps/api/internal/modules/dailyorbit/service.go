@@ -115,6 +115,7 @@ type SessionView struct {
 	Tier                 Tier        `json:"tier"`
 	UnlockedTiers        []Tier      `json:"unlockedTiers"`
 	ActiveCurricula      []string    `json:"activeCurricula"`
+	CurriculaFilled      bool        `json:"curriculaFilled,omitempty" doc:"True when the active curricula have too few kinds of question for this grade, so questions from its other curricula were added"`
 	ChangeQuestionUsed   int         `json:"changeQuestionUsed"`
 	ChangeQuestionLimit  int         `json:"changeQuestionLimit"`
 	CorrectCount         int         `json:"correctCount"`
@@ -296,21 +297,6 @@ func deriveSlotSeed(studentID, localDate string, slotIdx int, tier Tier) int64 {
 	return int64(h.Sum64()&0x000fffffffffffff) + 1
 }
 
-// tierLevels returns the difficulty range of a tier.
-func tierLevels(tier Tier) (minLevel, maxLevel int) {
-	switch tier {
-	case TierElementary:
-		return 1, 3
-	case TierIntermediate:
-		return 2, 4
-	case TierAdvanced:
-		return 3, 5
-	case TierMaster:
-		return 4, 5
-	}
-	return 1, 5
-}
-
 // templatesForPrefs returns the grade's templates that belong to the active
 // curricula, or all of the grade when none does.
 func templatesForPrefs(prefs *studentPrefs) []mathengine.TemplateMeta {
@@ -355,20 +341,22 @@ func pickForPendingSlots(studentID string, prefs *studentPrefs, sess *internalSe
 	if len(fixed) == len(sess.slots) {
 		return nil
 	}
-	minLevel, maxLevel := tierLevels(prefs.tier)
-	pool := slices.DeleteFunc(templatesForPrefs(prefs), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
+	band := bandFor(prefs.grade, prefs.tier)
+	own, others := orbitPool(prefs)
+	pool := slices.DeleteFunc(slices.Concat(own, others), func(t mathengine.TemplateMeta) bool { return slices.Contains(sess.replaced, t.Code) })
 	if len(pool) == 0 {
 		return ErrNoEligibleQuestions
 	}
 	picked := mathengine.PickTemplates(pool, mathengine.PickRules{
 		Count:    len(sess.slots),
 		Seed:     derivePickSeed(studentID, sess.localDate, prefs),
-		MinLevel: minLevel,
-		MaxLevel: maxLevel,
+		Mix:      band.mix,
+		Prefer:   preferredCodes(own, others),
 		Recent:   recent,
 		Fixed:    fixed,
 		Priority: skillPriority(prefs.skills),
 	})
+	logFilledFromBelow(prefs, band, picked)
 	changed := map[int]bool{}
 	for i, sl := range sess.slots {
 		// A slot that keeps its template keeps its generator version too: the
@@ -520,7 +508,7 @@ func (s *Service) newSessionLocked(studentID string, prefs *studentPrefs, localD
 	sess := &internalSession{
 		localDate: localDate,
 		tier:      prefs.tier,
-		slots:     make([]*internalSlot, 10),
+		slots:     make([]*internalSlot, slotsPerDay),
 	}
 	for i := range sess.slots {
 		idx := i + 1
@@ -819,29 +807,27 @@ func pickReplacement(studentID string, prefs *studentPrefs, sess *internalSessio
 	if current.Code == "" {
 		return mathengine.TemplateMeta{}, false
 	}
-	minLevel, maxLevel := tierLevels(prefs.tier)
+	band := bandFor(prefs.grade, prefs.tier)
+	own, others := orbitPool(prefs)
 	var candidates []mathengine.TemplateMeta
 	nearest := 100
-	for _, t := range templatesForPrefs(prefs) {
-		if len(prefs.activeCurricula) > 0 && t.CurriculumCode != "" && !slices.Contains(prefs.activeCurricula, t.CurriculumCode) && !slices.ContainsFunc(t.Curricula, func(c string) bool { return slices.Contains(prefs.activeCurricula, c) }) {
-			continue
-		}
+	for _, t := range slices.Concat(own, others) {
 		if used[t.Code] {
 			continue
 		}
 		distance := t.Difficulty - current.Difficulty
 		switch mode {
 		case "easier":
-			if distance >= 0 || t.Difficulty < minLevel-1 || t.Difficulty > maxLevel {
+			if distance >= 0 || t.Difficulty < band.min-1 {
 				continue
 			}
 			distance = -distance
 		case "harder":
-			if distance <= 0 || t.Difficulty > maxLevel+1 || t.Difficulty < minLevel {
+			if distance <= 0 || t.Difficulty > band.max+1 {
 				continue
 			}
 		case "topic":
-			if t.TopicCode == current.TopicCode || distance != 0 || t.Difficulty < minLevel || t.Difficulty > maxLevel {
+			if t.TopicCode == current.TopicCode || distance != 0 {
 				continue
 			}
 		default:
@@ -1125,6 +1111,7 @@ func (s *Service) todaySPBreakdownLocked(ctx context.Context, studentID, tz, loc
 }
 
 func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *internalSession, prefs *studentPrefs, eval timewindow.Evaluation, tz, locale string) (SessionView, error) {
+	_, others := orbitPool(prefs)
 	unlocked := make([]Tier, 0, 4)
 	for _, t := range []Tier{TierElementary, TierIntermediate, TierAdvanced, TierMaster} {
 		if prefs.unlockedSP() >= TierUnlockSP[t] {
@@ -1188,6 +1175,7 @@ func (s *Service) renderViewLocked(ctx context.Context, studentID string, sess *
 		PlacementAvailable:   canPlace(prefs, sess),
 		UnlockedTiers:        unlocked,
 		ActiveCurricula:      prefs.activeCurricula,
+		CurriculaFilled:      len(others) > 0,
 		ChangeQuestionUsed:   sess.changeQuestionUsed,
 		ChangeQuestionLimit:  MaxChangeQuestionsPerDay,
 		CorrectCount:         sess.correctCount,

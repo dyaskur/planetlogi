@@ -5336,6 +5336,8 @@ export interface components {
             completionBonusAwarded: boolean;
             /** Format: int64 */
             correctCount: number;
+            /** @description True when the active curricula have too few kinds of question for this grade, so questions from its other curricula were added */
+            curriculaFilled?: boolean;
             isOpen: boolean;
             localDate: string;
             /** @description While closed: local date of the next opening in the student's timezone */

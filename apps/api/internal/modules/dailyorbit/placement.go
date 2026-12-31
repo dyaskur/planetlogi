@@ -33,33 +33,45 @@ func canPlace(p *studentPrefs, sess *internalSession) bool {
 // Placement unlocks practice levels without crediting the learner's wallet.
 func (p *studentPrefs) unlockedSP() int64 { return max(p.totalSP, TierUnlockSP[p.placement]) }
 
-func placementTier(correct int) Tier {
-	switch correct {
-	case 5:
+// masterProofLevel is the level of question a child must have been asked to be
+// placed in Master. Grades without such questions stop at Advanced.
+const masterProofLevel = 4
+
+// placementTier returns the tier for a result. hardest is the highest level
+// among the questions of the check.
+func placementTier(correct, hardest int) Tier {
+	switch {
+	case correct == 5 && hardest >= masterProofLevel:
 		return TierMaster
-	case 4:
+	case correct >= 4:
 		return TierAdvanced
-	case 3:
+	case correct == 3:
 		return TierIntermediate
 	default:
 		return TierElementary
 	}
 }
 
-func placementProblems(id, locale string, p *studentPrefs) []mathengine.GeneratedProblem {
+// placementProblems returns the questions of the check and their highest level.
+func placementProblems(id, locale string, p *studentPrefs) (problems []mathengine.GeneratedProblem, hardest int) {
 	const key = "placement-v1"
-	picks := mathengine.PickTemplates(templatesForPrefs(p), mathengine.PickRules{Count: placementSize, Seed: derivePickSeed(id, key, p)})
-	problems := make([]mathengine.GeneratedProblem, len(picks))
+	picks := mathengine.PickTemplates(templatesForPrefs(p), mathengine.PickRules{
+		Count: placementSize,
+		Seed:  derivePickSeed(id, key, p),
+		Mix:   placementMixes[min(max(p.grade, 1), 6)],
+	})
+	problems = make([]mathengine.GeneratedProblem, len(picks))
 	for i, t := range picks {
 		prob, ok := mathengine.GenerateByCode(t.Code, deriveSlotSeed(id, key, i+1, p.tier), locale)
 		if !ok {
-			return nil
+			return nil, 0
 		}
+		hardest = max(hardest, t.Difficulty)
 		prob.Question.Hints = []string{}
 		prob.Question.StagedHints = nil
 		problems[i] = prob
 	}
-	return problems
+	return problems, hardest
 }
 
 // Regenerate the same private keys under the student lock. A concurrent Orbit
@@ -84,7 +96,7 @@ func (s *Service) placement(ctx context.Context, id string, grade int, tz, local
 		if !canPlace(p, sess) {
 			return errPlacementUnavailable
 		}
-		problems := placementProblems(id, locale, p)
+		problems, hardest := placementProblems(id, locale, p)
 		if len(problems) != placementSize {
 			return ErrNoEligibleQuestions
 		}
@@ -105,7 +117,7 @@ func (s *Service) placement(ctx context.Context, id string, grade int, tz, local
 				out.Correct++
 			}
 		}
-		tier := placementTier(out.Correct)
+		tier := placementTier(out.Correct, hardest)
 		if p.tier != tier {
 			if err := s.loadSkills(ctx, id, eval.LocalDate, p); err != nil {
 				return err
