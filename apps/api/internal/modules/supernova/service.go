@@ -15,10 +15,12 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
@@ -132,21 +134,25 @@ type persistedSightState struct {
 }
 
 type persistedWarpState struct {
-	ID               string    `json:"id"`
-	StudentID        string    `json:"studentId"`
-	IsPractice       bool      `json:"isPractice"`
-	Templates        []string  `json:"templates"`
-	TemplateVersions []int     `json:"templateVersions,omitempty"`
-	Seeds            []int64   `json:"seeds"`
-	Score            int       `json:"score"`
-	Finished         bool      `json:"finished"`
-	Graded           bool      `json:"graded"`
-	OnTime           bool      `json:"onTime"`
-	Deadline         time.Time `json:"deadline"`
-	PausedAt         time.Time `json:"pausedAt,omitempty"`
-	PauseCount       int       `json:"pauseCount"`
-	WeekKey          string    `json:"weekKey,omitempty"`
-	Timezone         string    `json:"timezone,omitempty"`
+	ID               string   `json:"id"`
+	StudentID        string   `json:"studentId"`
+	IsPractice       bool     `json:"isPractice"`
+	Templates        []string `json:"templates"`
+	TemplateVersions []int    `json:"templateVersions,omitempty"`
+	Seeds            []int64  `json:"seeds"`
+	Score            int      `json:"score"`
+	Finished         bool     `json:"finished"`
+	Graded           bool     `json:"graded"`
+	OnTime           bool     `json:"onTime"`
+	// FinishedAt is when it was graded; a sprint can end long after its deadline when it was paused.
+	FinishedAt time.Time `json:"finishedAt,omitempty"`
+	// Answers are the graded ones, kept for the mistake bank and the review.
+	Answers    map[int]map[string]string `json:"answers,omitempty"`
+	Deadline   time.Time                 `json:"deadline"`
+	PausedAt   time.Time                 `json:"pausedAt,omitempty"`
+	PauseCount int                       `json:"pauseCount"`
+	WeekKey    string                    `json:"weekKey,omitempty"`
+	Timezone   string                    `json:"timezone,omitempty"`
 }
 
 type supernovaSessionsDoc struct {
@@ -214,6 +220,15 @@ type SuperWarpStart struct {
 	AutoSkipS  int            `json:"autoSkipSec"`
 	PausesLeft int            `json:"pausesLeft"`
 	Questions  []WarpQuestion `json:"questions"`
+}
+
+// SuperWarpResult is the answer to the end of a sprint. Review is sent only then,
+// because it holds the solutions.
+type SuperWarpResult struct {
+	Score   int                         `json:"score"`
+	Expired bool                        `json:"expired"`
+	Hub     HubSummary                  `json:"hub"`
+	Review  []mathengine.QuestionReview `json:"review,omitempty"`
 }
 
 // WarpClock is the server clock of a running or paused sprint. RemainingS
@@ -325,7 +340,8 @@ type warpState struct {
 	// graded means the answers were graded once and the score is frozen;
 	// new input is no longer accepted, retries only (re)record the score.
 	graded   bool
-	onTime   bool // graded before the server deadline (expired grades score 0)
+	onTime   bool                      // graded before the server deadline (expired grades score 0)
+	answers  map[int]map[string]string // the graded answers, by question number
 	deadline time.Time
 	// pausedAt is set while the sprint is paused: its clock stands still there
 	// until ResumeSuperWarp moves the deadline by the length of the pause.
@@ -333,6 +349,7 @@ type warpState struct {
 	// pauseCount is the number of the latest pause, counted from 1.
 	pauseCount int
 	weekKey    string
+	finishedAt time.Time
 	timezone   string
 }
 
@@ -354,6 +371,8 @@ func (ws *warpState) toPersisted() *persistedWarpState {
 		Finished:         ws.finished,
 		Graded:           ws.graded,
 		OnTime:           ws.onTime,
+		FinishedAt:       ws.finishedAt,
+		Answers:          ws.answers,
 		Deadline:         ws.deadline,
 		PausedAt:         ws.pausedAt,
 		PauseCount:       ws.pauseCount,
@@ -380,12 +399,26 @@ func warpFromPersisted(pw *persistedWarpState) *warpState {
 		finished:         pw.Finished,
 		graded:           pw.Graded,
 		onTime:           pw.OnTime,
+		finishedAt:       pw.FinishedAt,
+		answers:          pw.Answers,
 		deadline:         pw.Deadline,
 		pausedAt:         pw.PausedAt,
 		pauseCount:       pw.PauseCount,
 		weekKey:          pw.WeekKey,
 		timezone:         pw.Timezone,
 	}
+}
+
+// stale tells whether the sprint can be forgotten. A paused one waits for the
+// student; a graded one is kept for a day, for a repeated finish.
+func (ws *warpState) stale(now time.Time) bool {
+	switch {
+	case !ws.finishedAt.IsZero():
+		return now.After(ws.finishedAt.Add(staleSessionRetention))
+	case ws.graded || ws.pausedAt.IsZero():
+		return now.After(ws.deadline.Add(staleSessionRetention))
+	}
+	return false
 }
 
 // clockNow is the moment the sprint's own clock shows.
@@ -513,7 +546,8 @@ func pruneStaleSessions(doc *supernovaSessionsDoc, now time.Time) {
 		}
 	}
 	for id, ws := range doc.Warp {
-		if ws == nil || ws.Finished || (ws.PausedAt.IsZero() && now.After(ws.Deadline.Add(staleSessionRetention))) {
+		// A finished sprint stays for a day, so that a repeated finish gets the same result.
+		if ws == nil || warpFromPersisted(ws).stale(now) {
 			delete(doc.Warp, id)
 		}
 	}
@@ -616,13 +650,14 @@ func (s *Service) loadSightLocked(ctx context.Context, studentID, sessionID stri
 func (s *Service) loadWarpLocked(ctx context.Context, studentID, sessionID string) (*warpState, bool, error) {
 	now := s.nowClock()
 	if ws, ok := s.warpSess[sessionID]; ok {
-		if ws.studentID != studentID || (ws.pausedAt.IsZero() && now.After(ws.deadline.Add(staleSessionRetention))) {
-			if ws.studentID == studentID && ws.pausedAt.IsZero() && now.After(ws.deadline.Add(staleSessionRetention)) {
-				delete(s.warpSess, sessionID)
-			}
+		if ws.studentID != studentID {
 			return nil, false, nil
 		}
-		return ws, true, nil
+		if !ws.stale(now) {
+			return ws, true, nil
+		}
+		// The saved sprint may be newer: paused or graded by another instance.
+		delete(s.warpSess, sessionID)
 	}
 	if s.store == nil {
 		return nil, false, nil
@@ -639,11 +674,11 @@ func (s *Service) loadWarpLocked(ctx context.Context, studentID, sessionID strin
 	if !ok || pw == nil || pw.StudentID != studentID {
 		return nil, false, nil
 	}
-	if pw.PausedAt.IsZero() && now.After(pw.Deadline.Add(staleSessionRetention)) {
-		_ = s.persistWarpLocked(ctx, studentID, &warpState{id: sessionID}, true)
+	ws := warpFromPersisted(pw)
+	if ws.stale(now) {
+		_ = s.persistWarpLocked(ctx, studentID, ws, true)
 		return nil, false, nil
 	}
-	ws := warpFromPersisted(pw)
 	s.warpSess[sessionID] = ws
 	return ws, true, nil
 }
@@ -961,6 +996,46 @@ func (s *Service) runningWarpLocked(ctx context.Context, studentID, sessionID st
 	return ws, nil
 }
 
+// changeWarpLocked applies one change to the saved sprint, not to the copy in
+// memory: another instance may have paused, resumed or graded it since. When
+// change returns an error nothing is saved.
+func (s *Service) changeWarpLocked(ctx context.Context, ws *warpState, change func(*warpState) error) (*warpState, error) {
+	next := *ws
+	if s.store == nil {
+		if err := change(&next); err != nil {
+			return ws, err
+		}
+	} else {
+		now := s.nowClock()
+		err := s.store.SaveMerged(ctx, ws.studentID, supernovaSessionsModule, func(current []byte) (any, error) {
+			var doc supernovaSessionsDoc
+			if len(current) > 0 {
+				if err := json.Unmarshal(current, &doc); err != nil {
+					return nil, err
+				}
+			}
+			stored := doc.Warp[ws.id]
+			if stored == nil {
+				return nil, ErrWarpNotFound
+			}
+			next = *warpFromPersisted(stored)
+			if err := change(&next); err != nil {
+				return nil, err
+			}
+			pruneStaleSessions(&doc, now)
+			doc.Warp[ws.id] = next.toPersisted()
+			return doc, nil
+		})
+		if err != nil {
+			// The next request reads the saved sprint again.
+			delete(s.warpSess, ws.id)
+			return ws, err
+		}
+	}
+	s.warpSess[ws.id] = &next
+	return &next, nil
+}
+
 // PauseSuperWarp stops the sprint's server clock for the given pause, counted
 // from 1. Repeating the pause that is on changes nothing, so a request whose
 // reply was lost can be sent again. A pause that is over, or one that skips a
@@ -973,27 +1048,31 @@ func (s *Service) PauseSuperWarp(ctx context.Context, studentID, sessionID strin
 		return WarpClock{}, err
 	}
 	now := s.nowClock()
-	if pause == ws.pauseCount && !ws.pausedAt.IsZero() {
-		return ws.view(now), nil
-	}
-	if ws.clockNow(now).After(ws.deadline) {
-		return WarpClock{}, ErrWarpExpired
-	}
-	if pause > WarpMaxPauses {
-		return WarpClock{}, ErrWarpPauseLimit
-	}
-	if pause != ws.pauseCount+1 {
-		return WarpClock{}, ErrWarpPauseOrder
-	}
-	prevPauseCount, prevPausedAt := ws.pauseCount, ws.pausedAt
-	ws.pauseCount = pause
-	// If the resume before this pause never arrived, the clock still stands
-	// where that earlier pause stopped it.
-	if ws.pausedAt.IsZero() {
-		ws.pausedAt = now
-	}
-	if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
-		ws.pauseCount, ws.pausedAt = prevPauseCount, prevPausedAt
+	ws, err = s.changeWarpLocked(ctx, ws, func(ws *warpState) error {
+		if ws.graded || ws.finished {
+			return ErrWarpFinished
+		}
+		if pause == ws.pauseCount && !ws.pausedAt.IsZero() {
+			return nil
+		}
+		if ws.clockNow(now).After(ws.deadline) {
+			return ErrWarpExpired
+		}
+		if pause > WarpMaxPauses {
+			return ErrWarpPauseLimit
+		}
+		if pause != ws.pauseCount+1 {
+			return ErrWarpPauseOrder
+		}
+		ws.pauseCount = pause
+		// If the resume before this pause never arrived, the clock still stands
+		// where that earlier pause stopped it.
+		if ws.pausedAt.IsZero() {
+			ws.pausedAt = now
+		}
+		return nil
+	})
+	if err != nil {
 		return WarpClock{}, err
 	}
 	return ws.view(now), nil
@@ -1009,20 +1088,24 @@ func (s *Service) ResumeSuperWarp(ctx context.Context, studentID, sessionID stri
 	if err != nil {
 		return WarpClock{}, err
 	}
-	if pause != ws.pauseCount {
-		return WarpClock{}, ErrWarpPauseOrder
-	}
 	now := s.nowClock()
-	if !ws.pausedAt.IsZero() {
-		prevPausedAt, prevDeadline := ws.pausedAt, ws.deadline
-		if paused := now.Sub(ws.pausedAt); paused > 0 {
-			ws.deadline = ws.deadline.Add(paused)
+	ws, err = s.changeWarpLocked(ctx, ws, func(ws *warpState) error {
+		if ws.graded || ws.finished {
+			return ErrWarpFinished
 		}
-		ws.pausedAt = time.Time{}
-		if err := s.persistWarpLocked(ctx, studentID, ws, false); err != nil {
-			ws.pausedAt, ws.deadline = prevPausedAt, prevDeadline
-			return WarpClock{}, err
+		if pause != ws.pauseCount {
+			return ErrWarpPauseOrder
 		}
+		if !ws.pausedAt.IsZero() {
+			if paused := now.Sub(ws.pausedAt); paused > 0 {
+				ws.deadline = ws.deadline.Add(paused)
+			}
+			ws.pausedAt = time.Time{}
+		}
+		return nil
+	})
+	if err != nil {
+		return WarpClock{}, err
 	}
 	return ws.view(now), nil
 }
@@ -1043,98 +1126,79 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 	if week == "" {
 		week = s.weekKey(ws.timezone)
 	}
-	if ws.finished {
-		hist := s.history[studentID]
-		if hist == nil {
-			hist = []ScoreHistoryEntry{}
-		}
-		var expired error
-		if !ws.onTime {
-			expired = ErrWarpExpired
-		}
-		return ws.score, HubSummary{
-			IsOpen:             true,
-			WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
-			History:            hist,
-		}, expired
-	}
-	// Already graded (on time or expired): the score is frozen and new input
-	// is no longer accepted — this attempt only (re)records the ledger entry.
 	if ws.graded {
-		if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id, ws.timezone, week, s.nowClock()); err != nil {
+		// Another instance may have recorded this or a later sprint.
+		delete(s.progressLoaded, studentID)
+	} else {
+		if ws, err = s.gradeWarpLocked(ctx, ws, locale, answers); err != nil {
 			return 0, HubSummary{}, err
 		}
-		ws.finished = true
-		if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
+	}
+	// From here on the score is frozen, also for a retry after the deadline
+	// because the ledger was down.
+	if !ws.finished {
+		if ws.onTime {
+			if err := s.recordWarpLocked(ctx, ws, week); err != nil {
+				return 0, HubSummary{}, err
+			}
+		}
+		if ws, err = s.changeWarpLocked(ctx, ws, func(ws *warpState) error {
+			ws.finished = true
+			return nil
+		}); err != nil {
 			return 0, HubSummary{}, err
 		}
-		hist := s.history[studentID]
-		if hist == nil {
-			hist = []ScoreHistoryEntry{}
-		}
-		return ws.score, HubSummary{
-			IsOpen:             true,
-			WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
-			History:            hist,
-		}, nil
 	}
-	// Server-side 2-minute deadline (plus a small network grace): a
-	// submission arriving past it expires the session with score 0 and
-	// records nothing. A paused sprint is judged by its stopped clock.
-	if ws.clockNow(s.nowClock()).After(ws.deadline) {
-		ws.graded = true
-		ws.onTime = false
-		ws.score = 0
-		ws.finished = true
-		if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
-			return 0, HubSummary{}, err
-		}
-		hist := s.history[studentID]
-		if hist == nil {
-			hist = []ScoreHistoryEntry{}
-		}
-		return 0, HubSummary{
-			IsOpen:             true,
-			WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
-			History:            hist,
-		}, ErrWarpExpired
-	}
-	score := 0
-	for i, code := range ws.templates {
-		version := 0
-		if i < len(ws.templateVersions) {
-			version = ws.templateVersions[i]
-		}
-		prob, _ := mathengine.GenerateByCodeVersion(code, version, ws.seeds[i], locale)
-		if mathengine.Grade(prob, answers[i+1]).IsCorrect {
-			score++
-		}
-	}
-	// Grade and freeze the result BEFORE recording: if the ledger is down,
-	// the on-time score is kept and a retry (even after the deadline) records
-	// it without accepting any new input.
-	ws.graded = true
-	ws.onTime = true
-	ws.score = score
-	if err := s.recordScore(ctx, studentID, "SUPER_WARP", ws.isPractice, score, ws.id, ws.timezone, week, s.nowClock()); err != nil {
-		if pErr := s.persistWarpLocked(ctx, studentID, ws, false); pErr != nil {
-			return 0, HubSummary{}, pErr
-		}
-		return 0, HubSummary{}, err
-	}
-	ws.finished = true
-	if err := s.persistWarpLocked(ctx, studentID, ws, true); err != nil {
-		return 0, HubSummary{}, err
-	}
+	s.ensureProgressLocked(ctx, studentID)
 	hist := s.history[studentID]
 	if hist == nil {
 		hist = []ScoreHistoryEntry{}
+	}
+	var expired error
+	if !ws.onTime {
+		expired = ErrWarpExpired
 	}
 	return ws.score, HubSummary{
 		IsOpen:             true,
 		WeeklyDiamondScore: s.weeklyScores[studentID+":"+week],
 		History:            hist,
-	}, nil
+	}, expired
+}
+
+// gradeWarpLocked grades the answers and saves the result before anything is
+// recorded. The first saved grade wins: when another instance was faster, its
+// score and answers are returned and these answers are dropped. A submission
+// past the server-side 2-minute deadline (plus a small network grace) gets
+// score 0. A paused sprint is judged by its stopped clock.
+func (s *Service) gradeWarpLocked(ctx context.Context, ws *warpState, locale string, answers map[int]map[string]string) (*warpState, error) {
+	now := s.nowClock()
+	first := false
+	ws, err := s.changeWarpLocked(ctx, ws, func(ws *warpState) error {
+		first = !ws.graded
+		if !first {
+			return nil
+		}
+		ws.graded = true
+		ws.finishedAt = now
+		ws.onTime = !ws.clockNow(now).After(ws.deadline)
+		ws.score = 0
+		if !ws.onTime {
+			return nil
+		}
+		ws.answers = mistakes.KeepAnswers(answers, 1, len(ws.templates))
+		for i, code := range ws.templates {
+			prob, _ := mathengine.GenerateByCodeVersion(code, ws.versionAt(i), ws.seeds[i], locale)
+			if mathengine.Grade(prob, ws.answers[i+1]).IsCorrect {
+				ws.score++
+			}
+		}
+		return nil
+	})
+	if err == nil && !first {
+		// The other instance has changed the weekly score as well.
+		delete(s.progressLoaded, ws.studentID)
+	}
+	return ws, err
 }
 
 // recordScore applies the ledger FIRST (a failure propagates and leaves the
@@ -1145,6 +1209,16 @@ func (s *Service) FinishSuperWarp(ctx context.Context, studentID, sessionID stri
 // previous attempt applied the ledger reward but failed to persist, a retry
 // writes the score/history exactly once instead of double-counting.
 func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID, tz, sessionWeekKey string, endedAt time.Time) error {
+	return s.recordScoreWith(ctx, studentID, mode, isPractice, score, sessionID, tz, sessionWeekKey, endedAt, nil)
+}
+
+func (s *Service) recordWarpLocked(ctx context.Context, ws *warpState, week string) error {
+	return s.recordScoreWith(ctx, ws.studentID, "SUPER_WARP", ws.isPractice, ws.score, ws.id, ws.timezone, week, s.nowClock(),
+		func(tx pgx.Tx) error { return ws.captureWrong(ctx, tx) })
+}
+
+// recordScoreWith commits the rows written by after together with the score.
+func (s *Service) recordScoreWith(ctx context.Context, studentID, mode string, isPractice bool, score int, sessionID, tz, sessionWeekKey string, endedAt time.Time, after func(pgx.Tx) error) error {
 	// Practice mode NEVER alters weekly diamond S score or the ledger!
 	duplicated := false
 	if !isPractice && score > 0 && s.ledger != nil {
@@ -1184,7 +1258,19 @@ func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPra
 
 	if s.store != nil {
 		var weeklyValue int
-		if err := s.store.SaveMerged(ctx, studentID, supernovaProgressModule, func(current []byte) (any, error) {
+		recordedBefore := false
+		save := s.store.SaveMerged
+		if txStore, ok := s.store.(txStateStore); ok && after != nil {
+			save = func(ctx context.Context, studentID, module string, merge func([]byte) (any, error)) error {
+				return txStore.SaveMergedWith(ctx, studentID, module, merge, func(tx pgx.Tx, _ any) error {
+					if recordedBefore {
+						return nil
+					}
+					return after(tx)
+				})
+			}
+		}
+		if err := save(ctx, studentID, supernovaProgressModule, func(current []byte) (any, error) {
 			var doc supernovaProgressDoc
 			if len(current) > 0 {
 				if err := json.Unmarshal(current, &doc); err != nil {
@@ -1194,7 +1280,8 @@ func (s *Service) recordScore(ctx context.Context, studentID, mode string, isPra
 			if doc.Recorded == nil {
 				doc.Recorded = map[string]bool{}
 			}
-			if doc.Recorded[sessionID] {
+			recordedBefore = doc.Recorded[sessionID]
+			if recordedBefore {
 				// Another instance/attempt already recorded this session.
 				weeklyValue = doc.Weekly[week]
 				return doc, nil
@@ -1494,13 +1581,7 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			SessionID string                    `json:"sessionId"`
 			Answers   map[int]map[string]string `json:"answers"`
 		}
-	}) (*struct {
-		Body struct {
-			Score   int        `json:"score"`
-			Expired bool       `json:"expired"`
-			Hub     HubSummary `json:"hub"`
-		}
-	}, error) {
+	}) (*struct{ Body SuperWarpResult }, error) {
 		ident, locale, err := h.resolve(ctx, in.AuthIn)
 		if err != nil {
 			return nil, err
@@ -1516,16 +1597,11 @@ func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 			}
 			return nil, huma.Error400BadRequest(err.Error())
 		}
-		out := &struct {
-			Body struct {
-				Score   int        `json:"score"`
-				Expired bool       `json:"expired"`
-				Hub     HubSummary `json:"hub"`
-			}
-		}{}
-		out.Body.Score = score
-		out.Body.Expired = expired
-		out.Body.Hub = hub
-		return out, nil
+		return &struct{ Body SuperWarpResult }{Body: SuperWarpResult{
+			Score:   score,
+			Expired: expired,
+			Hub:     hub,
+			Review:  h.svc.WarpReview(ident.ID, in.Body.SessionID, locale),
+		}}, nil
 	})
 }

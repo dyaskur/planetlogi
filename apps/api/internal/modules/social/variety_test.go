@@ -11,6 +11,8 @@ import (
 )
 
 func TestDuelsOfOneStudentUseDifferentSkills(t *testing.T) {
+	// The duel IDs are random. With 12 duels, one run in fifty fell short by chance.
+	const duels = 24
 	for grade := 1; grade <= 6; grade++ {
 		svc := NewService(nil)
 		now := time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)
@@ -18,7 +20,7 @@ func TestDuelsOfOneStudentUseDifferentSkills(t *testing.T) {
 		studentID := fmt.Sprintf("duel-variety-%d", grade)
 		seen := map[string]bool{}
 		var last []string
-		for n := 0; n < 12; n++ {
+		for n := 0; n < duels; n++ {
 			now = now.AddDate(0, 0, 1)
 			duel, _, err := svc.StartDuel(context.Background(), studentID, grade, "UTC", "en", "RANDOM", "")
 			if err != nil {
@@ -41,7 +43,7 @@ func TestDuelsOfOneStudentUseDifferentSkills(t *testing.T) {
 			last = codes
 		}
 		if want := len(mathengine.TemplatesForGrade(grade)); len(seen) < want*9/10 {
-			t.Errorf("grade %d: 12 duels used %d of %d question types", grade, len(seen), want)
+			t.Errorf("grade %d: %d duels used %d of %d question types", grade, duels, len(seen), want)
 		}
 	}
 }

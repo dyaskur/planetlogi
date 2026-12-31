@@ -100,7 +100,7 @@ func (s *Service) matches(ctx context.Context, q interface {
 func (s *Service) incomingRound(ctx context.Context, student string, grade int, now time.Time, delivered []persistedDuel) (persistedDuel, error) {
 	deliveredReplyIDs := make([]string, 0, len(delivered))
 	for _, p := range delivered {
-		if strings.HasPrefix(p.ID, "reply-") {
+		if strings.HasPrefix(p.ID, replyPrefix) {
 			deliveredReplyIDs = append(deliveredReplyIDs, p.ID)
 		}
 	}
@@ -150,7 +150,8 @@ func (s *Service) incomingRound(ctx context.Context, student string, grade int, 
 		if d.Record.CompletedAt == nil {
 			continue
 		}
-		d.ID = "reply-" + d.ID
+		d.ID = replyPrefix + d.ID
+		d.Answers = nil // the sender's answers stay with the sender
 		d.Record = DuelRecord{ID: d.ID, Mode: d.Record.Mode, Direction: "INCOMING", Status: "PENDING", CreatedAt: *d.Record.CompletedAt, Opponent: peers[0].profile, OpponentScore: d.Record.PlayerScore}
 		return d, nil
 	}

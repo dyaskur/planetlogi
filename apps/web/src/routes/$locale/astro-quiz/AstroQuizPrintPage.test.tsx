@@ -107,6 +107,30 @@ async function openAnswerKey(container: HTMLElement) {
 }
 
 describe("AstroQuizPrintPage", () => {
+  it("prints the picture before the options and has a line for each header field", async () => {
+    const question = makeQuestion({
+      inputType: "mcq",
+      stem: "How many stars?",
+      options: [
+        { key: "A", label: "4" },
+        { key: "B", label: "5" },
+      ],
+      diagram: { type: "object_count", params: { count: 4, icon: "star" } },
+    });
+    mockPrintablePaper(makePaper([question]), makePaper([question], [{ choice: "A" }]));
+    const container = await renderPrintPage("en");
+    await vi.waitFor(() => expect(container.querySelector("article ol li")).not.toBeNull());
+
+    const picture = container.querySelector('article ol [role="img"]')!;
+    const options = container.querySelector("article ol ul")!;
+    expect(picture.compareDocumentPosition(options) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const header = container.querySelector("article header")!;
+    expect(header.querySelectorAll("p > strong + span[aria-hidden]")).toHaveLength(3);
+    // Only the score box still uses underscores; long ones wrapped on narrow paper.
+    expect(header.textContent).not.toMatch(/_{4,}/);
+  });
+
   it("shows the letter and option text for multiple-choice questions in the answer key", async () => {
     const question = makeQuestion({
       id: "mcq-1",

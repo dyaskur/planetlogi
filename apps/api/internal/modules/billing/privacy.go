@@ -859,7 +859,7 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_practice_sessions", `SELECT id, student_id::text, skill_code, grade, mode, seed, answered, correct_count, created_at FROM training_practice_sessions WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
 			return err
 		}
-		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "practice_mistakes", `SELECT id::text, student_id::text, source, instance, template_code, generator_version, seed, grade, topic, skill_code, wrong_count, last_attempt_at, revision, streak, status FROM practice_mistakes WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
+		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "practice_mistakes", `SELECT id::text, student_id::text, source, instance, template_code, generator_version, seed, grade, topic, skill_code, wrong_count, last_attempt_at, revision, streak, status, available_from FROM practice_mistakes WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {
 			return err
 		}
 		if err := exportChildTable(ctx, tx, learning, bundle.StoreCounts, "training_attempt_receipts", `SELECT student_id::text, attempt_id FROM training_attempt_receipts WHERE student_id = ANY($1::uuid[])`, childIDs); err != nil {

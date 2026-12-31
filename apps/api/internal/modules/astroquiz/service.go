@@ -13,9 +13,11 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
 	"github.com/dyaskur/planetlogi/apps/api/internal/modules/auth"
+	"github.com/dyaskur/planetlogi/apps/api/internal/modules/mistakes"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/economy"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/reqguard"
 	"github.com/dyaskur/planetlogi/apps/api/internal/platform/state"
@@ -712,9 +714,22 @@ func (s *Service) submitAtomic(ctx context.Context, studentID string, p paperDef
 
 	now := s.nowClock()
 	var submitted attemptStateDTO
+	firstSubmit := false
 	var mergedWeekly map[string]bool
 	var mergedWeeklyPaper map[string]string
-	err := ms.SaveMerged(ctx, studentID, "astroquiz", func(currentRaw []byte) (any, error) {
+	save := ms.SaveMerged
+	if txStore, ok := s.store.(txMergeStore); ok {
+		// The wrong answers reach the mistake bank together with the score.
+		save = func(ctx context.Context, studentID, module string, merge func([]byte) (any, error)) error {
+			return txStore.SaveMergedWith(ctx, studentID, module, merge, func(tx pgx.Tx, _ any) error {
+				if !firstSubmit {
+					return nil
+				}
+				return captureWrong(ctx, tx, studentID, p, submitted)
+			})
+		}
+	}
+	err := save(ctx, studentID, "astroquiz", func(currentRaw []byte) (any, error) {
 		current := quizState{
 			Attempts:    make(map[string]attemptStateDTO),
 			Weekly:      make(map[string]bool),
@@ -742,6 +757,7 @@ func (s *Service) submitAtomic(ctx context.Context, studentID string, p paperDef
 				current.WeeklyPaper[key] = paper
 			}
 		}
+		firstSubmit = current.Attempts[p.code].Status != "SUBMITTED"
 		submitted = mergeSubmissionAttempt(current.Attempts[p.code], p, drafts, locale, claimWeek, now)
 		if localAwarded && localClaimWeek != "" && submitted.ClaimWeek == localClaimWeek {
 			// The ledger already credited this paper before a failed final
@@ -772,6 +788,23 @@ func (s *Service) submitAtomic(ctx context.Context, studentID string, p paperDef
 		return attemptStateDTO{}, nil, nil, err
 	}
 	return submitted, mergedWeekly, mergedWeeklyPaper, nil
+}
+
+type txMergeStore interface {
+	SaveMergedWith(ctx context.Context, studentID, module string, merge func([]byte) (any, error), after func(pgx.Tx, any) error) error
+}
+
+func captureWrong(ctx context.Context, tx pgx.Tx, studentID string, p paperDef, dto attemptStateDTO) error {
+	templates := effectiveTemplates(p, dto.TemplateCodes)
+	answers := make([]mistakes.Answer, len(templates))
+	for i, code := range templates {
+		answers[i] = mistakes.Answer{
+			Index: i + 1, Code: code, Version: versionAt(dto.TemplateVersions, i),
+			Seed: effectiveSeed(p, dto.QuestionSeeds, i), Submitted: dto.Drafts[i+1],
+		}
+	}
+	session := fmt.Sprintf("%s:a%d", p.code, effectiveAttemptNum(dto.Status, dto.AttemptNumber))
+	return mistakes.CaptureWrong(ctx, tx, studentID, mistakes.SourceAstroQuiz, session, time.Time{}, answers)
 }
 
 func (s *Service) submitLocal(ctx context.Context, studentID string, p paperDef, drafts map[int]map[string]string, locale, claimWeek string) (attemptStateDTO, error) {

@@ -106,7 +106,7 @@ func TestSuperSightPersistsAcrossInstancesAndDeletesOnFinish(t *testing.T) {
 	}
 }
 
-func TestSuperWarpPersistsAcrossInstancesAndDeletesOnFinish(t *testing.T) {
+func TestSuperWarpPersistsAcrossInstancesAndKeepsItsResult(t *testing.T) {
 	ctx := t.Context()
 	store := newMemoryStateStore()
 	ledger := economy.NewMemoryLedger()
@@ -145,11 +145,21 @@ func TestSuperWarpPersistsAcrossInstancesAndDeletesOnFinish(t *testing.T) {
 		t.Fatalf("weekly score = %d, want %d", hub.WeeklyDiamondScore, len(started.Questions))
 	}
 
-	// Finished session must be deleted from persisted store.
+	// A finish whose reply was lost in a restart gets the same result, not a new grade.
 	svcC := NewServiceWithStore(store, ledger)
 	svcC.SetClockForTest(func() time.Time { return now.Add(3 * time.Minute) })
-	if _, _, err := svcC.FinishSuperWarp(ctx, "pilot", started.SessionID, "en", answers); !errors.Is(err, ErrWarpNotFound) {
-		t.Fatalf("expected ErrWarpNotFound after finish+restart, got %v", err)
+	again, hubC, err := svcC.FinishSuperWarp(ctx, "pilot", started.SessionID, "en", nil)
+	if err != nil || again != score || hubC.WeeklyDiamondScore != score || len(hubC.History) != 1 {
+		t.Fatalf("finish again on C: score=%d hub=%+v err=%v", again, hubC, err)
+	}
+	if review := svcC.WarpReview("pilot", started.SessionID, "en"); len(review) != score || !review[0].IsCorrect {
+		t.Fatalf("review on C: %+v", review)
+	}
+	// It is gone a day later.
+	svcD := NewServiceWithStore(store, ledger)
+	svcD.SetClockForTest(func() time.Time { return now.Add(staleSessionRetention + 10*time.Minute) })
+	if _, _, err := svcD.FinishSuperWarp(ctx, "pilot", started.SessionID, "en", answers); !errors.Is(err, ErrWarpNotFound) {
+		t.Fatalf("expected ErrWarpNotFound a day later, got %v", err)
 	}
 }
 

@@ -11,7 +11,7 @@ import {
   createRoute,
   createRouter,
 } from "@tanstack/react-router";
-import type { DiagramSpec, RenderedQuestion } from "@planetlogi/api-client";
+import { ApiError, type DiagramSpec, type RenderedQuestion } from "@planetlogi/api-client";
 import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
   getSuperNovaHub: vi.fn(),
   startSuperWarp: vi.fn(),
   startSpeedDrill: vi.fn(),
+  getActiveSpeedDrill: vi.fn(),
   finishSpeedDrill: vi.fn(),
   getPracticeReview: vi.fn(),
   getDuelLobby: vi.fn(),
@@ -227,6 +228,7 @@ describe("a question about a picture shows its picture", () => {
   });
 
   it("in Speed Drill, without the raw answer key, and again in its review", async () => {
+    api.getActiveSpeedDrill.mockRejectedValue(new ApiError(404, "none"));
     api.startSpeedDrill.mockResolvedValue(drill);
     api.finishSpeedDrill.mockResolvedValue({
       ...drill,

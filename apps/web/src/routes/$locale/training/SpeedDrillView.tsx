@@ -12,8 +12,17 @@ import {
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AnswerFields } from "../../../components/question-player/AnswerFields";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
-import { apiClient } from "../../../store/authStore";
+import { apiClient, useAccountScope } from "../../../store/authStore";
 import { registerLocaleSwitchGuard } from "../../../store/navigationGuard";
+import {
+  changeDrillClock,
+  forgetDrill,
+  nextDrillQuestion,
+  pauseOnLeave,
+  rememberDrill,
+  restoreDrill,
+  startDrillClock,
+} from "./drillSession";
 
 function formatClock(totalSec: number): string {
   const safe = Math.max(0, Math.floor(totalSec));
@@ -52,9 +61,11 @@ export function SpeedDrillView({
 }) {
   const { t } = useTranslation(["training", "common", "player"]);
   const queryClient = useQueryClient();
+  const account = useAccountScope();
 
   const [durationSec, setDurationSec] = useState<120 | 300>(120);
   const [drill, setDrill] = useState<SpeedDrillDTO | null>(null);
+  const [restoring, setRestoring] = useState<"loading" | "error" | null>("loading");
   const [qIdx, setQIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [lastFeedback, setLastFeedback] = useState<"correct" | "wrong" | null>(null);
@@ -75,6 +86,45 @@ export function SpeedDrillView({
     setAnswerRequired(false);
     setAnswers(next);
   }
+
+  // Takes up the drill that the child has left, or shows how it ended.
+  useEffect(() => {
+    if (restoring !== "loading") return;
+    let current = true;
+    restoreDrill(account, locale).then(
+      (found) => {
+        if (!current) return;
+        setRestoring(null);
+        if (!found) return;
+        const next = nextDrillQuestion(found) ?? 0;
+        setDrill(found);
+        setQIdx(next);
+        updateAnswers(found.questions[next] ? buildInitialDraft(found.questions[next]) : {});
+      },
+      () => {
+        if (current) setRestoring("error");
+      }
+    );
+    return () => {
+      current = false;
+    };
+  }, [restoring, account, locale]);
+
+  const drillRef = useRef<SpeedDrillDTO | null>(null);
+  useEffect(() => {
+    drillRef.current = drill;
+    if (!drill) return;
+    if (drill.status === "ACTIVE" || drill.status === "PAUSED") rememberDrill(account, drill.drillId);
+    else forgetDrill(account);
+  }, [drill, account]);
+  useEffect(() => () => pauseOnLeave(account, drillRef.current, locale), [account, locale]);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const isRunning = drill?.status === "ACTIVE" || drill?.status === "PAUSED";
   const isFinished = drill?.status === "COMPLETED" || drill?.status === "EXPIRED";
@@ -122,14 +172,15 @@ export function SpeedDrillView({
 
   const startMutation = useMutation({
     mutationFn: () =>
-      apiClient.startSpeedDrill({
-        grade,
-        durationSec,
-        curriculum,
-        difficulty,
-        locale,
-      }),
+      startDrillClock(
+        account,
+        apiClient.startSpeedDrill({ grade, durationSec, curriculum, difficulty, locale }),
+        () => !mountedRef.current,
+        locale
+      ),
     onSuccess: (started) => {
+      // Also when the page has closed by now: the drill runs on the server.
+      rememberDrill(account, started.drillId);
       setErrorMsg(null);
       setLastFeedback(null);
       setDrill(started);
@@ -143,7 +194,7 @@ export function SpeedDrillView({
   });
 
   const pauseMutation = useMutation({
-    mutationFn: () => apiClient.pauseSpeedDrill(drill!.drillId, locale),
+    mutationFn: () => changeDrillClock(account, apiClient.pauseSpeedDrill(drill!.drillId, locale)),
     onSuccess: (updated) => {
       setErrorMsg(null);
       setDrill(updated);
@@ -161,7 +212,7 @@ export function SpeedDrillView({
   });
 
   const resumeMutation = useMutation({
-    mutationFn: () => apiClient.resumeSpeedDrill(drill!.drillId, locale),
+    mutationFn: () => changeDrillClock(account, apiClient.resumeSpeedDrill(drill!.drillId, locale)),
     onSuccess: (updated) => {
       setErrorMsg(null);
       setDrill(updated);
@@ -262,6 +313,27 @@ export function SpeedDrillView({
     if (reviewFilter === "FLAGGED") return list.filter((item) => item.bookmarked);
     return list;
   }, [drill?.reviewItems, reviewFilter]);
+
+  if (!drill && restoring) {
+    return (
+      <GalaxyCard className="space-y-4 text-center">
+        {restoring === "loading" ? (
+          <p role="status" className="text-sm text-slate-300">
+            {t("training:speedDrill.restoring")}
+          </p>
+        ) : (
+          <>
+            <p role="alert" className="text-sm font-bold text-red-300">
+              {t("training:speedDrill.restoreError")}
+            </p>
+            <GalaxyButton className="min-h-12" onClick={() => setRestoring("loading")}>
+              {t("common:common.retry")}
+            </GalaxyButton>
+          </>
+        )}
+      </GalaxyCard>
+    );
+  }
 
   if (!drill) {
     return (

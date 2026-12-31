@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -9,6 +9,7 @@ import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
 import { ConfirmDialog } from "../../../components/ConfirmDialog";
 import { AnswerFields } from "../../../components/question-player/AnswerFields";
+import { AnswerReview } from "../../../components/question-player/AnswerReview";
 import { QuestionStem } from "../../../components/question-player/QuestionStem";
 import { apiClient, useAccountScope } from "../../../store/authStore";
 import {
@@ -74,7 +75,11 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
     });
   }
 
+  // Counts what was opened, so that a late review doesn't cover a duel opened since.
+  const openedRef = useRef(0);
+
   function openDuel(duel: DuelRecord) {
+    openedRef.current += 1;
     setErrMsg(null);
     setCompletedDuel(null);
     setAnswers(loadDuelAnswers(account, duel.id));
@@ -150,6 +155,21 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
     },
   });
 
+  const reviewMut = useMutation({
+    mutationFn: (duel: DuelRecord) => apiClient.getDuelReview(duel.id, locale),
+    onMutate: () => {
+      setErrMsg(null);
+      return openedRef.current;
+    },
+    onError: (_error, _duel, opened) => {
+      if (opened === openedRef.current) setErrMsg(t("duels.reviewError"));
+    },
+    onSuccess: (review, duel, opened) => {
+      if (opened !== openedRef.current) return;
+      setCompletedDuel({ ...duel, reviewState: review.state, review: review.questions });
+    },
+  });
+
   function confirmStart() {
     if (!pendingStart) return;
     setPendingStart(null);
@@ -195,6 +215,13 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
             </div>
           </div>
           <GalaxyButton onClick={() => setCompletedDuel(null)}>{t("duels.backToLobby")}</GalaxyButton>
+          {completedDuel.reviewState === "WAITING" ? (
+            <p className="text-sm text-cyan-100">
+              {t("duels.reviewWaiting", { name: completedDuel.opponent.maskedName })}
+            </p>
+          ) : completedDuel.review?.length ? (
+            <AnswerReview items={completedDuel.review} locale={locale} />
+          ) : null}
         </GalaxyCard>
       </div>
     );
@@ -508,9 +535,20 @@ function StarDuels({ account, locale }: { account: string; locale: Locale }) {
                     {h.scoreUnavailable ? t("duels.scoreUnavailable") : `${h.playerScore} - ${h.opponentScore}`}
                   </p>
                 </div>
-                <span className="rounded-lg bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300">
-                  +{h.rewardSp} SP
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  {h.reviewState ? (
+                    <GalaxyButton
+                      variant="secondary"
+                      disabled={reviewMut.isPending}
+                      onClick={() => reviewMut.mutate(h)}
+                    >
+                      {t("duels.reviewOpen")}
+                    </GalaxyButton>
+                  ) : null}
+                  <span className="rounded-lg bg-emerald-500/20 px-3 py-1 text-xs font-extrabold text-emerald-300">
+                    +{h.rewardSp} SP
+                  </span>
+                </div>
               </GalaxyCard>
             ))
           ) : (

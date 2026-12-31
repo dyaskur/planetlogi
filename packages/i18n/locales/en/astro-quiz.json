@@ -9,7 +9,9 @@
     "TOP_SCHOOL": "Top School Year-End",
     "HOTS": "HOTS Papers"
   },
-  "openPaper": "Start / Resume",
+  "startPaper": "Start Paper",
+  "resumePaper": "Resume Paper",
+  "viewPaper": "See Results",
   "printWorksheet": "Print A4",
   "backToPapers": "Back to Papers",
   "elapsedTimer": "Elapsed Time",

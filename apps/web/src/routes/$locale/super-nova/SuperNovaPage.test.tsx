@@ -9,6 +9,7 @@ import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   ApiError,
+  type QuestionReview,
   type RenderedQuestion,
   type SuperNovaHubSummary,
   type SuperSightSession,
@@ -244,7 +245,7 @@ async function fill(input: HTMLInputElement, value: string) {
   });
 }
 
-function mockFinish(result: { score: number; expired?: boolean }) {
+function mockFinish(result: { score: number; expired?: boolean; review?: QuestionReview[] }) {
   return vi
     .spyOn(apiClient, "finishSuperWarp")
     .mockResolvedValue({ ...result, hub: {} as SuperNovaHubSummary });
@@ -391,6 +392,7 @@ it("plays on after a resume without a reply and numbers the next pause", async (
   expect(container.textContent).not.toContain(warpUi.resumeFailed);
 
   await press(container, ui.warpPauseAfter);
+  await fill(container.querySelector("form input") as HTMLInputElement, "4");
   await press(container, ui.submitAnswer);
   await vi.waitFor(() => expect(pause).toHaveBeenLastCalledWith("warp-1", 2, "en"));
 });
@@ -421,6 +423,7 @@ it("repeats the same pause number when the first try got no reply", async () => 
   ]);
   for (const next of ["2 + 2 = ?", null]) {
     await press(container, ui.warpPauseAfter);
+    await fill(container.querySelector("form input") as HTMLInputElement, "4");
     await press(container, ui.submitAnswer);
     if (next) await vi.waitFor(() => expect(container.textContent).toContain(next));
   }
@@ -633,4 +636,126 @@ it("renders two procedural object lists and handles Sight SESSION_NOT_FOUND clea
   await vi.waitFor(() => expect(container.textContent).toContain(ui.sessionNotFoundTitle));
   expect(findButton(container, ui.startAgain)).toBeTruthy();
   expect(container.textContent).not.toContain("safely locked");
+});
+
+const passSeconds = (sec: number) => act(async () => vi.advanceTimersByTimeAsync(sec * 1000));
+const box = (container: HTMLElement) => container.querySelector("form input") as HTMLInputElement;
+const pressEnter = (container: HTMLElement) =>
+  act(async () => container.querySelector("form")!.requestSubmit());
+
+it("counts what is typed when the 10 seconds of a Super Warp question end", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const finish = mockFinish({ score: 2 });
+    const container = await startWarp([
+      numeric("1 + ? = 10"),
+      numeric("Split 41", [{ key: "tens" }, { key: "ones" }]),
+      numeric("3 + 3 = ?"),
+      numeric("4 + 4 = ?"),
+    ]);
+    await fill(box(container), "9");
+    await passSeconds(10);
+    expect(container.textContent).toContain("Split 41");
+    expect(box(container).value).toBe("");
+
+    // Half an answer stays open, and so does an empty box.
+    await passSeconds(1);
+    await fill(box(container), "4");
+    await passSeconds(9);
+    expect(container.textContent).toContain("3 + 3 = ?");
+    await passSeconds(10);
+    expect(container.textContent).toContain("4 + 4 = ?");
+
+    // The last question ends the sprint with what is in its box.
+    await passSeconds(1);
+    await fill(box(container), " 8 ");
+    await passSeconds(9);
+    expect(finish).toHaveBeenCalledTimes(1);
+    expect(finish).toHaveBeenCalledWith("warp-1", { 1: { answer: "9" }, 4: { answer: "8" } }, "en");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it.each([
+  ["its own 10 seconds", 120, 10],
+  ["the two minutes", 5, 5],
+])("leaves a half-filled last question open when %s end", async (_, durationSec, wait) => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const finish = mockFinish({ score: 0 });
+    const split = numeric("Split 41", [{ key: "tens" }, { key: "ones" }]);
+    const container = await startWarp([split], 3, durationSec);
+    await fill(box(container), "4");
+    await passSeconds(wait);
+    expect(finish).toHaveBeenCalledWith("warp-1", {}, "en");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("keeps late keys of the question that ran out away from the next one", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    const finish = mockFinish({ score: 0 });
+    const container = await startWarp([numeric("1 + 1 = ?"), numeric("2 + 2 = ?"), numeric("3 + 3 = ?")]);
+    await passSeconds(10);
+    expect(container.textContent).toContain("2 + 2 = ?");
+    await fill(box(container), "2");
+    expect(box(container).value).toBe("");
+    await pressEnter(container);
+    expect(container.textContent).toContain("2 + 2 = ?");
+
+    // A digit that is still held down repeats for longer than the guard.
+    await passSeconds(1);
+    const key = (repeat: boolean) => {
+      const event = new KeyboardEvent("keydown", { key: "2", repeat, bubbles: true, cancelable: true });
+      box(container).dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(key(true)).toBe(true);
+    expect(key(false)).toBe(false);
+    expect(key(true)).toBe(false);
+
+    await fill(box(container), "4");
+    await pressEnter(container);
+    expect(container.textContent).toContain("3 + 3 = ?");
+    // An empty second press right after an answer skips nothing.
+    await pressEnter(container);
+    expect(container.textContent).toContain("3 + 3 = ?");
+    await press(container, ui.warpFinish);
+    expect(finish).toHaveBeenCalledWith("warp-1", { 2: { answer: "4" } }, "en");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("shows wrong Super Warp answers first and is kind about a result of 0", async () => {
+  const item = (index: number, extra: Partial<QuestionReview>): QuestionReview => ({
+    index,
+    question: { id: `q${index}`, ...numeric(`Stem ${index}`) } as RenderedQuestion,
+    answered: true,
+    isCorrect: false,
+    workedSolution: { correctAnswers: { answer: `${index}0` }, steps: [{ text: `Step ${index}` }] },
+    ...extra,
+  });
+  mockFinish({
+    score: 0,
+    review: [item(1, { answered: false }), item(2, { submittedAnswer: { answer: "7" } })],
+  });
+  const container = await startWarp([numeric("Stem 1"), numeric("Stem 2")]);
+  await press(container, ui.warpFinish);
+  await vi.waitFor(() => expect(container.textContent).toContain(ui.warpResultNone));
+  expect(container.textContent).not.toContain(ui.warpResultScore.replace("{{score}}", "0"));
+
+  const player = resources.en.player;
+  const rows = Array.from(container.querySelectorAll("section > ol > li"));
+  expect(rows).toHaveLength(2);
+  expect(rows[0]!.textContent).toContain(player.reviewWrong);
+  expect(rows[0]!.textContent).toContain(`${player.yourAnswer}: 7`);
+  expect(rows[0]!.textContent).toContain(`${player.correctAnswer}: 20`);
+  expect(rows[1]!.textContent).toContain(player.reviewUnanswered);
+  expect(rows[0]!.textContent).not.toContain("Step 2");
+  await act(async () => rows[0]!.querySelector("button")!.click());
+  expect(rows[0]!.textContent).toContain("Step 2");
 });

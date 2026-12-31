@@ -12,8 +12,8 @@ const COUNT = 16;
 const ELAPSED_SEC = 754;
 
 const LABELS = {
-  en: { open: "Start / Resume", back: "Back to Papers", report: "/en/report" },
-  id: { open: "Mulai / Lanjutkan", back: "Kembali ke Daftar Kertas", report: "/id/report" },
+  en: { back: "Back to Papers", report: "/en/report" },
+  id: { back: "Kembali ke Daftar Kertas", report: "/id/report" },
 };
 // Older builds call the same button "Submit Answer".
 const SAVE_BUTTON = /^(Simpan & Lanjut|Kirim Jawaban|Save & Next|Submit Answer)$/;
@@ -153,13 +153,13 @@ async function checkPageGone(page, shotInfo, otherFixtures, at) {
       first.evaluate((url) => void window.open(url), address),
     ]);
     await tab.waitForLoadState("networkidle");
-    await openPaper(tab, shotInfo.locale);
+    await openPaper(tab);
     at("the paper opened on the real server");
     await answerBox(tab).fill("11");
     await tab.reload({ waitUntil: "networkidle" });
     await saved("11", "a reload");
     at("the reload saved");
-    await openPaper(tab, shotInfo.locale);
+    await openPaper(tab);
     const shown = await answerBox(tab).inputValue();
     check(shown === "11", `after a reload question 1 shows "${shown}"`);
     await answerBox(tab).fill("10");
@@ -183,12 +183,16 @@ async function start(page, shotInfo) {
   const api = quizApi();
   await page.context().route("**/api/v1/astro-quiz/**", api.handle);
   await page.reload({ waitUntil: "networkidle" });
-  await openPaper(page, shotInfo.locale);
+  await openPaper(page);
   return api.state;
 }
 
-async function openPaper(page, locale) {
-  await byText(page, LABELS[locale].open).click();
+/** Starts or resumes the paper. Also finds the button of an older build, which the shots are compared with. */
+const openButton = (page) =>
+  page.locator("main").getByRole("button", { name: /^(Start|Resume|Mulai|Lanjutkan) / }).first();
+
+async function openPaper(page) {
+  await openButton(page).click();
   await answerBox(page).waitFor({ state: "visible" });
 }
 
@@ -225,7 +229,7 @@ async function showReopened(page, shotInfo) {
   await start(page, shotInfo);
   await answerFirst(page, "15");
   await byText(page, LABELS[shotInfo.locale].back).click();
-  await openPaper(page, shotInfo.locale);
+  await openPaper(page);
   // The question numbers and the answer in one picture, also on a phone.
   await answerBox(page).evaluate((el) => el.scrollIntoView({ block: "end" }));
   await stillClock(page);
@@ -234,7 +238,7 @@ async function showReopened(page, shotInfo) {
 async function showList(page, shotInfo) {
   await start(page, shotInfo);
   await byText(page, LABELS[shotInfo.locale].back).click();
-  await byText(page, LABELS[shotInfo.locale].open).waitFor({ state: "visible" });
+  await openButton(page).waitFor({ state: "visible" });
   await page.waitForLoadState("networkidle");
 }
 
@@ -260,7 +264,7 @@ async function checkNavigation(page, shotInfo, at) {
   at("the paper opened");
   const savedValue = () => api.drafts[1]?.answer;
   const reopened = async (value, step) => {
-    await openPaper(page, locale);
+    await openPaper(page);
     const shown = await answerBox(page).inputValue();
     check(shown === value, `after ${step} question 1 shows "${shown}" instead of "${value}"`);
   };

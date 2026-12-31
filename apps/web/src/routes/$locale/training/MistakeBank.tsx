@@ -33,15 +33,15 @@ export function MistakeBank({ locale }: { locale: Locale }) {
     mutationFn: async () => {
       // Snapshot before grading changes the sort order and open count.
       const items = new Map<string, Mistake>();
-      let after: string | undefined;
+      let last: Mistake | undefined;
       for (;;) {
-        const batch = await apiClient.getMistakes(locale, { status: "open", after, limit: 50 });
+        const batch = await apiClient.getMistakes(locale, { status: "open", after: last?.id, afterTime: last?.lastAttemptAt, limit: 50 });
         for (const item of batch.items) items.set(item.id, item);
         if (batch.items.length < 50) break;
-        after = batch.items.at(-1)?.id;
-        if (!after) break;
+        last = batch.items.at(-1);
+        if (!last) break;
       }
-      return Array.from(items.values());
+      return Array.from(items.values()).filter((item) => item.due !== false);
     },
     onSuccess: (items) => {
       setPage(1);
@@ -71,7 +71,10 @@ export function MistakeBank({ locale }: { locale: Locale }) {
             ...old,
             items: old.items.map((entry) =>
               entry.id === item.id
-                ? { ...entry, revision: data.revision, streak: data.streak, wrongCount: data.wrongCount, status: data.status as Mistake["status"] }
+                ? {
+                    ...entry, revision: data.revision, streak: data.streak, wrongCount: data.wrongCount,
+                    status: data.status, due: data.due, question: data.question ?? entry.question,
+                  }
                 : entry,
             ),
           };
@@ -124,6 +127,7 @@ export function MistakeBank({ locale }: { locale: Locale }) {
           <span className="rounded-full bg-indigo-800 px-3 py-1 font-bold text-white">{current.question.skillName}</span>
           <span role="status" className="text-cyan-100">
             {feedback?.status === "mastered" ? t("mistakes.mastered") :
+              feedback?.due === false ? t("mistakes.correctToday") :
               t("mistakes.streak", { streak: feedback?.streak ?? current.streak })}
           </span>
           {feedback && (
@@ -180,7 +184,12 @@ export function MistakeBank({ locale }: { locale: Locale }) {
             </p>
           </div>
           {lesson(item)}
-          {status === "open" && (
+          {status === "open" && item.due === false && (
+            <p className="min-h-12 content-center rounded-xl bg-indigo-900 px-4 text-sm font-bold text-cyan-100">
+              {t("mistakes.tomorrow")}
+            </p>
+          )}
+          {status === "open" && item.due !== false && (
             <button type="button" className={primary} disabled={all.isPending || bank.isError}
               onClick={() => { setStaleNotice(false); retry.reset(); setQueue([item]); }}>
               {t("mistakes.retry")}

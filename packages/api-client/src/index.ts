@@ -96,7 +96,14 @@ export interface WorkedSolution {
 
 export interface Mistake {
   id: string;
-  source: "training" | "academy" | "assignments" | "daily-orbit";
+  source:
+    | "training"
+    | "academy"
+    | "assignments"
+    | "daily-orbit"
+    | "super-warp"
+    | "star-duels"
+    | "astro-quiz";
   topic: string;
   status: "open" | "mastered";
   revision: number;
@@ -105,15 +112,31 @@ export interface Mistake {
   lastAttemptAt: string;
   question: RenderedQuestion;
   lesson?: string;
+  /** False after a right answer, until the student's next local day. Missing on an older API. */
+  due?: boolean;
 }
 
-export interface MistakeRetry extends Pick<Mistake, "status" | "revision" | "streak" | "wrongCount"> {
+/** `question` is what the next try asks; it is missing on an older API. */
+export interface MistakeRetry
+  extends Pick<Mistake, "status" | "revision" | "streak" | "wrongCount" | "due">,
+    Partial<Pick<Mistake, "question">> {
   result: GradeResult;
 }
 
 export interface GradeResult {
   isCorrect: boolean;
   correctAnswers: Record<string, string>;
+  workedSolution: WorkedSolution;
+}
+
+/** One question of a finished game with the student's answer and the solution. */
+export interface QuestionReview {
+  index: number;
+  question: RenderedQuestion;
+  /** False when a box was left empty. */
+  answered: boolean;
+  isCorrect: boolean;
+  submittedAnswer?: Record<string, string>;
   workedSolution: WorkedSolution;
 }
 
@@ -1121,6 +1144,9 @@ export interface DuelRecord {
   createdAt: string;
   completedAt?: string;
   questions?: RenderedQuestion[];
+  /** WAITING until the opponent has played the same questions; absent on old duels. */
+  reviewState?: "READY" | "WAITING";
+  review?: QuestionReview[];
 }
 
 export interface DuelLobby {
@@ -2362,6 +2388,10 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}?locale=${locale}`
       );
     },
+    /** The drill that can still be continued; 404 when there is none. */
+    getActiveSpeedDrill(locale: string) {
+      return request<SpeedDrillView>(`/api/v1/training/speed-drills/active?locale=${locale}`);
+    },
     pauseSpeedDrill(drillId: string, locale: string) {
       return request<SpeedDrillView>(
         `/api/v1/training/speed-drills/${encodeURIComponent(drillId)}/pause?locale=${locale}`,
@@ -2403,7 +2433,7 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
     },
     getMistakes(locale: string, filters: {
       grade?: number; topic?: string; source?: Mistake["source"];
-      status?: Mistake["status"]; page?: number; limit?: number; after?: string;
+      status?: Mistake["status"]; page?: number; limit?: number; after?: string; afterTime?: string;
     } = {}) {
       const query = new URLSearchParams({ locale });
       for (const [key, value] of Object.entries(filters)) {
@@ -2800,7 +2830,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       });
     },
     finishSuperWarp(sessionId: string, answers: Record<number, Record<string, string>>, locale: string) {
-      return request<{ score: number; expired?: boolean; hub: SuperNovaHubSummary }>(
+      return request<{
+        score: number;
+        expired?: boolean;
+        hub: SuperNovaHubSummary;
+        review?: QuestionReview[];
+      }>(
         `/api/v1/super-nova/super-warp/finish?locale=${locale}`,
         { method: "POST", body: JSON.stringify({ sessionId, answers }) }
       );
@@ -2879,6 +2914,11 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
         method: "POST",
         body: JSON.stringify({ answers }),
       });
+    },
+    getDuelReview(id: string, locale: string) {
+      return request<{ state: "READY" | "WAITING"; questions: QuestionReview[] }>(
+        `/api/v1/duels/${encodeURIComponent(id)}/review?locale=${locale}`
+      );
     },
     getStarCrew(grade: number) {
       return request<StarCrewView>(`/api/v1/crew?grade=${grade}`);

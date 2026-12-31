@@ -3368,6 +3368,23 @@
               "null"
             ]
           },
+          "review": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionReview"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "reviewState": {
+            "description": "WAITING until the opponent has played the same questions",
+            "enum": [
+              "READY",
+              "WAITING"
+            ],
+            "type": "string"
+          },
           "rewardPending": {
             "type": "boolean"
           },
@@ -3392,6 +3409,41 @@
           "opponentScore",
           "rewardSp",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "DuelReview": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/DuelReview.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionReview"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "state": {
+            "enum": [
+              "READY",
+              "WAITING"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "questions"
         ],
         "type": "object"
       },
@@ -5387,6 +5439,10 @@
       "Mistake": {
         "additionalProperties": false,
         "properties": {
+          "due": {
+            "description": "False after a right answer, until the student's next local day",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -5431,6 +5487,7 @@
           "lastAttemptAt",
           "revision",
           "streak",
+          "due",
           "question"
         ],
         "type": "object"
@@ -5479,6 +5536,13 @@
             "readOnly": true,
             "type": "string"
           },
+          "due": {
+            "description": "False after a right answer, until the student's next local day",
+            "type": "boolean"
+          },
+          "question": {
+            "$ref": "#/components/schemas/RenderedQuestion"
+          },
           "result": {
             "$ref": "#/components/schemas/GradeResult"
           },
@@ -5503,7 +5567,9 @@
           "streak",
           "revision",
           "wrongCount",
-          "status"
+          "status",
+          "due",
+          "question"
         ],
         "type": "object"
       },
@@ -7178,6 +7244,42 @@
           "mode",
           "templateCode",
           "seed"
+        ],
+        "type": "object"
+      },
+      "QuestionReview": {
+        "additionalProperties": false,
+        "properties": {
+          "answered": {
+            "description": "False when a box was left empty; that is no mistake",
+            "type": "boolean"
+          },
+          "index": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "isCorrect": {
+            "type": "boolean"
+          },
+          "question": {
+            "$ref": "#/components/schemas/RenderedQuestion"
+          },
+          "submittedAnswer": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "workedSolution": {
+            "$ref": "#/components/schemas/WorkedSolution"
+          }
+        },
+        "required": [
+          "index",
+          "question",
+          "answered",
+          "isCorrect",
+          "workedSolution"
         ],
         "type": "object"
       },
@@ -9277,6 +9379,45 @@
         ],
         "type": "object"
       },
+      "SuperWarpResult": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/SuperWarpResult.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "hub": {
+            "$ref": "#/components/schemas/HubSummary"
+          },
+          "review": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionReview"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "score": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "score",
+          "expired",
+          "hub"
+        ],
+        "type": "object"
+      },
       "SuperWarpStart": {
         "additionalProperties": false,
         "properties": {
@@ -9453,36 +9594,6 @@
         "required": [
           "sessionId",
           "answers"
-        ],
-        "type": "object"
-      },
-      "Supernova-warp-finishResponse": {
-        "additionalProperties": false,
-        "properties": {
-          "$schema": {
-            "description": "A URL to the JSON Schema for this object.",
-            "examples": [
-              "https://example.com/schemas/Supernova-warp-finishResponse.json"
-            ],
-            "format": "uri",
-            "readOnly": true,
-            "type": "string"
-          },
-          "expired": {
-            "type": "boolean"
-          },
-          "hub": {
-            "$ref": "#/components/schemas/HubSummary"
-          },
-          "score": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "score",
-          "expired",
-          "hub"
         ],
         "type": "object"
       },
@@ -16858,6 +16969,70 @@
         ]
       }
     },
+    "/api/v1/duels/{id}/review": {
+      "get": {
+        "operationId": "duels-review",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DuelReview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Solutions of a finished Star Duel, once both pilots have played",
+        "tags": [
+          "Social"
+        ]
+      }
+    },
     "/api/v1/duels/{id}/submit": {
       "post": {
         "operationId": "duels-submit",
@@ -18273,11 +18448,24 @@
             }
           },
           {
+            "description": "ID of the last mistake of the previous page",
             "explode": false,
             "in": "query",
             "name": "after",
             "schema": {
+              "description": "ID of the last mistake of the previous page",
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "lastAttemptAt of that mistake, as it was listed",
+            "explode": false,
+            "in": "query",
+            "name": "afterTime",
+            "schema": {
+              "description": "lastAttemptAt of that mistake, as it was listed",
+              "format": "date-time",
               "type": "string"
             }
           },
@@ -18310,7 +18498,10 @@
                 "training",
                 "daily-orbit",
                 "assignments",
-                "academy"
+                "academy",
+                "super-warp",
+                "star-duels",
+                "astro-quiz"
               ],
               "type": "string"
             }
@@ -20916,7 +21107,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Supernova-warp-finishResponse"
+                  "$ref": "#/components/schemas/SuperWarpResult"
                 }
               }
             },
@@ -22395,6 +22586,70 @@
           }
         ],
         "summary": "Start a server-timed 2-minute or 5-minute fluency speed drill",
+        "tags": [
+          "Training"
+        ]
+      }
+    },
+    "/api/v1/training/speed-drills/active": {
+      "get": {
+        "operationId": "training-speed-drill-active",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeedDrillView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Restore the speed drill that is still running or paused",
         "tags": [
           "Training"
         ]

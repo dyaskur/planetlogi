@@ -1247,6 +1247,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/duels/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Solutions of a finished Star Duel, once both pilots have played */
+        get: operations["duels-review"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/duels/{id}/submit": {
         parameters: {
             query?: never;
@@ -2382,6 +2399,23 @@ export interface paths {
         put?: never;
         /** Start a server-timed 2-minute or 5-minute fluency speed drill */
         post: operations["training-speed-drill-start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/training/speed-drills/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Restore the speed drill that is still running or paused */
+        get: operations["training-speed-drill-active"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3693,11 +3727,28 @@ export interface components {
             /** Format: int64 */
             playerScore: number;
             questions?: components["schemas"]["RenderedQuestion"][] | null;
+            review?: components["schemas"]["QuestionReview"][] | null;
+            /**
+             * @description WAITING until the opponent has played the same questions
+             * @enum {string}
+             */
+            reviewState?: "READY" | "WAITING";
             rewardPending?: boolean;
             /** Format: int64 */
             rewardSp: number;
             scoreUnavailable?: boolean;
             status: string;
+        };
+        DuelReview: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/DuelReview.json
+             */
+            readonly $schema?: string;
+            questions: components["schemas"]["QuestionReview"][] | null;
+            /** @enum {string} */
+            state: "READY" | "WAITING";
         };
         "Duels-startRequest": {
             /**
@@ -4366,6 +4417,8 @@ export interface components {
             mistake: string;
         };
         Mistake: {
+            /** @description False after a right answer, until the student's next local day */
+            due: boolean;
             id: string;
             /** Format: date-time */
             lastAttemptAt: string;
@@ -4399,6 +4452,9 @@ export interface components {
              * @example https://example.com/schemas/MistakeRetry.json
              */
             readonly $schema?: string;
+            /** @description False after a right answer, until the student's next local day */
+            due: boolean;
+            question: components["schemas"]["RenderedQuestion"];
             result: components["schemas"]["GradeResult"];
             /** Format: int64 */
             revision: number;
@@ -4972,6 +5028,18 @@ export interface components {
             seed: string;
             /** @description Generator or published curated question code */
             templateCode: string;
+        };
+        QuestionReview: {
+            /** @description False when a box was left empty; that is no mistake */
+            answered: boolean;
+            /** Format: int64 */
+            index: number;
+            isCorrect: boolean;
+            question: components["schemas"]["RenderedQuestion"];
+            submittedAnswer?: {
+                [key: string]: string;
+            };
+            workedSolution: components["schemas"]["WorkedSolution"];
         };
         ReauthInputBody: {
             /**
@@ -5662,6 +5730,19 @@ export interface components {
             /** Format: int64 */
             wrongCount: number;
         };
+        SuperWarpResult: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/SuperWarpResult.json
+             */
+            readonly $schema?: string;
+            expired: boolean;
+            hub: components["schemas"]["HubSummary"];
+            review?: components["schemas"]["QuestionReview"][] | null;
+            /** Format: int64 */
+            score: number;
+        };
         SuperWarpStart: {
             /**
              * Format: uri
@@ -5733,18 +5814,6 @@ export interface components {
                 };
             };
             sessionId: string;
-        };
-        "Supernova-warp-finishResponse": {
-            /**
-             * Format: uri
-             * @description A URL to the JSON Schema for this object.
-             * @example https://example.com/schemas/Supernova-warp-finishResponse.json
-             */
-            readonly $schema?: string;
-            expired: boolean;
-            hub: components["schemas"]["HubSummary"];
-            /** Format: int64 */
-            score: number;
         };
         "Supernova-warp-pauseRequest": {
             /**
@@ -9766,6 +9835,43 @@ export interface operations {
             };
         };
     };
+    "duels-review": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DuelReview"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "duels-submit": {
         parameters: {
             query?: {
@@ -10676,10 +10782,13 @@ export interface operations {
         parameters: {
             query?: {
                 locale?: string;
+                /** @description ID of the last mistake of the previous page */
                 after?: string;
+                /** @description lastAttemptAt of that mistake, as it was listed */
+                afterTime?: string;
                 grade?: number;
                 topic?: string;
-                source?: "training" | "daily-orbit" | "assignments" | "academy";
+                source?: "training" | "daily-orbit" | "assignments" | "academy" | "super-warp" | "star-duels" | "astro-quiz";
                 status?: "open" | "mastered";
                 page?: number;
                 limit?: number;
@@ -12051,7 +12160,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Supernova-warp-finishResponse"];
+                    "application/json": components["schemas"]["SuperWarpResult"];
                 };
             };
             /** @description Error */
@@ -12899,6 +13008,41 @@ export interface operations {
                 "application/json": components["schemas"]["Training-speed-drill-startRequest"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpeedDrillView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "training-speed-drill-active": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
