@@ -2,9 +2,10 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Lightbulb, Plus, Sparkles } from "lucide-react";
+import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
 import { FOCUS, KEY, Keypad, NumberAnswers } from "./controls";
-import { COLORS, CrownGem, DrinkGlass, FestivalCrown, GemTray, INK, Lantern, LanternStrings, PATTERN, PatternCard, SLOTS, type GemKind, type LanternKind } from "./crownArt";
+import { COLORS, CrownGem, DrinkGlass, FestivalCrown, GemTray, INK, Lantern, LanternStrings, PatternCard, type GemKind, type LanternKind } from "./crownArt";
 import { LuminaCity } from "./luminaArt";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Confetti, HintHand, SceneButton } from "./props";
@@ -13,200 +14,239 @@ import { backOut, easeInOut, lerp, ramp, type MovieCue } from "./timeline";
 import { Budi, type BudiPose } from "./twinCrystalsArt";
 import { Board, unitAt, UnitBars, UnitText, type UnitRow } from "./unitBars";
 
-/** 3 blue for every 5 gold, 48 in all. One unit is 6, a number that is nowhere in the question. */
-const CROWN = { blue: 3, gold: 5, units: 8, one: 6 };
-/** 24 is half of 48, and 16 comes from sharing among the blue units only. */
-const GUESSES = [24, 6, 16];
-/** 4 red for every 3 green, 56 in all. */
-const STRING = { red: 4, green: 3, units: 7, all: 56, one: 8, answer: 32 };
-/** With 24 of each color, the pattern stops here: 4 whole repeats, then 3 blue and 4 gold. */
-const STUCK_AT = 39;
+/** A ratio and the whole amount. `one` is what one unit holds, a number that the question does not mention. */
+type Ratio = { parts: readonly [number, number]; all: number; one: number };
+type Numbers = {
+  /** Blue and gold gems. Gold needs more, so with half of each color the gold gems run out first. */
+  crown: Ratio;
+  /** Red and green lanterns. Two strings with whole repeats of the pattern. */
+  lanterns: Ratio;
+  /** The answer, half of the gems, and the gems shared among one color only. The answer has a different place each time. */
+  guesses: readonly [number, number, number];
+};
 
-const CUES: MovieCue[] = [
-  {
-    id: "hello",
-    say: {
-      en: "Hi, it's Ali! It's Galaxy Week on Planet Lumina, and I get to make the festival crown!",
-      id: "Halo, ini Ali! Ini Pekan Galaksi di Planet Lumina, dan aku membuat mahkota festivalnya!",
-    },
-    sfx: [{ at: 0.2, kind: "whoosh" }],
-  },
-  {
-    id: "need",
-    say: {
-      en: "The crown needs 48 gems. They are still clear, so I have to color them first.",
-      id: "Mahkota ini butuh 48 permata. Permatanya masih bening, jadi harus kuwarnai dulu.",
-    },
-    sfx: [{ at: 0.4, kind: "pop" }],
-  },
-  {
-    id: "rule",
-    say: {
-      en: "It only glows with 3 blue gems for every 5 gold gems.",
-      id: "Mahkotanya hanya menyala kalau ada 3 permata biru untuk setiap 5 permata emas.",
-    },
-    min: 4.8,
-    sfx: [{ at: 1.4, kind: "pop" }, { at: 2.7, kind: "pop", step: 5 }],
-  },
-  {
-    id: "half",
-    say: {
-      en: "Easy! I'll split them in half: 24 blue and 24 gold.",
-      id: "Gampang! Kubagi dua saja: 24 biru dan 24 emas.",
-    },
-    min: 5.4,
-    sfx: [{ at: 0.4, kind: "zip" }, { at: 2.6, kind: "whoosh" }],
-  },
-  {
-    id: "broken",
-    say: {
-      en: "Oh no! The gold gems ran out, and some blue ones are left over. The crown stays dark.",
-      id: "Aduh! Permata emasnya habis, tapi yang biru masih tersisa. Mahkotanya tetap gelap.",
-    },
-    sfx: [{ at: 0.2, kind: "oops" }],
-  },
-  {
-    id: "why",
-    say: {
-      en: "So half and half is wrong. How many of each color do we need?",
-      id: "Jadi, dibagi dua itu salah. Berapa banyak yang biru, dan berapa yang emas?",
-    },
-    sfx: [{ at: 0.3, kind: "whoosh" }],
-  },
-  {
-    id: "units",
-    say: {
-      en: "Let's draw it! Blue gets 3 equal boxes, and gold gets 5. We call each box a unit.",
-      id: "Ayo kita gambar! Biru dapat 3 kotak sama besar, emas dapat 5. Satu kotak disebut 1 unit.",
-    },
-    min: 6.4,
-    sfx: [
-      ...[0, 1, 2].map((i) => ({ at: 1.5 + i * 0.25, kind: "pop" as const, step: i })),
-      ...[0, 1, 2, 3, 4].map((i) => ({ at: 3 + i * 0.2, kind: "pop" as const, step: i + 3 })),
-    ],
-  },
-  {
-    id: "same",
-    say: {
-      en: "Every unit holds the same number of gems, and all 48 gems must fit.",
-      id: "Isi setiap unit harus sama banyak, dan semua 48 permata harus masuk.",
-    },
-    sfx: [{ at: 2.6, kind: "idea" }],
-  },
-  {
-    id: "predict",
-    turn: true,
-    say: {
-      en: "How many gems go in ONE unit? Make your best guess!",
-      id: "Berapa permata di dalam SATU unit? Coba tebak!",
-    },
-    sfx: [{ at: 0.3, kind: "pop" }],
-  },
-  {
-    id: "predicted",
-    say: {
-      en: "Six? Good thinking! Let's share out the gems and make sure.",
-      id: "Enam? Pemikiran bagus! Ayo bagikan permatanya untuk memastikan.",
-    },
-    sfx: [{ at: 0.05, kind: "tada" }],
-  },
-  {
-    id: "share",
-    turn: true,
-    say: {
-      en: "Put one gem in every unit until the tray is empty, then test the crown!",
-      id: "Bagikan satu permata ke setiap unit sampai nampannya kosong, lalu uji mahkotanya!",
-    },
-  },
-  {
-    id: "shared",
-    say: {
-      en: "All shared! 3 plus 5 is 8 units, and 48 divided by 8 is 6. One unit is 6 gems!",
-      id: "Habis terbagi! 3 tambah 5 ada 8 unit, dan 48 dibagi 8 sama dengan 6. Jadi, 1 unit berisi 6 permata!",
-    },
-    min: 6.6,
-    sfx: [{ at: 0.05, kind: "tada" }],
-  },
-  {
-    id: "blue",
-    say: {
-      en: "Blue has 3 units. 3 times 6 is 18 blue gems.",
-      id: "Biru punya 3 unit. 3 kali 6 sama dengan 18 permata biru.",
-    },
-    min: 4.4,
-    sfx: [{ at: 1.6, kind: "pop" }],
-  },
-  {
-    id: "gold",
-    say: {
-      en: "Gold has 5 units. 5 times 6 is 30 gold gems.",
-      id: "Emas punya 5 unit. 5 kali 6 sama dengan 30 permata emas.",
-    },
-    min: 4.4,
-    sfx: [{ at: 1.6, kind: "pop", step: 5 }],
-  },
-  {
-    id: "glow",
-    say: {
-      en: "18 blue and 30 gold. That makes 48, the pattern fits, and the crown glows!",
-      id: "18 biru dan 30 emas. Pas 48, polanya cocok, dan mahkotanya menyala!",
-    },
-    min: 6.4,
-    sfx: [{ at: 0.6, kind: "whoosh" }, { at: 3.4, kind: "tada" }],
-  },
-  {
-    id: "second",
-    say: {
-      en: "Here comes Budi with 56 lanterns! He wants 4 red ones for every 3 green ones.",
-      id: "Budi datang membawa 56 lampion! Ia mau 4 lampion merah untuk setiap 3 lampion hijau.",
-    },
-    min: 6,
-    sfx: [{ at: 0.2, kind: "whoosh" }, { at: 3, kind: "pop" }, { at: 4.2, kind: "pop", step: 4 }],
-  },
-  {
-    id: "lanterns",
-    turn: true,
-    say: {
-      en: "This one is all yours! How many lanterns should be red?",
-      id: "Yang ini tugasmu! Berapa lampion yang harus berwarna merah?",
-    },
-  },
-  {
-    id: "solved",
-    say: {
-      en: "Yes, 32! 4 plus 3 is 7 units. 56 divided by 7 is 8, and 4 times 8 is 32!",
-      id: "Betul, 32! 4 tambah 3 ada 7 unit. 56 dibagi 7 sama dengan 8, dan 4 kali 8 sama dengan 32!",
-    },
-    min: 8.4,
-    sfx: [{ at: 0.05, kind: "tada" }, { at: 1.4, kind: "pop" }, { at: 3, kind: "pop", step: 3 }, { at: 4.8, kind: "pop", step: 6 }, { at: 5.4, kind: "launch" }],
-  },
-  {
-    id: "name",
-    say: {
-      en: "This is the unit method. Add the units, find one unit, then multiply!",
-      id: "Inilah metode unit. Jumlahkan unitnya, cari isi 1 unit, lalu kalikan!",
-    },
-    min: 6,
-    sfx: [{ at: 0.2, kind: "idea" }, { at: 1.6, kind: "pop" }, { at: 2.8, kind: "pop", step: 3 }, { at: 4, kind: "pop", step: 6 }],
-  },
-  {
-    id: "real",
-    say: {
-      en: "Ratios help in the kitchen, too! You can mix a drink with 1 part syrup and 4 parts water.",
-      id: "Rasio juga berguna di dapur! Kamu bisa membuat minuman dari 1 bagian sirop dan 4 bagian air.",
-    },
-    min: 6.6,
-    sfx: [{ at: 0.3, kind: "pop" }, { at: 2.6, kind: "pop", step: 3 }],
-  },
-  {
-    id: "bye",
-    say: {
-      en: "Remember, count all the units first, then find just one. Happy Galaxy Week! Bye!",
-      id: "Ingat, hitung semua unitnya dulu, lalu cari isi satu unit. Selamat Pekan Galaksi! Dadah!",
-    },
-    sfx: [{ at: 0.4, kind: "tada" }],
-  },
+/** The first play always has the first numbers. "Watch again" goes on to the next ones. */
+export const CROWN_NUMBERS: readonly Numbers[] = [
+  { crown: { parts: [3, 5], all: 48, one: 6 }, lanterns: { parts: [4, 3], all: 56, one: 8 }, guesses: [24, 6, 16] },
+  { crown: { parts: [4, 5], all: 72, one: 8 }, lanterns: { parts: [3, 4], all: 42, one: 6 }, guesses: [8, 36, 18] },
+  { crown: { parts: [2, 3], all: 60, one: 12 }, lanterns: { parts: [7, 3], all: 40, one: 4 }, guesses: [20, 30, 12] },
 ];
+
+const unitsOf = ({ parts }: Ratio) => parts[0] + parts[1];
+
+/** The place where the pattern stops when half of the gems are blue and half are gold. */
+const stuckAt = ({ parts: [blue, gold], all }: Ratio) => {
+  const left = { blue: all / 2, gold: all / 2 };
+  let n = 0;
+  while (left[n % (blue + gold) < blue ? "blue" : "gold"]-- > 0) n += 1;
+  return n;
+};
+
+/** Ali says this answer as a word. */
+const WORDS: Record<Locale, Record<number, string>> = {
+  en: { 6: "Six", 8: "Eight", 12: "Twelve" },
+  id: { 6: "Enam", 8: "Delapan", 12: "Dua belas" },
+};
+
+const count = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+const buildCues = ({ crown, lanterns }: Numbers, again: boolean): MovieCue[] => {
+  const [blue, gold] = crown.parts;
+  const [red, green] = lanterns.parts;
+  const units = unitsOf(crown);
+  const lanternUnits = unitsOf(lanterns);
+  const answer = red * lanterns.one;
+  return [
+    {
+      id: "hello",
+      say: again
+        ? {
+            en: "Hi again, it's Ali! Planet Lumina wants one more festival crown, with a new pattern!",
+            id: "Halo lagi, ini Ali! Planet Lumina mau satu mahkota festival lagi, dengan pola baru!",
+          }
+        : {
+            en: "Hi, it's Ali! It's Galaxy Week on Planet Lumina, and I get to make the festival crown!",
+            id: "Halo, ini Ali! Ini Pekan Galaksi di Planet Lumina, dan aku membuat mahkota festivalnya!",
+          },
+      sfx: [{ at: 0.2, kind: "whoosh" }],
+    },
+    {
+      id: "need",
+      say: {
+        en: `The crown needs ${crown.all} gems. They are still clear, so I have to color them first.`,
+        id: `Mahkota ini butuh ${crown.all} permata. Permatanya masih bening, jadi harus kuwarnai dulu.`,
+      },
+      sfx: [{ at: 0.4, kind: "pop" }],
+    },
+    {
+      id: "rule",
+      say: {
+        en: `It only glows with ${blue} blue gems for every ${gold} gold gems.`,
+        id: `Mahkotanya hanya menyala kalau ada ${blue} permata biru untuk setiap ${gold} permata emas.`,
+      },
+      min: 4.8,
+      sfx: [{ at: 1.4, kind: "pop" }, { at: 2.7, kind: "pop", step: 5 }],
+    },
+    {
+      id: "half",
+      say: {
+        en: `Easy! I'll split them in half: ${crown.all / 2} blue and ${crown.all / 2} gold.`,
+        id: `Gampang! Kubagi dua saja: ${crown.all / 2} biru dan ${crown.all / 2} emas.`,
+      },
+      min: 5.4,
+      sfx: [{ at: 0.4, kind: "zip" }, { at: 2.6, kind: "whoosh" }],
+    },
+    {
+      id: "broken",
+      say: {
+        en: "Oh no! The gold gems ran out, and some blue ones are left over. The crown stays dark.",
+        id: "Aduh! Permata emasnya habis, tapi yang biru masih tersisa. Mahkotanya tetap gelap.",
+      },
+      sfx: [{ at: 0.2, kind: "oops" }],
+    },
+    {
+      id: "why",
+      say: {
+        en: "So half and half is wrong. How many of each color do we need?",
+        id: "Jadi, dibagi dua itu salah. Berapa banyak yang biru, dan berapa yang emas?",
+      },
+      sfx: [{ at: 0.3, kind: "whoosh" }],
+    },
+    {
+      id: "units",
+      say: {
+        en: `Let's draw it! Blue gets ${blue} equal boxes, and gold gets ${gold}. We call each box a unit.`,
+        id: `Ayo kita gambar! Biru dapat ${blue} kotak sama besar, emas dapat ${gold}. Satu kotak disebut 1 unit.`,
+      },
+      min: 6.4,
+      sfx: [
+        ...count(blue).map((i) => ({ at: 1.5 + i * 0.25, kind: "pop" as const, step: i })),
+        ...count(gold).map((i) => ({ at: 3 + i * 0.2, kind: "pop" as const, step: i + blue })),
+      ],
+    },
+    {
+      id: "same",
+      say: {
+        en: `Every unit holds the same number of gems, and all ${crown.all} gems must fit.`,
+        id: `Isi setiap unit harus sama banyak, dan semua ${crown.all} permata harus masuk.`,
+      },
+      sfx: [{ at: 2.6, kind: "idea" }],
+    },
+    {
+      id: "predict",
+      turn: true,
+      say: {
+        en: "How many gems go in ONE unit? Make your best guess!",
+        id: "Berapa permata di dalam SATU unit? Coba tebak!",
+      },
+      sfx: [{ at: 0.3, kind: "pop" }],
+    },
+    {
+      id: "predicted",
+      say: {
+        en: `${WORDS.en[crown.one]}? Good thinking! Let's share out the gems and make sure.`,
+        id: `${WORDS.id[crown.one]}? Pemikiran bagus! Ayo bagikan permatanya untuk memastikan.`,
+      },
+      sfx: [{ at: 0.05, kind: "tada" }],
+    },
+    {
+      id: "share",
+      turn: true,
+      say: {
+        en: "Put one gem in every unit until the tray is empty, then test the crown!",
+        id: "Bagikan satu permata ke setiap unit sampai nampannya kosong, lalu uji mahkotanya!",
+      },
+    },
+    {
+      id: "shared",
+      say: {
+        en: `All shared! ${blue} plus ${gold} is ${units} units, and ${crown.all} divided by ${units} is ${crown.one}. One unit is ${crown.one} gems!`,
+        id: `Habis terbagi! ${blue} tambah ${gold} ada ${units} unit, dan ${crown.all} dibagi ${units} sama dengan ${crown.one}. Jadi, 1 unit berisi ${crown.one} permata!`,
+      },
+      min: 6.6,
+      sfx: [{ at: 0.05, kind: "tada" }],
+    },
+    {
+      id: "blue",
+      say: {
+        en: `Blue has ${blue} units. ${blue} times ${crown.one} is ${blue * crown.one} blue gems.`,
+        id: `Biru punya ${blue} unit. ${blue} kali ${crown.one} sama dengan ${blue * crown.one} permata biru.`,
+      },
+      min: 4.4,
+      sfx: [{ at: 1.6, kind: "pop" }],
+    },
+    {
+      id: "gold",
+      say: {
+        en: `Gold has ${gold} units. ${gold} times ${crown.one} is ${gold * crown.one} gold gems.`,
+        id: `Emas punya ${gold} unit. ${gold} kali ${crown.one} sama dengan ${gold * crown.one} permata emas.`,
+      },
+      min: 4.4,
+      sfx: [{ at: 1.6, kind: "pop", step: 5 }],
+    },
+    {
+      id: "glow",
+      say: {
+        en: `${blue * crown.one} blue and ${gold * crown.one} gold. That makes ${crown.all}, the pattern fits, and the crown glows!`,
+        id: `${blue * crown.one} biru dan ${gold * crown.one} emas. Pas ${crown.all}, polanya cocok, dan mahkotanya menyala!`,
+      },
+      min: 6.4,
+      sfx: [{ at: 0.6, kind: "whoosh" }, { at: 3.4, kind: "tada" }],
+    },
+    {
+      id: "second",
+      say: {
+        en: `Here comes Budi with ${lanterns.all} lanterns! He wants ${red} red ones for every ${green} green ones.`,
+        id: `Budi datang membawa ${lanterns.all} lampion! Ia mau ${red} lampion merah untuk setiap ${green} lampion hijau.`,
+      },
+      min: 6,
+      sfx: [{ at: 0.2, kind: "whoosh" }, { at: 3, kind: "pop" }, { at: 4.2, kind: "pop", step: 4 }],
+    },
+    {
+      id: "lanterns",
+      turn: true,
+      say: {
+        en: "This one is all yours! How many lanterns should be red?",
+        id: "Yang ini tugasmu! Berapa lampion yang harus berwarna merah?",
+      },
+    },
+    {
+      id: "solved",
+      say: {
+        en: `Yes, ${answer}! ${red} plus ${green} is ${lanternUnits} units. ${lanterns.all} divided by ${lanternUnits} is ${lanterns.one}, and ${red} times ${lanterns.one} is ${answer}!`,
+        id: `Betul, ${answer}! ${red} tambah ${green} ada ${lanternUnits} unit. ${lanterns.all} dibagi ${lanternUnits} sama dengan ${lanterns.one}, dan ${red} kali ${lanterns.one} sama dengan ${answer}!`,
+      },
+      min: 8.4,
+      sfx: [{ at: 0.05, kind: "tada" }, { at: 1.4, kind: "pop" }, { at: 3, kind: "pop", step: 3 }, { at: 4.8, kind: "pop", step: 6 }, { at: 5.4, kind: "launch" }],
+    },
+    {
+      id: "name",
+      say: {
+        en: "This is the unit method. Add the units, find one unit, then multiply!",
+        id: "Inilah metode unit. Jumlahkan unitnya, cari isi 1 unit, lalu kalikan!",
+      },
+      min: 6,
+      sfx: [{ at: 0.2, kind: "idea" }, { at: 1.6, kind: "pop" }, { at: 2.8, kind: "pop", step: 3 }, { at: 4, kind: "pop", step: 6 }],
+    },
+    {
+      id: "real",
+      say: {
+        en: "Ratios help in the kitchen, too! You can mix a drink with 1 part syrup and 4 parts water.",
+        id: "Rasio juga berguna di dapur! Kamu bisa membuat minuman dari 1 bagian sirop dan 4 bagian air.",
+      },
+      min: 6.6,
+      sfx: [{ at: 0.3, kind: "pop" }, { at: 2.6, kind: "pop", step: 3 }],
+    },
+    {
+      id: "bye",
+      say: {
+        en: "Remember, count all the units first, then find just one. Happy Galaxy Week! Bye!",
+        id: "Ingat, hitung semua unitnya dulu, lalu cari isi satu unit. Selamat Pekan Galaksi! Dadah!",
+      },
+      sfx: [{ at: 0.4, kind: "tada" }],
+    },
+  ];
+};
 
 const POSES: Record<string, AliPose> = {
   need: { right: 80, look: { x: 1, y: 0.4 } },
@@ -239,20 +279,16 @@ const BUDI: Record<string, BudiPose> = {
   bye: { right: 150, mood: "wow" },
 };
 
-const patternAt = (n: number) => PATTERN[n % PATTERN.length]!;
-/** Blue gems among the first `n` places of the pattern. */
-const bluesIn = (n: number) => Math.floor(n / 8) * 3 + Math.min(3, n % 8);
-
 /** Picks the hint that fits what the learner probably did with the lanterns. */
-function lanternHint(value: number, misses: number): string {
-  if (value > STRING.all) return "tooMany";
-  if (value === STRING.all) return "all";
+function lanternHint({ parts: [red, green], all, one }: Ratio, value: number, misses: number): string {
+  if (value > all) return "tooMany";
+  if (value === all) return "all";
   if (misses % 3 === 0) return "steps";
-  if (value === STRING.all / 2) return "half";
-  if (value === STRING.all / STRING.red) return "redOnly";
-  if (value === STRING.one) return "oneUnit";
-  if (value === STRING.units) return "unitCount";
-  if (value === STRING.all - STRING.answer) return "green";
+  if (value === all / 2) return "half";
+  if (value === all / red) return "redOnly";
+  if (value === one) return "oneUnit";
+  if (value === red + green) return "unitCount";
+  if (value === green * one) return "green";
   return "other";
 }
 
@@ -272,15 +308,18 @@ function ShareControls({ empty, onShare, onTest }: { empty: boolean; onShare: ()
   );
 }
 
-/** Gems inside one unit. The newest one flies in from the tray. */
-function UnitGems({ kind, count, k, from }: { kind: GemKind; count: number; k: number; from: { x: number; y: number } }) {
+/** Gems inside one unit, in two rows with room for `max`. The newest one flies in from the tray. */
+function UnitGems({ kind, count, max, width, k, from }: { kind: GemKind; count: number; max: number; width: number; k: number; from: { x: number; y: number } }) {
+  const columns = max / 2;
+  const gap = Math.min(16, (width - 4) / columns);
+  const r = Math.min(6.4, gap / 2.3);
   return Array.from({ length: count }, (_, i) => {
-    const [x, y] = [((i % 3) - 1) * 16, i < 3 ? -9 : 10];
+    const [x, y] = [((i % columns) - (columns - 1) / 2) * gap, i < columns ? -9 : 10];
     const flying = i === count - 1 && k < 1;
     return flying ? (
-      <CrownGem key={i} kind="clear" x={lerp(from.x, x, k)} y={lerp(from.y, y, k) - 30 * k * (1 - k)} r={6.4} />
+      <CrownGem key={i} kind="clear" x={lerp(from.x, x, k)} y={lerp(from.y, y, k) - 30 * k * (1 - k)} r={r} />
     ) : (
-      <CrownGem key={i} kind={kind} x={x} y={y} r={6.4} />
+      <CrownGem key={i} kind={kind} x={x} y={y} r={r} />
     );
   });
 }
@@ -288,38 +327,53 @@ function UnitGems({ kind, count, k, from }: { kind: GemKind; count: number; k: n
 type ShareState = { run?: number; each: number; when: number; hinted?: boolean };
 type LanternState = { run?: number; typed: string; misses: number };
 
-function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, speak, controls }: MovieSceneProps) {
+type Version = { numbers: Numbers; cues: MovieCue[] };
+
+function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn, runs, solve, sfx, react, speak, controls }: MovieSceneProps & { version: Version }) {
+  const { crown, lanterns } = numbers;
+  const [blue, gold] = crown.parts;
+  const [red, green] = lanterns.parts;
+  const units = unitsOf(crown);
+  const lanternUnits = unitsOf(lanterns);
+  const half = crown.all / 2;
+  const redAnswer = red * lanterns.one;
+  const patternAt = (n: number): GemKind => (n % units < blue ? "blue" : "gold");
+  /** Blue gems among the first `n` places of the pattern. */
+  const bluesIn = (n: number) => Math.floor(n / units) * blue + Math.min(blue, n % units);
+  const stuck = stuckAt(crown);
+  /** Two or three whole repeats of the pattern in each row of the crown. */
+  const crownColumns = units * (units > 7 ? 2 : 3);
   const { t } = useTranslation("academy");
   const [guess, setGuess] = useState<QuizState>({ wrong: [], at: -9 });
   const [share, setShare] = useState<ShareState>({ each: 0, when: -9 });
   const [order, setOrder] = useState<LanternState>({ typed: "", misses: 0 });
-  const { X, now, since, hop } = sceneClock({ at, calm }, CUES, view);
+  const { X, now, since, hop } = sceneClock({ at, calm }, cues, view);
   const after = (id: string) => at(id) >= 0;
 
   // Phones held upright have spare room above the crown, so the scene sits a little higher there.
   const lift = Math.min(84, Math.max(0, -view.y - 30) * 0.45);
   const rest: CameraShot = [1, 200, 220 + lift];
   const close: CameraShot = [1.08, 206, 200 + lift];
-  const camera = cameraAt({ at, calm }, CUES, { hello: rest, need: close, units: rest });
+  const camera = cameraAt({ at, calm }, cues, { hello: rest, need: close, units: rest });
 
   // --- Challenge 1: guess what one unit holds -------------------------------
   const wrong = guess.run === runs.predict ? guess.wrong : [];
   const lastWrong = now === "predict" ? wrong[wrong.length - 1] : undefined;
   const answer = (value: number) => {
     if (turn !== "predict" || wrong.includes(value)) return;
-    if (value === CROWN.one) {
+    if (value === crown.one) {
       solve();
       return;
     }
     setGuess({ run: runs.predict, wrong: [...wrong, value], at: wall });
     sfx("oops");
-    react(t(value === 24 ? "movie.crown.not24" : "movie.crown.not16"));
+    react(t(`movie.crown.${value === half ? "notHalf" : value === crown.all / blue ? "notBlueOnly" : "notGoldOnly"}`, { value, all: crown.all, units: crown.all / value, rest: units - 2 }));
   };
 
   // --- Challenge 2: share the gems, one in every unit at a time --------------
   const shareState: ShareState = share.run === runs.share ? share : { each: 0, when: -9 };
-  const each = after("shared") ? CROWN.one : after("share") ? shareState.each : 0;
-  const left = SLOTS - each * CROWN.units;
+  const each = after("shared") ? crown.one : after("share") ? shareState.each : 0;
+  const left = crown.all - each * units;
   const shareOne = () => {
     if (turn !== "share") return;
     if (left === 0) {
@@ -330,7 +384,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
     setShare({ run: runs.share, each: next, when: wall, hinted: shareState.hinted });
     sfx("pop", next);
     // After a hint, every round updates the subtitle, so it never shows an old count.
-    if (shareState.hinted) react(t("movie.crown.nowLeft", { count: next, left: left - CROWN.units }));
+    if (shareState.hinted) react(t("movie.crown.nowLeft", { count: next, left: left - units }));
     else speak(String(next));
   };
   const testCrown = () => {
@@ -360,75 +414,82 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       return;
     }
     const value = Number(mine.typed);
-    if (value === STRING.answer) {
+    if (value === redAnswer) {
       solve();
       return;
     }
     const misses = mine.misses + 1;
     setOrder({ run: runs.lanterns, typed: "", misses });
     sfx("oops");
-    react(t(`movie.crown.lantern.${lanternHint(value, misses)}`, { value }));
+    react(t(`movie.crown.lantern.${lanternHint(lanterns, value, misses)}`, { value, all: lanterns.all, red, green, units: lanternUnits }));
   };
 
   // --- What is on the bench right now ---------------------------------------
-  const painted = after("half") ? Math.floor(SLOTS * since("half", 0.3, 1.5)) : 0;
+  const painted = after("half") ? Math.floor(crown.all * since("half", 0.3, 1.5)) : 0;
   const undo = since("why", 0.1, 0.7);
-  const tried = after("half") && undo < 1 ? Math.floor(STUCK_AT * since("half", 2.5, 2.3)) : 0;
-  const finished = after("glow") ? Math.floor(SLOTS * since("glow", 0.6, 2.4)) : 0;
+  const tried = after("half") && undo < 1 ? Math.floor(stuck * since("half", 2.5, 2.3)) : 0;
+  const finished = after("glow") ? Math.floor(crown.all * since("glow", 0.6, 2.4)) : 0;
   const lit = since("glow", 3.3, 0.5);
   const flicker = now === "broken" && !calm && at("broken") < 1.2 ? Math.max(0, Math.sin(at("broken") * 26)) * 0.4 : 0;
   const crownPlace = (n: number): GemKind | null => (n < Math.max(tried, finished) ? patternAt(n) : null);
   const trayPlace = (n: number): GemKind | null => {
-    if (after("why")) return undo < 0.5 ? (n < 24 - bluesIn(STUCK_AT) ? "blue" : null) : n < left ? "clear" : null;
+    if (after("why")) return undo < 0.5 ? (n < half - bluesIn(stuck) ? "blue" : null) : n < left ? "clear" : null;
     if (painted <= n) return "clear";
-    // The first 24 become blue and the others gold. They go to the crown from the end of their row.
-    if (n < 24) return n < 24 - bluesIn(tried) ? "blue" : null;
-    return n - 24 < 24 - (tried - bluesIn(tried)) ? "gold" : null;
+    // The first half becomes blue and the rest gold. They go to the crown from the end of their row.
+    if (n < half) return n < half - bluesIn(tried) ? "blue" : null;
+    return n - half < half - (tried - bluesIn(tried)) ? "gold" : null;
   };
 
   const party = after("second");
   const bench = 1 - since("second", 0, 0.5);
   const arrive = calm ? 1 : easeInOut(since("second", 0.1, 1.2));
-  const bright = after("solved") ? Math.floor(STRING.all * since("solved", 5.4, 1.8)) : 0;
-  const lanternKind = (n: number): LanternKind => (n < bright ? (n % STRING.units < STRING.red ? "red" : "green") : "dark");
+  const bright = after("solved") ? Math.floor(lanterns.all * since("solved", 5.4, 1.8)) : 0;
+  const lanternKind = (n: number): LanternKind => (n < bright ? (n % lanternUnits < red ? "red" : "green") : "dark");
 
   // --- The board with the bars ----------------------------------------------
   const flown = calm ? 1 : easeInOut(ramp(wall, shareState.when, 0.5));
   const gemIcon = (kind: GemKind) => <CrownGem kind={kind} r={8} />;
   const lanternIcon = (kind: LanternKind) => <g transform="translate(0 -11)"><Lantern kind={kind} size={1.35} /></g>;
   const crownRows: UnitRow[] = [
-    { id: "blue", name: t("movie.crown.blue"), units: CROWN.blue, color: COLORS.blue, icon: gemIcon("blue"), shown: now === "units" ? Math.floor(4 * since("units", 1.25, 1)) - (since("units", 1.25, 1) >= 1 ? 1 : 0) : undefined, total: at("blue") > 1.6 ? "18" : null },
-    { id: "gold", name: t("movie.crown.gold"), units: CROWN.gold, color: COLORS.gold, icon: gemIcon("gold"), shown: now === "units" ? Math.floor(5 * since("units", 2.8, 1)) : undefined, total: at("gold") > 1.6 ? "30" : null },
+    { id: "blue", name: t("movie.crown.blue"), units: blue, color: COLORS.blue, icon: gemIcon("blue"), shown: now === "units" ? Math.floor(blue * since("units", 1.25, blue * 0.25)) : undefined, total: at("blue") > 1.6 ? String(blue * crown.one) : null },
+    { id: "gold", name: t("movie.crown.gold"), units: gold, color: COLORS.gold, icon: gemIcon("gold"), shown: now === "units" ? Math.floor(gold * since("units", 2.8, gold * 0.2)) : undefined, total: at("gold") > 1.6 ? String(gold * crown.one) : null },
   ];
-  /** A wrong guess fills the units until the 48 gems are used up. */
-  const guessed = (row: number, unit: number) => ((row === 0 ? unit : CROWN.blue + unit) < SLOTS / lastWrong! ? lastWrong! : 0);
-  const crownCell = (row: number, unit: number): ReactNode => {
+  /** A wrong guess fills the units until the gems are used up. Sharing among the gold units only starts there. */
+  const guessed = (row: number, unit: number) => {
+    const fromGold = lastWrong !== half && lastWrong === crown.all / gold;
+    const place = fromGold ? (row === 1 ? unit : gold + unit) : row === 0 ? unit : blue + unit;
+    return place < crown.all / lastWrong! ? lastWrong! : 0;
+  };
+  const crownCell = (row: number, unit: number, width: number): ReactNode => {
     if (now === "same" || now === "predict" || now === "predicted") {
       if (lastWrong === undefined) return <UnitText>?</UnitText>;
       return <UnitText dim={guessed(row, unit) === 0}>{guessed(row, unit)}</UnitText>;
     }
-    if (at("glow") > 0.6) return <UnitText>{CROWN.one}</UnitText>;
+    if (at("glow") > 0.6) return <UnitText>{crown.one}</UnitText>;
     if (each === 0) return null;
     const { x, y } = unitAt(X, crownRows, row, unit);
     const from = { x: X(262) - x, y: 236 - y };
-    return <UnitGems kind={row === 0 ? "blue" : "gold"} count={each} k={now === "share" ? flown : 1} from={from} />;
+    return <UnitGems kind={row === 0 ? "blue" : "gold"} count={each} max={crown.one} width={width} k={now === "share" ? flown : 1} from={from} />;
   };
+  const addUnits = `${blue} + ${gold} = ${units}`;
+  const oneUnit = `${crown.all} ÷ ${units} = ${crown.one}`;
+  const blueGems = `${blue} × ${crown.one} = ${blue * crown.one}`;
   const crownLine = turn === "share" || now === "share"
     ? <tspan role="status">{t("movie.crown.status", { count: each, left })}</tspan>
-    : now === "shared" ? (at("shared") > 1 ? <>3 + 5 = 8{at("shared") > 3 ? <tspan dx="26">48 ÷ 8 = 6</tspan> : null}</> : null)
-    : now === "blue" ? (at("blue") > 1.6 ? "3 × 6 = 18" : null)
-    : now === "gold" ? (at("gold") > 1.6 ? "5 × 6 = 30" : null)
-    : now === "glow" ? "18 + 30 = 48"
+    : now === "shared" ? (at("shared") > 1 ? <>{addUnits}{at("shared") > 3 ? <tspan dx="26">{oneUnit}</tspan> : null}</> : null)
+    : now === "blue" ? (at("blue") > 1.6 ? blueGems : null)
+    : now === "gold" ? (at("gold") > 1.6 ? `${gold} × ${crown.one} = ${gold * crown.one}` : null)
+    : now === "glow" ? `${blue * crown.one} + ${gold * crown.one} = ${crown.all}`
     : at("units") > 5 ? t("movie.crown.oneUnit")
     : null;
 
   const solvedAt = at("solved");
   const showBars = after("solved") || (now === "lanterns" && mine.misses > 0);
   const lanternRows: UnitRow[] = [
-    { id: "red", name: t("movie.crown.red"), units: STRING.red, color: COLORS.red, icon: lanternIcon("red"), total: solvedAt > 4.8 ? "32" : null },
-    { id: "green", name: t("movie.crown.green"), units: STRING.green, color: COLORS.green, icon: lanternIcon("green") },
+    { id: "red", name: t("movie.crown.red"), units: red, color: COLORS.red, icon: lanternIcon("red"), total: solvedAt > 4.8 ? String(redAnswer) : null },
+    { id: "green", name: t("movie.crown.green"), units: green, color: COLORS.green, icon: lanternIcon("green") },
   ];
-  const lanternLine = solvedAt > 1.4 ? <>4 + 3 = 7{solvedAt > 3 ? <tspan dx="20">56 ÷ 7 = 8</tspan> : null}{solvedAt > 4.8 ? <tspan dx="20">4 × 8 = 32</tspan> : null}</> : t("movie.crown.oneUnit");
+  const lanternLine = solvedAt > 1.4 ? <>{`${red} + ${green} = ${lanternUnits}`}{solvedAt > 3 ? <tspan dx="20">{`${lanterns.all} ÷ ${lanternUnits} = ${lanterns.one}`}</tspan> : null}{solvedAt > 4.8 ? <tspan dx="20">{`${red} × ${lanterns.one} = ${redAnswer}`}</tspan> : null}</> : t("movie.crown.oneUnit");
 
   const drinkRows: UnitRow[] = [
     { id: "syrup", name: t("movie.crown.syrup"), units: 1, color: COLORS.syrup, icon: <rect x="-7" y="-7" width="14" height="14" rx="3" fill={COLORS.syrup} stroke="#FFFFFF" strokeWidth="1.5" />, shown: at("real") > 2.6 ? 1 : 0 },
@@ -436,9 +497,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   ];
 
   const steps = [
-    { from: 1.6, name: t("movie.crown.stepAdd"), sum: "3 + 5 = 8" },
-    { from: 2.8, name: t("movie.crown.stepOne"), sum: "48 ÷ 8 = 6" },
-    { from: 4, name: t("movie.crown.stepMultiply"), sum: "3 × 6 = 18" },
+    { from: 1.6, name: t("movie.crown.stepAdd"), sum: addUnits },
+    { from: 2.8, name: t("movie.crown.stepOne"), sum: oneUnit },
+    { from: 4, name: t("movie.crown.stepMultiply"), sum: blueGems },
   ];
 
   const idle = turn === "share" && each === 0;
@@ -453,27 +514,29 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         <g opacity={bench}>
           <g transform={`translate(${X(262)} 206)`}>
             <FestivalCrown
+              slots={crown.all}
+              columns={crownColumns}
               place={crownPlace}
               size={after("why") && !after("glow") ? 1 - undo : 1}
               lit={Math.max(lit, flicker)}
               wall={wall}
               calm={calm}
-              missing={now === "broken" ? STUCK_AT : undefined}
+              missing={now === "broken" ? stuck : undefined}
             />
           </g>
           {after("rule") ? (
             <g transform={`translate(${X(262)} 72)`}>
-              <PatternCard e={at("rule")} />
+              <PatternCard blue={blue} gold={gold} e={at("rule")} />
             </g>
           ) : null}
           <g transform={`translate(${X(262)} 258)`}>
             {turn === "share" ? (
               <SceneButton label={t("movie.crown.tray", { left })} onPress={shareOne}>
                 <rect x="-124" y="-48" width="248" height="60" fill="transparent" />
-                <GemTray place={trayPlace} />
+                <GemTray slots={crown.all} columns={crownColumns} place={trayPlace} />
               </SceneButton>
             ) : (
-              <GemTray place={trayPlace} />
+              <GemTray slots={crown.all} columns={crownColumns} place={trayPlace} />
             )}
             {idle ? <HintHand x={60} y={-22} press={calm ? 0 : Math.abs(Math.sin(wall * 2.5))} /> : null}
           </g>
@@ -482,7 +545,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
 
       {party ? (
         <g opacity={since("second", 0.3, 0.6)}>
-          <LanternStrings X={X} kind={lanternKind} />
+          <LanternStrings X={X} count={lanterns.all} kind={lanternKind} />
         </g>
       ) : null}
       {party && (now === "second" || now === "lanterns" || now === "solved") ? (
@@ -490,13 +553,13 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           <rect x="-58" y="-36" width="116" height="72" rx="16" fill={INK} stroke={COLORS.red} strokeWidth="3" />
           <g transform="translate(-32 -18)"><Lantern kind="red" size={1.8} /></g>
           <text x="18" y="12" textAnchor="middle" fontSize="36" fontWeight="800" fill="#FFFFFF" role={turn === "lanterns" ? "status" : undefined}>
-            {after("solved") ? STRING.answer : turn === "lanterns" && mine.typed ? mine.typed : "?"}
+            {after("solved") ? redAnswer : turn === "lanterns" && mine.typed ? mine.typed : "?"}
           </text>
         </g>
       ) : null}
       {now === "bye" ? (
         <g transform={`translate(200 ${GROUND + 2}) scale(${0.62 * backOut(since("bye", 0.2, 0.5))})`}>
-          <FestivalCrown place={patternAt} lit={1} wall={wall} calm={calm} />
+          <FestivalCrown slots={crown.all} columns={crownColumns} place={patternAt} lit={1} wall={wall} calm={calm} />
         </g>
       ) : null}
       {now === "real" ? (
@@ -505,7 +568,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
         </g>
       ) : null}
 
-      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={CUES} poses={POSES} now={now} X={X} jump={jump}>
+      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump}>
         {now === "why" ? <PuzzledMarks e={at("why")} wall={calm ? 0 : wall} /> : null}
       </AliActor>
       {party ? (
@@ -519,7 +582,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           <UnitBars
             X={X}
             rows={crownRows}
-            whole={at("units") > 4.2 ? { count: String(SLOTS), name: t("movie.crown.gems") } : null}
+            whole={at("units") > 4.2 ? { count: String(crown.all), name: t("movie.crown.gems") } : null}
             line={crownLine}
             cell={crownCell}
           />
@@ -538,16 +601,16 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
           <UnitBars
             X={X}
             rows={lanternRows}
-            whole={{ count: String(STRING.all), name: t("movie.crown.lanterns") }}
+            whole={{ count: String(lanterns.all), name: t("movie.crown.lanterns") }}
             line={lanternLine}
-            cell={() => <UnitText>{solvedAt > 3 ? STRING.one : "?"}</UnitText>}
+            cell={() => <UnitText>{solvedAt > 3 ? lanterns.one : "?"}</UnitText>}
           />
         ) : (
           <g textAnchor="middle" fontWeight="800" fill="#FFFFFF">
             <text x={X(200)} y="336" fontSize="22" opacity={since("second", 0.5, 0.4)}>
-              {t("movie.crown.allLanterns", { count: STRING.all })}
+              {t("movie.crown.allLanterns", { count: lanterns.all })}
             </text>
-            {([["red", STRING.red, -74, 3], ["green", STRING.green, 74, 4.2]] as const).map(([kind, count, x, from]) => (
+            {([["red", red, -74, 3], ["green", green, 74, 4.2]] as const).map(([kind, count, x, from]) => (
               <g key={kind} transform={`translate(${X(200) + x} 382)`} opacity={since("second", from, 0.4)}>
                 <g transform="translate(-22 -24)"><Lantern kind={kind} size={2.4} /></g>
                 <text x="16" y="8" fontSize="36">{count}</text>
@@ -562,7 +625,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
       {turn && controls
         ? createPortal(
             turn === "predict" ? (
-              <NumberAnswers options={GUESSES} unit={t("movie.crown.gems")} label={(value) => t("movie.crown.guess", { value })} wrong={wrong} onAnswer={answer} />
+              <NumberAnswers options={numbers.guesses} unit={t("movie.crown.gems")} label={(value) => t("movie.crown.guess", { value })} wrong={wrong} onAnswer={answer} />
             ) : turn === "share" ? (
               <ShareControls empty={left === 0} onShare={shareOne} onTest={testCrown} />
             ) : (
@@ -585,4 +648,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, solve, sfx, react, s
   );
 }
 
-export const FESTIVAL_CROWN_MOVIE: LessonMovie = { cues: CUES, Scene, poster: { cue: "glow", at: 4.2 } };
+const [firstPlay, ...replays] = CROWN_NUMBERS.map((numbers, i): LessonMovie => {
+  const version = { numbers, cues: buildCues(numbers, i > 0) };
+  // The start picture shows the pattern, but no amounts, because the learner has to find those.
+  return { cues: version.cues, Scene: (props) => <Scene {...props} version={version} />, poster: { cue: "rule", at: 4 } };
+});
+
+export const FESTIVAL_CROWN_MOVIE: LessonMovie = { ...firstPlay!, replays };

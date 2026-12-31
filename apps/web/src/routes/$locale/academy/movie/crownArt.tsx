@@ -23,13 +23,20 @@ export function CrownGem({ kind, x = 0, y = 0, r = 6 }: { kind: GemKind; x?: num
   );
 }
 
-export const PATTERN: GemKind[] = ["blue", "blue", "blue", "gold", "gold", "gold", "gold", "gold"];
-const COLUMNS = 16;
-export const SLOTS = 48;
-const slot = (n: number) => ({ x: ((n % COLUMNS) - 7.5) * 13.6, y: Math.floor(n / COLUMNS) * 14 });
+/** Places in rows of `columns`, always 218 wide and 28 tall between the first and the last gem. */
+const grid = (slots: number, columns: number) => {
+  const gap = Math.min(14.4, 220 / columns);
+  const line = 28 / (slots / columns - 1);
+  return {
+    r: Math.min(5.3, gap * 0.39, line * 0.47),
+    at: (n: number) => ({ x: ((n % columns) - (columns - 1) / 2) * gap, y: Math.floor(n / columns) * line }),
+  };
+};
 
-/** Crown standing on (0, 0) with 48 places for gems. `place` tells what is in each one. `lit` runs from 0 to 1. */
-export function FestivalCrown({ place, size = 1, lit, wall, calm, missing }: {
+/** Crown standing on (0, 0) with places for gems. `place` tells what is in each one. `lit` runs from 0 to 1. */
+export function FestivalCrown({ slots, columns, place, size = 1, lit, wall, calm, missing }: {
+  slots: number;
+  columns: number;
   place: (n: number) => GemKind | null;
   /** Shrinks the gems, to take them out again. */
   size?: number;
@@ -39,6 +46,7 @@ export function FestivalCrown({ place, size = 1, lit, wall, calm, missing }: {
   /** Place where the pattern stops. */
   missing?: number;
 }) {
+  const { r, at } = grid(slots, columns);
   const spikes = [-92, -46, 0, 46, 92];
   const halo = `${useId().replace(/:/g, "")}halo`;
   return (
@@ -69,17 +77,17 @@ export function FestivalCrown({ place, size = 1, lit, wall, calm, missing }: {
       ))}
       <rect x="-120" y="-50" width="240" height="49" rx="10" fill="#1E1B4B" stroke="#E0E7FF" strokeWidth="3" />
       <g transform="translate(0 -39.5)">
-        {Array.from({ length: SLOTS }, (_, n) => {
-          const { x, y } = slot(n);
+        {Array.from({ length: slots }, (_, n) => {
+          const { x, y } = at(n);
           const kind = place(n);
           return kind ? (
-            <CrownGem key={n} kind={kind} x={x} y={y} r={5.3 * size} />
+            <CrownGem key={n} kind={kind} x={x} y={y} r={r * size} />
           ) : (
             <circle key={n} cx={x} cy={y} r="3.4" fill={INK} stroke="#6366F1" strokeWidth="1" />
           );
         })}
         {missing !== undefined ? (
-          <circle cx={slot(missing).x} cy={slot(missing).y} r={calm ? 9 : 8.5 + Math.sin(wall * 6) * 1.5} fill="none" stroke="#FB7185" strokeWidth="3" />
+          <circle cx={at(missing).x} cy={at(missing).y} r={calm ? 9 : 8.5 + Math.sin(wall * 6) * 1.5} fill="none" stroke="#FB7185" strokeWidth="3" />
         ) : null}
       </g>
     </g>
@@ -87,29 +95,32 @@ export function FestivalCrown({ place, size = 1, lit, wall, calm, missing }: {
 }
 
 /** Tray on the bench, bottom at (0, 0). The gems keep their places when others are taken. */
-export function GemTray({ place }: { place: (n: number) => GemKind | null }) {
+export function GemTray({ slots, columns, place }: { slots: number; columns: number; place: (n: number) => GemKind | null }) {
+  const { r, at } = grid(slots, columns);
   return (
     <g>
       <rect x="-122" y="0" width="244" height="12" rx="4" fill="#A78BFA" stroke="#DDD6FE" strokeWidth="2" />
       <path d="M-104 12 L-110 26 M104 12 L110 26" stroke="#7C3AED" strokeWidth="7" strokeLinecap="round" />
       <rect x="-117" y="-46" width="234" height="46" rx="10" fill={INK} fillOpacity="0.85" stroke="#A5B4FC" strokeWidth="2.5" />
       <g transform="translate(0 -37)">
-        {Array.from({ length: SLOTS }, (_, n) => {
+        {Array.from({ length: slots }, (_, n) => {
           const kind = place(n);
-          return kind ? <CrownGem key={n} kind={kind} {...slot(n)} r={5.2} /> : null;
+          return kind ? <CrownGem key={n} kind={kind} {...at(n)} r={r} /> : null;
         })}
       </g>
     </g>
   );
 }
 
-/** One repeat of the pattern: 3 blue gems, then 5 gold ones. `e` is the time since it starts to appear. */
-export function PatternCard({ e }: { e: number }) {
+/** One repeat of the pattern: the blue gems, then the gold ones. `e` is the time since it starts to appear. */
+export function PatternCard({ blue, gold, e }: { blue: number; gold: number; e: number }) {
+  const units = blue + gold;
+  const width = units * 22 + 12;
   return (
     <g transform={`scale(${backOut(ramp(e, 0.1, 0.4))})`}>
-      <rect x="-94" y="-19" width="188" height="38" rx="14" fill={INK} stroke="#E0E7FF" strokeWidth="2.5" />
-      {PATTERN.map((kind, i) => (
-        <CrownGem key={i} kind={kind} x={-77 + i * 22} r={8.5 * backOut(ramp(e, (i < 3 ? 1.4 : 2.4) + i * 0.12, 0.3))} />
+      <rect x={-width / 2} y="-19" width={width} height="38" rx="14" fill={INK} stroke="#E0E7FF" strokeWidth="2.5" />
+      {Array.from({ length: units }, (_, i) => (
+        <CrownGem key={i} kind={i < blue ? "blue" : "gold"} x={(i - (units - 1) / 2) * 22} r={8.5 * backOut(ramp(e, (i < blue ? 1.4 : 2.4) + i * 0.12, 0.3))} />
       ))}
     </g>
   );
@@ -134,20 +145,19 @@ export function Lantern({ kind, x = 0, y = 0, size = 1, glow = false }: { kind: 
   );
 }
 
-const PER_STRING = 28;
-
-/** Two strings with 56 lanterns across the sky. `kind` tells the color of each one. */
-export function LanternStrings({ X, kind }: { X: (x: number) => number; kind: (n: number) => LanternKind }) {
+/** Two strings with lanterns across the sky. `kind` tells the color of each one. */
+export function LanternStrings({ X, count, kind }: { X: (x: number) => number; count: number; kind: (n: number) => LanternKind }) {
+  const perString = count / 2;
   const point = (n: number) => {
-    const k = (n % PER_STRING) / (PER_STRING - 1);
-    return { x: X(12 + k * 376), y: 56 + Math.floor(n / PER_STRING) * 34 + 20 * 4 * k * (1 - k) };
+    const k = (n % perString) / (perString - 1);
+    return { x: X(12 + k * 376), y: 56 + Math.floor(n / perString) * 34 + 20 * 4 * k * (1 - k) };
   };
   return (
     <g>
-      {[0, PER_STRING].map((first) => (
-        <path key={first} d={`M${Array.from({ length: PER_STRING }, (_, i) => `${point(first + i).x.toFixed(1)} ${point(first + i).y.toFixed(1)}`).join(" L")}`} fill="none" stroke="#C7D2FE" strokeWidth="2" />
+      {[0, perString].map((first) => (
+        <path key={first} d={`M${Array.from({ length: perString }, (_, i) => `${point(first + i).x.toFixed(1)} ${point(first + i).y.toFixed(1)}`).join(" L")}`} fill="none" stroke="#C7D2FE" strokeWidth="2" />
       ))}
-      {Array.from({ length: PER_STRING * 2 }, (_, n) => (
+      {Array.from({ length: count }, (_, n) => (
         <Lantern key={n} glow kind={kind(n)} {...point(n)} size={X(201) - X(200) > 1.2 ? 1.25 : 1} />
       ))}
     </g>

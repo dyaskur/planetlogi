@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { resources, type Locale } from "@planetlogi/i18n";
+import type { Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it } from "vitest";
-import { startMovie } from "./movieTestKit";
+import { startMovie, text } from "./movieTestKit";
 import { buildTimeline } from "./timeline";
 import { TWIN_CRYSTALS_MOVIE, TWIN_NUMBERS } from "./TwinCrystalsMovie";
 
@@ -20,19 +20,7 @@ const firstShared = (a: number, b: number) => {
   while (n % a !== 0) n += b;
   return n;
 };
-/** Fills in the real text of the app. */
-const text = (locale: Locale, key: string, values: Record<string, unknown> = {}) => {
-  const found = key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], resources[locale].academy.movie);
-  return String(found).replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name]));
-};
 const stage = () => movie.container.querySelector("svg[role=group]")!.textContent!;
-const seekTo = async (seconds: number) => {
-  const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
-  await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(bar, String(seconds));
-    bar.dispatchEvent(new Event("input", { bubbles: true }));
-  });
-};
 const tryDoor = async (locale: Locale, value: number) => {
   for (const digit of String(value)) await movie.press(digit);
   await movie.press(text(locale, "twins.open"));
@@ -124,7 +112,7 @@ describe.each(PLAYS)("twin crystals ($locale, version $version)", ({ locale, ver
     const shows = (n: number) => new RegExp(`(^|\\D)${n}(\\D|$)`).test([...movie.container.querySelectorAll("svg[role=group] text")].map((node) => node.textContent).join(" "));
     expect(shows(first.match)).toBe(false);
     // The challenges ahead are closed again, also after an earlier play.
-    await seekTo(9999);
+    await movie.seek(9999);
     await movie.run(1);
     expect(movie.find(text(locale, "twins.seconds", { value: first.match }))).toBeDefined();
 
@@ -202,7 +190,7 @@ describe("watching again", () => {
     await movie.run(120);
     await movie.press("Pause");
     await movie.press("Play");
-    await seekTo(3);
+    await movie.seek(3);
     await movie.run(120);
     expect(movie.find("12 seconds")).toBeDefined();
     await movie.press("Close the movie");
