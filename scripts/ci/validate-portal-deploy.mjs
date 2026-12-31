@@ -76,11 +76,6 @@ export function validatePortalDeployConfig({
       previewApiUpstreamOrigin,
       `${portal.toUpperCase()}_PREVIEW_API_UPSTREAM_ORIGIN`
     );
-    if (normalizedPreviewUpstream.toLowerCase() === normalizedProdUpstream.toLowerCase()) {
-      throw new Error(
-        `${portal.toUpperCase()}_PREVIEW_API_UPSTREAM_ORIGIN must differ from ${portal.toUpperCase()}_API_UPSTREAM_ORIGIN`
-      );
-    }
     return {
       portal,
       mode,
