@@ -1,0 +1,53 @@
+apps/api/internal/mathengine/pick.go
+  s_839ca929aabe7a::t_3bf0588e444dfa 41-42,73,81-86,173,306,391-393,417,419-420,424-426
+apps/api/internal/mathengine/pick_mix.go
+  s_839ca929aabe7a::t_ad4260584e6183 9-10,110-134,179-202
+apps/api/internal/mathengine/pick_test.go
+  s_839ca929aabe7a::t_5d5a6cc3edda4d 161-176
+apps/api/internal/mathengine/templates_g3.go
+  s_839ca929aabe7a::t_f3a5fad79ca7f6 692-693,701-702,719-720
+apps/api/internal/mathengine/templates_g3_bar_charts.go
+  s_839ca929aabe7a::t_6cef38757fef65 56-57,129,135-138,149,155,174,181,236,246-249,274
+apps/api/internal/mathengine/templates_g3_bar_charts_test.go
+  s_839ca929aabe7a::t_108826c584bb54 54-56,62-67,71-77
+apps/api/internal/modules/dailyorbit/bands.go
+  s_839ca929aabe7a::t_0f84a621511a7c 5-6,14-16,90-99,101,104-107,109-110,113,117-164
+apps/api/internal/modules/dailyorbit/bands_test.go
+  s_839ca929aabe7a::t_ee74fab58398ee 36,65-71,94-97,99,103,109-110,112-113
+apps/api/internal/modules/dailyorbit/service.go
+  s_839ca929aabe7a::t_1bb2c8dfff3b3e 118,344,809,1112,1176
+apps/api/internal/modules/dailyorbit/variety_test.go
+  s_839ca929aabe7a::t_f7ccd35e2387a6 274-276,343,369-373,608
+apps/web/src/routes/$locale/academy/SpaceAcademyPage.tsx
+  s_839ca929aabe7a::t_56fa9786bfcd33 426-430
+apps/web/src/routes/$locale/academy/academyResumeProgress.test.tsx
+  s_839ca929aabe7a::t_8d0661bf93a0fb 385-403
+apps/web/src/routes/$locale/daily-orbit/DailyOrbitPage.test.tsx
+  s_839ca929aabe7a::t_38b5e93cf0d1cd 398
+docs/02-features-student-portal.md
+  s_839ca929aabe7a::t_716e6a3aee5bee 97
+packages/api-client/openapi.json
+  s_839ca929aabe7a::t_2b6e02fd34a8d7 8102
+packages/api-client/src/schema.d.ts
+  s_839ca929aabe7a::t_da8a8503f3e4bd 5339
+packages/i18n/locales/en/daily-orbit.json
+  s_839ca929aabe7a::t_23ef09ffeccd8e 15
+packages/i18n/locales/id/daily-orbit.json
+  s_839ca929aabe7a::t_43d407ae90e2f9 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa0af95bb06872d5f49f63ba0c2a356f033eb645",
+  "prompts": {},
+  "sessions": {
+    "s_839ca929aabe7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18c26193-dfad-4fc2-8461-6d89b115b78b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
