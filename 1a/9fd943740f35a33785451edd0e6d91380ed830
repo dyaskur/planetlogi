@@ -1,0 +1,23 @@
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_5c17c5e1dc66ca::t_910b1f2fc747d7 141,501,509
+apps/web/src/routes/$locale/academy/movie/lessonMovies.test.tsx
+  s_5c17c5e1dc66ca::t_18441e6d618280 657,664,874,881-885
+apps/web/src/routes/$locale/academy/movie/twinCrystalsArt.tsx
+  s_5c17c5e1dc66ca::t_4e94fd804fa7ab 153,166,172-174
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a9fd943740f35a33785451edd0e6d91380ed830",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
