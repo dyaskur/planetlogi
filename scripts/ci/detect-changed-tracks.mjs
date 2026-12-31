@@ -219,6 +219,13 @@ export function classifyChangedPaths(files) {
       continue;
     }
 
+    // Go tests compare these with the API's own values.
+    if (file === "apps/web/src/config/privacyNotice.ts" || file === "apps/web/src/config/demoLogin.ts") {
+      tracks.go = true;
+      enableAllPortals(tracks);
+      continue;
+    }
+
     // Shared across all 4 web portals (not admin)
     if (
       file.startsWith("apps/web/") ||

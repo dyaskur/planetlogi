@@ -9,7 +9,6 @@ import { createInstance } from "i18next";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LiveFeedItem } from "@planetlogi/api-client";
-import seed from "../../../../../../api/cmd/seed/main.go?raw";
 import { apiClient } from "../../../../store/authStore";
 import { ForgotPasswordPage } from "../forgot-password/ForgotPasswordPage";
 import { LoginPage } from "./LoginPage";
@@ -91,15 +90,6 @@ describe("sign-in page of each site", () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
     expect(container.textContent).not.toContain(resources.en.auth.liveFeedTitle);
     expect(container.textContent).not.toContain("Raka S.");
-  });
-
-  it("shows developers a demo login that the seed really creates", async () => {
-    vi.spyOn(apiClient, "getLiveFeed").mockResolvedValue({ items: [] });
-    await render(<LoginPage locale="en" portalMode="student" />, "en");
-    const [, id, password] = /(\S+) \/ (\S+)$/m.exec(container.querySelector(".font-mono")?.textContent ?? "") ?? [];
-    expect(id && password).toBeTruthy();
-    expect(seed).toContain(`'${id}'`);
-    expect(seed).toContain(`[]byte("${password}")`);
   });
 
   it.each(["parent", "teacher"] as const)("names the new-password page after its use for a %s", async (portalMode) => {

@@ -8,6 +8,7 @@ import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, CurrencyPill, galaxyButtonClass } from "@planetlogi/ui";
 import { ApiError } from "@planetlogi/api-client";
 import { loginTextKeys, type LoginPortalMode } from "../../../../components/auth/loginText";
+import { DEMO_LOGIN } from "../../../../config/demoLogin";
 import { navigateToAdminPortal } from "../../../../config/adminUrl";
 import { MOVED_PORTALS, movedLoginUrl } from "../../../../config/portalMove";
 import { buildPortalUrl } from "../../../../config/portalUrls";
@@ -31,9 +32,6 @@ const RETURN_ROUTES = {
 const MIN_FEED_PILOTS = 3;
 
 const FEED_SOURCES = new Set(["DAILY_ORBIT", "STAR_DUELS", "SUNDAY_METEOR", "SUPER_NOVA", "PRACTICE"]);
-
-// Matches apps/api/cmd/seed. Production builds leave it out, so no password is ever printed there.
-const DEMO_LOGIN = import.meta.env.DEV ? "pilot1 / planet123" : null;
 
 function MovedLoginLinks({ locale }: { locale: Locale }) {
   const { t } = useTranslation("portals");
