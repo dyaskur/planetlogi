@@ -256,15 +256,15 @@ func (s *Service) firstBadgeDay(ctx context.Context, studentID, tz string) (time
 	}
 	var created time.Time
 	var firstMoment, firstDate *time.Time
+	var superNovaTimes []string
 	err := s.pool.QueryRow(ctx, `
 		SELECT sp.created_at,
-		       LEAST(
-		           (SELECT MIN(created_at) FROM currency_transactions WHERE student_id = sp.id),
-		           (SELECT MIN((h->>'recordedAt')::timestamptz)
-		            FROM phase2_state ps,
-		                 jsonb_array_elements(CASE WHEN jsonb_typeof(ps.payload->'history') = 'array' THEN ps.payload->'history' ELSE '[]'::jsonb END) h
-		            WHERE ps.student_id = sp.id AND ps.module = 'supernova_progress_v1')
-		       ),
+		       (SELECT MIN(created_at) FROM currency_transactions WHERE student_id = sp.id),
+		       ARRAY(SELECT h->>'recordedAt'
+		             FROM phase2_state ps,
+		                  jsonb_array_elements(CASE WHEN jsonb_typeof(ps.payload->'history') = 'array' THEN ps.payload->'history' ELSE '[]'::jsonb END) h
+		             WHERE ps.student_id = sp.id AND ps.module = 'supernova_progress_v1'
+		               AND h->>'recordedAt' IS NOT NULL),
 		       LEAST(
 		           (SELECT MIN(local_date) FROM daily_orbit_sessions WHERE student_id = sp.id),
 		           (SELECT MIN(local_date) FROM student_weekly_progress WHERE student_id = sp.id),
@@ -272,12 +272,18 @@ func (s *Service) firstBadgeDay(ctx context.Context, studentID, tz string) (time
 		       )
 		FROM student_profiles sp
 		WHERE sp.id = $1::uuid
-	`, studentID).Scan(&created, &firstMoment, &firstDate)
+	`, studentID).Scan(&created, &firstMoment, &superNovaTimes, &firstDate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return time.Time{}, nil
 	}
 	if err != nil {
 		return time.Time{}, err
+	}
+	// Parsed here and not in SQL, so one bad entry can't take the whole calendar down.
+	for _, raw := range superNovaTimes {
+		if at, err := time.Parse(time.RFC3339, raw); err == nil && !at.IsZero() && (firstMoment == nil || at.Before(*firstMoment)) {
+			firstMoment = &at
+		}
 	}
 	first := ""
 	if firstMoment != nil {

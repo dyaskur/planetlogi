@@ -217,6 +217,28 @@ describe("profile check", () => {
     expect(document.activeElement?.getAttribute("role")).toBe("tab");
   });
 
+  const CHECKED = { studentId: "student", schoolName: "", schoolManaged: false, grade: 3, preferredLocale: "en", activeCurricula: ["SINGAPORE_MOE"], profileCheckedAt: "2026-12-31T00:00:00Z" } as Awaited<ReturnType<typeof apiClient.confirmProfileCheck>>;
+
+  it("shows a new student one tour, not two", async () => {
+    const page = await open({ id: "student-one-tour" });
+    vi.spyOn(apiClient, "confirmProfileCheck").mockResolvedValue(CHECKED);
+    await page.press(text.confirmAndTour);
+    await vi.waitFor(() => expect(page.container.querySelector('[role="dialog"]')?.textContent).toContain(text.tourNext));
+    await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", cancelable: true })));
+    expect(page.container.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it("keeps the language of a student who signed in before the answer came", async () => {
+    let answer!: (value: typeof CHECKED) => void;
+    vi.spyOn(apiClient, "confirmProfileCheck").mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const page = await open({ id: "student-a", preferredLocale: "en" });
+    await page.press(text.confirmAndTour);
+    await act(async () => useAuthStore.setState((s) => ({ user: { ...s.user!, id: "student-b", preferredLocale: "id", profileCheckedAt: "2026-12-30T00:00:00Z" } })));
+    await act(async () => answer(CHECKED));
+    expect(page.container.textContent).toContain(resources.id.dashboard.pillars.academy);
+    expect(page.container.textContent).not.toContain(resources.en.dashboard.cards.dailyOrbitDesc);
+  });
+
   it("doesn't open the window for another account on the same device", async () => {
     const page = await open({ id: "student-first", totalSp: 5 });
     await page.press(text.cardAction);

@@ -109,7 +109,9 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
   }, [account, user?.id]);
 
   const handleConfirmQuickCheck = useCallback(
-    (res: ProfileCheckResponse) => {
+    (res: ProfileCheckResponse, sawTour: boolean) => {
+      // One tour is enough: don't open the longer one right after it.
+      if (sawTour) handleCloseTour();
       sessionQuickCheckLater.set(account, Date.now() + QUICK_CHECK_LATER_MS);
       setQuickCheckAnswered((n) => n + 1);
       markQuickCheckDismissed(account);
@@ -123,7 +125,7 @@ export function DashboardPreviewPage({ locale }: { locale: Locale }) {
         ...(res.onboardingCompletedAt ? { onboardingCompletedAt: res.onboardingCompletedAt } : {}),
       });
     },
-    [account, user?.id]
+    [account, handleCloseTour, user?.id]
   );
   const tabRefs = useRef<Record<PillarKey, HTMLButtonElement | null>>({
     challenges: null,

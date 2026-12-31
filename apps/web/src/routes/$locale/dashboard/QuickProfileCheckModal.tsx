@@ -4,7 +4,7 @@ import { Check, Sparkles } from "lucide-react";
 import type { Principal, ProfileCheckResponse } from "@planetlogi/api-client";
 import type { Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
-import { apiClient } from "../../../store/authStore";
+import { apiClient, useAuthStore } from "../../../store/authStore";
 import { useDialogFocus } from "./useDialogFocus";
 
 export const CURRICULUM_OPTIONS = [
@@ -77,7 +77,8 @@ export interface QuickProfileCheckModalProps {
   /** A student with progress is asked to check the profile, not welcomed as new. */
   returning?: boolean;
   onDismiss: () => void;
-  onConfirmed: (res: ProfileCheckResponse) => void;
+  /** `sawTour` is true when the short tour in this window was opened. */
+  onConfirmed: (res: ProfileCheckResponse, sawTour: boolean) => void;
   /** Gets the focus when the button that opened the window is gone. */
   focusAfterClose?: () => HTMLElement | null;
 }
@@ -125,7 +126,7 @@ export function QuickProfileCheckModal({
   // In the tour the profile is already saved, so leaving it must not count as "later".
   const handleEscape = () => {
     if (saving) return;
-    if (confirmedResponse) onConfirmed(confirmedResponse);
+    if (confirmedResponse) onConfirmed(confirmedResponse, true);
     else handleClose();
   };
   useDialogFocus({ open, dialogRef, onEscape: handleEscape, content: mode, focusAfterClose });
@@ -160,14 +161,15 @@ export function QuickProfileCheckModal({
       };
       const res = await apiClient.confirmProfileCheck(payload);
       setConfirmedResponse(res);
-      if (preferredLocale !== i18n.language) {
+      // Someone else may have signed in on this device in the meantime.
+      if (preferredLocale !== i18n.language && useAuthStore.getState().user?.id === user.id) {
         void i18n.changeLanguage(preferredLocale);
       }
       if (launchTour) {
         setMode("tour");
         setTourStep(0);
       } else {
-        onConfirmed(res);
+        onConfirmed(res, false);
       }
     } catch {
       setErrorMsg(t("quickCheck.saveError"));
@@ -179,7 +181,7 @@ export function QuickProfileCheckModal({
   async function finishTour(markComplete: boolean) {
     if (!markComplete || !confirmedResponse) {
       if (confirmedResponse) {
-        onConfirmed(confirmedResponse);
+        onConfirmed(confirmedResponse, true);
       } else {
         handleClose();
       }
@@ -192,9 +194,9 @@ export function QuickProfileCheckModal({
         activeCurricula: selectedCurricula,
         completeOnboarding: true,
       });
-      onConfirmed(res);
+      onConfirmed(res, true);
     } catch {
-      onConfirmed(confirmedResponse);
+      onConfirmed(confirmedResponse, true);
     } finally {
       setSaving(false);
     }

@@ -916,7 +916,7 @@ func TestDaysBeforeTheStudentStartedAreNotForSalePG(t *testing.T) {
 		"practice without points": `INSERT INTO student_weekly_progress (student_id, local_date) VALUES ($1::uuid, '2026-12-23')`,
 		"brain galaxy game":       `INSERT INTO brain_galaxy_game_sessions (student_id, local_date) VALUES ($1::uuid, '2026-12-23')`,
 		"super nova with zero": `INSERT INTO phase2_state (student_id, module, payload)
-			VALUES ($1::uuid, 'supernova_progress_v1', '{"history":[{"score":0,"recordedAt":"2026-12-22T18:00:00Z"}]}')`,
+			VALUES ($1::uuid, 'supernova_progress_v1', '{"history":[{"recordedAt":""},{"recordedAt":"2026-02-31"},{"recordedAt":"0001-01-01T00:00:00Z"},{},{"score":0,"recordedAt":"2026-12-22T18:00:00Z"}]}')`,
 	} {
 		id := env.createStudent(t, 40)
 		students[name] = id
