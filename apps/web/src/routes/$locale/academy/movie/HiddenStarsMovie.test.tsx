@@ -160,11 +160,21 @@ describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
     expect(movie.subtitle()).toBe(say(locale, "subtractHint", { whole: 8, shown: 3 }));
     expect(movie.find("6")!.getAttribute("aria-disabled")).toBe("true");
 
-    // Seek back to guessFirst resets tries
-    await seekTo(cueStart(locale, "guessFirst"));
+    // Seek back to guessSecond resets the tried "6" button cleanly
+    await seekTo(cueStart(locale, "guessSecond"));
     await movie.run(0.5);
     expect(isTurn(locale)).toBe(true);
-    expect(movie.find("5")!.getAttribute("aria-disabled")).toBe("false");
+    expect(movie.find("6")!.getAttribute("aria-disabled")).toBe("false");
+
+    // Solve through to `real` and verify box matches the 8 - 3 = 5 crayon example
+    await movie.press("5");
+    await movie.run(60);
+    await movie.press("5");
+    await movie.run(0.5);
+    await seekTo(cueStart(locale, "real") + 0.5);
+    await movie.run(0.2);
+    expect(revealedHiddenCount()).toBe(5);
+    expect(stage().querySelectorAll("[data-testid^=shown-star-]").length).toBe(3);
   });
 
   it("supports reduced motion cleanly with instant lid reveal", async () => {

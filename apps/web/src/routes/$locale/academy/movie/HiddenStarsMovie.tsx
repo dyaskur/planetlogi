@@ -331,11 +331,12 @@ function Scene({
   };
 
   // Determine which box is currently displayed
+  const onReal = now === "real";
   const onThird = after("guessThird") && !after("recap");
   const onSecond = after("secondIntro") && !after("guessThird");
-  const boxWhole = onThird ? thirdWhole : onSecond ? secondWhole : whole;
-  const boxShown = onThird ? thirdShown : onSecond ? secondShown : shown;
-  const boxHidden = onThird ? thirdHidden : onSecond ? secondHidden : hidden;
+  const boxWhole = onReal ? 8 : onThird ? thirdWhole : onSecond ? secondWhole : whole;
+  const boxShown = onReal ? 3 : onThird ? thirdShown : onSecond ? secondShown : shown;
+  const boxHidden = onReal ? 5 : onThird ? thirdHidden : onSecond ? secondHidden : hidden;
 
   // Lid open progress (0 = closed, 1 = open; instant in calm mode)
   const revealCue = onThird ? "revealThird" : onSecond ? "revealSecond" : "revealFirst";
@@ -391,14 +392,14 @@ function Scene({
       )}
 
       {now === "recap" && (
-        <SkyBoard x={boardX} y={boardY} w={228} h={108} alpha={show(since("recap", 0, 0.4))}>
-          <BigText x={boardX + 114} y={boardY + 32} size={14} color="#FDE68A">
+        <SkyBoard x={boardX - 8} y={boardY} w={244} h={108} alpha={show(since("recap", 0, 0.4))}>
+          <BigText x={boardX + 114} y={boardY + 30} size={13.5} color="#FDE68A">
             {t("movie.hiddenStars.recapTitle")}
           </BigText>
-          <text x={boardX + 114} y={boardY + 62} textAnchor="middle" fontSize="14.5" fontWeight="800" fill="#86EFAC">
+          <text x={boardX + 114} y={boardY + 60} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#86EFAC">
             {t("movie.hiddenStars.recapFormula")}
           </text>
-          <text x={boardX + 114} y={boardY + 88} textAnchor="middle" fontSize="13" fontWeight="700" fill="#C4B5FD">
+          <text x={boardX + 114} y={boardY + 86} textAnchor="middle" fontSize="13" fontWeight="700" fill="#C4B5FD">
             {`${whole} − ${shown} = ${hidden}`}
           </text>
         </SkyBoard>

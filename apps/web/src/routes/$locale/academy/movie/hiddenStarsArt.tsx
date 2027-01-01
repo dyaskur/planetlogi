@@ -88,8 +88,8 @@ export function PartWholeBox({
 
       {/* Top "Whole" header pill */}
       <g transform={`translate(${x}, ${top - 16})`}>
-        <rect x="-56" y="-13" width="112" height="24" rx="10" fill="#312E81" stroke="#FDE68A" strokeWidth="2" />
-        <text x="0" y="4" textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#FDE68A">
+        <rect x="-64" y="-13" width="128" height="24" rx="10" fill="#312E81" stroke="#FDE68A" strokeWidth="2" />
+        <text x="0" y="4" textAnchor="middle" fontSize="12" fontWeight="800" fill="#FDE68A">
           {`${wholeLabel}: ${whole}`}
         </text>
       </g>
