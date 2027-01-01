@@ -329,6 +329,16 @@ test.describe("isolated web portal entry points", () => {
     await expect(page.locator('nav a[href="/en/profile-settings/subscription"]')).toHaveCount(1);
     await assertNoHorizontalOverflow(page);
 
+    // The whole portal name stays readable next to the header buttons, on phones, tablets and wide screens.
+    const viewport = page.viewportSize();
+    for (const width of [375, 768, 1024, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const cut = await page.getByText("PlanetLogi Parent").evaluate((el) => el.scrollWidth - el.clientWidth);
+      expect(cut, `portal name is cut off at ${width}px`).toBeLessThanOrEqual(0);
+      await assertNoHorizontalOverflow(page);
+    }
+    if (viewport) await page.setViewportSize(viewport);
+
     await page.goto(`${PARENT_URL}/id/profile-settings/subscription`);
     await expect(page.locator("h1")).toBeVisible();
     await assertNoHorizontalOverflow(page);
