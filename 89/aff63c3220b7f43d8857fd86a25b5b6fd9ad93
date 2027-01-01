@@ -1,0 +1,35 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_5c17c5e1dc66ca::t_d2bdb5d0a5eaaf 9,15
+apps/web/src/routes/$locale/academy/movie/StarCountMovie.test.tsx
+  s_5c17c5e1dc66ca::t_539c0e874c50e4 1-233
+apps/web/src/routes/$locale/academy/movie/StarCountMovie.tsx
+  s_5c17c5e1dc66ca::t_676fb4f9858b8c 1-545
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_5c17c5e1dc66ca::t_0f89eec49b9629 1
+apps/web/src/routes/$locale/academy/movie/starCountArt.tsx
+  s_5c17c5e1dc66ca::t_f52c8fcb43d5ed 1-127
+docs/02-features-student-portal.md
+  s_5c17c5e1dc66ca::t_439d30dbee7dc9 197
+packages/i18n/locales/en/academy.json
+  s_5c17c5e1dc66ca::t_fb3fd12c00aabf 316-335
+packages/i18n/locales/id/academy.json
+  s_5c17c5e1dc66ca::t_2c0ae2dde86862 316-335
+scripts/ci/movie-shots.mjs
+  s_5c17c5e1dc66ca::t_be815a303f39b1 15,318-325
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "89aff63c3220b7f43d8857fd86a25b5b6fd9ad93",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
