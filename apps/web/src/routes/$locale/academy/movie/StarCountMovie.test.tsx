@@ -66,6 +66,13 @@ describe("star count numbers", () => {
     touches.forEach((star, i) => expect(star).not.toBe(touches[i - 1]));
   });
 
+  it("start small and go up to 10", () => {
+    expect(STAR_NUMBERS[0]!.stars).toBeLessThanOrEqual(4);
+    const all = STAR_NUMBERS.flatMap(({ stars, orbs }) => [stars, orbs]);
+    expect(all).toEqual([...all].sort((a, b) => a - b));
+    expect(all.at(-1)).toBe(10);
+  });
+
   it("change every time, and so does the place of the right button", () => {
     expect(new Set(STAR_NUMBERS.map(({ stars }) => stars)).size).toBe(STAR_NUMBERS.length);
     expect(new Set(STAR_NUMBERS.map(({ orbs }) => orbs)).size).toBe(STAR_NUMBERS.length);
@@ -90,16 +97,16 @@ describe("star count numbers", () => {
 /** Written out by hand, so a mistake in the code that fills in the numbers shows up here. */
 const SPOKEN = [
   {
-    en: { aliCount: "One, two, three, four, five, six, seven, eight!", found: "so eight is too many", total: "Seven!", same: "Still seven!", check: "six, seven, eight, nine! You got it!" },
-    id: { aliCount: "Satu, dua, tiga, empat, lima, enam, tujuh, delapan!", found: "jadi delapan terlalu banyak", total: "Tujuh!", same: "Tetap tujuh!", check: "enam, tujuh, delapan, sembilan! Kamu benar!" },
+    en: { aliCount: "One, two, three, four, five!", found: "so five is too many", total: "Four!", same: "Still four!", check: "check! One, two, three, four, five, six! You" },
+    id: { aliCount: "Satu, dua, tiga, empat, lima!", found: "jadi lima terlalu banyak", total: "Empat!", same: "Tetap empat!", check: "periksa! Satu, dua, tiga, empat, lima, enam! Kamu" },
   },
   {
-    en: { aliCount: "six, seven, eight, nine!", found: "so nine is too many", total: "Eight!", same: "Still eight!", check: "check! One, two, three, four, five, six! You" },
-    id: { aliCount: "enam, tujuh, delapan, sembilan!", found: "jadi sembilan terlalu banyak", total: "Delapan!", same: "Tetap delapan!", check: "periksa! Satu, dua, tiga, empat, lima, enam! Kamu" },
+    en: { aliCount: "One, two, three, four, five, six, seven!", found: "so seven is too many", total: "Six!", same: "Still six!", check: "five, six, seven, eight! You got it!" },
+    id: { aliCount: "Satu, dua, tiga, empat, lima, enam, tujuh!", found: "jadi tujuh terlalu banyak", total: "Enam!", same: "Tetap enam!", check: "lima, enam, tujuh, delapan! Kamu benar!" },
   },
   {
-    en: { aliCount: "One, two, three, four, five, six!", found: "so six is too many", total: "Five!", same: "Still five!", check: "eight, nine, ten! You got it!" },
-    id: { aliCount: "Satu, dua, tiga, empat, lima, enam!", found: "jadi enam terlalu banyak", total: "Lima!", same: "Tetap lima!", check: "delapan, sembilan, sepuluh! Kamu benar!" },
+    en: { aliCount: "six, seven, eight, nine!", found: "so nine is too many", total: "Eight!", same: "Still eight!", check: "eight, nine, ten! You got it!" },
+    id: { aliCount: "enam, tujuh, delapan, sembilan!", found: "jadi sembilan terlalu banyak", total: "Delapan!", same: "Tetap delapan!", check: "delapan, sembilan, sepuluh! Kamu benar!" },
   },
 ];
 
@@ -137,9 +144,9 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
   it("shows two dots only on the star Ali counted twice, and hints at the others", async () => {
     movie = await startMovie("g1-n10-l1", locale);
     await toFind();
-    expect(named(say(locale, "starOneDot"))).toHaveLength(6);
+    expect(named(say(locale, "starOneDot"))).toHaveLength(3);
     expect(named(say(locale, "starTwoDots"))).toHaveLength(1);
-    expect(stage().querySelectorAll("[data-testid=dot]")).toHaveLength(8);
+    expect(stage().querySelectorAll("[data-testid=dot]")).toHaveLength(5);
     await movie.press(say(locale, "starOneDot"));
     expect(movie.subtitle()).toBe(say(locale, "oneDot"));
     expect(isTurn(locale)).toBe(true);
@@ -153,16 +160,16 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     await toCount(locale);
     await movie.press(say(locale, "done"));
     expect(movie.subtitle()).toBe(say(locale, "start"));
-    await countStars(locale, 3);
+    await countStars(locale, 2);
     await movie.press(say(locale, "starNumber", 2));
     expect(movie.subtitle()).toBe(say(locale, "again"));
-    expect(named(say(locale, "starNumber", 4))).toHaveLength(0);
-    await countStars(locale, 3);
+    expect(named(say(locale, "starNumber", 3))).toHaveLength(0);
+    await countStars(locale, 1);
     await movie.press(say(locale, "done"));
     expect(movie.subtitle()).toBe(say(locale, "skipped"));
     expect(isTurn(locale)).toBe(true);
     await movie.keys(say(locale, "star"), "Enter");
-    expect(named(say(locale, "starNumber", 7))).toHaveLength(1);
+    expect(named(say(locale, "starNumber", 4))).toHaveLength(1);
     await movie.press(say(locale, "done"));
     await movie.run(0.3);
     expect(isTurn(locale)).toBe(false);
@@ -170,24 +177,24 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
 
   it("asks again when the stars only look like more or less, and lets the learner recount", async () => {
     movie = await startMovie("g1-n10-l1", locale);
-    await toStill(locale, 7);
-    expect(named(say(locale, "star"))).toHaveLength(7);
+    await toStill(locale, 4);
+    expect(named(say(locale, "star"))).toHaveLength(4);
     expect(stage().textContent).not.toMatch(/\d/);
-    await movie.press("8");
+    await movie.press("5");
     expect(movie.subtitle()).toBe(say(locale, "looksMore"));
-    await countStars(locale, 7);
-    expect(named(say(locale, "starNumber", 7))).toHaveLength(1);
-    await movie.press("6");
+    await countStars(locale, 4);
+    expect(named(say(locale, "starNumber", 4))).toHaveLength(1);
+    await movie.press("3");
     expect(movie.subtitle()).toBe(say(locale, "looksLess"));
     expect(isTurn(locale)).toBe(true);
-    await movie.press("7");
+    await movie.press("4");
     await movie.run(0.3);
     expect(isTurn(locale)).toBe(false);
   });
 
   it("helps with the orbs only as much as needed", async () => {
     movie = await startMovie("g1-n10-l1", locale);
-    await toAlone(locale, 7);
+    await toAlone(locale, 4);
     expect(stage().textContent).not.toMatch(/\d/);
     await movie.press(say(locale, "orb"));
     expect(named(say(locale, "orbTick"))).toHaveLength(1);
@@ -196,14 +203,14 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     await movie.press("10");
     expect(movie.subtitle()).toBe(say(locale, "tooMany"));
     // A wrong answer clears the ticks, so the learner can count again.
-    expect(named(say(locale, "orb"))).toHaveLength(9);
-    await movie.press("8");
+    expect(named(say(locale, "orb"))).toHaveLength(6);
+    await movie.press("5");
     expect(movie.subtitle()).toBe(say(locale, "together"));
-    for (let i = 0; i < 9; i++) await movie.press(say(locale, "orb"));
-    expect(named(say(locale, "orbNumber", 9))).toHaveLength(1);
-    await movie.press(say(locale, "orbNumber", 9));
+    for (let i = 0; i < 6; i++) await movie.press(say(locale, "orb"));
+    expect(named(say(locale, "orbNumber", 6))).toHaveLength(1);
+    await movie.press(say(locale, "orbNumber", 6));
     expect(movie.subtitle()).toBe(say(locale, "allChoose"));
-    await movie.press("9");
+    await movie.press("6");
     await movie.run(0.3);
     expect(isTurn(locale)).toBe(false);
   });
@@ -211,7 +218,7 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
   it("fits the hint for a second touch to what is touched", async () => {
     movie = await startMovie("g1-n10-l1", locale);
     await toCount(locale);
-    await countStars(locale, 7);
+    await countStars(locale, 4);
     await movie.press(say(locale, "starNumber", 1));
     expect(movie.subtitle()).toBe(say(locale, "allPress"));
     await movie.press(say(locale, "done"));
@@ -219,10 +226,10 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     await countStars(locale, 2);
     await movie.press(say(locale, "starNumber", 1));
     expect(movie.subtitle()).toBe(say(locale, "again"));
-    await countStars(locale, 5);
+    await countStars(locale, 2);
     await movie.press(say(locale, "starNumber", 1));
     expect(movie.subtitle()).toBe(say(locale, "allChoose"));
-    await movie.press("7");
+    await movie.press("4");
     await movie.run(60);
     await movie.press("1");
     await movie.press("2");
@@ -233,7 +240,7 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
 
   it("shows no numbers from a finished count after going back", async () => {
     movie = await startMovie("g1-n10-l1", locale);
-    await toStill(locale, 7);
+    await toStill(locale, 4);
     const numbers = () => [...stage().querySelectorAll("[data-testid=number]")].length;
     for (const id of ["aliCount", "doubt", "how"]) {
       await seekTo(cueStart(locale, id) + 0.1);
@@ -241,17 +248,17 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     }
     await seekTo(cueStart(locale, "count"));
     expect(numbers()).toBe(0);
-    await countStars(locale, 7);
-    expect(numbers()).toBe(7);
+    await countStars(locale, 4);
+    expect(numbers()).toBe(4);
     await movie.press(say(locale, "done"));
     await movie.run(60);
-    await movie.press("7");
+    await movie.press("4");
     await movie.run(60);
     await movie.press("1");
     await movie.press("2");
-    for (let i = 0; i < 9; i++) await movie.press(say(locale, "orb"));
-    expect(numbers()).toBe(9);
-    await movie.press("9");
+    for (let i = 0; i < 6; i++) await movie.press(say(locale, "orb"));
+    expect(numbers()).toBe(6);
+    await movie.press("6");
     await movie.run(1);
     await seekTo(cueStart(locale, "orbs") + 3);
     expect(numbers()).toBe(0);
@@ -262,11 +269,11 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
   it("puts stars and orbs on board without flying when motion is reduced", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     movie = await startMovie("g1-n10-l1", locale);
-    await toAlone(locale, 7);
-    await movie.press("9");
+    await toAlone(locale, 4);
+    await movie.press("6");
     await movie.run(1);
     const places = (kind: string) => [...stage().querySelectorAll(`[data-testid=${kind}]`)].map((e) => e.getAttribute("transform"));
-    for (const [id, kind, from] of [["load", "star", SPREAD.slice(0, 7)], ["name", "orb", ORB_PLACES.slice(0, 9)]] as const) {
+    for (const [id, kind, from] of [["load", "star", SPREAD.slice(0, 4)], ["name", "orb", ORB_PLACES.slice(0, 6)]] as const) {
       const still = from.map(([x, y]) => `translate(${x} ${y}) scale(1)`);
       const left: number[] = [];
       for (let e = 0; e < 3.4; e += 0.2) {
@@ -301,12 +308,12 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     await watch();
     await movie.press(say(locale, "starTwoDots"));
     await watch();
-    await countStars(locale, 7);
+    await countStars(locale, 4);
     await movie.press(say(locale, "done"));
     await watch();
-    await movie.press("7");
+    await movie.press("4");
     await watch();
-    await movie.press("9");
+    await movie.press("6");
     await watch();
     expect(passing).toEqual([]);
   }, 30_000);
@@ -325,7 +332,7 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
 
   it("says too few when the first answer for the orbs is too small", async () => {
     movie = await startMovie("g1-n10-l1", locale);
-    await toAlone(locale, 7);
+    await toAlone(locale, 4);
     await movie.press("3");
     expect(movie.subtitle()).toBe(say(locale, "tooFew"));
   });
@@ -337,13 +344,13 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     expect(named(say(locale, "starTwoDots"))).toHaveLength(1);
     await movie.press(say(locale, "starTwoDots"));
     await movie.run(60);
-    await countStars(locale, 4);
+    await countStars(locale, 2);
     await movie.press(text(locale, "pause"));
     await movie.press(text(locale, "play"));
-    expect(named(say(locale, "starNumber", 4))).toHaveLength(1);
+    expect(named(say(locale, "starNumber", 2))).toHaveLength(1);
     await seekTo(cueStart(locale, "how"));
     expect(stage().querySelectorAll("[data-testid=dot]")).toHaveLength(0);
     await movie.run(60);
-    expect(named(say(locale, "star"))).toHaveLength(7);
+    expect(named(say(locale, "star"))).toHaveLength(4);
   });
 });

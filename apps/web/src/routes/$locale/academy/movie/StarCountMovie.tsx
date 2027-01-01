@@ -21,11 +21,11 @@ type Numbers = {
   orbs: number;
 };
 
-/** The first play always has the first numbers. "Watch again" goes on to the next ones. */
+/** The first play always has the first numbers. They start small, and "Watch again" goes on to bigger ones, up to 10. */
 export const STAR_NUMBERS: readonly Numbers[] = [
-  { stars: 7, twice: 1, choices: [8, 7, 6], orbs: 9 },
-  { stars: 8, twice: 3, choices: [8, 9, 7], orbs: 6 },
-  { stars: 5, twice: 2, choices: [4, 6, 5], orbs: 10 },
+  { stars: 4, twice: 1, choices: [5, 4, 3], orbs: 6 },
+  { stars: 6, twice: 3, choices: [6, 7, 5], orbs: 8 },
+  { stars: 8, twice: 2, choices: [7, 9, 8], orbs: 10 },
 ];
 
 const WORDS: Record<Locale, string[]> = {
