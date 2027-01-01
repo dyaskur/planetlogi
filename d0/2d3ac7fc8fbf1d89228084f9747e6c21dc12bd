@@ -1,0 +1,25 @@
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.test.tsx
+  s_81220a2d90afca::t_22d879c44ede68 165-166,185,227,229-230
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.tsx
+  s_81220a2d90afca::t_e7bc5548c6ff2d 453,580,601,622,631
+packages/i18n/locales/en/academy.json
+  s_81220a2d90afca::t_1b636d32a35fe8 494
+packages/i18n/locales/id/academy.json
+  s_81220a2d90afca::t_eeb26cc6347764 494
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d02d3ac7fc8fbf1d89228084f9747e6c21dc12bd",
+  "prompts": {},
+  "sessions": {
+    "s_81220a2d90afca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d31c-f584-7e43-bcc5-ac32f17d6120",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}

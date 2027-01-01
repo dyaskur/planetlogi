@@ -1,0 +1,26 @@
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.test.tsx
+  h_cd75ea2bdd5ed4 1-286
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.tsx
+  h_cd75ea2bdd5ed4 1-724
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  h_cd75ea2bdd5ed4 9,46
+apps/web/src/routes/$locale/academy/movie/gemCratesArt.tsx
+  h_cd75ea2bdd5ed4 1-384
+packages/i18n/locales/en/academy.json
+  h_cd75ea2bdd5ed4 470-496
+packages/i18n/locales/id/academy.json
+  h_cd75ea2bdd5ed4 470-496
+scripts/ci/movie-shots.mjs
+  h_cd75ea2bdd5ed4 32,404-411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a286aece417763900038f4240730242f2d0d5ddd",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
