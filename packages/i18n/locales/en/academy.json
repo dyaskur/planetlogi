@@ -773,6 +773,16 @@
       "reverse": "That was the most. Now look for the smallest count.",
       "less": "One trail has even fewer stars. Count each star once."
     },
+    "crewStickers": {
+      "copy": "Copy row 1",
+      "add": "Add one",
+      "only": "That's just the extra part. Include the starting row too.",
+      "base": "That's the team's count. Count on for the extras.",
+      "first": "Give Budi as many as the team before adding extras.",
+      "once": "You already copied the team. Now add just the extras.",
+      "budi": "2 · Budi",
+      "rina": "2 · Rina"
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",

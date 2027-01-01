@@ -773,6 +773,16 @@
       "reverse": "Itu yang terbanyak. Sekarang cari jumlah terkecil.",
       "less": "Ada jalur dengan bintang lebih sedikit lagi. Hitung tiap bintang sekali."
     },
+    "crewStickers": {
+      "copy": "Salin baris 1",
+      "add": "Tambah satu",
+      "only": "Itu baru tambahannya. Hitung juga baris awal.",
+      "base": "Itu jumlah milik tim. Lanjutkan menghitung tambahannya.",
+      "first": "Samakan dulu jumlah stiker Budi dengan milik tim sebelum menambah.",
+      "once": "Baris tim sudah disalin. Sekarang masukkan tambahannya saja.",
+      "budi": "2 · Budi",
+      "rina": "2 · Rina"
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
