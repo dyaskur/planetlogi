@@ -54,6 +54,8 @@ apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.tsx
   s_59d2d26174a43d::t_2701cef8f39ac8 1-124
 apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.test.tsx
   s_59d2d26174a43d::t_2701cef8f39ac8 1-22
+docs/02-features-student-portal.md
+  s_59d2d26174a43d::t_81f6ef21275362 197
 ---
 {
   "schema_version": "authorship/3.0.0",
