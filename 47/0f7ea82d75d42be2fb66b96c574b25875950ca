@@ -32,9 +32,15 @@ apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.test.tsx
   s_9b76b39ec9578e::t_b6a845cb38f777 3,5-6,15-30
   s_9b76b39ec9578e::t_8494c3cca31a02 31
   s_9b76b39ec9578e::t_6189d82a9b0dc4 32-63
+  s_59d2d26174a43d::t_538c3e5f780dfb 1-2,4,7-14
 apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.tsx
   s_9b76b39ec9578e::t_b6a845cb38f777 85
   s_9b76b39ec9578e::t_28f960d5123bfb 76-77,81
+  s_59d2d26174a43d::t_538c3e5f780dfb 1-75,78-80,82-84,86-114
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_59d2d26174a43d::t_e8fef9fa9876a4 1
+docs/02-features-student-portal.md
+  s_59d2d26174a43d::t_e8fef9fa9876a4 197
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -42,6 +48,14 @@ apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.tsx
   "base_commit_sha": "470f7ea82d75d42be2fb66b96c574b25875950ca",
   "prompts": {},
   "sessions": {
+    "s_59d2d26174a43d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d2cba94ecffeLBg4r8OGs4nv0t",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
     "s_9b76b39ec9578e": {
       "agent_id": {
         "tool": "codex",
