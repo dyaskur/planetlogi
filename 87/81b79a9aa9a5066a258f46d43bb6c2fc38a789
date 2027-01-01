@@ -1,0 +1,27 @@
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.test.tsx
+  s_81220a2d90afca::t_825a0279398ad6 52-55,77,144-148,157,160-161,214-218
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.tsx
+  s_81220a2d90afca::t_d2faf43f9f4b19 19,130,138-139,156-157,166-167,183,192-193,208-209,217-218,227,235-236,300,382,394,439,468,502,507,618,626,672,676,680,682,688,690
+apps/web/src/routes/$locale/academy/movie/gemCratesArt.tsx
+  s_81220a2d90afca::t_4cb3026717f45a 45,115-117,128,226,354,359
+packages/i18n/locales/en/academy.json
+  s_81220a2d90afca::t_7e2606c489e0b2 473-475,480,482,490-495
+packages/i18n/locales/id/academy.json
+  s_81220a2d90afca::t_305c540c3226ae 473-475,480,482,490-495
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8781b79a9aa9a5066a258f46d43bb6c2fc38a789",
+  "prompts": {},
+  "sessions": {
+    "s_81220a2d90afca": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d31c-f584-7e43-bcc5-ac32f17d6120",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
