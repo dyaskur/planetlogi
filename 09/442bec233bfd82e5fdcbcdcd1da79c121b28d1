@@ -1,0 +1,18 @@
+apps/web/src/store/themeStore.test.ts
+  h_cd75ea2bdd5ed4 134-184
+apps/web/src/store/themeStore.ts
+  h_cd75ea2bdd5ed4 28,64-76,78-79,98,100-101,121,123,128,132-134,137-138,166,169,173,191,221
+packages/ui/src/tokens.css
+  h_cd75ea2bdd5ed4 400,440-454,458,462,497
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "09442bec233bfd82e5fdcbcdcd1da79c121b28d1",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
