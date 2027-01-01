@@ -264,7 +264,6 @@ export function PlaceValueMat({
   tensHeader,
   onesHeader,
   showTotals,
-  showQuestion = false,
   mismatchColumn = null,
   guideColumn = null,
 }: {
@@ -277,7 +276,6 @@ export function PlaceValueMat({
   tensHeader: string;
   onesHeader: string;
   showTotals: boolean;
-  showQuestion?: boolean;
   mismatchColumn?: "tens" | "ones" | null;
   guideColumn?: "tens" | "ones" | null;
 }) {
@@ -327,17 +325,25 @@ export function PlaceValueMat({
       )}
 
       {guideColumn && (
-        <rect
-          x={guideColumn === "tens" ? left + 5 : cx + 3}
-          y={top + 5}
-          width={colW - 8}
-          height={h - 10}
-          rx="12"
-          fill="#FDE047"
-          fillOpacity="0.1"
-          stroke="#FDE047"
-          strokeWidth="2.2"
-        />
+        <g data-testid={`guide-${guideColumn}`}>
+          <rect
+            x={guideColumn === "tens" ? left + 5 : cx + 3}
+            y={top + 5}
+            width={colW - 8}
+            height={h - 10}
+            rx="12"
+            fill="#FDE047"
+            fillOpacity="0.1"
+            stroke="#FDE047"
+            strokeWidth="2.2"
+          />
+          <g transform={`translate(${guideColumn === "tens" ? tensCx : onesCx}, ${top + 54})`}>
+            <circle r="13" fill="#713F12" stroke="#FDE047" strokeWidth="2" />
+            <text x="0" y="5" textAnchor="middle" fontSize="14" fontWeight="800" fill="#FEF08A">
+              ↓
+            </text>
+          </g>
+        </g>
       )}
 
       {/* Center vertical divider */}
@@ -390,15 +396,15 @@ export function PlaceValueMat({
         return <SolarOneTile key={`mat-one-${i}`} x={x} y={tileY} tone={tone} size={17} testId={`mat-one-${i + 1}`} />;
       })}
 
-      {/* Column footer bar (digit totals or "?" before solving) */}
+      {/* Column footer bar */}
       <rect x={left + 10} y={top + h - 36} width={colW - 18} height="28" rx="9" fill="#1E1B4B" stroke="#FDE68A" strokeWidth="1.6" />
       <text x={tensCx} y={top + h - 17} textAnchor="middle" fontSize="15" fontWeight="800" fill="#FDE68A" data-testid="mat-tens-total">
-        {showTotals ? `${totalTens} (${totalTens * 10})` : showQuestion ? `${tensA} + ${tensB} = ?` : String(totalTens)}
+        {showTotals ? `${totalTens} (${totalTens * 10})` : String(totalTens)}
       </text>
 
       <rect x={cx + 8} y={top + h - 36} width={colW - 18} height="28" rx="9" fill="#1E293B" stroke="#38BDF8" strokeWidth="1.6" />
       <text x={onesCx} y={top + h - 17} textAnchor="middle" fontSize="15" fontWeight="800" fill="#7DD3FC" data-testid="mat-ones-total">
-        {showTotals ? String(totalOnes) : showQuestion ? `${onesA} + ${onesB} = ?` : String(totalOnes)}
+        {totalOnes}
       </text>
     </g>
   );
@@ -432,25 +438,25 @@ export function RoofQueueTray({
       {/* Active piece callout on the left of the tray */}
       {activeKind && (
         <g transform={`translate(${cx - 72}, ${y + 68})`} data-testid={`active-piece-${activeKind}`}>
-          <rect x="-42" y="-38" width="84" height="76" rx="12" fill="#1E293B" stroke="#FDE047" strokeWidth="2.4" />
+          <rect x="-46" y="-38" width="92" height="76" rx="12" fill="#1E293B" stroke="#FDE047" strokeWidth="2.4" />
           {activeKind === "tens" ? (
             <SolarTenStrip x={0} y={24} tone="b" w={12} h={44} showBadge />
           ) : (
             <SolarOneTile x={0} y={-2} tone="b" size={22} />
           )}
-          <text x="0" y="34" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#FDE68A">
+          <text x="0" y="34" textAnchor="middle" fontSize="9" fontWeight="800" fill="#FDE68A">
             {nextLabel}
           </text>
         </g>
       )}
 
       {/* Remaining queue on the right side of the tray */}
-      <g transform={`translate(${cx + 38}, ${y + 68})`}>
+      <g transform={`translate(${cx + 42}, ${y + 68})`}>
         {Array.from({ length: Math.max(0, remainingTens - (activeKind === "tens" ? 1 : 0)) }, (_, i) => (
           <SolarTenStrip key={`q-t-${i}`} x={-42 + i * 16} y={22} tone="b" w={10} h={42} showBadge={false} />
         ))}
         {Array.from({ length: Math.max(0, remainingOnes - (activeKind === "ones" ? 1 : 0)) }, (_, i) => (
-          <SolarOneTile key={`q-o-${i}`} x={2 + (i % 3) * 20} y={-10 + Math.floor(i / 3) * 22} tone="b" size={15} />
+          <SolarOneTile key={`q-o-${i}`} x={0 + (i % 3) * 20} y={-10 + Math.floor(i / 3) * 22} tone="b" size={15} />
         ))}
       </g>
     </SkyBoard>

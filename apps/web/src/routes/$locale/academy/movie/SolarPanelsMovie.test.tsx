@@ -95,10 +95,12 @@ describe("solar panels numbers", () => {
       expect(aloneOptions).toContain(aloneSum);
       expect(aloneOptions).toContain(aloneCross);
       expect(aloneOptions).toContain(aloneSwapped);
-
-      expect(DECK_Y + 36).toBeLessThanOrEqual(440);
     }
   );
+
+  it("fit the solar deck inside the 440px stage height", () => {
+    expect(DECK_Y + 36).toBeLessThanOrEqual(440);
+  });
 
   it("start with 34+25=59 and vary the right button position across replays", () => {
     expect(PANEL_NUMBERS[0]!.firstA).toBe(34);
@@ -115,7 +117,17 @@ describe("solar panels numbers", () => {
     for (const cue of cues) {
       expect(cue.say[locale]).not.toMatch(/undefined|NaN/);
       expect(cue.words).toBeUndefined();
+      if (locale === "en") {
+        expect(cue.say.en).not.toMatch(/\bone (tens|ones|ten-panel strips|single panels|ten-strips)\b/i);
+      }
     }
+  });
+
+  it("uses singular English place-value wording on replay sets with digit 1", () => {
+    const v1Alone = VERSIONS[1]!.cues.find((c) => c.id === "aloneSolved")!.say.en;
+    const v2Alone = VERSIONS[2]!.cues.find((c) => c.id === "aloneSolved")!.say.en;
+    expect(v1Alone).toContain("one one plus four ones");
+    expect(v2Alone).toContain("Three tens plus one ten");
   });
 });
 
@@ -146,10 +158,13 @@ describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
       expect(movie.find(String(set.firstCross))!.getAttribute("aria-disabled")).toBe("true");
 
       await movie.press(String(set.firstAllOnes));
-      expect(movie.subtitle()).toBe(
-        say(locale, "allOnesMistake", { picked: set.firstAllOnes, aT: a.t, bT: b.t, aO: a.o, bO: b.o })
-      );
+      const allOnesHint = say(locale, "allOnesMistake", { picked: set.firstAllOnes, aT: a.t, bT: b.t, aO: a.o, bO: b.o });
+      expect(movie.subtitle()).toBe(allOnesHint);
       expect(movie.find(String(set.firstAllOnes))!.getAttribute("aria-disabled")).toBe("true");
+
+      // Re-tapping an already-tried wrong choice is ignored and does not overwrite the current hint
+      await movie.press(String(set.firstCross));
+      expect(movie.subtitle()).toBe(allOnesHint);
 
       await movie.press(String(set.firstSum));
       await movie.run(0.5);
@@ -165,6 +180,7 @@ describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
       await movie.press(say(locale, "putOnes"));
       expect(movie.subtitle()).toBe(say(locale, "tensIntoOnesMistake"));
       expect(stage().querySelector("[data-testid=mismatch-ones]")).toBeTruthy();
+      expect(stage().querySelector("[data-testid=guide-tens]")).toBeTruthy();
 
       // Stack Roof 2's tens into Tens
       for (let t = 0; t < b.t; t++) {
@@ -178,6 +194,7 @@ describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
       await movie.press(say(locale, "putTens"));
       expect(movie.subtitle()).toBe(say(locale, "onesIntoTensMistake"));
       expect(stage().querySelector("[data-testid=mismatch-tens]")).toBeTruthy();
+      expect(stage().querySelector("[data-testid=guide-ones]")).toBeTruthy();
 
       // Stack Roof 2's ones into Ones
       for (let o = 0; o < b.o; o++) {
@@ -192,6 +209,11 @@ describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
       await movie.run(60);
       expect(isTurn(locale)).toBe(true);
       expect(stage().textContent).not.toContain(String(set.aloneSum));
+      if (locale === "en") {
+        expect(stage().textContent).not.toMatch(/\b1 (tens|ones)\b/);
+        if (i === 1) expect(stage().textContent).toContain("1 one");
+        if (i === 2) expect(stage().textContent).toContain("1 ten");
+      }
       expect(movie.find(String(set.aloneCross))!.getAttribute("aria-disabled")).toBe("false");
 
       await movie.press(String(set.aloneCross));
@@ -201,10 +223,17 @@ describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
       expect(movie.find(String(set.aloneCross))!.getAttribute("aria-disabled")).toBe("true");
 
       await movie.press(String(set.aloneSwapped));
-      expect(movie.subtitle()).toBe(
-        say(locale, "swappedMistake", { picked: set.aloneSwapped, sumT: aloneDigits.t, sumO: aloneDigits.o })
-      );
+      const swappedHint = say(locale, "swappedMistake", {
+        picked: set.aloneSwapped,
+        sumT: aloneDigits.t,
+        sumO: aloneDigits.o,
+      });
+      expect(movie.subtitle()).toBe(swappedHint);
       expect(movie.find(String(set.aloneSwapped))!.getAttribute("aria-disabled")).toBe("true");
+
+      // Repeat tap on already-tried wrong option is ignored
+      await movie.press(String(set.aloneCross));
+      expect(movie.subtitle()).toBe(swappedHint);
 
       await movie.press(String(set.aloneSum));
       await movie.run(1);
@@ -256,7 +285,32 @@ describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
     expect(matOnesCount()).toBe(8);
   });
 
-  it("supports reduced motion cleanly from start to finish", async () => {
+  it("preserves partial stacking progress across pause and resume", async () => {
+    movie = await startMovie("g1-wn-l6", locale);
+    await movie.run(80);
+    await movie.press("59");
+    await movie.run(40);
+    expect(isTurn(locale)).toBe(true);
+
+    await movie.press(say(locale, "putTens"));
+    expect(statusText()).toBe(say(locale, "matStatus", { tens: 4, ones: 4 }));
+
+    await movie.press(text(locale, "pause"));
+    await movie.run(5);
+    expect(statusText()).toBe(say(locale, "matStatus", { tens: 4, ones: 4 }));
+
+    await movie.press(text(locale, "play"));
+    expect(statusText()).toBe(say(locale, "matStatus", { tens: 4, ones: 4 }));
+
+    await movie.press(say(locale, "putTens"));
+    for (let o = 0; o < 5; o++) await movie.press(say(locale, "putOnes"));
+    await movie.run(1);
+    expect(isTurn(locale)).toBe(false);
+    expect(matTensCount()).toBe(5);
+    expect(matOnesCount()).toBe(9);
+  });
+
+  it("supports reduced motion cleanly without confetti or floating marks", async () => {
     const previous = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation(
       (query: string) =>
@@ -274,12 +328,23 @@ describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
     try {
       movie = await startMovie("g1-wn-l6", locale);
       await movie.run(80);
+      expect(isTurn(locale)).toBe(true);
+      // No PuzzledMarks floating over Ali in calm mode (only "?" inside ColumnSumCard remain)
+      expect([...stage().querySelectorAll("text")].filter((el) => el.textContent === "?").length).toBe(2);
+
       await movie.press("59");
       await movie.run(40);
       for (let t = 0; t < 2; t++) await movie.press(say(locale, "putTens"));
       for (let o = 0; o < 5; o++) await movie.press(say(locale, "putOnes"));
+      await movie.run(0.5);
+      // Confetti rects (8x5) are omitted in calm mode
+      expect(stage().querySelectorAll('rect[width="8"][height="5"]').length).toBe(0);
+
       await movie.run(60);
       await movie.press("68");
+      await movie.run(0.5);
+      expect(stage().querySelectorAll('rect[width="8"][height="5"]').length).toBe(0);
+
       await movie.run(120);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     } finally {

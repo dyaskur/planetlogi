@@ -470,7 +470,9 @@
     "solarPanels": {
       "roof1": "Roof 1",
       "roof2": "Roof 2",
+      "shortTens_one": "{{count}} ten",
       "shortTens": "{{count}} tens",
+      "shortOnes_one": "{{count}} one",
       "shortOnes": "{{count}} ones",
       "tensShort": "T",
       "onesShort": "O",
@@ -494,7 +496,7 @@
       "tensIntoOnesMistake": "Oops! That tall strip holds 10 panels — don't put tens in the Ones column! Tap Put in Tens to stack tens with tens.",
       "onesIntoTensMistake": "Careful! That small tile is just 1 panel, not a ten! Tap Put in Ones to stack ones with ones.",
       "crossMistake": "Careful — {{picked}} mixes tens with ones! Add tens with tens ({{aT}} + {{bT}}) and ones with ones ({{aO}} + {{bO}}).",
-      "allOnesMistake": "{{picked}} counts every ten-strip as just 1! Remember each strip holds 10 panels: add {{aT}} + {{bT}} tens and {{aO}} + {{bO}} ones.",
+      "allOnesMistake": "{{picked}} counts every ten-strip as just 1! Remember each strip holds 10 panels: add ({{aT}} + {{bT}}) tens and ({{aO}} + {{bO}}) ones.",
       "swappedMistake": "Close, but the tens and ones are swapped in {{picked}}! Put {{sumT}} tens on the left and {{sumO}} ones on the right.",
       "columnHint": "Add tens with tens ({{aT}} + {{bT}}) and ones with ones ({{aO}} + {{bO}})!",
       "recapTitle": "Two-Digit Addition Rule",

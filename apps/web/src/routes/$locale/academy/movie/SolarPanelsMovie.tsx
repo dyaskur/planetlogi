@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, NumberButtons } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti } from "./props";
@@ -91,6 +91,8 @@ export const PANEL_NUMBERS: readonly Numbers[] = [
 ];
 
 const splitDigits = (n: number) => ({ t: Math.floor(n / 10), o: n % 10 });
+const enCount = (n: number, singular: string, plural: string, cap = false) =>
+  `${cap ? Word("en", n) : word("en", n)} ${n === 1 ? singular : plural}`;
 
 const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
   const { firstA, firstB, firstSum, aloneA, aloneB, aloneSum } = numbers;
@@ -127,7 +129,7 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
     {
       id: "splitA",
       say: {
-        en: `Look at ${firstA}. It is ${word("en", a.t)} ten-panel strips and ${word("en", a.o)} single panels — ${a.t * 10} and ${a.o}!`,
+        en: `Look at ${firstA}. It is ${enCount(a.t, "ten-panel strip", "ten-panel strips")} and ${enCount(a.o, "single panel", "single panels")} — ${a.t * 10} and ${a.o}!`,
         id: `Lihat angka ${firstA}. Ada ${word("id", a.t)} batang puluhan dan ${word("id", a.o)} panel satuan — ${a.t * 10} dan ${a.o}!`,
       },
       min: 5.4,
@@ -136,7 +138,7 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
     {
       id: "splitB",
       say: {
-        en: `And ${firstB} is ${word("en", b.t)} ten-panel strips and ${word("en", b.o)} single panels — ${b.t * 10} and ${b.o}!`,
+        en: `And ${firstB} is ${enCount(b.t, "ten-panel strip", "ten-panel strips")} and ${enCount(b.o, "single panel", "single panels")} — ${b.t * 10} and ${b.o}!`,
         id: `Lalu ${firstB} adalah ${word("id", b.t)} batang puluhan dan ${word("id", b.o)} panel satuan — ${b.t * 10} dan ${b.o}!`,
       },
       min: 5.2,
@@ -173,14 +175,14 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       id: "stack",
       turn: true,
       say: {
-        en: `Your turn! Roof one's ${firstA} panels are on the mat. Stack roof two's ${word("en", b.t)} ten-strips first — pick the right column!`,
-        id: `Giliranmu! ${firstA} panel atap satu sudah di papan. Susun ${word("id", b.t)} batang puluhan atap dua dulu — pilih kolom yang tepat!`,
+        en: `Your turn! Roof one's ${firstA} panels are on the mat. Stack roof two's ${enCount(b.t, "ten-strip", "ten-strips")} first — pick the right column!`,
+        id: `Giliranmu! ${firstA} panel atap satu sudah di papan. Susun ${word("id", b.t)} batang puluhan dari atap dua dulu — pilih kolom yang tepat!`,
       },
     },
     {
       id: "stacked",
       say: {
-        en: `${Word("en", a.t)} tens plus ${word("en", b.t)} tens make ${word("en", sum.t)} tens, and ${word("en", a.o)} ones plus ${word("en", b.o)} ones make ${word("en", sum.o)} ones. Together, ${firstSum} panels!`,
+        en: `${enCount(a.t, "ten", "tens", true)} plus ${enCount(b.t, "ten", "tens")} make ${enCount(sum.t, "ten", "tens")}, and ${enCount(a.o, "one", "ones")} plus ${enCount(b.o, "one", "ones")} make ${enCount(sum.o, "one", "ones")}. Together, ${firstSum} panels!`,
         id: `${Word("id", a.t)} puluhan tambah ${word("id", b.t)} puluhan jadi ${word("id", sum.t)} puluhan, dan ${word("id", a.o)} satuan tambah ${word("id", b.o)} satuan jadi ${word("id", sum.o)} satuan. Semuanya ${firstSum} panel!`,
       },
       min: 6.4,
@@ -200,13 +202,13 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       turn: true,
       say: {
         en: `All yours! Add tens with tens and ones with ones. What is ${aloneA} plus ${aloneB}?`,
-        id: `Tugasmu sendiri! Jumlahkan puluhan dengan puluhan dan satuan dengan satuan. Berapa ${aloneA} tambah ${aloneB}?`,
+        id: `Sekarang giliranmu sendiri! Jumlahkan puluhan dengan puluhan dan satuan dengan satuan. Berapa ${aloneA} tambah ${aloneB}?`,
       },
     },
     {
       id: "aloneSolved",
       say: {
-        en: `Spot on — ${aloneSum}! ${Word("en", c.t)} tens plus ${word("en", d.t)} tens is ${word("en", alone.t)} tens, and ${word("en", c.o)} ones plus ${word("en", d.o)} ones is ${word("en", alone.o)} ones!`,
+        en: `Spot on — ${aloneSum}! ${enCount(c.t, "ten", "tens", true)} plus ${enCount(d.t, "ten", "tens")} is ${enCount(alone.t, "ten", "tens")}, and ${enCount(c.o, "one", "ones")} plus ${enCount(d.o, "one", "ones")} is ${enCount(alone.o, "one", "ones")}!`,
         id: `Tepat sekali — ${aloneSum}! ${Word("id", c.t)} puluhan tambah ${word("id", d.t)} puluhan jadi ${word("id", alone.t)} puluhan, dan ${word("id", c.o)} satuan tambah ${word("id", d.o)} satuan jadi ${word("id", alone.o)} satuan!`,
       },
       min: 5.8,
@@ -225,7 +227,7 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       id: "real",
       say: {
         en: "You use this in real life too! Thirty-two crayons plus twenty-six crayons: add the packs of ten first, then the loose crayons — fifty-eight!",
-        id: "Kamu memakainya di dunia nyata juga! Tiga puluh dua krayon tambah dua puluh enam krayon: jumlahkan ikatan sepuluhnya dulu, lalu satuannya — lima puluh delapan!",
+        id: "Kamu memakainya di dunia nyata juga! Tiga puluh dua krayon tambah dua puluh enam krayon: jumlahkan ikatan puluhan dulu, lalu satuannya — lima puluh delapan!",
       },
       min: 6.2,
       sfx: [{ at: 0.3, kind: "pop" }, { at: 2.5, kind: "pop", step: 2 }],
@@ -273,40 +275,6 @@ const NO_TRIES: Tries = { wrong: [] };
 const NO_STACK: StackState = { tens: 0, ones: 0, mismatch: null };
 
 type Version = { numbers: Numbers; cues: MovieCue[] };
-
-/** Three accessible number choice buttons in one row (all >= 48x48 px). */
-function ThreeChoices({
-  options,
-  wrong,
-  onPick,
-}: {
-  options: readonly number[];
-  wrong: number[];
-  onPick: (value: number) => void;
-}) {
-  return (
-    <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
-      {options.map((value) => {
-        const off = wrong.includes(value);
-        return (
-          <button
-            key={value}
-            type="button"
-            aria-disabled={off}
-            onClick={() => onPick(value)}
-            className={`min-h-12 min-w-12 rounded-2xl text-2xl font-extrabold ${FOCUS} ${
-              off
-                ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4"
-                : "bg-[#FDE68A] text-[#111827] hover:bg-white"
-            }`}
-          >
-            {value}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function Scene({
   version: { numbers, cues },
@@ -362,7 +330,7 @@ function Scene({
 
   // --- Challenge 1: predict firstA + firstB ---------------------------------
   const pickPredict = (value: number) => {
-    if (turn !== "predict") return;
+    if (turn !== "predict" || predictTries.wrong.includes(value)) return;
     if (value === firstSum) {
       solve();
       return;
@@ -377,7 +345,7 @@ function Scene({
     react(hint);
     setPredictState({
       run: runs.predict,
-      wrong: predictTries.wrong.includes(value) ? predictTries.wrong : [...predictTries.wrong, value],
+      wrong: [...predictTries.wrong, value],
     });
   };
 
@@ -424,7 +392,7 @@ function Scene({
 
   // --- Challenge 3: independent two-digit addition --------------------------
   const pickAlone = (value: number) => {
-    if (turn !== "alone") return;
+    if (turn !== "alone" || aloneTries.wrong.includes(value)) return;
     if (value === aloneSum) {
       solve();
       return;
@@ -439,7 +407,7 @@ function Scene({
     react(hint);
     setAloneState({
       run: runs.alone,
-      wrong: aloneTries.wrong.includes(value) ? aloneTries.wrong : [...aloneTries.wrong, value],
+      wrong: [...aloneTries.wrong, value],
     });
   };
 
@@ -500,8 +468,8 @@ function Scene({
       {/* Illuminated solar deck */}
       <SolarDeck view={view} />
 
-      {/* Ali standing on the left */}
-      <g transform={`translate(${X(58)}, ${346 - celebrate}) scale(0.88)`}>
+      {/* Ali standing on the deck on the left */}
+      <g transform={`translate(${X(58)}, ${DECK_Y - 2 - celebrate}) scale(0.88)`}>
         <Ali pose={pose} wall={wall} talking={talking} calm={calm} />
         {puzzledAt >= 0 && !calm && <PuzzledMarks e={puzzledAt} wall={wall} />}
       </g>
@@ -655,7 +623,7 @@ function Scene({
       {turn === "predict" &&
         controls &&
         createPortal(
-          <ThreeChoices options={predictOptions} wrong={predictTries.wrong} onPick={pickPredict} />,
+          <NumberButtons options={predictOptions} wrong={predictTries.wrong} onAnswer={pickPredict} />,
           controls
         )}
 
@@ -701,7 +669,7 @@ function Scene({
       {turn === "alone" &&
         controls &&
         createPortal(
-          <ThreeChoices options={aloneOptions} wrong={aloneTries.wrong} onPick={pickAlone} />,
+          <NumberButtons options={aloneOptions} wrong={aloneTries.wrong} onAnswer={pickAlone} />,
           controls
         )}
     </SpaceStage>
