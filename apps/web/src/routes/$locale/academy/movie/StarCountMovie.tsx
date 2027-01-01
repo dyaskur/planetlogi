@@ -397,8 +397,10 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     const fall = since("land", 0.3 + (i % 3) * 0.12, 0.75);
     return { x: lerp(from.x, to.x, blow), y: lerp(from.y, to.y, blow) - Math.sin(blow * Math.PI) * 40 - (calm ? 0 : (1 - fall * fall) * (from.y + 60 - view.y)), shown: after("land") };
   };
-  const starIn = (i: number) => since("load", 0.4 + i * 0.28, 0.8);
-  const orbIn = (i: number) => since("name", 0.2 + i * 0.16, 0.7);
+  /** Into the rocket, one by one. With reduced motion each one is simply on board instead of flying there. */
+  const boarding = (k: number) => (calm ? Math.floor(k) : k);
+  const starIn = (i: number) => boarding(since("load", 0.4 + i * 0.28, 0.8));
+  const orbIn = (i: number) => boarding(since("name", 0.2 + i * 0.16, 0.7));
   const orbAt = (i: number) => {
     const to = place(ORB_PLACES[i]!);
     return { x: to.x + (calm ? 0 : (1 - easeInOut(since("orbs", 0.3 + i * 0.08, 1.4))) * view.w), y: to.y };
@@ -457,7 +459,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
         const press = turn === "find" ? () => find(i) : turn === "count" ? () => touch(count, setCounting, i, stars, true) : turn === "still" ? () => touch(recount, setMoved, i, stars, true) : null;
         const label = turn === "find" ? t(dots === 2 ? "movie.starCount.starTwoDots" : "movie.starCount.starOneDot") : number ? t("movie.starCount.starNumber", { value: number }) : t("movie.starCount.star");
         return (
-          <g key={i} transform={`translate(${spot.x} ${spot.y}) scale(${1 - 0.5 * k})`}>
+          <g key={i} data-testid="star" transform={`translate(${spot.x} ${spot.y}) scale(${1 - 0.5 * k})`}>
             {press ? (
               <SceneButton label={label} onPress={press}>
                 <circle r={MARK_R} fill="transparent" />
@@ -478,7 +480,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
             const mark = orbMark(i);
             const spot = k > 0 ? flight(k, { x, y }, hatch, 30) : { x, y };
             return (
-              <g key={i} transform={`translate(${spot.x} ${spot.y}) scale(${1 - 0.5 * k})`}>
+              <g key={i} data-testid="orb" transform={`translate(${spot.x} ${spot.y}) scale(${1 - 0.5 * k})`}>
                 {turn === "alone" ? (
                   <SceneButton label={mark === 0 ? t("movie.starCount.orb") : mark === "tick" ? t("movie.starCount.orbTick") : t("movie.starCount.orbNumber", { value: mark })} onPress={() => touch(own, setAlone, i, orbs, numbered)}>
                     <circle r={MARK_R} fill="transparent" />

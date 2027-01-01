@@ -259,6 +259,28 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     expect(numbers()).toBe(0);
   });
 
+  it("puts stars and orbs on board without flying when motion is reduced", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    movie = await startMovie("g1-n10-l1", locale);
+    await toAlone(locale, 7);
+    await movie.press("9");
+    await movie.run(1);
+    const places = (kind: string) => [...stage().querySelectorAll(`[data-testid=${kind}]`)].map((e) => e.getAttribute("transform"));
+    for (const [id, kind, from] of [["load", "star", SPREAD.slice(0, 7)], ["name", "orb", ORB_PLACES.slice(0, 9)]] as const) {
+      const still = from.map(([x, y]) => `translate(${x} ${y}) scale(1)`);
+      const left: number[] = [];
+      for (let e = 0; e < 3.4; e += 0.2) {
+        await seekTo(cueStart(locale, id) + e);
+        const now = places(kind);
+        for (const place of now) expect(still).toContain(place);
+        left.push(now.length);
+      }
+      expect(left[0]).toBe(from.length);
+      expect(left[left.length - 1]).toBe(0);
+      expect(new Set(left).size).toBeGreaterThan(3);
+    }
+  });
+
   it("keeps Ali's finger on the star that is counted, also with reduced motion", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     movie = await startMovie("g1-n10-l1", locale);
