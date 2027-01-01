@@ -1,0 +1,19 @@
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_c8a9a038e0dc53 780
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "92ab4dde34ed8d442fcfc6ba35a4b9b2d2394b8a",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
