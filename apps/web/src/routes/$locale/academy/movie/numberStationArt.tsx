@@ -4,7 +4,7 @@ export const STATION_Y = 398;
 export function StationPlatform({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <ellipse cx="0" cy="24" rx="146" ry="14" fill="#0B1026" opacity="0.42" />
+      <ellipse cx="0" cy="24" rx="136" ry="14" fill="#0B1026" opacity="0.42" />
       <rect x="-136" y="-4" width="272" height="16" rx="8" fill="#312E81" stroke="#818CF8" strokeWidth="2.5" />
       <rect x="-112" y="12" width="14" height="16" rx="4" fill="#1E1B4B" />
       <rect x="98" y="12" width="14" height="16" rx="4" fill="#1E1B4B" />
@@ -78,8 +78,8 @@ export function StationBarBoard({
 
       {/* Whole bar bracket */}
       <path d={`M${barX} -106 V-114 H${barX + barW} V-106`} fill="none" stroke="#FDE68A" strokeWidth="2.2" strokeLinecap="round" />
-      <rect x="-62" y="-133" width="124" height="20" rx="9" fill="#312E81" stroke="#FDE68A" strokeWidth="1.6" />
-      <text x="0" y="-119" textAnchor="middle" fontSize="12" fontWeight="900" fill="#FEF3C7">
+      <rect x="-76" y="-133" width="152" height="20" rx="9" fill="#312E81" stroke="#FDE68A" strokeWidth="1.6" />
+      <text x="0" y="-119" textAnchor="middle" fontSize="11.5" fontWeight="900" fill="#FEF3C7">
         {wholeLabel}
       </text>
 
@@ -157,7 +157,7 @@ export function ExpressPairCard({
         {"  •  "}
         {a} + <tspan fill={showAnswer ? "#38BDF8" : "#FDE68A"}>{blank}</tspan> = {whole}
       </text>
-      <text x="0" y="32" textAnchor="middle" fontSize="13" fontWeight="700" fill="#C4B5FD">
+      <text x="0" y="32" textAnchor="middle" fontSize="12" fontWeight="700" fill="#C4B5FD">
         {prompt}
       </text>
     </g>
@@ -214,13 +214,13 @@ export function StationSummaryCard({
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect x="-130" y="-46" width="260" height="92" rx="16" fill="#0F172A" fillOpacity="0.94" stroke="#FDE68A" strokeWidth="3" />
-      <text x="0" y="-18" textAnchor="middle" fontSize="16" fontWeight="900" fill="#FDE68A">
+      <text x="0" y="-18" textAnchor="middle" fontSize="15" fontWeight="900" fill="#FDE68A">
         {title}
       </text>
-      <text x="0" y="7" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FFFFFF">
+      <text x="0" y="7" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FFFFFF">
         {line1}
       </text>
-      <text x="0" y="30" textAnchor="middle" fontSize="13.5" fontWeight="700" fill="#7DD3FC">
+      <text x="0" y="30" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#7DD3FC">
         {line2}
       </text>
     </g>

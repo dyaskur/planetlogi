@@ -464,7 +464,7 @@
       "wholeAlreadyFirst": "{{whole}} is already at the start! Pick the part {{b}} to take away.",
       "alreadyUsedTrain3": "Train 3 already has {{whole}} − {{a}} = {{b}}! For Train 4, take away {{b}} from {{whole}}.",
       "checkWithAdd": "Check with addition: {{b}} plus what equals {{whole}}?",
-      "soloPartMistake": "{{a}} is already in the equation! Check with addition: {{a}} + {{a}} does not equal {{whole}}.",
+      "soloPartMistake": "{{a}} is already one part! Check with addition: {{a}} plus what equals {{whole}}?",
       "soloWholeMistake": "{{whole}} is the whole! Find the other part that adds with {{a}} to make {{whole}}."
     },
     "starTray": {

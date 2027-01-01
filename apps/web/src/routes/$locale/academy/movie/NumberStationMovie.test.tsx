@@ -59,7 +59,7 @@ describe("number station numbers", () => {
       expect(soloOptions).toContain(soloB);
       expect(soloOptions).toContain(soloWhole);
 
-      expect(STATION_Y + 30).toBeLessThanOrEqual(440);
+      expect(STATION_Y + 38).toBeLessThanOrEqual(440);
     }
   );
 
@@ -210,7 +210,10 @@ describe.each(LOCALES)("number station movie (%s)", (locale) => {
       movie = await startMovie("g1-sp-l5", locale);
       await seekTo(cueStart(locale, "warning") + 1);
       await movie.run(0.2);
-      expect(stage().textContent).not.toContain("???");
+      // PuzzledMarks (?) are omitted in reduced motion (pending tickets stay "? ? ?")
+      const singleQuestionMarks = [...stage().querySelectorAll("text")].filter((el) => el.textContent === "?");
+      expect(singleQuestionMarks.length).toBe(0);
+      expect(stage().textContent).toContain(say(locale, "ticketPending"));
 
       await movie.run(60);
       expect(isTurn(locale)).toBe(true);
@@ -223,6 +226,15 @@ describe.each(LOCALES)("number station movie (%s)", (locale) => {
 
       await movie.press("8 − 3 = 5");
       await movie.run(60);
+      await movie.press("8");
+      await movie.press("5");
+      // Seeking back from buildTicket to predict must not leak partial ticket draft
+      await seekTo(cueStart(locale, "predict"));
+      await movie.run(0.5);
+      expect(stage().textContent).not.toContain("8 − 5 = ?");
+      await movie.press("8 − 3 = 5");
+      await movie.run(60);
+
       await movie.press("8");
       await movie.press(say(locale, "reset"));
       expect(statusText()).toBe(say(locale, "buildStatus", { first: "?", second: "?", third: "?" }));

@@ -443,7 +443,7 @@
       "mainStation": "Stasiun Bilangan",
       "expressStation": "Fakta Kembar Ekspres",
       "familySubtitle": "Satu keluarga • 4 tiket kereta",
-      "wholeLabel": "Total: {{whole}}",
+      "wholeLabel": "Keseluruhan: {{whole}}",
       "partLabel": "Bagian",
       "missingLabel": "?",
       "ticketPending": "? ? ?",
@@ -453,7 +453,7 @@
       "buildStatus": "Tiket 4: {{first}} − {{second}} = {{third}}",
       "reset": "Mulai lagi",
       "ruleTitle": "Aturan Keluarga Fakta",
-      "ruleLine1": "Keseluruhan di depan saat mengurangi!",
+      "ruleLine1": "Mulai dari keseluruhan!",
       "ruleLine2": "Pakai penjumlahan untuk memeriksa",
       "realTitle": "Periksa dengan Menjumlahkan!",
       "realLine1": "9 − 1 = 8  ↔  1 + 8 = 9",
@@ -464,7 +464,7 @@
       "wholeAlreadyFirst": "{{whole}} sudah di depan! Pilih bagian {{b}} untuk dikurangkan.",
       "alreadyUsedTrain3": "Kereta 3 sudah memakai {{whole}} − {{a}} = {{b}}! Untuk Kereta 4, kurangi {{whole}} dengan {{b}}.",
       "checkWithAdd": "Periksa dengan penjumlahan: {{b}} tambah berapa jadi {{whole}}?",
-      "soloPartMistake": "{{a}} sudah ada di kalimatnya! Coba periksa: {{a}} + {{a}} tidak sama dengan {{whole}}.",
+      "soloPartMistake": "{{a}} sudah menjadi satu bagian! Periksa dengan penjumlahan: {{a}} tambah berapa jadi {{whole}}?",
       "soloWholeMistake": "{{whole}} adalah keseluruhannya! Cari bagian lain yang ditambah {{a}} menjadi {{whole}}."
     },
     "starTray": {

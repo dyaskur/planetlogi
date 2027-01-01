@@ -78,7 +78,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     say: again
       ? {
           en: "Hi again, it's Ali! A new trio of numbers just pulled into the Terra Pebble Number Station!",
-          id: "Halo lagi, ini Ali! Trio bilangan baru baru saja tiba di Stasiun Bilangan Planet Kerikil!",
+          id: "Halo lagi, ini Ali! Ada trio bilangan baru yang tiba di Stasiun Bilangan Planet Kerikil!",
         }
       : {
           en: "Hi, it's Ali! Welcome to the Number Station on Terra Pebble, where our rocket parts arrive by train.",
@@ -138,7 +138,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     turn: true,
     say: {
       en: "Now build Train 4's subtraction ticket! Use the same three numbers to make the other subtraction fact.",
-      id: "Sekarang buat tiket pengurangan untuk Kereta 4! Pakai tiga bilangan yang sama untuk membuat pengurangan satunya lagi.",
+      id: "Sekarang buat tiket pengurangan untuk Kereta 4! Pakai tiga bilangan yang sama untuk membuat pengurangan yang satunya lagi.",
     },
     min: 6.2,
   },
@@ -164,7 +164,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     id: "solo",
     turn: true,
     say: {
-      en: `This express train is all yours! What number completes both ${n.soloWhole} minus ${n.soloA} and ${n.soloA} plus blank equals ${n.soloWhole}?`,
+      en: `This express train is all yours! What number fits both blanks in ${n.soloWhole} minus ${n.soloA} and ${n.soloA} plus blank equals ${n.soloWhole}?`,
       id: `Kereta ekspres ini tugasmu sendiri! Bilangan apa yang melengkapi ${n.soloWhole} kurang ${n.soloA} dan ${n.soloA} tambah berapa sama dengan ${n.soloWhole}?`,
     },
     min: 6.4,
@@ -190,8 +190,8 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
   {
     id: "real",
     say: {
-      en: "In real life, cashiers and builders check subtraction by adding back — if 9 planets minus 1 leaves 8, adding 1 plus 8 gives 9 right back!",
-      id: "Di kehidupan nyata, kasir dan pekerja memeriksa pengurangan dengan menjumlahkan kembali — kalau 9 kurang 1 sama dengan 8, maka 1 tambah 8 kembali menjadi 9!",
+      en: "In real life, cashiers and builders check subtraction by adding back — if 9 coins minus 1 leaves 8, adding 1 and 8 makes 9 right back!",
+      id: "Di kehidupan nyata, kasir dan pekerja memeriksa pengurangan dengan menjumlahkan kembali — kalau 9 koin kurang 1 sama dengan 8, maka 1 tambah 8 kembali jadi 9!",
     },
     min: 8.6,
   },
@@ -249,7 +249,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
   const camera = cameraAt({ at, calm }, cues, CAMERA);
 
   const predictWrong = predictState.run === runs.predict ? predictState.wrong : [];
-  const activeSlots = buildState.run === runs.buildTicket ? buildState.slots : [];
+  const activeSlots = at("buildTicket") >= 0 && at("built") < 0 && buildState.run === runs.buildTicket ? buildState.slots : [];
   const soloWrong = soloState.run === runs.solo ? soloState.wrong : [];
 
   const isExpress = at("express") >= 0;
@@ -379,9 +379,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
         <StationSummaryCard
           x={X(258)}
           y={124}
-          title={t(now === "real" ? "movie.numberStation.realTitle" : "movie.numberStation.ruleTitle")}
-          line1={t(now === "real" ? "movie.numberStation.realLine1" : "movie.numberStation.ruleLine1")}
-          line2={t(now === "real" ? "movie.numberStation.realLine2" : "movie.numberStation.ruleLine2")}
+          title={t(at("real") >= 0 ? "movie.numberStation.realTitle" : "movie.numberStation.ruleTitle")}
+          line1={t(at("real") >= 0 ? "movie.numberStation.realLine1" : "movie.numberStation.ruleLine1")}
+          line2={t(at("real") >= 0 ? "movie.numberStation.realLine2" : "movie.numberStation.ruleLine2")}
         />
       )}
 
@@ -423,7 +423,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
                   type="button"
                   aria-disabled={off}
                   onClick={() => handlePredict(kind)}
-                  className={`min-h-12 min-w-12 rounded-2xl px-1.5 text-base font-extrabold sm:text-lg ${FOCUS} ${
+                  className={`min-h-12 min-w-12 rounded-2xl px-1 text-sm font-extrabold sm:text-base short-wide:text-xs ${FOCUS} ${
                     off
                       ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4"
                       : "bg-[#FDE68A] text-[#111827] hover:bg-white"
