@@ -332,6 +332,15 @@
       "look": "Tap the box and look inside. How many orbs are there?",
       "open": "The box is open now. How many orbs are inside?"
     },
+    "codeLockers": {
+      "keyPrompt": "Match this key!",
+      "realTitle": "Words Everywhere!",
+      "realLine1": "Storybooks • Game Tickets",
+      "realLine2": "Birthday Cards • Signs",
+      "sixSevenMixup": "Careful — {{picked}} is \"{{pickedWord}}\"! We need the key for \"{{targetWord}}\".",
+      "wrongKey": "Key {{picked}} is \"{{pickedWord}}\". Read the word \"{{targetWord}}\" and try again!",
+      "wrongWord": "\"{{pickedWord}}\" matches {{picked}}, not {{target}}! Say {{target}} aloud."
+    },
     "rocketParade": {
       "front": "FRONT",
       "groupCount": "{{count}} rockets",

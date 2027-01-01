@@ -332,6 +332,15 @@
       "look": "Ketuk kotaknya dan lihat isinya. Ada berapa bola?",
       "open": "Kotaknya sudah terbuka. Ada berapa bola di dalamnya?"
     },
+    "codeLockers": {
+      "keyPrompt": "Cocokkan kunci ini!",
+      "realTitle": "Kata di Mana-mana!",
+      "realLine1": "Buku Cerita • Tiket Permainan",
+      "realLine2": "Kartu Ulang Tahun • Papan Tanda",
+      "sixSevenMixup": "Hati-hati — {{picked}} itu \"{{pickedWord}}\"! Kita mencari kunci untuk \"{{targetWord}}\".",
+      "wrongKey": "Kunci {{picked}} adalah \"{{pickedWord}}\". Baca kata \"{{targetWord}}\" dan coba lagi!",
+      "wrongWord": "\"{{pickedWord}}\" cocok dengan {{picked}}, bukan {{target}}! Ucapkan {{target}} perlahan."
+    },
     "rocketParade": {
       "front": "DEPAN",
       "groupCount": "{{count}} roket",
