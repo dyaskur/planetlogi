@@ -332,6 +332,17 @@
       "look": "Tap the box and look inside. How many orbs are there?",
       "open": "The box is open now. How many orbs are inside?"
     },
+    "starTray": {
+      "addStar": "Add 1 star",
+      "trayStatus": "{{have}} + {{added}} = {{total}}",
+      "chartTitle": "Number Bonds to 10",
+      "realTitle": "Ten Fingers!",
+      "realLine1": "6 up + 4 tucked = 10",
+      "realLine2": "Count the tucked fingers to make 10!",
+      "addTenMistake": "Adding 10 more would overflow past 10! Count the empty slots after {{have}}.",
+      "sameAsHave": "{{have}} stars are already in the tray! Count the empty slots to reach 10.",
+      "countOnHint": "Start at {{have}} and count on through the empty slots up to 10!"
+    },
     "codeLockers": {
       "keyPrompt": "Match this key!",
       "realTitle": "Words Everywhere!",

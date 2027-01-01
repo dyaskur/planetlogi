@@ -11,6 +11,7 @@ import { ROCKET_PARADE_MOVIE } from "./RocketParadeMovie";
 import { ROVER_HATCH_MOVIE } from "./RoverHatchMovie";
 import { STAR_COUNT_MOVIE } from "./StarCountMovie";
 import { STAR_ROCK_MOVIE } from "./StarRockMovie";
+import { STAR_TRAY_MOVIE } from "./StarTrayMovie";
 import { STEPPING_STONES_MOVIE } from "./SteppingStonesMovie";
 import { STICKER_MOVIE } from "./StickerMovie";
 import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
@@ -22,6 +23,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-n10-l3": STEPPING_STONES_MOVIE,
   "g1-n10-l4": ROCKET_PARADE_MOVIE,
   "g1-n10-l5": CODE_LOCKERS_MOVIE,
+  "g1-n10-l6": STAR_TRAY_MOVIE,
   "g1-sh-l1": ROVER_HATCH_MOVIE,
   "g1-sp-l1": STICKER_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
