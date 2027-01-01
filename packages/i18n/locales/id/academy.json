@@ -332,6 +332,20 @@
       "look": "Ketuk kotaknya dan lihat isinya. Ada berapa bola?",
       "open": "Kotaknya sudah terbuka. Ada berapa bola di dalamnya?"
     },
+    "rocketParade": {
+      "front": "DEPAN",
+      "groupCount": "{{count}} roket",
+      "singleOrdinal": "Roket {{ordinal}}",
+      "countOrderTitle": "Hitung dari DEPAN!",
+      "lineSummary": "{{front}} di depan • {{behind}} di belakang",
+      "podium": "Podium Lomba",
+      "line": "Dalam Barisan",
+      "groupMistake": "Itu memasang bendera di {{count}} roket! Posisi {{ordinal}} artinya hanya SATU roket di urutan {{ordinal}}.",
+      "wrongSpot": "Itu roket {{picked}}! Hitung dari depan untuk mencari roket {{target}}.",
+      "tooEarly": "Itu roket {{picked}} — lanjutkan menghitung ke belakang sampai roket {{target}}!",
+      "tooLate": "Itu roket {{picked}} — kelewatan! Mundur sedikit ke roket {{target}}.",
+      "countAgain": "Bukan {{picked}}! Mulai dari DEPAN lalu hitung ke-1, ke-2, ke-3 sampai bintangnya."
+    },
     "steppingStones": {
       "stepBack": "Mundur (−1)",
       "stepForward": "Maju (+1)",

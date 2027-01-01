@@ -15,6 +15,7 @@ const LESSONS = {
   "g1-n10-l1": { grade: 1, title: "Menghitung Benda Kosmik sampai 10", drag: tapStarWithOneDot },
   "g1-n10-l2": { grade: 1, title: "Mengenal Bilangan Nol", drag: tapRackWithOnePod },
   "g1-n10-l3": { grade: 1, title: "1 Lebihnya dan 1 Kurangnya", drag: tapWrongStepChoice },
+  "g1-n10-l4": { grade: 1, title: "Urutan Posisi (ke-1 sampai ke-10)", drag: tapWrongParadeChoice },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
@@ -339,6 +340,14 @@ async function tapWrongStepChoice(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: /^8$/ })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 8 did not mark it tried"));
+}
+
+async function tapWrongParadeChoice(page) {
+  await page.getByRole("button", { name: "4 roket", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: "4 roket" })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 4 roket did not mark it tried"));
 }
 
 async function tapWrongBarChoice(page) {

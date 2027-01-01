@@ -332,6 +332,20 @@
       "look": "Tap the box and look inside. How many orbs are there?",
       "open": "The box is open now. How many orbs are inside?"
     },
+    "rocketParade": {
+      "front": "FRONT",
+      "groupCount": "{{count}} rockets",
+      "singleOrdinal": "{{ordinal}} rocket",
+      "countOrderTitle": "Count from the FRONT!",
+      "lineSummary": "{{front}} in front • {{behind}} behind",
+      "podium": "Race Podium",
+      "line": "In a Line",
+      "groupMistake": "That puts flags on {{count}} rockets! {{ordinal}} means just ONE rocket in spot {{count}}.",
+      "wrongSpot": "That is the {{picked}} rocket! Count from the front to find the {{target}} rocket.",
+      "tooEarly": "That is the {{picked}} rocket — keep counting farther down to reach the {{target}}!",
+      "tooLate": "That is the {{picked}} rocket — you went past it! Step back to the {{target}}.",
+      "countAgain": "Not the {{picked}}! Start at FRONT and count 1st, 2nd, 3rd up to the star."
+    },
     "steppingStones": {
       "stepBack": "Step back (−1)",
       "stepForward": "Step forward (+1)",
