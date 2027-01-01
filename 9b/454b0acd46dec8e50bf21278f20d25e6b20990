@@ -1,0 +1,39 @@
+apps/web/src/routes/$locale/academy/movie/LaunchpadMovie.test.tsx
+  s_253ace6a8ba07a::t_0aeff37d8ba852 1-97
+packages/i18n/locales/en/academy.json
+  s_253ace6a8ba07a::t_732cd7ebcbe017 316-323
+apps/web/src/routes/$locale/academy/movie/LaunchpadMovie.tsx
+  s_253ace6a8ba07a::t_0aeff37d8ba852 164-166,201-203,224
+  s_253ace6a8ba07a::t_6ff6cb37b6c2d1 1-163,167-200,204-222,226-260
+  s_253ace6a8ba07a::t_945944e8209519 223,225
+docs/02-features-student-portal.md
+  s_253ace6a8ba07a::t_732cd7ebcbe017 197
+apps/web/src/routes/$locale/academy/movie/launchpadArt.tsx
+  s_253ace6a8ba07a::t_732cd7ebcbe017 1-49,54,60-61,65-67
+  s_253ace6a8ba07a::t_e62fdb81f48aef 50-53,55-59,62-64
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_253ace6a8ba07a::t_732cd7ebcbe017 1
+scripts/ci/movie-shots.mjs
+  s_253ace6a8ba07a::t_732cd7ebcbe017 15,318-320
+  s_253ace6a8ba07a::t_f47aeab9e977cd 321-322
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_253ace6a8ba07a::t_732cd7ebcbe017 9,15
+packages/i18n/locales/id/academy.json
+  s_253ace6a8ba07a::t_732cd7ebcbe017 316-323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9b454b0acd46dec8e50bf21278f20d25e6b20990",
+  "prompts": {},
+  "sessions": {
+    "s_253ace6a8ba07a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d0c3-052c-7b60-9810-b979585e6c48",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
