@@ -1,0 +1,26 @@
+apps/web/src/routes/$locale/academy/movie/EnergyTrayMovie.test.tsx
+  h_cd75ea2bdd5ed4 1-277
+apps/web/src/routes/$locale/academy/movie/EnergyTrayMovie.tsx
+  h_cd75ea2bdd5ed4 1-665
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  h_cd75ea2bdd5ed4 6,36
+apps/web/src/routes/$locale/academy/movie/energyTrayArt.tsx
+  h_cd75ea2bdd5ed4 1-265
+packages/i18n/locales/en/academy.json
+  h_cd75ea2bdd5ed4 391-412
+packages/i18n/locales/id/academy.json
+  h_cd75ea2bdd5ed4 391-412
+scripts/ci/movie-shots.mjs
+  h_cd75ea2bdd5ed4 27,383-390
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f29681cf0c7d875a6a4204484f5a2ac0ffce53c1",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
