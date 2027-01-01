@@ -695,6 +695,39 @@
       "rulerTitle": "Sama panjang, tanpa celah!",
       "cm": "sentimeter"
     },
+    "orbitCafe": {
+      "name": "Kafe Orbit",
+      "credits": "kredit",
+      "price": "{{count}} kredit",
+      "same": "Sama",
+      "pile": "{{count}} × koin {{value}}",
+      "coinLeft": "Koin {{value}}, sisa {{count}}",
+      "guess": {
+        "moreCoins": "Koin di sisi itu lebih banyak. Tapi baca angkanya: berapa nilai semuanya?",
+        "bigNumber": "Angka di koin itu memang besar. Tapi jumlahkan juga sisi satunya: berapa nilainya?",
+        "notSame": "Baca angkanya! Jumlahkan setiap sisi. Mana yang nilainya lebih besar?"
+      },
+      "pay": {
+        "biggest": "Urutannya boleh bebas. Tapi hitung maju lebih mudah kalau mulai dari angka terbesar!",
+        "first": "Satu koin masuk! Berapa kredit itu?",
+        "countOn": "Sudah ada {{total}}. Koin ini nilainya {{value}}. Jadi berapa kredit sekarang?",
+        "asOne": "Itu menghitung koinnya sebagai 1. Baca angkanya: nilainya {{value}}!",
+        "otherCoin": "Itu ditambah {{added}}. Padahal angka di koin ini {{value}}!",
+        "next": "{{total}}! Koin mana berikutnya?"
+      },
+      "alone": {
+        "howMany": "{{value}} itu banyaknya koin. Berapa nilai semuanya?",
+        "tooLittle": "Masih kurang. Ada koin yang terlewat? Mulai dari koin 10, lalu hitung maju!",
+        "tooMuch": "Kelebihan. Ada koin yang terhitung dua kali? Mulai dari koin 10, lalu hitung maju!"
+      },
+      "rules": {
+        "read": "Baca angkanya",
+        "biggest": "Mulai dari yang terbesar",
+        "countOn": "Hitung maju"
+      },
+      "thousand": "1.000",
+      "rupiah": "{{value}} rupiah"
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",

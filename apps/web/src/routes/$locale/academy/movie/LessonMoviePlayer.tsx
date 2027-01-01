@@ -12,6 +12,7 @@ import type { MovieLesson } from "./lessonMovies";
 import { MOON_BISCUITS_MOVIE } from "./MoonBiscuitsMovie";
 import { MoviePlayer, type LessonMovie } from "./MoviePlayer";
 import { NUMBER_STATION_MOVIE } from "./NumberStationMovie";
+import { ORBIT_CAFE_MOVIE } from "./OrbitCafeMovie";
 import { PANEL_MOVIE } from "./PanelMovie";
 import { ROCKET_LIFT_MOVIE } from "./RocketLiftMovie";
 import { ROCKET_PARADE_MOVIE } from "./RocketParadeMovie";
@@ -28,6 +29,7 @@ import { ZERO_PODS_MOVIE } from "./ZeroPodsMovie";
 const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-mm-l1": DOCK_CLOCK_MOVIE,
   "g1-mm-l2": TOY_SATELLITES_MOVIE,
+  "g1-mm-l3": ORBIT_CAFE_MOVIE,
   "g1-n10-l1": STAR_COUNT_MOVIE,
   "g1-n10-l2": ZERO_PODS_MOVIE,
   "g1-n10-l3": STEPPING_STONES_MOVIE,
