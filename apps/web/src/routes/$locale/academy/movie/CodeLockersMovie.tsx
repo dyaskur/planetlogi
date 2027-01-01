@@ -87,7 +87,7 @@ const buildCues = ({ first, second, wordTarget }: Numbers, again: boolean): Movi
       en: "Every number from zero to ten has a numeral and a matching word — and both stand for the exact same number of dots inside!",
       id: "Setiap bilangan dari nol sampai sepuluh punya angka dan kata bilangan — keduanya menunjukkan jumlah titik yang sama persis!",
     },
-    min: 5.4,
+    min: 6.4,
     sfx: [{ at: 0.3, kind: "idea" }],
   },
   {
@@ -96,7 +96,7 @@ const buildCues = ({ first, second, wordTarget }: Numbers, again: boolean): Movi
       en: "Watch out for six and seven! They both start with the letter S, so people mix them up. Six is 6 dots, and seven is 7 dots — one more!",
       id: "Hati-hati dengan enam dan tujuh! Keduanya bersebelahan dan sering tertukar. Enam itu 6 titik, sedangkan tujuh itu 7 titik — satu lebih banyak!",
     },
-    min: 6.2,
+    min: 7.4,
     sfx: [{ at: 0.4, kind: "oops" }, { at: 3.2, kind: "pop", step: 2 }],
   },
   {
@@ -114,7 +114,7 @@ const buildCues = ({ first, second, wordTarget }: Numbers, again: boolean): Movi
       en: `Click! Count the dots inside: ${word("en", first)} glowing dots! Numeral ${first} matches the word "${word("en", first)}".`,
       id: `Klik! Hitung titik di dalamnya: ${word("id", first)} titik bercahaya! Angka ${first} cocok dengan kata "${word("id", first)}".`,
     },
-    min: 5.0,
+    min: 6.4,
     sfx: [{ at: 0.05, kind: "tada" }],
   },
   {
@@ -131,8 +131,17 @@ const buildCues = ({ first, second, wordTarget }: Numbers, again: boolean): Movi
       en: `Awesome! ${Word("en", second)} dots inside — numeral ${second} matches "${word("en", second)}"!`,
       id: `Hebat! Ada ${word("id", second)} titik di dalamnya — angka ${second} cocok dengan "${word("id", second)}"!`,
     },
-    min: 4.4,
+    min: 5.8,
     sfx: [{ at: 0.05, kind: "tada" }],
+  },
+  {
+    id: "flipIntro",
+    say: {
+      en: "Now let's flip the puzzle around! This time you see the numeral on the key first, and you pick the matching word.",
+      id: "Sekarang kita balik tantangannya! Kali ini kamu melihat angka di kuncinya dulu, lalu pilih kata bilangan yang cocok.",
+    },
+    min: 6.2,
+    sfx: [{ at: 0.2, kind: "whoosh" }],
   },
   {
     id: "matchWord",
@@ -158,7 +167,7 @@ const buildCues = ({ first, second, wordTarget }: Numbers, again: boolean): Movi
       en: "Here is the whole code chart from zero to ten! Read the numeral aloud, then match its word.",
       id: "Ini daftar kode lengkap dari nol sampai sepuluh! Ucapkan angkanya perlahan, lalu cocokkan dengan kata bilangannya.",
     },
-    min: 5.4,
+    min: 6.8,
     sfx: [{ at: 0.3, kind: "idea" }],
   },
   {
@@ -167,7 +176,7 @@ const buildCues = ({ first, second, wordTarget }: Numbers, again: boolean): Movi
       en: "You see number words everywhere — in storybooks, on game tickets, and on birthday cards!",
       id: "Kamu melihat kata bilangan di mana-mana — di buku cerita, tiket permainan, dan kartu ulang tahun!",
     },
-    min: 4.8,
+    min: 5.8,
     sfx: [{ at: 0.3, kind: "pop" }, { at: 2.2, kind: "pop", step: 2 }],
   },
   {
@@ -208,13 +217,15 @@ function ChoiceRow({
   items,
   wrong,
   onPick,
+  compact = false,
 }: {
   items: { value: number; label: string }[];
   wrong: number[];
   onPick: (value: number) => void;
+  compact?: boolean;
 }) {
   return (
-    <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
+    <div className={`mx-auto grid max-w-lg grid-cols-3 px-3 pb-3 short:pb-2 ${compact ? "gap-1.5 short-wide:gap-1 short-wide:px-2" : "gap-2"}`}>
       {items.map(({ value, label }) => {
         const off = wrong.includes(value);
         return (
@@ -223,7 +234,9 @@ function ChoiceRow({
             type="button"
             aria-disabled={off}
             onClick={() => onPick(value)}
-            className={`min-h-12 min-w-12 rounded-2xl px-2 text-lg font-extrabold sm:text-xl ${FOCUS} ${
+            className={`min-h-12 min-w-12 rounded-2xl font-extrabold ${FOCUS} ${
+              compact ? "px-1 text-base sm:text-lg short-wide:text-sm" : "px-2 text-lg sm:text-xl"
+            } ${
               off
                 ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4"
                 : "bg-[#FDE68A] text-[#111827] hover:bg-white"
@@ -470,6 +483,7 @@ function Scene({
         controls &&
         createPortal(
           <ChoiceRow
+            compact
             items={wordOptions.map((n) => ({ value: n, label: word(locale, n) }))}
             wrong={wordTries.wrong}
             onPick={pickWord}

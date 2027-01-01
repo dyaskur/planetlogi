@@ -74,22 +74,66 @@ describe("code lockers numbers", () => {
     expect(new Set(LOCKER_NUMBERS.map((n) => n.wordOptions.indexOf(n.wordTarget))).size).toBe(LOCKER_NUMBERS.length);
   });
 
-  it.each(PLAYS)("keep the movie between 60 and 200 seconds ($locale, version $version)", ({ locale, version }) => {
+  it.each(PLAYS)("keep the movie between 90 and 150 seconds ($locale, version $version)", ({ locale, version }) => {
     const { cues, duration } = buildTimeline(VERSIONS[version]!.cues, locale);
-    expect(duration).toBeGreaterThan(60);
-    expect(duration).toBeLessThan(200);
+    expect(duration).toBeGreaterThan(90);
+    expect(duration).toBeLessThan(150);
     for (const cue of cues) expect(cue.say[locale]).not.toMatch(/undefined|NaN/);
   });
 });
 
 describe.each(LOCALES)("code lockers movie (%s)", (locale) => {
-  it("plays every set of numbers from start to finish", async () => {
+  it("plays every set of numbers from start to finish with wrong answers, hints, and replay reset", async () => {
     const onFinish = vi.fn();
     movie = await startMovie("g1-n10-l5", locale, onFinish);
-    for (const [i, { first, second, wordTarget }] of [...LOCKER_NUMBERS, LOCKER_NUMBERS[0]!].entries()) {
+    for (const [i, { first, firstMixup, second, secondOptions, wordTarget, wordOptions }] of [
+      ...LOCKER_NUMBERS,
+      LOCKER_NUMBERS[0]!,
+    ].entries()) {
       if (i > 0) await movie.press(text(locale, "replay"));
-      await toMatchWord(first, second);
+
+      // Challenge 1: test mix-up hint and clean replay state
+      await toMatchFirst();
       expect(isTurn(locale)).toBe(true);
+      expect(movie.find(String(firstMixup))!.getAttribute("aria-disabled")).toBe("false");
+      await movie.press(String(firstMixup));
+      expect(movie.subtitle()).toBe(
+        say(locale, "sixSevenMixup", {
+          picked: firstMixup,
+          pickedWord: word(locale, firstMixup),
+          targetWord: word(locale, first),
+        })
+      );
+      expect(movie.find(String(firstMixup))!.getAttribute("aria-disabled")).toBe("true");
+      await movie.press(String(first));
+      await movie.run(60);
+
+      // Challenge 2: test wrong-key hint before solving
+      const wrongSecond = secondOptions.find((n) => n !== second)!;
+      expect(isTurn(locale)).toBe(true);
+      await movie.press(String(wrongSecond));
+      expect(movie.subtitle()).toBe(
+        say(locale, "wrongKey", {
+          picked: wrongSecond,
+          pickedWord: word(locale, wrongSecond),
+          targetWord: word(locale, second),
+        })
+      );
+      expect(movie.find(String(wrongSecond))!.getAttribute("aria-disabled")).toBe("true");
+      await movie.press(String(second));
+      await movie.run(60);
+
+      // Challenge 3: test wrong-word hint before solving
+      const wrongWordNum = wordOptions.find((n) => n !== wordTarget)!;
+      expect(isTurn(locale)).toBe(true);
+      await movie.press(word(locale, wrongWordNum));
+      expect(movie.subtitle()).toBe(
+        say(locale, "wrongWord", {
+          pickedWord: Word(locale, wrongWordNum),
+          picked: wrongWordNum,
+          target: wordTarget,
+        })
+      );
       await movie.press(word(locale, wordTarget));
       await movie.run(120);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
