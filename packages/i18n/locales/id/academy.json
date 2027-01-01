@@ -764,6 +764,15 @@
       "partners": "Masih ada pasangan di bawah. Pasangkan dulu.",
       "none": "Pasangan di bawah sudah habis. Hitung sisanya satu per satu."
     },
+    "starTrails": {
+      "one": "Baris 1",
+      "two": "Baris 2",
+      "three": "Baris 3",
+      "size": "Bintang besar tetap dihitung satu. Hitung juga bintang kecil.",
+      "more": "Ada jalur lain yang lebih banyak. Hitung tiap baris dari kiri.",
+      "reverse": "Itu yang terbanyak. Sekarang cari jumlah terkecil.",
+      "less": "Ada jalur dengan bintang lebih sedikit lagi. Hitung tiap bintang sekali."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
