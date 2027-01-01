@@ -439,6 +439,34 @@
       "peelMore": "You gave {{have}} so far. Peel {{more}} so the cadets get {{need}}!",
       "peelTooMany": "Oops, you peeled {{have}} — that is {{extra}} too many! Tap +1 so the cadets get {{need}}."
     },
+    "numberStation": {
+      "mainStation": "Number Station",
+      "expressStation": "Express Twin Facts",
+      "familySubtitle": "One family • 4 train tickets",
+      "wholeLabel": "Whole: {{whole}}",
+      "partLabel": "Part",
+      "missingLabel": "?",
+      "ticketPending": "? ? ?",
+      "expressTitle": "Same Number in Both Blanks!",
+      "expressPrompt": "Use addition to check subtraction",
+      "expressSolved": "Addition checks subtraction!",
+      "buildStatus": "Ticket 4: {{first}} − {{second}} = {{third}}",
+      "reset": "Reset",
+      "ruleTitle": "Fact Family Rule",
+      "ruleLine1": "Whole first when subtracting!",
+      "ruleLine2": "Use addition to check subtraction",
+      "realTitle": "Check by Adding Back!",
+      "realLine1": "9 − 1 = 8  ↔  1 + 8 = 9",
+      "realLine2": "Cashiers and builders check this way!",
+      "smallFirstMistake": "Careful! You can't take {{whole}} away from {{a}}! Always start subtraction with the whole ({{whole}}) first.",
+      "wrongWholeMistake": "{{b}} minus {{a}} does not equal {{whole}}! Start subtraction with the biggest number, the whole ({{whole}}).",
+      "startWithWhole": "Careful! Don't write {{picked}} minus {{whole}}! Subtraction always starts with the whole ({{whole}}) first.",
+      "wholeAlreadyFirst": "{{whole}} is already at the start! Pick the part {{b}} to take away.",
+      "alreadyUsedTrain3": "Train 3 already has {{whole}} − {{a}} = {{b}}! For Train 4, take away {{b}} from {{whole}}.",
+      "checkWithAdd": "Check with addition: {{b}} plus what equals {{whole}}?",
+      "soloPartMistake": "{{a}} is already one part! Check with addition: {{a}} plus what equals {{whole}}?",
+      "soloWholeMistake": "{{whole}} is the whole! Find the other part that adds with {{a}} to make {{whole}}."
+    },
     "starTray": {
       "addStar": "Add 1 star",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
@@ -557,6 +585,46 @@
       "tooMany": "That's too many. Did you count an orb twice? Touch each orb one time. It gets a tick!",
       "tooFew": "That's too few. Did you skip an orb? Touch each orb one time. It gets a tick!",
       "together": "Let's use numbers! Touch each orb one time. The last number is your answer."
+    },
+    "dockClock": {
+      "short": "Short hand",
+      "long": "Long hand",
+      "back": "{{hand}} back",
+      "forward": "{{hand}} forward",
+      "start": "Start the clock!",
+      "halfPast": "half past {{named}}",
+      "oclock": "{{hour}} o'clock",
+      "hands": "Short hand {{short}}. Long hand {{long}}.",
+      "hiddenHands": "Steam hides the short hand. Long hand {{long}}.",
+      "at": {
+        "on": "on {{hour}}",
+        "between": "halfway from {{hour}} to {{next}}"
+      },
+      "place": {
+        "before": "Right on {{hour}}",
+        "between": "Between {{hour}} and {{next}}",
+        "after": "Right on {{next}}"
+      },
+      "guess": {
+        "before": "It was right on {{hour}} at {{hour}} o'clock. But half an hour has gone by, so it has moved a little!",
+        "after": "It gets to {{next}} only after a whole hour. The long hand went just halfway around!"
+      },
+      "set": {
+        "oclock": "That's {{hour}} o'clock. The rocket leaves half an hour later. Where does the long hand go?",
+        "longOnTwelve": "With the long hand on 12, it's always o'clock. For half past, turn it halfway around!",
+        "longElsewhere": "The long hand is on {{long}}. For half past, it must be halfway around from 12!",
+        "shortOnHour": "Almost! The short hand is still right on {{hour}}. After half an hour, it's halfway to {{next}}!",
+        "shortOnNext": "Too far! The short hand gets to {{next}} only when the long hand is back on 12.",
+        "hourLate": "Oops, that's {{late}}, one hour too late! For {{target}}, the short hand hasn't reached {{next}} yet.",
+        "shortElsewhere": "The long hand is right! Now the short hand: for {{target}}, it has just passed {{hour}}."
+      },
+      "read": {
+        "longIsMinutes": "{{long}} is where the long hand points, and it shows minutes. Which hand shows the hour?",
+        "notOclock": "At {{value}}, the long hand would be on 12. Where is it now?",
+        "notHalf": "At {{value}}, the long hand would be on 6. Where is it now?",
+        "notThereYet": "The short hand hasn't reached {{hour}} yet. Which number has it just passed?",
+        "otherHour": "The short hand isn't on {{hour}}. Look again: where does it point?"
+      }
     },
     "toySatellites": {
       "guess": {

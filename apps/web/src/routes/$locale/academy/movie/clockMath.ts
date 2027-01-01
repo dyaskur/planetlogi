@@ -31,3 +31,43 @@ export function turnMinuteHand(time: number, dx: number, dy: number) {
   const forward = mod(minute - time, 60);
   return shiftTime(time, forward > 30 ? forward - 60 : forward);
 }
+
+/** Point on a dial at a minute position from 0 to 60, measured from the centre. */
+export function onDial(minute: number, radius: number) {
+  const angle = (minute * Math.PI) / 30;
+  return { x: Math.sin(angle) * radius, y: -Math.cos(angle) * radius };
+}
+
+/** Slice of a dial between two minute positions. */
+export function sectorPath(from: number, to: number, r: number) {
+  const a = onDial(from, r);
+  const b = onDial(to, r);
+  return `M0 0 L${a.x} ${a.y} A${r} ${r} 0 ${to - from > 30 ? 1 : 0} 1 ${b.x} ${b.y} Z`;
+}
+
+/** The place nearest to a pointer offset from the dial centre, when a dial has this many places. 0 is at the top. */
+export function nearestPlace(dx: number, dy: number, places: number) {
+  const turns = Math.atan2(dx, -dy) / (2 * Math.PI);
+  return mod(Math.round(turns * places), places);
+}
+
+export type Hand = "short" | "long";
+type Point = { x: number; y: number };
+
+/**
+ * The hand under a finger: the one whose tip is nearest, or else the one whose line is under it.
+ * Null when the finger is on an empty part of the dial, so a tap there moves nothing.
+ */
+export function handAt(finger: Point, tips: Record<Hand, Point>, reach: number): Hand | null {
+  const nearest = (distance: (tip: Point) => number): { hand: Hand; gap: number } => {
+    const [short, long] = [distance(tips.short), distance(tips.long)];
+    return long <= short ? { hand: "long", gap: long } : { hand: "short", gap: short };
+  };
+  const tip = nearest((p) => Math.hypot(finger.x - p.x, finger.y - p.y));
+  if (tip.gap <= reach) return tip.hand;
+  const line = nearest((p) => {
+    const k = Math.min(1, Math.max(0, (finger.x * p.x + finger.y * p.y) / (p.x ** 2 + p.y ** 2)));
+    return Math.hypot(finger.x - p.x * k, finger.y - p.y * k);
+  });
+  return line.gap <= reach / 2 ? line.hand : null;
+}

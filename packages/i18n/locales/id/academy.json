@@ -439,6 +439,34 @@
       "peelMore": "Baru {{have}} yang diberikan. Kupas {{more}} agar kadet mendapat {{need}}!",
       "peelTooMany": "Eh, kamu mengupas {{have}} — kelebihan {{extra}}! Tekan +1 agar kadet mendapat {{need}}."
     },
+    "numberStation": {
+      "mainStation": "Stasiun Bilangan",
+      "expressStation": "Fakta Kembar Ekspres",
+      "familySubtitle": "Satu keluarga • 4 tiket kereta",
+      "wholeLabel": "Keseluruhan: {{whole}}",
+      "partLabel": "Bagian",
+      "missingLabel": "?",
+      "ticketPending": "? ? ?",
+      "expressTitle": "Angka yang Sama di Kedua Kotak!",
+      "expressPrompt": "Pakai penjumlahan untuk memeriksa",
+      "expressSolved": "Penjumlahan memeriksa pengurangan!",
+      "buildStatus": "Tiket 4: {{first}} − {{second}} = {{third}}",
+      "reset": "Mulai lagi",
+      "ruleTitle": "Aturan Keluarga Fakta",
+      "ruleLine1": "Mulai dari keseluruhan!",
+      "ruleLine2": "Pakai penjumlahan untuk memeriksa",
+      "realTitle": "Periksa dengan Menjumlahkan!",
+      "realLine1": "9 − 1 = 8  ↔  1 + 8 = 9",
+      "realLine2": "Kasir dan pekerja memeriksa begini!",
+      "smallFirstMistake": "Hati-hati! Kamu tidak bisa mengurangi {{a}} dengan {{whole}}! Pengurangan selalu dimulai dari keseluruhan ({{whole}}) di depan.",
+      "wrongWholeMistake": "{{b}} kurang {{a}} bukan {{whole}}! Mulai pengurangan dari bilangan terbesar, yaitu keseluruhan ({{whole}}).",
+      "startWithWhole": "Hati-hati! Jangan tulis {{picked}} kurang {{whole}}! Pengurangan selalu dimulai dari keseluruhan ({{whole}}) di depan.",
+      "wholeAlreadyFirst": "{{whole}} sudah di depan! Pilih bagian {{b}} untuk dikurangkan.",
+      "alreadyUsedTrain3": "Kereta 3 sudah memakai {{whole}} − {{a}} = {{b}}! Untuk Kereta 4, kurangi {{whole}} dengan {{b}}.",
+      "checkWithAdd": "Periksa dengan penjumlahan: {{b}} tambah berapa jadi {{whole}}?",
+      "soloPartMistake": "{{a}} sudah menjadi satu bagian! Periksa dengan penjumlahan: {{a}} tambah berapa jadi {{whole}}?",
+      "soloWholeMistake": "{{whole}} adalah keseluruhannya! Cari bagian lain yang ditambah {{a}} menjadi {{whole}}."
+    },
     "starTray": {
       "addStar": "Tambah 1 bintang",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
@@ -557,6 +585,46 @@
       "tooMany": "Itu terlalu banyak. Apa ada bola yang terhitung dua kali? Sentuh setiap bola satu kali sampai tercentang!",
       "tooFew": "Itu terlalu sedikit. Apa ada bola yang terlewat? Sentuh setiap bola satu kali sampai tercentang!",
       "together": "Ayo pakai angka! Sentuh setiap bola satu kali. Angka terakhir adalah jawabannya."
+    },
+    "dockClock": {
+      "short": "Jarum pendek",
+      "long": "Jarum panjang",
+      "back": "{{hand}} mundur",
+      "forward": "{{hand}} maju",
+      "start": "Jalankan jam!",
+      "halfPast": "setengah {{named}}",
+      "oclock": "pukul {{hour}} tepat",
+      "hands": "Jarum pendek {{short}}. Jarum panjang {{long}}.",
+      "hiddenHands": "Jarum pendek tertutup uap. Jarum panjang {{long}}.",
+      "at": {
+        "on": "di angka {{hour}}",
+        "between": "di tengah, antara {{hour}} dan {{next}}"
+      },
+      "place": {
+        "before": "Tepat di angka {{hour}}",
+        "between": "Di antara {{hour}} dan {{next}}",
+        "after": "Tepat di angka {{next}}"
+      },
+      "guess": {
+        "before": "Di angka {{hour}} itu waktu pukul {{hour}} tepat. Sekarang sudah lewat setengah jam, jadi jarumnya bergeser sedikit!",
+        "after": "Jarum pendek baru sampai di {{next}} setelah satu jam penuh. Jarum panjang baru berputar setengah!"
+      },
+      "set": {
+        "oclock": "Itu pukul {{hour}} tepat. Roketnya berangkat setengah jam lagi. Jarum panjangnya harus ke mana?",
+        "longOnTwelve": "Kalau jarum panjang di 12, artinya selalu jam tepat. Untuk setengah, putar setengah lingkaran!",
+        "longElsewhere": "Jarum panjang ada di {{long}}. Untuk setengah, putar setengah lingkaran dari 12!",
+        "shortOnHour": "Hampir! Jarum pendek masih tepat di {{hour}}. Setelah setengah jam, ia di tengah jalan ke {{next}}!",
+        "shortOnNext": "Kelewatan! Jarum pendek baru sampai di {{next}} saat jarum panjang kembali ke 12.",
+        "hourLate": "Aduh, itu {{late}}, terlambat satu jam! Untuk {{target}}, jarum pendek belum sampai di {{next}}.",
+        "shortElsewhere": "Jarum panjangnya sudah benar! Untuk {{target}}, jarum pendek baru saja melewati {{hour}}."
+      },
+      "read": {
+        "longIsMinutes": "Angka {{long}} itu ditunjuk jarum panjang, yang menunjukkan menit. Jarum mana yang menunjukkan jam?",
+        "notOclock": "Kalau pukul {{value}}, jarum panjang ada di 12. Sekarang ia di mana?",
+        "notHalf": "Kalau pukul {{value}}, jarum panjang ada di 6. Sekarang ia di mana?",
+        "notThereYet": "Jarum pendek belum sampai di {{hour}}. Angka berapa yang baru saja dilewatinya?",
+        "otherHour": "Jarum pendek tidak di {{hour}}. Lihat lagi, ia menunjuk angka berapa?"
+      }
     },
     "toySatellites": {
       "guess": {
