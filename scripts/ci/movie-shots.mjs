@@ -22,6 +22,7 @@ const LESSONS = {
   "g1-n10-l7": { grade: 1, title: "Bagian yang Hilang sampai 10", drag: tapWrongShownPart },
   "g1-sh-l1": { grade: 1, title: "Mengenal Sisi Bangun Datar", drag: tapTrianglePatch },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
+  "g1-sp-l2": { grade: 1, title: "Pengurangan sampai 100", drag: tapWrongBiscuitPredict },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
@@ -440,4 +441,12 @@ async function dragPanelCorner(page, touch) {
   const after = await corner.getAttribute("aria-valuetext");
   await release();
   check(after !== before, `the panel corner was dragged and the panel is still ${before}`);
+}
+
+async function tapWrongBiscuitPredict(page) {
+  await page.getByRole("button", { name: "16", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^16$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 16 did not mark it tried"));
 }
