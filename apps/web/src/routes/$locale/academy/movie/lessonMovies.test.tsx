@@ -721,19 +721,20 @@ describe.each([
     await movie.run(80);
     expect(stage()).toContain(copy.lcm);
 
-    // Watching again starts every challenge from the beginning.
+    // Watching again starts every challenge from the beginning, with 4 and 6, then 6 and 8.
     await movie.press(copy.replay);
     await movie.run(120);
-    expect(movie.find(copy.s15)!.getAttribute("aria-disabled")).toBe("false");
-    await movie.press(copy.s18);
+    expect(movie.find(copy.s18)).toBeUndefined();
+    await movie.press(copy.s18.replace("18", "12"));
     await movie.run(60);
-    expect(track(copy.redTrack)).toBe("0");
-    expect(track(copy.blueTrack)).toBe("0");
-    await movie.keys(copy.blueTrack, "ArrowRight", "ArrowRight");
-    await movie.keys(copy.redTrack, "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowRight", "ArrowRight");
+    const [redTrack, blueTrack] = [copy.redTrack.replace("6", "4"), copy.blueTrack.replace("9", "6")];
+    expect(track(redTrack)).toBe("0");
+    expect(track(blueTrack)).toBe("0");
+    await movie.keys(blueTrack, "ArrowRight", "ArrowRight");
+    await movie.keys(redTrack, "ArrowRight", "ArrowRight", "ArrowLeft", "ArrowRight", "ArrowRight");
     await movie.run(60);
     // The digits of a keyboard work as well.
-    await movie.keys(copy.open, "2", "3", "Backspace", "0");
+    await movie.keys(copy.open, "2", "3", "Backspace", "4");
     await movie.press(copy.open);
     await movie.run(80);
     await movie.press(copy.practice);

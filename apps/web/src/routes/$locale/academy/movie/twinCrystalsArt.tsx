@@ -9,12 +9,13 @@ export const GOLD = "#FBBF24";
 /** Every crystal has its own outline as well as its own colour. Its stones on the track have the same outline. */
 export type Gem = { step: number; name: "red" | "blue" | "green" | "purple"; fill: string; glow: string; outline: string };
 
+/** Without a step: how often a crystal flashes depends on the numbers of the movie. */
 export const GEMS = {
-  red: { step: 6, name: "red", fill: "#F87171", glow: "#FECACA", outline: "M-10 -20 H10 L20 -5 L0 23 L-20 -5 Z" },
-  blue: { step: 9, name: "blue", fill: "#60A5FA", glow: "#DBEAFE", outline: "M0 -19 A19 19 0 0 1 0 19 A19 19 0 0 1 0 -19 Z" },
-  green: { step: 4, name: "green", fill: "#4ADE80", glow: "#DCFCE7", outline: "M-17 -17 H17 V17 H-17 Z" },
-  purple: { step: 10, name: "purple", fill: "#C084FC", glow: "#F3E8FF", outline: "M-11 -18 H11 L21 0 L11 18 H-11 L-21 0 Z" },
-} satisfies Record<string, Gem>;
+  red: { name: "red", fill: "#F87171", glow: "#FECACA", outline: "M-10 -20 H10 L20 -5 L0 23 L-20 -5 Z" },
+  blue: { name: "blue", fill: "#60A5FA", glow: "#DBEAFE", outline: "M0 -19 A19 19 0 0 1 0 19 A19 19 0 0 1 0 -19 Z" },
+  green: { name: "green", fill: "#4ADE80", glow: "#DCFCE7", outline: "M-17 -17 H17 V17 H-17 Z" },
+  purple: { name: "purple", fill: "#C084FC", glow: "#F3E8FF", outline: "M-11 -18 H11 L21 0 L11 18 H-11 L-21 0 Z" },
+} satisfies Record<string, Omit<Gem, "step">>;
 
 /** A number on a track, in the shape of the crystal that flashes then. */
 export function Stone({ gem, x, y, text, scale = 1, lit = false }: { gem: Gem; x: number; y: number; text: string; scale?: number; lit?: boolean }) {
@@ -286,11 +287,9 @@ export function Budi({ pose, wall, calm, dark }: { pose: BudiPose; wall: number;
   );
 }
 
-/** Longest time on the tracks. It goes past every answer, so the end of a track gives nothing away. */
-export const TRACK_END = 24;
 export const LANE_Y = [345, 402] as const;
-/** Where a second sits on both tracks, before the stage spreads. */
-export const trackX = (seconds: number) => 72 + (seconds * 294) / TRACK_END;
+/** Where a second sits on tracks that run up to `end`, before the stage spreads. */
+export const trackX = (seconds: number, end: number) => 72 + (seconds * 294) / end;
 
 export type Lane = {
   gem: Gem;
@@ -302,8 +301,10 @@ export type Lane = {
 };
 
 /** Two number tracks on one time scale. Equal times are always straight above each other. */
-export function Tracks({ X, opacity, lanes, match, cursor, guess }: {
+export function Tracks({ X, end, opacity, lanes, match, cursor, guess }: {
   X: (x: number) => number;
+  /** Longest time on the tracks. */
+  end: number;
   opacity: number;
   lanes: readonly [Lane, Lane];
   /** Time that both tracks share, once it has been found. */
@@ -314,8 +315,8 @@ export function Tracks({ X, opacity, lanes, match, cursor, guess }: {
   guess?: number;
 }) {
   if (opacity <= 0.01) return null;
-  const px = (seconds: number) => X(trackX(seconds));
-  const far = guess !== undefined && guess > TRACK_END;
+  const px = (seconds: number) => X(trackX(seconds, end));
+  const far = guess !== undefined && guess > end;
   const text = far ? `${guess} →` : String(guess);
   const guessX = far ? X(352) : px(guess ?? 0);
   return (
@@ -324,7 +325,7 @@ export function Tracks({ X, opacity, lanes, match, cursor, guess }: {
       {match !== undefined ? <rect x={px(match) - 26} y="313" width="52" height="114" rx="16" fill={GOLD} opacity="0.35" stroke={GOLD} strokeWidth="3" /> : null}
       {lanes.map(({ gem }, i) => (
         <g key={gem.name}>
-          <line x1={px(0)} x2={px(TRACK_END)} y1={LANE_Y[i]} y2={LANE_Y[i]} stroke={gem.fill} strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />
+          <line x1={px(0)} x2={px(end)} y1={LANE_Y[i]} y2={LANE_Y[i]} stroke={gem.fill} strokeOpacity="0.55" strokeWidth="5" strokeLinecap="round" />
           <Stone gem={gem} x={X(28)} y={LANE_Y[i]!} text={`+${gem.step}`} scale={0.95} />
         </g>
       ))}

@@ -322,23 +322,29 @@
       "lane": "Jalur {{name}}, lompat {{step}}",
       "forward": "{{name}}: lompat maju {{step}}",
       "back": "{{name}}: lompat mundur {{step}}",
-      "not15": "Apakah 15 ada di jalur merah? Merah menyala di 6, lalu 12. Apakah ia singgah di 15?",
-      "not54": "Keduanya memang bertemu di sana. Tapi lama sekali! Adakah waktu yang lebih awal?",
+      "notSum": "Apakah {{value}} ada di jalur merah? Merah menyala di {{one}}, lalu {{two}}. Apakah ia singgah di {{value}}?",
+      "notProduct": "Keduanya memang bertemu di sana. Tapi lama sekali! Adakah waktu yang lebih awal?",
       "tooFar": "Merah di {{red}}, tapi biru baru di {{blue}}. Mundurkan merah, lalu bantu biru menyusul!",
       "nowAt": "{{name}} sekarang di {{value}}. Lanjutkan!",
       "stepBack": "Merah melompati biru! Mundurkan merah satu lompatan.",
       "delete": "Hapus",
       "open": "Buka pintu",
       "empty": "Ketik angkanya dulu, lalu buka pintunya!",
+      "steps": {
+        "4": "empat-empat",
+        "6": "enam-enam",
+        "8": "delapan-delapan",
+        "10": "sepuluh-sepuluh"
+      },
       "door": {
         "zero": "Nol itu saat keduanya mulai. Kapan keduanya bertemu lagi setelah itu?",
         "earlier": "Keduanya memang bertemu di {{value}}. Adakah waktu yang lebih awal?",
-        "countTens": "Coba setiap kali ungu menyala. Di 10, apakah hijau ikut? 4, 8, 12... tidak. Kapan ungu menyala lagi?",
-        "added": "14 itu 4 tambah 10. Tapi apakah 14 ada di jalur hijau? Hitung empat-empat!",
-        "tooSoon": "Di detik {{value}}, ungu belum menyala lagi. Ungu baru menyala di detik 10. Coba waktu yang lebih lama!",
-        "notPurple": "Hijau menyala di {{value}}, tapi apakah ungu juga? Hitung sepuluh-sepuluh!",
-        "notGreen": "Ungu menyala di {{value}}, tapi apakah hijau juga? Hitung empat-empat!",
-        "neither": "Tidak ada kristal yang menyala di {{value}}. Hitung sepuluh-sepuluh, lalu periksa di jalur hijau!"
+        "search": "Coba setiap kali ungu menyala. Di {{b}}, apakah hijau ikut? {{greens}}... tidak. Kapan ungu menyala lagi?",
+        "added": "{{value}} itu {{a}} tambah {{b}}. Tapi apakah {{value}} ada di jalur hijau? Hitung {{inA}}!",
+        "tooSoon": "Di detik {{value}}, ungu belum menyala lagi. Ungu baru menyala di detik {{b}}. Coba waktu yang lebih lama!",
+        "notPurple": "Hijau menyala di {{value}}, tapi apakah ungu juga? Hitung {{inB}}!",
+        "notGreen": "Ungu menyala di {{value}}, tapi apakah hijau juga? Hitung {{inA}}!",
+        "neither": "Tidak ada kristal yang menyala di {{value}}. Hitung {{inB}}, lalu cocokkan dengan hitungan {{inA}}!"
       },
       "led": {
         "power": "listrik",
