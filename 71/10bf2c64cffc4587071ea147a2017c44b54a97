@@ -1,0 +1,30 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  h_cd75ea2bdd5ed4 13,34
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.test.tsx
+  h_cd75ea2bdd5ed4 1-289
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.tsx
+  h_cd75ea2bdd5ed4 1-723
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  h_cd75ea2bdd5ed4 1
+apps/web/src/routes/$locale/academy/movie/solarPanelsArt.tsx
+  h_cd75ea2bdd5ed4 1-572
+docs/02-features-student-portal.md
+  h_cd75ea2bdd5ed4 197
+packages/i18n/locales/en/academy.json
+  h_cd75ea2bdd5ed4 346-381
+packages/i18n/locales/id/academy.json
+  h_cd75ea2bdd5ed4 346-381
+scripts/ci/movie-shots.mjs
+  h_cd75ea2bdd5ed4 26,382-389
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7110bf2c64cffc4587071ea147a2017c44b54a97",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
