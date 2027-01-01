@@ -1,0 +1,67 @@
+apps/web/src/routes/$locale/academy/movie/CampStickersMovie.test.tsx
+  s_01b0b07f165dee::t_bb745c28a297f6 1-263
+apps/web/src/routes/$locale/academy/movie/CampStickersMovie.tsx
+  s_01b0b07f165dee::t_c11f5ffa1f4582 1-462
+apps/web/src/routes/$locale/academy/movie/ClockMovie.tsx
+  s_01b0b07f165dee::t_d5a22268a2aeeb 3
+apps/web/src/routes/$locale/academy/movie/DockClockMovie.test.tsx
+  s_01b0b07f165dee::t_259ef111df5dd5 1-330
+apps/web/src/routes/$locale/academy/movie/DockClockMovie.tsx
+  s_01b0b07f165dee::t_669f9ade9c4e73 1-657
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_ddc589915c4f59 3,8,14-15,25,30-32,44-45
+apps/web/src/routes/$locale/academy/movie/NumberStationMovie.test.tsx
+  s_01b0b07f165dee::t_4ffe7cb4664eaa 1-256
+apps/web/src/routes/$locale/academy/movie/NumberStationMovie.tsx
+  s_01b0b07f165dee::t_11a2265a9eba65 1-494
+apps/web/src/routes/$locale/academy/movie/OrbitCafeMovie.test.tsx
+  s_01b0b07f165dee::t_1c00686ae2e339 1-278
+apps/web/src/routes/$locale/academy/movie/OrbitCafeMovie.tsx
+  s_01b0b07f165dee::t_81abe73d08516e 1-620
+apps/web/src/routes/$locale/academy/movie/ToySatellitesMovie.test.tsx
+  s_01b0b07f165dee::t_66fa2cc425ff80 1-296
+apps/web/src/routes/$locale/academy/movie/ToySatellitesMovie.tsx
+  s_01b0b07f165dee::t_507f3e188a0478 1-567
+apps/web/src/routes/$locale/academy/movie/blocksArt.tsx
+  s_01b0b07f165dee::t_088cc0073fa8eb 1-135
+apps/web/src/routes/$locale/academy/movie/campStickersArt.tsx
+  s_01b0b07f165dee::t_76a02b529785eb 1-213
+apps/web/src/routes/$locale/academy/movie/clockArt.tsx
+  s_01b0b07f165dee::t_cefac3892a266d 1-161
+apps/web/src/routes/$locale/academy/movie/clockMath.test.ts
+  s_01b0b07f165dee::t_11b1e47bdfb682 2,28-48
+apps/web/src/routes/$locale/academy/movie/clockMath.ts
+  s_01b0b07f165dee::t_f9072957567744 34-73
+apps/web/src/routes/$locale/academy/movie/coinMath.ts
+  s_01b0b07f165dee::t_e142d5061a2fb5 1-12
+apps/web/src/routes/$locale/academy/movie/coinsArt.tsx
+  s_01b0b07f165dee::t_b531a101b9f319 1-134
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_0db259331cbecf 1
+apps/web/src/routes/$locale/academy/movie/numberStationArt.tsx
+  s_01b0b07f165dee::t_7d89b7dc596f3a 1-228
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_4ae1523997a4bc 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_0140a50dcb1d6d 410-469,589-704
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_941c85e5f69f0a 410-469,589-704
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_50bee681e6df87 15-17,29-30,341-364,491-506
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "393c0729108a106cb72be9698bc1f6d3f0705c1e",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
