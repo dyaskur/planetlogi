@@ -1,0 +1,53 @@
+apps/web/src/routes/$locale/academy/movie/MoviePlayer.tsx
+  s_5c17c5e1dc66ca::t_ab69e7ff950941 53-54,61-62,82,111-112,177,187,191,193,202,206-207,210,212,218,233,238,265,269,281,291,299-303,311,339,362
+  s_5c17c5e1dc66ca::t_38ffa7dc40512a 113-116
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.test.tsx
+  s_5c17c5e1dc66ca::t_b318e973666fe3 1-82,110-213
+  s_5c17c5e1dc66ca::t_0d8a6999cef4ea 83-109
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_5c17c5e1dc66ca::t_2f3bb8e63d0b50 5,11-40,45-47,52-80,82-88,90-96,98-103,105-111,113-119,121-124,126-132,134-141,143-150,152-158,160-165,167-173,175-182,184-190,192-199,201-207,209-220,222-228,230-236,238-245,247-253,255-261,263-272,318,320-321,340,344,364,380,486,488,498,502,511,538,549-551,556-565,572,585,591,602-603,605-606,629-630,638,645-655,665,669-670,672,676-678,683-686,690,695,699,707-708,730-731,740,742,744,748,750,770,778,781-782,784,791,794-795,797-798,803,824-825,846,849,851-852,863,868-873
+apps/web/src/routes/$locale/academy/movie/lessonMovies.test.tsx
+  s_5c17c5e1dc66ca::t_156c04745bf684 724,727-728,730-734,737
+apps/web/src/routes/$locale/academy/movie/twinCrystalsArt.tsx
+  s_5c17c5e1dc66ca::t_bd062837fec129 12,14-18,291-292,304,306-307,318-319,328
+packages/i18n/locales/en/academy.json
+  s_5c17c5e1dc66ca::t_54ab51110e81f4 844-845,852-857,861-866
+  s_208f679af7b884::t_8f49ff5a32e079 823-834
+packages/i18n/locales/id/academy.json
+  s_5c17c5e1dc66ca::t_f463eb961c06b8 844-845,852-857,861-866
+  s_208f679af7b884::t_8f49ff5a32e079 823-834
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_208f679af7b884::t_8f49ff5a32e079 27,71
+scripts/ci/movie-shots.mjs
+  s_208f679af7b884::t_8f49ff5a32e079 47,500,533-535
+  s_208f679af7b884::t_fe82a610826726 536
+apps/web/src/routes/$locale/academy/movie/RoverMovie.tsx
+  s_208f679af7b884::t_8f49ff5a32e079 1-49,52-107,225
+  s_208f679af7b884::t_2668f7c7513b3e 50-51,108-224
+apps/web/src/routes/$locale/academy/movie/RoverMovie.test.tsx
+  s_208f679af7b884::t_54358d731a1da8 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7bf27eea58f4ca8719b4aa485c01ab34917dbe4",
+  "prompts": {},
+  "sessions": {
+    "s_208f679af7b884": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cf12-1309-7e73-824c-dc1767e1a0f4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
