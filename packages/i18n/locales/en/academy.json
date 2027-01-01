@@ -681,6 +681,27 @@
         "plate": "Plate"
       }
     },
+    "signalBeacons": {
+      "jumpName": "Jump",
+      "smaller": "Smaller jump",
+      "bigger": "Bigger jump",
+      "light": "Light it!",
+      "landsOn": "Lands on {{numbers}}",
+      "hint": {
+        "plusOne": "{{value}} is only one more than {{last}}. Do the other numbers go up by one? Look at {{a}} and {{b}}.",
+        "otherJump": "From {{last}} to {{value}} is a jump of {{jump}}. Is that how far it is from {{a}} to {{b}}?",
+        "usedJump": "A jump of {{jump}} was right for the beacons. How far is it from {{a}} to {{b}} on this door?"
+      },
+      "jump": {
+        "tooSmall": "A jump of {{size}} from {{a}} lands on {{land}}. It stops before {{b}}. Make it bigger!",
+        "tooBig": "A jump of {{size}} from {{a}} lands on {{land}}. It goes past {{b}}. Make it smaller!"
+      },
+      "rules": {
+        "find": "Find the jump",
+        "check": "Same jump every time?",
+        "add": "Add it once more"
+      }
+    },
     "shuttleQueue": {
       "behind": "Behind",
       "front": "In front",

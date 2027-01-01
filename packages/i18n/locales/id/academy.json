@@ -681,6 +681,27 @@
         "plate": "Piring"
       }
     },
+    "signalBeacons": {
+      "jumpName": "Lompatan",
+      "smaller": "Perkecil lompatan",
+      "bigger": "Perbesar lompatan",
+      "light": "Nyalakan!",
+      "landsOn": "Jatuh di {{numbers}}",
+      "hint": {
+        "plusOne": "{{value}} cuma satu lebihnya dari {{last}}. Apakah angka lainnya juga naik satu? Lihat {{a}} dan {{b}}.",
+        "otherJump": "Dari {{last}} ke {{value}} lompatannya {{jump}}. Apakah jarak dari {{a}} ke {{b}} juga sebesar itu?",
+        "usedJump": "Lompatan {{jump}} tadi cocok untuk lampu sinyal. Di pintu ini, berapa jarak dari {{a}} ke {{b}}?"
+      },
+      "jump": {
+        "tooSmall": "Lompatan {{size}} dari {{a}} jatuh di {{land}}, belum sampai {{b}}. Perbesar lagi!",
+        "tooBig": "Lompatan {{size}} dari {{a}} jatuh di {{land}}, melewati {{b}}. Perkecil lagi!"
+      },
+      "rules": {
+        "find": "Cari lompatannya",
+        "check": "Apakah selalu sama?",
+        "add": "Tambahkan sekali lagi"
+      }
+    },
     "shuttleQueue": {
       "behind": "Belakang",
       "front": "Depan",
