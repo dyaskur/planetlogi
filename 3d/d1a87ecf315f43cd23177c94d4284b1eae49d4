@@ -1,0 +1,21 @@
+apps/web/src/routes/$locale/academy/movie/RoverMovie.test.tsx
+  s_208f679af7b884::t_e3080e8970ac69 48-49,52,54-56
+apps/web/src/routes/$locale/academy/movie/RoverMovie.tsx
+  s_208f679af7b884::t_0e4e38c7d47a96 7,50-52,121-122,134-135,151-156,196-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3dd1a87ecf315f43cd23177c94d4284b1eae49d4",
+  "prompts": {},
+  "sessions": {
+    "s_208f679af7b884": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cf12-1309-7e73-824c-dc1767e1a0f4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
