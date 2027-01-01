@@ -1,0 +1,19 @@
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.test.tsx
+  s_9b76b39ec9578e::t_ab29bb4d47f14c 34-60
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "61a499e84ebfb372066cc18cabeb6329c8004e5a",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
