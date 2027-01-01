@@ -25,7 +25,7 @@ let sessionEpoch = 0;
 let initialized = false;
 let lastAccountId: string | null = null;
 let lastSyncedAccountKey = "";
-let flushPromise: Promise<void> | null = null;
+let activeFlush: { epoch: number; promise: Promise<void> } | null = null;
 let pendingWrite: {
   theme: ThemeId;
   epoch: number;
@@ -61,16 +61,26 @@ if (typeof document !== "undefined") {
   applyThemeToDocument(initialTheme);
 }
 
-async function flushThemeWrites(set: (partial: Partial<ThemeStoreState> | ((s: ThemeStoreState) => Partial<ThemeStoreState>)) => void): Promise<void> {
-  if (flushPromise) return flushPromise;
+function hasPendingForEpoch(epoch: number): boolean {
+  return pendingWrite !== null && pendingWrite.epoch === epoch;
+}
 
-  flushPromise = (async () => {
-    while (pendingWrite) {
+async function flushThemeWrites(
+  set: (
+    partial: Partial<ThemeStoreState> | ((s: ThemeStoreState) => Partial<ThemeStoreState>)
+  ) => void,
+  epoch: number
+): Promise<void> {
+  if (activeFlush && activeFlush.epoch === epoch) {
+    return activeFlush.promise;
+  }
+
+  const runPromise: Promise<void> = (async () => {
+    while (pendingWrite && pendingWrite.epoch === epoch && epoch === sessionEpoch) {
       const job = pendingWrite;
       pendingWrite = null;
 
       if (
-        job.epoch !== sessionEpoch ||
         currentSessionGeneration() !== job.sessionGen ||
         useAuthStore.getState().user?.id !== job.userId
       ) {
@@ -85,10 +95,10 @@ async function flushThemeWrites(set: (partial: Partial<ThemeStoreState> | ((s: T
           currentSessionGeneration() !== job.sessionGen ||
           useAuthStore.getState().user?.id !== job.userId
         ) {
-          continue;
+          return;
         }
-        // Only apply server echo if no newer click replaced it while in flight.
-        if (!pendingWrite) {
+        // Only apply server echo if no newer click for this session replaced it while in flight.
+        if (!hasPendingForEpoch(epoch)) {
           const patched = useAuthStore
             .getState()
             .patchCurrentUser({ preferredTheme: res.preferredTheme }, job.userId, job.sessionGen);
@@ -108,21 +118,24 @@ async function flushThemeWrites(set: (partial: Partial<ThemeStoreState> | ((s: T
           currentSessionGeneration() !== job.sessionGen ||
           useAuthStore.getState().user?.id !== job.userId
         ) {
-          continue;
+          return;
         }
-        if (!pendingWrite) {
+        if (!hasPendingForEpoch(epoch)) {
           set({ saving: false, saveError: true });
         }
       }
     }
-    if (!pendingWrite) {
+    if (epoch === sessionEpoch && !hasPendingForEpoch(epoch)) {
       set({ saving: false });
     }
   })().finally(() => {
-    flushPromise = null;
+    if (activeFlush?.promise === runPromise) {
+      activeFlush = null;
+    }
   });
 
-  return flushPromise;
+  activeFlush = { epoch, promise: runPromise };
+  return runPromise;
 }
 
 export const useThemeStore = create<ThemeStoreState>((set) => ({
@@ -150,13 +163,14 @@ export const useThemeStore = create<ThemeStoreState>((set) => ({
       return;
     }
 
+    const epoch = sessionEpoch;
     pendingWrite = {
       theme: next,
-      epoch: sessionEpoch,
+      epoch,
       userId: user.id,
       sessionGen: currentSessionGeneration(),
     };
-    await flushThemeWrites(set);
+    await flushThemeWrites(set, epoch);
   },
 }));
 
@@ -174,6 +188,7 @@ export function initThemeSync(): void {
       lastAccountId = nextId;
       sessionEpoch += 1;
       pendingWrite = null;
+      activeFlush = null;
       lastSyncedAccountKey = "";
       useThemeStore.setState({ saving: false, saveError: false });
     }
@@ -203,7 +218,7 @@ export function initThemeSync(): void {
 export function resetThemeSyncForTests(): void {
   sessionEpoch += 1;
   pendingWrite = null;
-  flushPromise = null;
+  activeFlush = null;
   lastAccountId = useAuthStore.getState().user?.id ?? null;
   lastSyncedAccountKey = "";
   applyThemeToDocument(DEFAULT_THEME_ID);

@@ -131,4 +131,55 @@ describe("themeStore race & session safety", () => {
     expect(useAuthStore.getState().user?.id).toBe("stu-b");
     expect(useAuthStore.getState().user?.preferredTheme).toBe("cloud-sky");
   });
+
+  it("lets account B save immediately even if account A's previous PATCH is still hanging", async () => {
+    const hangingA = deferred<{ preferredTheme: ThemeId }>();
+    const fastB = deferred<{ preferredTheme: ThemeId }>();
+    const calls: ThemeId[] = [];
+    vi.spyOn(apiClient, "updatePreferredTheme").mockImplementation((theme) => {
+      calls.push(theme);
+      return calls.length === 1 ? hangingA.promise : fastB.promise;
+    });
+
+    useAuthStore.getState().setUser({
+      id: "stu-a",
+      role: "STUDENT",
+      displayName: "Student A",
+      grade: 2,
+      preferredLocale: "en",
+      preferredTheme: "twilight",
+      timezone: "Asia/Jakarta",
+    });
+
+    // Account A triggers a save that hangs indefinitely.
+    const saveA = useThemeStore.getState().selectTheme("berry");
+    expect(calls).toEqual(["berry"]);
+
+    // Account B signs in and selects cotton-candy before A's request ever resolves.
+    useAuthStore.getState().setUser({
+      id: "stu-b",
+      role: "STUDENT",
+      displayName: "Student B",
+      grade: 4,
+      preferredLocale: "id",
+      preferredTheme: "twilight",
+      timezone: "Asia/Jakarta",
+    });
+
+    const saveB = useThemeStore.getState().selectTheme("cotton-candy");
+    expect(calls).toEqual(["berry", "cotton-candy"]);
+
+    fastB.resolve({ preferredTheme: "cotton-candy" });
+    await saveB;
+
+    expect(useThemeStore.getState().theme).toBe("cotton-candy");
+    expect(useAuthStore.getState().user?.id).toBe("stu-b");
+    expect(useAuthStore.getState().user?.preferredTheme).toBe("cotton-candy");
+
+    // Even when A's stale request eventually resolves, it must not touch B.
+    hangingA.resolve({ preferredTheme: "berry" });
+    await saveA;
+    expect(useThemeStore.getState().theme).toBe("cotton-candy");
+    expect(useAuthStore.getState().user?.preferredTheme).toBe("cotton-candy");
+  });
 });

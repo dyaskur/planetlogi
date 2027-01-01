@@ -397,6 +397,7 @@ body {
 [data-theme] .bg-\[\#1E2A55\]\/50:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
 [data-theme] .bg-\[\#1E2A55\]\/60:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
 [data-theme] .bg-\[\#1E2A55\]\/70:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
+[data-theme] .bg-\[\#1E2A55\]\/75:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
 [data-theme] .bg-\[\#1E2A55\]\/80:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
 [data-theme] .bg-\[\#1E2A55\]\/90:not([data-theme-keep-dark]):not([data-theme-keep-dark] *) {
   background-color: var(--pl-surface-elevated);
@@ -436,16 +437,29 @@ body {
 /* ============================================================================
  * Light-mode (Cloud Sky & Cotton Candy) WCAG AA contrast adaptation
  * ============================================================================ */
-[data-theme-mode="light"] .text-slate-100:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white),
-[data-theme-mode="light"] .text-slate-200:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white) {
+/* Adapt translucent dark inset panels (e.g. ParentSkillInsightsSection, MistakeBank, PortalChooser) to light elevated cards */
+[data-theme-mode="light"] .bg-slate-800\/60:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
+[data-theme-mode="light"] .bg-slate-900\/40:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
+[data-theme-mode="light"] .bg-slate-900\/50:not([data-theme-keep-dark]):not([data-theme-keep-dark] *),
+[data-theme-mode="light"] .bg-slate-950\/50:not([data-theme-keep-dark]):not([data-theme-keep-dark] *) {
+  background-color: var(--pl-surface-elevated);
+}
+
+[data-theme-mode="light"] .border-slate-600\/40:not([data-theme-keep-dark] *),
+[data-theme-mode="light"] .border-slate-700\/70:not([data-theme-keep-dark] *) {
+  border-color: var(--pl-border);
+}
+
+[data-theme-mode="light"] .text-slate-100:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]),
+[data-theme-mode="light"] .text-slate-200:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]) {
   color: var(--pl-fg);
 }
 
-[data-theme-mode="light"] .text-slate-300:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white) {
+[data-theme-mode="light"] .text-slate-300:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]) {
   color: var(--pl-fg-muted);
 }
 
-[data-theme-mode="light"] .text-slate-400:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white) {
+[data-theme-mode="light"] .text-slate-400:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]) {
   color: var(--pl-fg-subtle);
 }
 
@@ -480,6 +494,7 @@ body {
   color: #b45309;
 }
 
+[data-theme-mode="light"] .text-emerald-50:not([data-theme-keep-dark] *),
 [data-theme-mode="light"] .text-emerald-100:not([data-theme-keep-dark] *),
 [data-theme-mode="light"] .text-emerald-200:not([data-theme-keep-dark] *),
 [data-theme-mode="light"] .text-emerald-300:not([data-theme-keep-dark] *) {
