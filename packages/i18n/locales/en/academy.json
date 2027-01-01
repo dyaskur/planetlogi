@@ -407,6 +407,66 @@
       "keepCounting": "You reached {{current}} (+{{added}}). Keep counting on until you reach {{total}}!",
       "tooFar": "Oops, {{current}} is past {{total}}! Tap −1 to step back to {{total}}."
     },
+    "campStickers": {
+      "campTray": "Base Camp Stickers",
+      "squadTray": "Cadet Squad Stickers",
+      "aliSheet": "Ali's Sheet",
+      "cadetsBox": "Cadets",
+      "stickersUnit_one": "{{count}} sticker",
+      "stickersUnit": "{{count}} stickers",
+      "moreStickers_one": "{{count}} more sticker",
+      "moreStickers": "{{count}} more stickers",
+      "sentencePrompt": "Take away {{give}} and count what stays",
+      "sentenceSolved": "{{start}} − {{give}} = {{left}} stickers stay!",
+      "peelOne": "Peel 1 (−1)",
+      "peelOneShort": "−1",
+      "putBackOne": "Put back 1 (+1)",
+      "putBackOneShort": "+1",
+      "reset": "Reset",
+      "check": "Check!",
+      "peelStatus": "Given: {{given}} • Left: {{left}}",
+      "ruleTitle": "Count Back to Subtract",
+      "ruleLine1": "10 − 0 = 10 • 10 − 10 = 0",
+      "ruleLine2": "Count what STAYS on the sheet!",
+      "realTitle": "Sharing Every Day!",
+      "realLine1": "5 cubes − 1 cube = 4 cubes left",
+      "realLine2": "Count what stays, not what went away!",
+      "givenMistake": "{{give}} is the number of stickers given away! Count what STAYS after taking {{give}} from {{start}}.",
+      "startMistake": "{{start}} is how many stickers Ali had at the start! Take away {{give}} to find how many stay.",
+      "countBackHint": "Start at {{start}} and count back {{give}} steps!",
+      "noneLeft": "All stickers are already peeled! Tap +1 or Reset so the cadets get {{give}}.",
+      "nonePeeled": "No stickers peeled yet! Peel {{give}} stickers for the cadets, then press Check!",
+      "peelMore": "You gave {{have}} so far. Peel {{more}} so the cadets get {{need}}!",
+      "peelTooMany": "Oops, you peeled {{have}} — that is {{extra}} too many! Tap +1 so the cadets get {{need}}."
+    },
+    "numberStation": {
+      "mainStation": "Number Station",
+      "expressStation": "Express Twin Facts",
+      "familySubtitle": "One family • 4 train tickets",
+      "wholeLabel": "Whole: {{whole}}",
+      "partLabel": "Part",
+      "missingLabel": "?",
+      "ticketPending": "? ? ?",
+      "expressTitle": "Same Number in Both Blanks!",
+      "expressPrompt": "Use addition to check subtraction",
+      "expressSolved": "Addition checks subtraction!",
+      "buildStatus": "Ticket 4: {{first}} − {{second}} = {{third}}",
+      "reset": "Reset",
+      "ruleTitle": "Fact Family Rule",
+      "ruleLine1": "Whole first when subtracting!",
+      "ruleLine2": "Use addition to check subtraction",
+      "realTitle": "Check by Adding Back!",
+      "realLine1": "9 − 1 = 8  ↔  1 + 8 = 9",
+      "realLine2": "Cashiers and builders check this way!",
+      "smallFirstMistake": "Careful! You can't take {{whole}} away from {{a}}! Always start subtraction with the whole ({{whole}}) first.",
+      "wrongWholeMistake": "{{b}} minus {{a}} does not equal {{whole}}! Start subtraction with the biggest number, the whole ({{whole}}).",
+      "startWithWhole": "Careful! Don't write {{picked}} minus {{whole}}! Subtraction always starts with the whole ({{whole}}) first.",
+      "wholeAlreadyFirst": "{{whole}} is already at the start! Pick the part {{b}} to take away.",
+      "alreadyUsedTrain3": "Train 3 already has {{whole}} − {{a}} = {{b}}! For Train 4, take away {{b}} from {{whole}}.",
+      "checkWithAdd": "Check with addition: {{b}} plus what equals {{whole}}?",
+      "soloPartMistake": "{{a}} is already one part! Check with addition: {{a}} plus what equals {{whole}}?",
+      "soloWholeMistake": "{{whole}} is the whole! Find the other part that adds with {{a}} to make {{whole}}."
+    },
     "starTray": {
       "addStar": "Add 1 star",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
@@ -525,6 +585,122 @@
       "tooMany": "That's too many. Did you count an orb twice? Touch each orb one time. It gets a tick!",
       "tooFew": "That's too few. Did you skip an orb? Touch each orb one time. It gets a tick!",
       "together": "Let's use numbers! Touch each orb one time. The last number is your answer."
+    },
+    "dockClock": {
+      "short": "Short hand",
+      "long": "Long hand",
+      "back": "{{hand}} back",
+      "forward": "{{hand}} forward",
+      "start": "Start the clock!",
+      "halfPast": "half past {{named}}",
+      "oclock": "{{hour}} o'clock",
+      "hands": "Short hand {{short}}. Long hand {{long}}.",
+      "hiddenHands": "Steam hides the short hand. Long hand {{long}}.",
+      "at": {
+        "on": "on {{hour}}",
+        "between": "halfway from {{hour}} to {{next}}"
+      },
+      "place": {
+        "before": "Right on {{hour}}",
+        "between": "Between {{hour}} and {{next}}",
+        "after": "Right on {{next}}"
+      },
+      "guess": {
+        "before": "It was right on {{hour}} at {{hour}} o'clock. But half an hour has gone by, so it has moved a little!",
+        "after": "It gets to {{next}} only after a whole hour. The long hand went just halfway around!"
+      },
+      "set": {
+        "oclock": "That's {{hour}} o'clock. The rocket leaves half an hour later. Where does the long hand go?",
+        "longOnTwelve": "With the long hand on 12, it's always o'clock. For half past, turn it halfway around!",
+        "longElsewhere": "The long hand is on {{long}}. For half past, it must be halfway around from 12!",
+        "shortOnHour": "Almost! The short hand is still right on {{hour}}. After half an hour, it's halfway to {{next}}!",
+        "shortOnNext": "Too far! The short hand gets to {{next}} only when the long hand is back on 12.",
+        "hourLate": "Oops, that's {{late}}, one hour too late! For {{target}}, the short hand hasn't reached {{next}} yet.",
+        "shortElsewhere": "The long hand is right! Now the short hand: for {{target}}, it has just passed {{hour}}."
+      },
+      "read": {
+        "longIsMinutes": "{{long}} is where the long hand points, and it shows minutes. Which hand shows the hour?",
+        "notOclock": "At {{value}}, the long hand would be on 12. Where is it now?",
+        "notHalf": "At {{value}}, the long hand would be on 6. Where is it now?",
+        "notThereYet": "The short hand hasn't reached {{hour}} yet. Which number has it just passed?",
+        "otherHour": "The short hand isn't on {{hour}}. Look again: where does it point?"
+      }
+    },
+    "toySatellites": {
+      "guess": {
+        "more": "More",
+        "same": "The same",
+        "fewer": "Fewer"
+      },
+      "guessHint": {
+        "same": "Look at the gaps! When the blocks close up, where does that empty space go?",
+        "fewer": "Pushed together, the blocks don't reach the end of Zip anymore. What does that empty space need?"
+      },
+      "slideLeft": "Slide the block left",
+      "slideRight": "Slide the block right",
+      "put": "Put it here!",
+      "done": "All measured!",
+      "soFar": "Blocks so far: {{count}}.",
+      "fits": "It fits! Blocks so far: {{count}}.",
+      "next": {
+        "touches": "The next block touches.",
+        "gap": "The next block leaves a gap.",
+        "onTop": "The next block is over another one."
+      },
+      "lay": {
+        "start": "Start right at the end of Zap! Slide the block left to the green line.",
+        "gap": "Oops, a gap! Slide the block left until it touches the last one.",
+        "onTop": "Blocks can't sit on top of each other. Slide it right until it only touches!",
+        "past": "Zap ends here! One more block would stick out.",
+        "none": "Zap has no blocks yet. Put the first one right at the end!",
+        "short": "Zap is longer than that! Keep going until you reach the other end."
+      },
+      "longer": {
+        "longOne": "{{value}} is how long the long one is. Count only the part that sticks out!",
+        "shortOne": "{{value}} is how long the short one is. Those blocks match. How many don't?",
+        "together": "{{value}} is both lengths together. We want to know how many more blocks the long one has!",
+        "count": "Look where the short one ends. Count only the blocks after that line!"
+      },
+      "rules": {
+        "size": "Same size",
+        "end": "Start at the end",
+        "gaps": "No gaps"
+      },
+      "rulerTitle": "Same size, no gaps!",
+      "cm": "centimetres"
+    },
+    "orbitCafe": {
+      "name": "Orbit Cafe",
+      "credits": "credits",
+      "price": "{{count}} credits",
+      "same": "The same",
+      "pile": "{{count}} × {{value}}-coin",
+      "coinLeft": "{{value}}-coin, {{count}} left",
+      "guess": {
+        "moreCoins": "That side has more coins. But read the numbers: how much are they worth together?",
+        "bigNumber": "That coin has a big number. But add up the other side too: how much is it worth?",
+        "notSame": "Read the numbers! Add up each side. Which side is worth more?"
+      },
+      "pay": {
+        "biggest": "You can pay in any order. But counting on is easier if the biggest number goes first!",
+        "first": "One coin is in! How many credits is that?",
+        "countOn": "We have {{total}}. This coin is worth {{value}} more. How many credits now?",
+        "asOne": "That counts the coin as 1. Read its number: it is worth {{value}}!",
+        "otherCoin": "That adds {{added}}. But the number on this coin is {{value}}!",
+        "next": "{{total}}! Which coin is next?"
+      },
+      "alone": {
+        "howMany": "{{value}} is how many coins there are. How much are they worth together?",
+        "tooLittle": "That's too little. Did you miss a coin? Start with the 10s, then count on!",
+        "tooMuch": "That's too much. Did you count a coin twice? Start with the 10s, then count on!"
+      },
+      "rules": {
+        "read": "Read the number",
+        "biggest": "Biggest first",
+        "countOn": "Count on"
+      },
+      "thousand": "1,000",
+      "rupiah": "{{value}} rupiah"
     },
     "twins": {
       "red": "Red",

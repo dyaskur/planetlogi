@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { formatClock, minutesBetween, shiftTime, turnMinuteHand } from "./clockMath";
+import { formatClock, minutesBetween, onDial, sectorPath, shiftTime, turnMinuteHand } from "./clockMath";
 import type { AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, HintHand, Tag } from "./props";
@@ -105,24 +105,12 @@ const DIAL_R = 106;
 const HAND = 76;
 const OPTIONS = [35, 25, 5];
 
-/** Point on the dial at a minute position, measured from the centre. */
-function onDial(minute: number, radius: number) {
-  const angle = (minute * Math.PI) / 30;
-  return { x: Math.sin(angle) * radius, y: -Math.cos(angle) * radius };
-}
-
 /** Arc over the dial edge between two minute positions, for one hop. */
 function hopPath(fromMinute: number, toMinute: number) {
   const a = onDial(fromMinute, DIAL_R - 4);
   const b = onDial(toMinute, DIAL_R - 4);
   const peak = onDial((fromMinute + toMinute) / 2, DIAL_R + 26);
   return `M${a.x} ${a.y} Q${peak.x} ${peak.y} ${b.x} ${b.y}`;
-}
-
-function sectorPath(from: number, to: number, r: number) {
-  const a = onDial(from, r);
-  const b = onDial(to, r);
-  return `M0 0 L${a.x} ${a.y} A${r} ${r} 0 ${to - from > 30 ? 1 : 0} 1 ${b.x} ${b.y} Z`;
 }
 
 type Dial = { run?: number; time: number; touched: boolean; at: number };

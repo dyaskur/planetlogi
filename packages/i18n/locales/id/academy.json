@@ -407,6 +407,66 @@
       "keepCounting": "Baru sampai {{current}} (+{{added}}). Lanjutkan hitung maju sampai {{total}}!",
       "tooFar": "Eh, {{current}} melewati {{total}}! Tekan −1 untuk mundur ke {{total}}."
     },
+    "campStickers": {
+      "campTray": "Stiker Kamp Dasar",
+      "squadTray": "Stiker Regu Kadet",
+      "aliSheet": "Lembar Ali",
+      "cadetsBox": "Kadet",
+      "stickersUnit_one": "{{count}} stiker",
+      "stickersUnit": "{{count}} stiker",
+      "moreStickers_one": "{{count}} stiker lagi",
+      "moreStickers": "{{count}} stiker lagi",
+      "sentencePrompt": "Ambil {{give}} lalu hitung sisanya",
+      "sentenceSolved": "{{start}} − {{give}} = {{left}} stiker tersisa!",
+      "peelOne": "Kupas 1 (−1)",
+      "peelOneShort": "−1",
+      "putBackOne": "Kembalikan 1 (+1)",
+      "putBackOneShort": "+1",
+      "reset": "Mulai lagi",
+      "check": "Periksa!",
+      "peelStatus": "Diberikan: {{given}} • Sisa: {{left}}",
+      "ruleTitle": "Hitung Mundur untuk Mengurangi",
+      "ruleLine1": "10 − 0 = 10 • 10 − 10 = 0",
+      "ruleLine2": "Hitung yang TERSISA di lembar stiker!",
+      "realTitle": "Berbagi Setiap Hari!",
+      "realLine1": "5 balok − 1 balok = 4 balok tersisa",
+      "realLine2": "Hitung sisanya, bukan yang diberikan!",
+      "givenMistake": "{{give}} itu stiker yang diberikan! Hitung yang TERSISA setelah mengambil {{give}} dari {{start}}.",
+      "startMistake": "{{start}} itu jumlah stiker Ali di awal! Ambil {{give}} untuk mencari sisanya.",
+      "countBackHint": "Mulai dari {{start}} lalu hitung mundur {{give}} langkah!",
+      "noneLeft": "Semua stiker sudah dikupas! Tekan +1 atau Mulai lagi agar kadet mendapat {{give}}.",
+      "nonePeeled": "Belum ada stiker yang dikupas! Kupas {{give}} stiker untuk kadet, lalu tekan Periksa!",
+      "peelMore": "Baru {{have}} yang diberikan. Kupas {{more}} agar kadet mendapat {{need}}!",
+      "peelTooMany": "Eh, kamu mengupas {{have}} — kelebihan {{extra}}! Tekan +1 agar kadet mendapat {{need}}."
+    },
+    "numberStation": {
+      "mainStation": "Stasiun Bilangan",
+      "expressStation": "Fakta Kembar Ekspres",
+      "familySubtitle": "Satu keluarga • 4 tiket kereta",
+      "wholeLabel": "Keseluruhan: {{whole}}",
+      "partLabel": "Bagian",
+      "missingLabel": "?",
+      "ticketPending": "? ? ?",
+      "expressTitle": "Angka yang Sama di Kedua Kotak!",
+      "expressPrompt": "Pakai penjumlahan untuk memeriksa",
+      "expressSolved": "Penjumlahan memeriksa pengurangan!",
+      "buildStatus": "Tiket 4: {{first}} − {{second}} = {{third}}",
+      "reset": "Mulai lagi",
+      "ruleTitle": "Aturan Keluarga Fakta",
+      "ruleLine1": "Mulai dari keseluruhan!",
+      "ruleLine2": "Pakai penjumlahan untuk memeriksa",
+      "realTitle": "Periksa dengan Menjumlahkan!",
+      "realLine1": "9 − 1 = 8  ↔  1 + 8 = 9",
+      "realLine2": "Kasir dan pekerja memeriksa begini!",
+      "smallFirstMistake": "Hati-hati! Kamu tidak bisa mengurangi {{a}} dengan {{whole}}! Pengurangan selalu dimulai dari keseluruhan ({{whole}}) di depan.",
+      "wrongWholeMistake": "{{b}} kurang {{a}} bukan {{whole}}! Mulai pengurangan dari bilangan terbesar, yaitu keseluruhan ({{whole}}).",
+      "startWithWhole": "Hati-hati! Jangan tulis {{picked}} kurang {{whole}}! Pengurangan selalu dimulai dari keseluruhan ({{whole}}) di depan.",
+      "wholeAlreadyFirst": "{{whole}} sudah di depan! Pilih bagian {{b}} untuk dikurangkan.",
+      "alreadyUsedTrain3": "Kereta 3 sudah memakai {{whole}} − {{a}} = {{b}}! Untuk Kereta 4, kurangi {{whole}} dengan {{b}}.",
+      "checkWithAdd": "Periksa dengan penjumlahan: {{b}} tambah berapa jadi {{whole}}?",
+      "soloPartMistake": "{{a}} sudah menjadi satu bagian! Periksa dengan penjumlahan: {{a}} tambah berapa jadi {{whole}}?",
+      "soloWholeMistake": "{{whole}} adalah keseluruhannya! Cari bagian lain yang ditambah {{a}} menjadi {{whole}}."
+    },
     "starTray": {
       "addStar": "Tambah 1 bintang",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
@@ -525,6 +585,122 @@
       "tooMany": "Itu terlalu banyak. Apa ada bola yang terhitung dua kali? Sentuh setiap bola satu kali sampai tercentang!",
       "tooFew": "Itu terlalu sedikit. Apa ada bola yang terlewat? Sentuh setiap bola satu kali sampai tercentang!",
       "together": "Ayo pakai angka! Sentuh setiap bola satu kali. Angka terakhir adalah jawabannya."
+    },
+    "dockClock": {
+      "short": "Jarum pendek",
+      "long": "Jarum panjang",
+      "back": "{{hand}} mundur",
+      "forward": "{{hand}} maju",
+      "start": "Jalankan jam!",
+      "halfPast": "setengah {{named}}",
+      "oclock": "pukul {{hour}} tepat",
+      "hands": "Jarum pendek {{short}}. Jarum panjang {{long}}.",
+      "hiddenHands": "Jarum pendek tertutup uap. Jarum panjang {{long}}.",
+      "at": {
+        "on": "di angka {{hour}}",
+        "between": "di tengah, antara {{hour}} dan {{next}}"
+      },
+      "place": {
+        "before": "Tepat di angka {{hour}}",
+        "between": "Di antara {{hour}} dan {{next}}",
+        "after": "Tepat di angka {{next}}"
+      },
+      "guess": {
+        "before": "Di angka {{hour}} itu waktu pukul {{hour}} tepat. Sekarang sudah lewat setengah jam, jadi jarumnya bergeser sedikit!",
+        "after": "Jarum pendek baru sampai di {{next}} setelah satu jam penuh. Jarum panjang baru berputar setengah!"
+      },
+      "set": {
+        "oclock": "Itu pukul {{hour}} tepat. Roketnya berangkat setengah jam lagi. Jarum panjangnya harus ke mana?",
+        "longOnTwelve": "Kalau jarum panjang di 12, artinya selalu jam tepat. Untuk setengah, putar setengah lingkaran!",
+        "longElsewhere": "Jarum panjang ada di {{long}}. Untuk setengah, putar setengah lingkaran dari 12!",
+        "shortOnHour": "Hampir! Jarum pendek masih tepat di {{hour}}. Setelah setengah jam, ia di tengah jalan ke {{next}}!",
+        "shortOnNext": "Kelewatan! Jarum pendek baru sampai di {{next}} saat jarum panjang kembali ke 12.",
+        "hourLate": "Aduh, itu {{late}}, terlambat satu jam! Untuk {{target}}, jarum pendek belum sampai di {{next}}.",
+        "shortElsewhere": "Jarum panjangnya sudah benar! Untuk {{target}}, jarum pendek baru saja melewati {{hour}}."
+      },
+      "read": {
+        "longIsMinutes": "Angka {{long}} itu ditunjuk jarum panjang, yang menunjukkan menit. Jarum mana yang menunjukkan jam?",
+        "notOclock": "Kalau pukul {{value}}, jarum panjang ada di 12. Sekarang ia di mana?",
+        "notHalf": "Kalau pukul {{value}}, jarum panjang ada di 6. Sekarang ia di mana?",
+        "notThereYet": "Jarum pendek belum sampai di {{hour}}. Angka berapa yang baru saja dilewatinya?",
+        "otherHour": "Jarum pendek tidak di {{hour}}. Lihat lagi, ia menunjuk angka berapa?"
+      }
+    },
+    "toySatellites": {
+      "guess": {
+        "more": "Lebih banyak",
+        "same": "Sama",
+        "fewer": "Lebih sedikit"
+      },
+      "guessHint": {
+        "same": "Lihat celahnya! Kalau baloknya dirapatkan, ruang kosongnya pindah ke mana?",
+        "fewer": "Kalau dirapatkan, baloknya tidak sampai lagi ke ujung Zip. Ruang kosong itu perlu diisi apa?"
+      },
+      "slideLeft": "Geser balok ke kiri",
+      "slideRight": "Geser balok ke kanan",
+      "put": "Taruh di sini!",
+      "done": "Selesai diukur!",
+      "soFar": "Jumlah balok: {{count}}.",
+      "fits": "Pas! Jumlah balok: {{count}}.",
+      "next": {
+        "touches": "Balok berikutnya menempel.",
+        "gap": "Balok berikutnya menyisakan celah.",
+        "onTop": "Balok berikutnya menumpuk."
+      },
+      "lay": {
+        "start": "Mulai tepat dari ujung Zap! Geser baloknya ke kiri sampai garis hijau.",
+        "gap": "Ups, ada celah! Geser baloknya ke kiri sampai menempel.",
+        "onTop": "Baloknya tidak boleh menumpuk. Geser ke kanan sampai hanya menempel!",
+        "past": "Zap sudah habis di sini! Satu balok lagi akan kelebihan.",
+        "none": "Zap belum punya balok. Taruh yang pertama tepat di ujungnya!",
+        "short": "Zap lebih panjang dari itu! Teruskan sampai ujung satunya."
+      },
+      "longer": {
+        "longOne": "{{value}} itu panjang yang panjang. Hitung bagian yang lebih saja!",
+        "shortOne": "{{value}} itu panjang yang pendek. Balok itu sudah berpasangan. Berapa yang tidak?",
+        "together": "{{value}} itu kedua panjangnya digabung. Kita cari berapa balok lebihnya!",
+        "count": "Lihat di mana yang pendek berakhir. Hitung balok setelah garis itu saja!"
+      },
+      "rules": {
+        "size": "Sama panjang",
+        "end": "Mulai dari ujung",
+        "gaps": "Tanpa celah"
+      },
+      "rulerTitle": "Sama panjang, tanpa celah!",
+      "cm": "sentimeter"
+    },
+    "orbitCafe": {
+      "name": "Kafe Orbit",
+      "credits": "kredit",
+      "price": "{{count}} kredit",
+      "same": "Sama",
+      "pile": "{{count}} × koin {{value}}",
+      "coinLeft": "Koin {{value}}, sisa {{count}}",
+      "guess": {
+        "moreCoins": "Koin di sisi itu lebih banyak. Tapi baca angkanya: berapa nilai semuanya?",
+        "bigNumber": "Angka di koin itu memang besar. Tapi jumlahkan juga sisi satunya: berapa nilainya?",
+        "notSame": "Baca angkanya! Jumlahkan setiap sisi. Mana yang nilainya lebih besar?"
+      },
+      "pay": {
+        "biggest": "Urutannya boleh bebas. Tapi hitung maju lebih mudah kalau mulai dari angka terbesar!",
+        "first": "Satu koin masuk! Berapa kredit itu?",
+        "countOn": "Sudah ada {{total}}. Koin ini nilainya {{value}}. Jadi berapa kredit sekarang?",
+        "asOne": "Itu menghitung koinnya sebagai 1. Baca angkanya: nilainya {{value}}!",
+        "otherCoin": "Itu ditambah {{added}}. Padahal angka di koin ini {{value}}!",
+        "next": "{{total}}! Koin mana berikutnya?"
+      },
+      "alone": {
+        "howMany": "{{value}} itu banyaknya koin. Berapa nilai semuanya?",
+        "tooLittle": "Masih kurang. Ada koin yang terlewat? Mulai dari koin 10, lalu hitung maju!",
+        "tooMuch": "Kelebihan. Ada koin yang terhitung dua kali? Mulai dari koin 10, lalu hitung maju!"
+      },
+      "rules": {
+        "read": "Baca angkanya",
+        "biggest": "Mulai dari yang terbesar",
+        "countOn": "Hitung maju"
+      },
+      "thousand": "1.000",
+      "rupiah": "{{value}} rupiah"
     },
     "twins": {
       "red": "Merah",
