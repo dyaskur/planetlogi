@@ -332,6 +332,17 @@
       "look": "Tap the box and look inside. How many orbs are there?",
       "open": "The box is open now. How many orbs are inside?"
     },
+    "hiddenStars": {
+      "whole": "Whole",
+      "recapTitle": "Missing Part Rule",
+      "recapFormula": "Whole − Shown = Hidden",
+      "realTitle": "Crayon Box!",
+      "realLine1": "8 in all • 3 on desk",
+      "realLine2": "8 − 3 = 5 still inside!",
+      "shownMistake": "{{shown}} is the part you can already see! Subtract {{shown}} from {{whole}} to find the hidden part.",
+      "wholeMistake": "{{whole}} is ALL the stars in the box! Take away the {{shown}} you see to find the hidden ones.",
+      "subtractHint": "Subtract the shown part from the whole: {{whole}} − {{shown}}!"
+    },
     "starTray": {
       "addStar": "Add 1 star",
       "trayStatus": "{{have}} + {{added}} = {{total}}",

@@ -332,6 +332,17 @@
       "look": "Ketuk kotaknya dan lihat isinya. Ada berapa bola?",
       "open": "Kotaknya sudah terbuka. Ada berapa bola di dalamnya?"
     },
+    "hiddenStars": {
+      "whole": "Semua",
+      "recapTitle": "Aturan Bagian Hilang",
+      "recapFormula": "Semua − Terlihat = Tersembunyi",
+      "realTitle": "Kotak Krayon!",
+      "realLine1": "8 semua • 3 di meja",
+      "realLine2": "8 − 3 = 5 masih di dalam!",
+      "shownMistake": "{{shown}} adalah bagian yang sudah terlihat! Kurangi {{whole}} dengan {{shown}} untuk mencari bagian yang tersembunyi.",
+      "wholeMistake": "{{whole}} adalah SEMUA bintang di kotak! Kurangi dengan {{shown}} yang terlihat untuk mencari yang tersembunyi.",
+      "subtractHint": "Kurangi keseluruhan dengan bagian yang terlihat: {{whole}} − {{shown}}!"
+    },
     "starTray": {
       "addStar": "Tambah 1 bintang",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
