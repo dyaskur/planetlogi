@@ -20,6 +20,7 @@ type Principal struct {
 	DisplayName     string `json:"displayName"`
 	Grade           int    `json:"grade,omitempty"`
 	PreferredLocale string `json:"preferredLocale"`
+	PreferredTheme  string `json:"preferredTheme,omitempty"`
 	Timezone        string `json:"timezone"`
 	OTPEnabled      bool   `json:"otpEnabled,omitempty"`
 	AvatarItemID    string `json:"avatarItemId,omitempty"`

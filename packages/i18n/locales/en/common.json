@@ -69,6 +69,34 @@
     "id": "Bahasa Indonesia",
     "switchTo": "{{code}} — Switch language to {{lang}}"
   },
+  "theme": {
+    "label": "Theme",
+    "title": "Galaxy Theme",
+    "subtitle": "Pick the colors you love — saved to your account across devices.",
+    "openPicker": "Change theme (current: {{theme}})",
+    "saved": "Theme saved!",
+    "saveError": "Applied on this device, but couldn't sync to your account right now.",
+    "groups": {
+      "cosmic": "Cozy Cosmic",
+      "bright": "Bright & Pastel"
+    },
+    "names": {
+      "twilight": "Twilight Magic",
+      "berry": "Berry Stardust",
+      "aurora": "Aurora Forest",
+      "deep-space": "Deep Space",
+      "cloud-sky": "Cloud Sky",
+      "cotton-candy": "Cotton Candy"
+    },
+    "descriptions": {
+      "twilight": "Warm twilight violet, coral, and golden stars",
+      "berry": "Dreamy berry plum, rose pink, and soft peach",
+      "aurora": "Fresh emerald aurora, teal, and warm sunlight",
+      "deep-space": "Classic midnight navy, indigo, and cyan",
+      "cloud-sky": "Bright morning sky, crisp clouds, and sunshine",
+      "cotton-candy": "Soft blush pastel, lilac, and cozy cream"
+    }
+  },
   "pwa": {
     "offlineTitle": "You are flying offline!",
     "offlineBody": "Reconnect to the galaxy network to submit new missions. Your saved drafts stay safe on this device.",

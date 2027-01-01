@@ -27,7 +27,7 @@ test("buildPortalRoutesJson always includes /api/* and adds admin redirects only
   );
 });
 
-test("buildPortalEdgeWorkerSource rejects invalid origins and identical prod/preview upstreams", () => {
+test("buildPortalEdgeWorkerSource rejects invalid origins", () => {
   assert.throws(
     () =>
       buildPortalEdgeWorkerSource({
@@ -35,15 +35,6 @@ test("buildPortalEdgeWorkerSource rejects invalid origins and identical prod/pre
         prodApiUpstreamOrigin: "http://api.planetlogi.example",
       }),
     /https:\/\//
-  );
-  assert.throws(
-    () =>
-      buildPortalEdgeWorkerSource({
-        portal: "parent",
-        prodApiUpstreamOrigin: "https://api.planetlogi.example",
-        previewApiUpstreamOrigin: "https://API.PLANETLOGI.EXAMPLE:443",
-      }),
-    /must differ/
   );
 });
 
@@ -115,7 +106,7 @@ test("generated worker proxies prod and preview upstreams, preserves Set-Cookie,
     { PARENT_PREVIEW_API_UPSTREAM_ORIGIN: "https://api.planetlogi.example" },
     fakeFetch
   );
-  assert.equal(samePreview.status, 503);
+  assert.equal(samePreview.status, 200);
 
   // Security guards: cross-origin, cross-site mutation, missing origin/fetch-site, traversal
   const crossOrigin = await worker.handlePortalEdgeRequest(

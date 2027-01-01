@@ -19,6 +19,67 @@ type DiagramFixture = {
 
 const FIXTURES: DiagramFixture[] = [
   {
+    code: "PL-CUR-G6-228", grade: 6, difficulty: 3, skillCode: "hots-draw-models-g6",
+    skillName: "Fractions", inputType: "single_numeric",
+    stem: {
+      en: "Three sevenths of the apples are red and the remaining 32 are green. How many apples are there?",
+      id: "Tiga per tujuh apel berwarna merah dan 32 sisanya hijau. Berapa jumlah seluruh apel?",
+    },
+    diagram: { type: "bar_model", params: { bars: [
+      { label: "M", value: "3 u", relativeWidth: 3 / 7 },
+      { label: "H", value: "32", relativeWidth: 4 / 7 },
+      { label: "Total", value: "?", whole: true },
+    ] } },
+    aria: { en: "Total: ?", id: "Total: ?" }, forbidden: [/56/], hasSvg: false,
+  },
+  {
+    code: "PL-CUR-G2-073", grade: 2, difficulty: 2, skillCode: "wp-bar-model-part-whole",
+    skillName: "Part and whole", inputType: "single_numeric",
+    stem: { en: "How many caps did Budi collect?", id: "Berapa tutup botol yang dikumpulkan Budi?" },
+    diagram: { type: "bar_model", params: { bars: [
+      { label: "Alya", value: "96", relativeWidth: 96 / 185 },
+      { label: "Budi", value: "?", remainingShare: true },
+      { label: "Total", value: "185", whole: true },
+    ] } },
+    aria: { en: "Budi: ?", id: "Budi: ?" }, forbidden: [/89/], hasSvg: false,
+  },
+  {
+    code: "g3_two_step_mul_div", grade: 3, difficulty: 3, skillCode: "wp-two-step-mul-div",
+    skillName: "Multiply and share", inputType: "single_numeric",
+    stem: { en: "Share 7 crates of 18 apples among 3 teams.", id: "Bagikan 7 peti berisi 18 apel per peti kepada 3 tim." },
+    diagram: { type: "object_count", params: { groups: 7, perGroup: 18, icon: "cube" } },
+    aria: { en: "7 equal groups with 18 objects", id: "7 kelompok sama banyak dengan 18 benda" },
+    forbidden: [/126|42/], hasSvg: false,
+  },
+  {
+    code: "g3_money_add_sub", grade: 3, difficulty: 2, skillCode: "measure-money-total-g3",
+    skillName: "Adding prices", inputType: "single_numeric",
+    stem: { en: "How much do the two items cost together?", id: "Berapa total harga kedua barang?" },
+    diagram: { type: "bar_model", params: { bars: [
+      { label: "A", units: 390, value: "390" },
+      { label: "B", units: 120, value: "120" },
+      { label: "Total", parts: [390, 120], value: "?" },
+    ] } },
+    aria: { en: "Total: ?", id: "Total: ?" },
+    forbidden: [/510/], hasSvg: false,
+  },
+  {
+    code: "fraction-three", grade: 2, difficulty: 2, skillCode: "frac-intro-compare",
+    skillName: "Unit fractions", inputType: "single_numeric",
+    stem: { en: "How many parts are shaded across all three bars?", id: "Berapa jumlah bagian yang diarsir pada ketiga batang?" },
+    diagram: { type: "fraction_compare", params: { fractions: [[1, 6], [1, 4], [1, 12]] } },
+    aria: { en: "Fraction bar: 1 of 6", id: "Batang pecahan: 1 dari 6" },
+    forbidden: [/largest|greatest|terbesar/i], hasSvg: true,
+  },
+  {
+    code: "blocks", grade: 1, difficulty: 2, skillCode: "num-place-value-100",
+    skillName: "Blocks", inputType: "single_numeric",
+    stem: { en: "How many cubes in all?", id: "Berapa jumlah semua kubus?" },
+    diagram: { type: "place_value_blocks", params: { tens: 9, ones: 8 } },
+    aria: { en: "9 rods of ten and 8 single cubes", id: "9 batang puluhan dan 8 kubus satuan" },
+    forbidden: [/98/], hasSvg: true,
+  },
+  {
     code: "PL-CUR-G3-238",
     grade: 3,
     difficulty: 2,
@@ -678,7 +739,7 @@ for (const locale of LOCALES) {
       for (let i = 0; i < FIXTURES.length; i += 1) {
         const fixture = FIXTURES[i]!;
         if (i > 0) {
-          await page.getByRole("button", { name: new RegExp(`\\bQ${i + 1}\\b`) }).click();
+          await page.getByRole("button", { name: new RegExp(`^${locale === "en" ? "Question" : "Soal"} ${i + 1},`) }).press("Enter");
         }
 
         await expect(page.locator("main")).toContainText(fixture.stem[locale]);
@@ -690,7 +751,14 @@ for (const locale of LOCALES) {
         );
 
         const metrics = await inspectDiagram(page);
-        expect(metrics.issues, `${fixture.code} @ ${viewport.width}px (${locale})`).toEqual([]);
+        if (fixture.code === "PL-CUR-G2-073" || fixture.code === "PL-CUR-G6-228") {
+          const widths = await page.locator("main div[role='img'] [style*='width']").evaluateAll(
+            bars => bars.map(bar => bar.getBoundingClientRect().width)
+          );
+          expect(widths).toHaveLength(3);
+          expect(Math.abs(widths[0]! + widths[1]! - widths[2]!)).toBeLessThan(1);
+        }
+        expect.soft(metrics.issues, `${fixture.code} @ ${viewport.width}px (${locale})`).toEqual([]);
         expect(metrics.svgCount, `${fixture.code} svg count`).toBe(fixture.hasSvg ? 1 : 0);
         expect(metrics.ariaLabel).not.toContain("diagram.");
         expect(metrics.ariaLabel).not.toContain("{{");

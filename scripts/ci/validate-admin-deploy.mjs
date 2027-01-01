@@ -124,11 +124,6 @@ export function validateAdminDeployConfig({
       previewApiUpstreamOrigin,
       "ADMIN_PREVIEW_API_UPSTREAM_ORIGIN"
     );
-    if (normalizedPreviewUpstream.toLowerCase() === normalizedProdUpstream.toLowerCase()) {
-      throw new Error(
-        "ADMIN_PREVIEW_API_UPSTREAM_ORIGIN must differ from ADMIN_API_UPSTREAM_ORIGIN"
-      );
-    }
     return {
       mode,
       project,

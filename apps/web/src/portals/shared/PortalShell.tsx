@@ -6,6 +6,7 @@ import type { Locale } from "@planetlogi/i18n/config";
 import { GalaxyButton, galaxyButtonClass } from "@planetlogi/ui";
 import { setAppLocale } from "../../i18n/init";
 import { useAuthStore } from "../../store/authStore";
+import { ThemeSwitcher } from "../../components/theme/ThemeSwitcher";
 
 export interface PortalNavItem {
   key: string;
@@ -119,9 +120,14 @@ export function PortalShell({
             <Link
               to={homeTo}
               params={{ locale }}
-              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-1.5 text-base font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
+              className={`flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl px-1.5 text-base font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1]">
+              <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl planetlogi-keep-white"
+                style={{
+                  background: "linear-gradient(135deg, var(--pl-logo-from, #22D3EE), var(--pl-logo-to, #6366F1))",
+                }}
+              >
                 <Rocket className="h-4 w-4 text-white" aria-hidden="true" />
               </span>
               <span className="truncate">{brandTitle}</span>
@@ -166,6 +172,7 @@ export function PortalShell({
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <ThemeSwitcher variant="popover" />
             <button
               type="button"
               onClick={() => void handleLocaleSwitch()}

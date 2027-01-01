@@ -7,11 +7,13 @@ import type { MovieLesson } from "./lessonMovies";
 import { MoviePlayer, type LessonMovie } from "./MoviePlayer";
 import { PANEL_MOVIE } from "./PanelMovie";
 import { ROCKET_LIFT_MOVIE } from "./RocketLiftMovie";
+import { STAR_COUNT_MOVIE } from "./StarCountMovie";
 import { STAR_ROCK_MOVIE } from "./StarRockMovie";
 import { STICKER_MOVIE } from "./StickerMovie";
 import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 
 const MOVIES: Record<MovieLesson, LessonMovie> = {
+  "g1-n10-l1": STAR_COUNT_MOVIE,
   "g1-sp-l1": STICKER_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,

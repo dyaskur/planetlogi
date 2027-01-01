@@ -3,7 +3,28 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0B1026" />
+    <meta name="theme-color" content="#191336" />
+    <script>
+      (function () {
+        var colors = {
+          twilight: ["#191336", "dark"],
+          berry: ["#24102E", "dark"],
+          aurora: ["#0A2229", "dark"],
+          "deep-space": ["#0B1026", "dark"],
+          "cloud-sky": ["#EFF6FF", "light"],
+          "cotton-candy": ["#FFF7FA", "light"],
+        };
+        try {
+          var saved = window.localStorage.getItem("planetlogi:theme:v1");
+          var id = saved && colors[saved] ? saved : "twilight";
+          var entry = colors[id];
+          document.documentElement.dataset.theme = id;
+          document.documentElement.dataset.themeMode = entry[1];
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", entry[0]);
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="description"
       content="PlanetLogi — Bilingual (English & Indonesian) galaxy-themed elementary math learning platform for Grades 1–6."
@@ -18,7 +39,7 @@
     />
     <title>PlanetLogi — Cosmic Math Adventures (Grades 1–6)</title>
   </head>
-  <body class="bg-[#0B1026] text-slate-100 antialiased">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -295,7 +295,7 @@ function PackControls({
       <button
         type="button"
         onClick={onDone}
-        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] px-4 text-sm font-extrabold text-[#111827] focus-visible:outline-3 focus-visible:outline-white"
+        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] px-4 text-sm font-extrabold text-[#111827] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]"
       >
         {t("movie.crystals.done")}
       </button>
@@ -340,7 +340,7 @@ function ShipControls({
       <button
         type="button"
         onClick={onShip}
-        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] px-4 text-sm font-extrabold text-[#111827] focus-visible:outline-3 focus-visible:outline-white"
+        className="inline-flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#FBBF24] px-4 text-sm font-extrabold text-[#111827] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]"
       >
         <RocketIcon className="h-4 w-4" aria-hidden="true" />
         {t("movie.crystals.ship")}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { resources, type Locale } from "@planetlogi/i18n";
+import { ThemeSwitcher } from "../../../components/theme/ThemeSwitcher";
 import { buildPortalUrl } from "../../../config/portalUrls";
 import { LandingView, checkLandingDemoAnswer, type LandingDemoState } from "./LandingView";
 
@@ -28,6 +29,7 @@ export function LandingPage({
     <LandingView
       locale={locale}
       registerHref={registerHref}
+      headerAccessory={<ThemeSwitcher variant="popover" />}
       demoAnswer={demoAnswer}
       demoState={demoState}
       demoAttempt={demoAttempt}

@@ -130,6 +130,7 @@ type Service struct {
 	memChildSeq         int
 	memDigestPrefs      map[string]WeeklyDigestPreferences
 	memDigestDeliveries map[string]memDigestDelivery
+	memThemes           map[string]string
 	digestSender        DigestSender
 	appEnv              string
 	webOrigin           string
@@ -150,6 +151,7 @@ func NewService(reportsH *reports.Handler, streakSvc *streak.Service, authSvc *a
 		memChildHashes:      make(map[string]string),
 		memDigestPrefs:      make(map[string]WeeklyDigestPreferences),
 		memDigestDeliveries: make(map[string]memDigestDelivery),
+		memThemes:           make(map[string]string),
 		reportsH:            reportsH,
 		streakSvc:           streakSvc,
 		authSvc:             authSvc,
@@ -1152,6 +1154,7 @@ func lookupError(ctx context.Context, err error) error {
 
 func (h *Handler) RegisterRoutes(_ chi.Router, api huma.API) {
 	h.registerProfileCheckRoute(api)
+	h.registerThemeRoute(api)
 
 	huma.Register(api, huma.Operation{
 		OperationID: "profile-get",

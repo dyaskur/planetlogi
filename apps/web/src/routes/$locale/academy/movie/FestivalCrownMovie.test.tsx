@@ -273,6 +273,29 @@ describe.each(LOCALES)("festival crown controls (%s)", (locale) => {
     expect(movie.find(text(locale, "replay"))).toBeDefined();
   });
 
+  it("lights the lanterns with the number keys and Enter", async () => {
+    await start(0);
+    await movie.run(100);
+    await guess(6);
+    await movie.run(20);
+    await share(6);
+    await movie.press(crown("test"));
+    await movie.run(60);
+    // The focus is on the play button, as it is when the movie opens.
+    const pause = text(locale, "pause");
+    // jsdom has no modal dialogs, and nothing in a closed one can have the focus.
+    const dialog = movie.container.querySelector("dialog")!;
+    dialog.close = () => dialog.removeAttribute("open");
+    dialog.setAttribute("open", "");
+    movie.find(pause)!.focus();
+    expect(document.activeElement).toBe(movie.find(pause));
+    await movie.keys(pause, "2", "8", "Enter");
+    expect(movie.subtitle()).toBe(crown("lantern.half", { value: 28, ...EXPECTED[0].lanterns }));
+    await movie.keys(pause, "3", "2", "Enter");
+    expect(open()).toBe(false);
+    expect(movie.find(pause)).toBeDefined();
+  });
+
   it("keeps the shared gems after a pause and takes them back after a seek", async () => {
     await start(0);
     await movie.run(100);

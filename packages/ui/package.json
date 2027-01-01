@@ -17,7 +17,8 @@
     "./DifficultyMeter": "./src/components/DifficultyMeter.tsx",
     "./ProficiencyPill": "./src/components/ProficiencyPill.tsx",
     "./StarRating": "./src/components/StarRating.tsx",
-    "./planets": "./src/planets.ts"
+    "./planets": "./src/planets.ts",
+    "./themes": "./src/themes.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

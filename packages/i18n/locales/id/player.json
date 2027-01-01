@@ -78,10 +78,25 @@
     "codeLabel": "Kode soal (ikut terkirim bersama laporanmu)"
   },
   "diagram": {
+    "edges": {
+      "top": "atas",
+      "top_side": "tinggi bagian atas",
+      "left_step": "undakan kiri",
+      "right_step": "undakan kanan",
+      "base_height": "tinggi alas",
+      "bottom": "bawah",
+      "left": "kiri",
+      "inner": "dalam",
+      "step": "undakan",
+      "right": "kanan"
+    },
+    "blocks": "Blok nilai tempat: {{tens}} batang puluhan dan {{ones}} kubus satuan",
+    "barLabel": "{{label}}: {{value}}",
     "numberLine": "Garis bilangan dari {{start}} melompat {{jump}} ke {{end}}",
     "fractionBar": "Batang pecahan: {{num}} dari {{den}} bagian sama besar diarsir",
     "rectangle": "Persegi panjang {{length}} {{unit}} kali {{width}} {{unit}}",
-    "objectCount": "{{count}} benda untuk dihitung",
+    "objectCount": "Benda untuk dihitung",
+    "singleObject": "Benda kosmik",
     "objectGroups": "{{groups}} kelompok sama banyak dengan {{perGroup}} benda di setiap kelompok",
     "clock": "Tampilan jam analog: {{shortHand}}; {{longHand}}",
     "clockShortExact": "jarum pendek tepat menunjuk angka {{hour}}",

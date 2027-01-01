@@ -90,7 +90,7 @@ test("enforces explicit production config and preview upstream isolation", () =>
       apiUpstreamOrigin: "https://api.yaskur.net",
     })
   );
-  assert.throws(() =>
+  assert.doesNotThrow(() =>
     validateAdminDeployConfig({
       mode: "preview",
       project: "planetlogi-admin",

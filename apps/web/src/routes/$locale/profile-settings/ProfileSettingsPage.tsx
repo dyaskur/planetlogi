@@ -6,6 +6,7 @@ import { KeyRound, ShieldCheck, UserPlus } from "lucide-react";
 import { ApiError } from "@planetlogi/api-client";
 import { formatClockTime, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
+import { ThemeSwitcher } from "../../../components/theme/ThemeSwitcher";
 import { setAppLocale } from "../../../i18n/init";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 import { ConsentField } from "../../../components/privacy/ConsentField";
@@ -640,6 +641,11 @@ export function ProfileSettingsPage({
           ) : null}
         </div>
       ) : null}
+
+      {/* Galaxy Theme Switcher (available to students, parents & teachers) */}
+      <GalaxyCard>
+        <ThemeSwitcher variant="grid" />
+      </GalaxyCard>
 
       {/* Subscription Placeholder (Feature-First: 100% Unlocked during Phases 0-4) */}
       {isParent ? <GalaxyCard className="space-y-1.5 border-emerald-400/30">

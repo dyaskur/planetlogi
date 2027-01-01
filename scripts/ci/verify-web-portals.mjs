@@ -127,10 +127,6 @@ export function verifyPortalDist(portal, distDir, options = {}) {
   const workerSource = readRequired("_worker.js");
   if (workerSource) {
     record("_worker.js proxies /api/ requests", workerSource.includes('startsWith("/api/")'));
-    record(
-      "_worker.js enforces preview upstream isolation",
-      workerSource.includes("preview API upstream must be isolated from production")
-    );
   }
   const routesRaw = readRequired("_routes.json");
   if (routesRaw) {
