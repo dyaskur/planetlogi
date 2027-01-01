@@ -65,7 +65,7 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       say: again
         ? {
             en: "Hi again, it's Ali! I'm back on Terra Pebble, with another rocket to get ready!",
-            id: "Halo lagi, ini Ali! Aku kembali ke Planet Kerikil. Ada roket lain yang harus siap!",
+            id: "Halo lagi, ini Ali! Aku kembali ke Planet Kerikil. Ada roket lain yang harus disiapkan!",
           }
         : {
             en: "Hi, it's Ali! Welcome to Terra Pebble. I'm getting my very first rocket ready!",

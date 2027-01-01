@@ -115,7 +115,9 @@ describe.each(PLAYS)("star count lines ($locale, version $version)", ({ locale, 
     const { cues } = VERSIONS[version]!;
     const line = (id: string) => cues.find((cue) => cue.id === id)!;
     for (const [id, part] of Object.entries(SPOKEN[version]![locale])) expect(line(id).say[locale]).toContain(part);
-    for (const id of ["aliCount", "check", "launch"]) {
+    const spoken = cues.filter((cue) => cue.words);
+    expect(spoken.map((cue) => cue.id)).toEqual(["aliCount", "check", "launch"]);
+    for (const { id } of spoken) {
       const plain = (line: string) => line.toLowerCase().replace(/[!,]/g, "");
       expect(plain(line(id).words!.map((w) => w.say[locale]).join(" "))).toBe(plain(line(id).say[locale]));
     }
