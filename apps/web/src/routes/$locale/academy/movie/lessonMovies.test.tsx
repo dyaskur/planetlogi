@@ -923,6 +923,18 @@ describe.each([
     await key("Enter");
     expect(display()).toBe("?");
 
+    // Typing counts only until the focus moves, also when it comes back to the same button.
+    await focus(copy.pause);
+    await key("2");
+    await focus("1");
+    await focus(copy.pause);
+    await key("Enter");
+    expect(display()).toBe("2");
+    expect(movie.find(copy.pause)).toBeFalsy();
+    await key("Enter");
+    expect(movie.find(copy.pause)).toBeTruthy();
+    await key("Backspace");
+
     // Holding Enter down does not try again and again.
     await key("2");
     await key("0");
@@ -931,6 +943,14 @@ describe.each([
     expect(movie.container.textContent).toContain(copy.turn);
     await key("Enter");
     expect(movie.container.textContent).not.toContain(copy.turn);
+
+    // The number keys are gone now. An Enter that is still held must not reach the pause button, but a new one does.
+    await key("Enter", { repeat: true });
+    await key("Enter", { repeat: true });
+    expect(movie.find(copy.pause)).toBeTruthy();
+    await act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keyup", { key: "Enter", bubbles: true })));
+    await key("Enter");
+    expect(movie.find(copy.pause)).toBeFalsy();
   });
 
   it("keeps the subtitle in step with every jump after a track hint", async () => {

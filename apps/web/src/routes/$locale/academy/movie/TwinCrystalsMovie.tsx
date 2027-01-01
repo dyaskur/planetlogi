@@ -344,6 +344,27 @@ function JumpControls({ lanes }: { lanes: { gem: Gem; name: string; at: number; 
   );
 }
 
+/**
+ * Ignores an Enter key that is still held down, until it is pressed again. The right answer takes the number keys away,
+ * and without this the held key would go on to press the button that has the focus, such as pause.
+ */
+function ignoreHeldEnter() {
+  const stop = () => {
+    document.removeEventListener("keydown", onDown, true);
+    document.removeEventListener("keyup", onUp, true);
+  };
+  const onDown = (event: KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    if (event.repeat) event.preventDefault();
+    else stop();
+  };
+  const onUp = (event: KeyboardEvent) => {
+    if (event.key === "Enter") stop();
+  };
+  document.addEventListener("keydown", onDown, true);
+  document.addEventListener("keyup", onUp, true);
+}
+
 function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (next: string) => void; onOpen: () => void }) {
   const { t } = useTranslation("academy");
   const box = useRef<HTMLDivElement>(null);
@@ -351,7 +372,7 @@ function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (nex
   useEffect(() => {
     latest.current = { typed, onType, onOpen };
   });
-  /** Where the focus was when the learner last typed with the number keys or a tap. */
+  /** Where the focus was when the learner last typed with the number keys or a tap. Empty once the focus moves. */
   const typedAt = useRef<Element | null>(null);
   const tap = (event: MouseEvent, next: string) => {
     // A click made with the keyboard has no detail. Enter must keep pressing that button.
@@ -372,7 +393,9 @@ function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (nex
         const focus = document.activeElement;
         if (focus !== typedAt.current && focus?.closest("button, a, [role=button], [role=slider]")) return;
         event.preventDefault();
-        if (!event.repeat) now.onOpen();
+        if (event.repeat) return;
+        ignoreHeldEnter();
+        now.onOpen();
         return;
       }
       if (/^\d$/.test(event.key)) now.onType(now.typed + event.key);
@@ -380,8 +403,15 @@ function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (nex
       else return;
       typedAt.current = document.activeElement;
     };
+    const onFocus = (event: FocusEvent) => {
+      if (event.target !== typedAt.current) typedAt.current = null;
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
   }, []);
   return (
     <div ref={box} className="mx-auto max-w-xl px-3 pb-3 short:pb-2">
