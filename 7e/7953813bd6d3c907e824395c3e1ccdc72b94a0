@@ -1,0 +1,33 @@
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.test.tsx
+  s_9b76b39ec9578e::t_bf23059a317914 1-12
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.tsx
+  s_9b76b39ec9578e::t_476829a1716d49 1-103
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_9b76b39ec9578e::t_ac0d62763419ca 6,30
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_9b76b39ec9578e::t_a3eee167d9d7da 1
+docs/02-features-student-portal.md
+  s_9b76b39ec9578e::t_8d3e1b120b1609 197
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_3ca0ae90d1b74f 402-411
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_460cee1914e78c 402-411
+scripts/ci/movie-shots.mjs
+  s_9b76b39ec9578e::t_bacfaaf11aeb7a 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7e7953813bd6d3c907e824395c3e1ccdc72b94a0",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
