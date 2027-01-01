@@ -313,6 +313,25 @@
       "onlyRinaFinal": "25 is only the part that matches Rina. Don't forget to add Budi's golden 8!",
       "recap": "Match + Extra = Add"
     },
+    "zeroPods": {
+      "pod": "Fuel pod",
+      "place": "Empty place",
+      "rackEmpty": "Empty rack",
+      "rackOne": "Rack with 1 pod",
+      "rackMany": "Rack with {{value}} pods",
+      "box": "Box",
+      "guessOne": "One pod left? Then one hill got no pod! Every hill needs one.",
+      "guessMany": "The rack looks like that after only one hill. But there are {{value}} hills!",
+      "left": "{{value}} pods left. Tap another one for the next hill!",
+      "leftOne": "One pod left. Tap it for the last hill!",
+      "placeEmpty": "This place is empty. Tap a pod that is still there!",
+      "isOne": "One means one pod is still there. But look, every place is empty!",
+      "had": "{{value}} is how many pods we had. How many are there now?",
+      "inRocket": "{{value}} orbs are in the rocket now. How many are still in the box?",
+      "oneOrb": "One means one orb is still in the box. Tap the box and look inside!",
+      "look": "Tap the box and look inside. How many orbs are there?",
+      "open": "The box is open now. How many orbs are inside?"
+    },
     "starCount": {
       "star": "Star without a number",
       "starNumber": "Star number {{value}}",

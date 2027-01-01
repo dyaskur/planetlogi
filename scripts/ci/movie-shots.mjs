@@ -13,6 +13,7 @@ export const MOVIE_VIEWPORTS = {
 
 const LESSONS = {
   "g1-n10-l1": { grade: 1, title: "Menghitung Benda Kosmik sampai 10", drag: tapStarWithOneDot },
+  "g1-n10-l2": { grade: 1, title: "Mengenal Bilangan Nol", drag: tapRackWithOnePod },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
@@ -321,6 +322,14 @@ async function tapStarWithOneDot(page) {
     .locator("dialog p[aria-live]", { hasText: "Cari bintang yang punya dua titik" })
     .waitFor({ state: "attached", timeout: 2_000 })
     .catch(() => check(false, "tapping a star with one dot gave no hint"));
+}
+
+async function tapRackWithOnePod(page) {
+  await page.getByRole("button", { name: "Rak dengan 1 tabung", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="Rak dengan 1 tabung"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping the rack with one pod did not mark it tried"));
 }
 
 async function tapWrongBarChoice(page) {

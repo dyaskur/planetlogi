@@ -4,7 +4,9 @@ import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
+import { FOCUS, NumberButtons } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
+import { listed, Word, word } from "./numberWords";
 import { BigText, Confetti, HintHand, SceneButton } from "./props";
 import { AliActor, cameraAt, Countdown, flight, GROUND, LiftoffSmoke, PALETTES, PuzzledMarks, Rocket, sceneClock, SpaceStage, type CameraShot } from "./stage";
 import { Apple, CountBoard, Landed, LaunchPad, MARK_R, MUDDLE, Orb, ORB_PLACES, SPREAD, Star, type Point } from "./starCountArt";
@@ -28,17 +30,7 @@ export const STAR_NUMBERS: readonly Numbers[] = [
   { stars: 8, twice: 2, choices: [7, 9, 8], orbs: 10 },
 ];
 
-const WORDS: Record<Locale, string[]> = {
-  en: ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"],
-  id: ["", "satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh"],
-};
-const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const word = (locale: Locale, n: number) => WORDS[locale][n]!;
-const Word = (locale: Locale, n: number) => capital(word(locale, n));
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i);
-/** "One, two, three" */
-const listed = (locale: Locale, n: number) => capital(WORDS[locale].slice(1, n + 1).join(", "));
-
 /** Ali touches the first stars, goes back to one of them, and then does the rest. */
 export const aliTouches = ({ stars, twice }: Numbers) => {
   const before = Math.min(stars - 1, twice + 3);
@@ -261,30 +253,6 @@ const POSES: Record<string, AliPose> = {
   ready: { right: 120, look: { x: 1, y: -0.2 } },
   launch: { left: 150, right: 150, mood: "wow", look: { x: 1, y: -0.6 } },
 };
-
-const FOCUS = "cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#FBBF24]";
-
-/** Big number buttons. Tried ones are crossed out. */
-function NumberButtons({ options, wrong, onAnswer }: { options: readonly number[]; wrong: number[]; onAnswer: (value: number) => void }) {
-  return (
-    <div className={`mx-auto grid max-w-xl gap-1.5 px-3 pb-3 short:pb-2 short-wide:gap-1 ${options.length > 5 ? "grid-cols-5" : "grid-cols-3"}`}>
-      {options.map((value) => {
-        const off = wrong.includes(value);
-        return (
-          <button
-            key={value}
-            type="button"
-            aria-disabled={off}
-            onClick={() => onAnswer(value)}
-            className={`min-h-12 min-w-12 rounded-2xl text-2xl font-extrabold ${FOCUS} ${off ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4" : "bg-[#FDE68A] text-[#111827] hover:bg-white"}`}
-          >
-            {value}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 /** The stars or orbs touched so far, in order, and the answers that were wrong. `run` ties it to one visit of a challenge. */
 type Tries = { run?: number; marks: number[]; wrong: number[] };
