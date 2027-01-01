@@ -12,10 +12,33 @@ export const MOVIE_VIEWPORTS = {
 };
 
 const LESSONS = {
+  "g1-mm-l1": { grade: 1, title: "Membaca Jam (Tepat & Setengah)", drag: tapHandStillOnThree },
+  "g1-mm-l2": { grade: 1, title: "Mengukur Panjang dengan Satuan", drag: tapFewerBlocks },
+  "g1-mm-l3": { grade: 1, title: "Menghitung Total Koin", drag: tapPileWithMoreCoins },
   "g1-n10-l1": { grade: 1, title: "Menghitung Benda Kosmik sampai 10", drag: tapStarWithOneDot },
+  "g1-n10-l2": { grade: 1, title: "Mengenal Bilangan Nol", drag: tapRackWithOnePod },
+  "g1-n10-l3": { grade: 1, title: "1 Lebihnya dan 1 Kurangnya", drag: tapWrongStepChoice },
+  "g1-n10-l4": { grade: 1, title: "Urutan Posisi (ke-1 sampai ke-10)", drag: tapWrongParadeChoice },
+  "g1-n10-l5": { grade: 1, title: "Bilangan sampai 10 dalam Huruf", drag: tapWrongLockerKey },
+  "g1-n10-l6": { grade: 1, title: "Pasangan Bilangan 10", drag: tapWrongTrayTen },
+  "g1-n10-l7": { grade: 1, title: "Bagian yang Hilang sampai 10", drag: tapWrongShownPart },
+  "g1-sh-l1": { grade: 1, title: "Mengenal Sisi Bangun Datar", drag: tapTrianglePatch },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
+  "g1-sp-l2": { grade: 1, title: "Pengurangan sampai 100", drag: tapWrongBiscuitPredict },
+  "g1-sp-l3": { grade: 1, title: "Bilangan yang Hilang (Penjumlahan)", drag: tapWrongFogPredict },
+  "g1-sp-l4": { grade: 1, title: "Mengurangi sampai 10", drag: tapWrongCampPredict },
+  "g1-sp-l5": { grade: 1, title: "Keluarga Fakta: Penjumlahan dan Pengurangan", drag: tapWrongStationTicket },
+  "g1-tg-l1": { grade: 1, title: "Membaca Grafik Gambar Bintang", drag: tryPrediction(1) },
+  "g1-tg-l2": { grade: 1, title: "Menukar Token (Peragakan Langkah)", drag: tryPrediction(13) },
+  "g1-tg-l3": { grade: 1, title: "Kelompok Sama & Penjumlahan Berulang", drag: tryPrediction(7) },
+  "g1-tg-l4": { grade: 1, title: "Membandingkan Baris Grafik Gambar", drag: tryPrediction(15) },
+  "g1-tg-l5": { grade: 1, title: "Terbanyak dan Terkecil pada Grafik Gambar", drag: tryPrediction(2) },
+  "g1-tg-l6": { grade: 1, title: "Soal Cerita Grafik Gambar", drag: tryPrediction(4) },
+  "g1-tg-l7": { grade: 1, title: "Tally dan Baris Grafik Gambar", drag: tryPrediction(6) },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
+  "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
+  "g1-wn-l5": { grade: 1, title: "Menjumlahkan Tiga Bilangan", drag: tapWrongGemPair },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
@@ -324,6 +347,102 @@ async function tapStarWithOneDot(page) {
     .catch(() => check(false, "tapping a star with one dot gave no hint"));
 }
 
+async function tapHandStillOnThree(page) {
+  await page.getByRole("button", { name: "Tepat di angka 3", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="Tepat di angka 3"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping the hand still on 3 did not mark it tried"));
+}
+
+async function tapFewerBlocks(page) {
+  await page.getByRole("button", { name: "Lebih sedikit", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: "Lebih sedikit" })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping Lebih sedikit did not mark it tried"));
+}
+
+async function tapPileWithMoreCoins(page) {
+  await page.getByRole("button", { name: "5 × koin 1", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="5 × koin 1"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping the pile with more coins did not mark it tried"));
+}
+
+async function tapRackWithOnePod(page) {
+  await page.getByRole("button", { name: "Rak dengan 1 tabung", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="Rak dengan 1 tabung"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping the rack with one pod did not mark it tried"));
+}
+
+async function tapWrongStepChoice(page) {
+  await page.getByRole("button", { name: "8", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^8$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 8 did not mark it tried"));
+}
+
+async function tapWrongParadeChoice(page) {
+  await page.getByRole("button", { name: "4 roket", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: "4 roket" })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 4 roket did not mark it tried"));
+}
+
+async function tapWrongLockerKey(page) {
+  await page.getByRole("button", { name: "7", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^7$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 7 did not mark it tried"));
+}
+
+async function tapWrongTrayTen(page) {
+  await page.getByRole("button", { name: "10", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^10$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 10 did not mark it tried"));
+}
+
+async function tapWrongShownPart(page) {
+  await page.getByRole("button", { name: "5", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^5$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 5 did not mark it tried"));
+}
+
+async function tapWrongBeforeChoice(page) {
+  await page.getByRole("button", { name: "15", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^15$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 15 did not mark it tried"));
+}
+
+async function tapWrongGemPair(page) {
+  await page.getByRole("button", { name: "Peti 6 + Peti 7", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="Peti 6 + Peti 7"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping Peti 6 + Peti 7 did not mark it tried"));
+}
+
+async function tapTrianglePatch(page) {
+  await page.getByRole("button", { name: "Penutup Segitiga", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="Penutup Segitiga"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping the triangle patch did not mark it tried"));
+}
+
 async function tapWrongBarChoice(page) {
   const shorter = page.locator("dialog button", { hasText: "Lebih pendek" });
   await shorter.tap();
@@ -331,6 +450,14 @@ async function tapWrongBarChoice(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: "Lebih pendek" })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping Lebih pendek did not mark it tried"));
+}
+
+function tryPrediction(value) {
+  return async (page) => {
+    const button = page.getByRole("button", { name: String(value), exact: true });
+    await button.tap();
+    check((await button.getAttribute("aria-disabled")) === "true", "prediction did not give feedback");
+  };
 }
 
 async function tapWrongFlashTime(page) {
@@ -390,4 +517,36 @@ async function dragPanelCorner(page, touch) {
   const after = await corner.getAttribute("aria-valuetext");
   await release();
   check(after !== before, `the panel corner was dragged and the panel is still ${before}`);
+}
+
+async function tapWrongBiscuitPredict(page) {
+  await page.getByRole("button", { name: "16", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^16$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 16 did not mark it tried"));
+}
+
+async function tapWrongFogPredict(page) {
+  await page.getByRole("button", { name: "24", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^24$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 24 did not mark it tried"));
+}
+
+async function tapWrongCampPredict(page) {
+  await page.getByRole("button", { name: "4", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^4$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 4 did not mark it tried"));
+}
+
+async function tapWrongStationTicket(page) {
+  await page.getByRole("button", { name: "3 − 8 = 5", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: "3 − 8 = 5" })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 3 − 8 = 5 did not mark it tried"));
 }

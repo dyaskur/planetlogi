@@ -2,12 +2,13 @@ import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Lightbulb, Plus, Sparkles } from "lucide-react";
-import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
-import { FOCUS, KEY, Keypad, NumberAnswers } from "./controls";
+import { FOCUS } from "./answerButtons";
+import { KEY, Keypad, NumberAnswers } from "./controls";
 import { COLORS, CrownGem, DrinkGlass, FestivalCrown, GemTray, INK, Lantern, LanternStrings, PatternCard, type GemKind, type LanternKind } from "./crownArt";
 import { LuminaCity } from "./luminaArt";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
+import { Word } from "./numberWords";
 import { Confetti, HintHand, SceneButton } from "./props";
 import { AliActor, cameraAt, GROUND, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot, type QuizState } from "./stage";
 import { backOut, easeInOut, lerp, ramp, type MovieCue } from "./timeline";
@@ -40,12 +41,6 @@ const stuckAt = ({ parts: [blue, gold], all }: Ratio) => {
   let n = 0;
   while (left[n % (blue + gold) < blue ? "blue" : "gold"]-- > 0) n += 1;
   return n;
-};
-
-/** Ali says this answer as a word. */
-const WORDS: Record<Locale, Record<number, string>> = {
-  en: { 6: "Six", 8: "Eight", 12: "Twelve" },
-  id: { 6: "Enam", 8: "Delapan", 12: "Dua belas" },
 };
 
 const count = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -144,8 +139,8 @@ const buildCues = ({ crown, lanterns }: Numbers, again: boolean): MovieCue[] => 
     {
       id: "predicted",
       say: {
-        en: `${WORDS.en[crown.one]}? Good thinking! Let's share out the gems and make sure.`,
-        id: `${WORDS.id[crown.one]}? Pemikiran bagus! Ayo bagikan permatanya untuk memastikan.`,
+        en: `${Word("en", crown.one)}? Good thinking! Let's share out the gems and make sure.`,
+        id: `${Word("id", crown.one)}? Pemikiran bagus! Ayo bagikan permatanya untuk memastikan.`,
       },
       sfx: [{ at: 0.05, kind: "tada" }],
     },

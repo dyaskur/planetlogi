@@ -1,22 +1,68 @@
+import { CAMP_CHART_MOVIE } from "./CampChartMovie";
+import { SHELL_TRADE_MOVIE } from "./ShellTradeMovie";
+import { FRUIT_BASKETS_MOVIE } from "./FruitBasketsMovie";
+import { STICKER_PAIRS_MOVIE } from "./StickerPairsMovie";
+import { STAR_TRAILS_MOVIE } from "./StarTrailsMovie";
+import { CREW_STICKERS_MOVIE } from "./CrewStickersMovie";
+import { RAIN_TALLIES_MOVIE } from "./RainTalliesMovie";
 import type { ComponentProps } from "react";
 import { BAR_MODEL_MOVIE } from "./BarModelMovie";
+import { CAMP_STICKERS_MOVIE } from "./CampStickersMovie";
 import { CLOCK_MOVIE } from "./ClockMovie";
+import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
+import { DOCK_CLOCK_MOVIE } from "./DockClockMovie";
 import { FESTIVAL_CROWN_MOVIE } from "./FestivalCrownMovie";
+import { FOGGY_STARS_MOVIE } from "./FoggyStarsMovie";
+import { GEM_CRATES_MOVIE } from "./GemCratesMovie";
+import { HIDDEN_STARS_MOVIE } from "./HiddenStarsMovie";
 import type { MovieLesson } from "./lessonMovies";
+import { MOON_BISCUITS_MOVIE } from "./MoonBiscuitsMovie";
 import { MoviePlayer, type LessonMovie } from "./MoviePlayer";
+import { NUMBER_STATION_MOVIE } from "./NumberStationMovie";
+import { ORBIT_CAFE_MOVIE } from "./OrbitCafeMovie";
 import { PANEL_MOVIE } from "./PanelMovie";
 import { ROCKET_LIFT_MOVIE } from "./RocketLiftMovie";
+import { ROCKET_PARADE_MOVIE } from "./RocketParadeMovie";
+import { ROVER_HATCH_MOVIE } from "./RoverHatchMovie";
 import { STAR_COUNT_MOVIE } from "./StarCountMovie";
 import { STAR_ROCK_MOVIE } from "./StarRockMovie";
+import { STAR_TRAY_MOVIE } from "./StarTrayMovie";
+import { STEPPING_STONES_MOVIE } from "./SteppingStonesMovie";
 import { STICKER_MOVIE } from "./StickerMovie";
+import { TOY_SATELLITES_MOVIE } from "./ToySatellitesMovie";
+import { TRAIL_MARKERS_MOVIE } from "./TrailMarkersMovie";
 import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
+import { ZERO_PODS_MOVIE } from "./ZeroPodsMovie";
 
 const MOVIES: Record<MovieLesson, LessonMovie> = {
+  "g1-mm-l1": DOCK_CLOCK_MOVIE,
+  "g1-mm-l2": TOY_SATELLITES_MOVIE,
+  "g1-mm-l3": ORBIT_CAFE_MOVIE,
   "g1-n10-l1": STAR_COUNT_MOVIE,
+  "g1-n10-l2": ZERO_PODS_MOVIE,
+  "g1-n10-l3": STEPPING_STONES_MOVIE,
+  "g1-n10-l4": ROCKET_PARADE_MOVIE,
+  "g1-n10-l5": CODE_LOCKERS_MOVIE,
+  "g1-n10-l6": STAR_TRAY_MOVIE,
+  "g1-n10-l7": HIDDEN_STARS_MOVIE,
+  "g1-sh-l1": ROVER_HATCH_MOVIE,
   "g1-sp-l1": STICKER_MOVIE,
+  "g1-sp-l2": MOON_BISCUITS_MOVIE,
+  "g1-sp-l3": FOGGY_STARS_MOVIE,
+  "g1-sp-l4": CAMP_STICKERS_MOVIE,
+  "g1-sp-l5": NUMBER_STATION_MOVIE,
+  "g1-tg-l1": CAMP_CHART_MOVIE,
+  "g1-tg-l2": SHELL_TRADE_MOVIE,
+  "g1-tg-l3": FRUIT_BASKETS_MOVIE,
+  "g1-tg-l4": STICKER_PAIRS_MOVIE,
+  "g1-tg-l5": STAR_TRAILS_MOVIE,
+  "g1-tg-l6": CREW_STICKERS_MOVIE,
+  "g1-tg-l7": RAIN_TALLIES_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
+  "g1-wn-l5": GEM_CRATES_MOVIE,
+  "g1-wn-l3": TRAIL_MARKERS_MOVIE,
   "g2-bm-l1": BAR_MODEL_MOVIE,
   "g2-tm-l1": CLOCK_MOVIE,
   "g3-ap-l1": PANEL_MOVIE,
