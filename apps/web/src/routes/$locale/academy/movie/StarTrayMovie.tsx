@@ -313,7 +313,7 @@ function Scene({
       : 0
     : after("full")
       ? need
-      : turn === "fill"
+      : after("fill")
         ? fill.added
         : 0;
 
