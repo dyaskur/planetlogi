@@ -1,0 +1,22 @@
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.test.tsx
+  h_cd75ea2bdd5ed4 101-104,120-122,125-131,161-162,165-168,183,197,212-216,226-231,234-237,288-313,331-334,339-342,345-347
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.tsx
+  h_cd75ea2bdd5ed4 5,94-95,132,141,178-179,185,205,211,230,333,348,395,410,471-472,626,672
+apps/web/src/routes/$locale/academy/movie/solarPanelsArt.tsx
+  h_cd75ea2bdd5ed4 328-346,399,402,407,441,447,454,459
+packages/i18n/locales/en/academy.json
+  h_cd75ea2bdd5ed4 473,475,499
+packages/i18n/locales/id/academy.json
+  h_cd75ea2bdd5ed4 473,475,487-488,499
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d9f3ce657d41e2465dbe0c9ceae8130a8dd29528",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
