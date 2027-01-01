@@ -202,6 +202,10 @@ describe.each(LOCALES)("zero pods movie (%s)", (locale) => {
     await movie.press("1");
     expect(movie.subtitle()).toBe(say(locale, "oneOrb"));
     expect(count("door")).toBe(1);
+    // The same answer again keeps the box closed, so Ali must not say that it is open.
+    await movie.press("1");
+    expect(movie.subtitle()).toBe(say(locale, "oneOrb"));
+    expect(count("door")).toBe(1);
     await movie.press("7");
     expect(movie.subtitle()).toBe(say(locale, "open"));
     expect(count("door")).toBe(0);

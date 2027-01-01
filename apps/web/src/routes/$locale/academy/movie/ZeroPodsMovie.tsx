@@ -265,7 +265,9 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
       solve();
       return;
     }
-    const hint = value === orbs ? t("movie.zeroPods.inRocket", { value }) : opened || own.wrong.length > 0 ? t("movie.zeroPods.open") : value === 1 ? t("movie.zeroPods.oneOrb") : t("movie.zeroPods.look");
+    // A second different wrong answer opens the box. The same one again does not.
+    const opens = opened || own.wrong.some((tried) => tried !== value);
+    const hint = value === orbs ? t("movie.zeroPods.inRocket", { value }) : opens ? t("movie.zeroPods.open") : value === 1 ? t("movie.zeroPods.oneOrb") : t("movie.zeroPods.look");
     miss("alone", own, setAlone, value, hint);
   };
 
