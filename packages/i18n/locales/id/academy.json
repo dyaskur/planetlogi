@@ -313,6 +313,25 @@
       "onlyRinaFinal": "25 itu baru bagian yang sama dengan Rina. Jangan lupa tambah potongan emas 8!",
       "recap": "Samakan + Lebih = Tambah"
     },
+    "zeroPods": {
+      "pod": "Tabung bahan bakar",
+      "place": "Tempat kosong",
+      "rackEmpty": "Rak kosong",
+      "rackOne": "Rak dengan 1 tabung",
+      "rackMany": "Rak dengan {{value}} tabung",
+      "box": "Kotak",
+      "guessOne": "Sisa satu tabung? Berarti ada bukit yang tidak dapat tabung! Setiap bukit butuh satu.",
+      "guessMany": "Raknya seperti itu kalau baru melewati satu bukit. Padahal ada {{value}} bukit!",
+      "left": "Sisa {{value}} tabung. Ketuk satu lagi untuk bukit berikutnya!",
+      "leftOne": "Sisa satu tabung. Ketuk untuk bukit terakhir!",
+      "placeEmpty": "Tempat ini sudah kosong. Ketuk tabung yang masih ada!",
+      "isOne": "Satu artinya masih ada satu tabung. Tapi lihat, semua tempatnya kosong!",
+      "had": "{{value}} adalah jumlah tabung tadi. Sekarang ada berapa?",
+      "inRocket": "{{value}} bola energi sudah ada di roket. Berapa yang masih di dalam kotak?",
+      "oneOrb": "Satu artinya masih ada satu bola di dalam kotak. Ketuk kotaknya dan lihat isinya!",
+      "look": "Ketuk kotaknya dan lihat isinya. Ada berapa bola?",
+      "open": "Kotaknya sudah terbuka. Ada berapa bola di dalamnya?"
+    },
     "starCount": {
       "star": "Bintang tanpa angka",
       "starNumber": "Bintang nomor {{value}}",
