@@ -22,6 +22,7 @@ import { STAR_TRAY_MOVIE } from "./StarTrayMovie";
 import { STEPPING_STONES_MOVIE } from "./SteppingStonesMovie";
 import { STICKER_MOVIE } from "./StickerMovie";
 import { TOY_SATELLITES_MOVIE } from "./ToySatellitesMovie";
+import { TRAIL_MARKERS_MOVIE } from "./TrailMarkersMovie";
 import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 import { ZERO_PODS_MOVIE } from "./ZeroPodsMovie";
 
@@ -44,6 +45,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-sp-l5": NUMBER_STATION_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
+  "g1-wn-l3": TRAIL_MARKERS_MOVIE,
   "g2-bm-l1": BAR_MODEL_MOVIE,
   "g2-tm-l1": CLOCK_MOVIE,
   "g3-ap-l1": PANEL_MOVIE,
