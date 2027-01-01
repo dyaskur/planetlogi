@@ -1,0 +1,24 @@
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.test.tsx
+  h_cd75ea2bdd5ed4 3,5-6,9,17,20,33-34,39,104,134,137,145,156,197,202,210-214,242,247,265-268,270-273,276-278,283-285,293-348
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.tsx
+  h_cd75ea2bdd5ed4 24,93,179-180,188-189,396,508,535-536,539,546-547,550,557-558,561,568-569,572,575,582-583,586,589,607,614,616,644,646,657
+apps/web/src/routes/$locale/academy/movie/crystalCartArt.tsx
+  h_cd75ea2bdd5ed4 7-8,150,161,163,169,232,299,331,333,336-338,341,348,363-364,372,374,386,389,403,406,412,414,419,425,437,458-459,462-463,466,469-470,473
+packages/i18n/locales/en/academy.json
+  h_cd75ea2bdd5ed4 574,577,580-581,588,591-592,601,604
+packages/i18n/locales/id/academy.json
+  h_cd75ea2bdd5ed4 574,577,579-581,588,591-592,596,601-602,604
+tests/e2e/academy-worked-examples.spec.ts
+  h_cd75ea2bdd5ed4 92,94,133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "75efcaf18a97c0516ab8936d63950005fb89ad51",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
