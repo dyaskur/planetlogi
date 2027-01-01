@@ -332,6 +332,24 @@
       "look": "Tap the box and look inside. How many orbs are there?",
       "open": "The box is open now. How many orbs are inside?"
     },
+    "steppingStones": {
+      "stepBack": "Step back (−1)",
+      "stepForward": "Step forward (+1)",
+      "leftStone": "Left misty stone (1 step back)",
+      "rightStone": "Right misty stone (1 step forward)",
+      "wrongWayMore": "{{value}} is one step FORWARD from {{start}} — that is one MORE! For one LESS, step BACK one.",
+      "twoBack": "{{value}} is two steps back from {{start}}. Take only ONE step back!",
+      "hopWrongForward": "Oops, that is forward — one MORE! We want one LESS, so tap Step back!",
+      "hopWrongBack": "Oops, that is back — one LESS! We want one MORE, so tap Step forward!",
+      "aloneWrongMore": "{{value}} is one step FORWARD from {{start}} — that is one MORE! For one LESS, count one step back.",
+      "sameStoneLess": "Ali is already on {{start}}! Take one step back for one less.",
+      "tooFarLess": "{{value}} is two steps back from {{start}}. Take only ONE step back!",
+      "tooFarMoreForLess": "{{value}} is two steps forward from {{start}}. For one LESS, go one step back!",
+      "aloneWrongLess": "{{value}} is one step BACK from {{start}} — that is one LESS! For one MORE, count one step forward.",
+      "sameStoneMore": "Ali is already on {{start}}! Take one step forward for one more.",
+      "tooFarMore": "{{value}} is two steps forward from {{start}}. Take only ONE step forward!",
+      "tooFarLessForMore": "{{value}} is two steps back from {{start}}. For one MORE, go one step forward!"
+    },
     "starCount": {
       "star": "Star without a number",
       "starNumber": "Star number {{value}}",

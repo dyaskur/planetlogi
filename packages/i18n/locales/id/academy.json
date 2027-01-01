@@ -332,6 +332,24 @@
       "look": "Ketuk kotaknya dan lihat isinya. Ada berapa bola?",
       "open": "Kotaknya sudah terbuka. Ada berapa bola di dalamnya?"
     },
+    "steppingStones": {
+      "stepBack": "Mundur (−1)",
+      "stepForward": "Maju (+1)",
+      "leftStone": "Batu berkabut di kiri (mundur 1 langkah)",
+      "rightStone": "Batu berkabut di kanan (maju 1 langkah)",
+      "wrongWayMore": "{{value}} itu satu langkah MAJU dari {{start}} — itu satu LEBIHNYA! Untuk satu KURANGNYA, mundur satu langkah.",
+      "twoBack": "{{value}} itu dua langkah mundur dari {{start}}. Mundur SATU langkah saja!",
+      "hopWrongForward": "Eh, itu maju — satu LEBIHNYA! Kita mencari satu KURANGNYA, jadi tekan Mundur!",
+      "hopWrongBack": "Eh, itu mundur — satu KURANGNYA! Kita mencari satu LEBIHNYA, jadi tekan Maju!",
+      "aloneWrongMore": "{{value}} itu satu langkah MAJU dari {{start}} — itu satu LEBIHNYA! Untuk satu KURANGNYA, hitung mundur satu langkah.",
+      "sameStoneLess": "Ali sudah berdiri di {{start}}! Mundur satu langkah untuk satu kurangnya.",
+      "tooFarLess": "{{value}} itu dua langkah mundur dari {{start}}. Mundur SATU langkah saja!",
+      "tooFarMoreForLess": "{{value}} itu dua langkah maju dari {{start}}. Untuk satu KURANGNYA, mundur satu langkah!",
+      "aloneWrongLess": "{{value}} itu satu langkah MUNDUR dari {{start}} — itu satu KURANGNYA! Untuk satu LEBIHNYA, hitung maju satu langkah.",
+      "sameStoneMore": "Ali sudah berdiri di {{start}}! Maju satu langkah untuk satu lebihnya.",
+      "tooFarMore": "{{value}} itu dua langkah maju dari {{start}}. Maju SATU langkah saja!",
+      "tooFarLessForMore": "{{value}} itu dua langkah mundur dari {{start}}. Untuk satu LEBIHNYA, maju satu langkah!"
+    },
     "starCount": {
       "star": "Bintang tanpa angka",
       "starNumber": "Bintang nomor {{value}}",
