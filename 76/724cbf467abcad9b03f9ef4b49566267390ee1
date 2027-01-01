@@ -1,0 +1,14 @@
+.github/workflows/deploy-portals.yml
+  h_cd75ea2bdd5ed4 97-99,234-236,338,342-343,357-359,461,465-466,480-482,584,588-662
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76724cbf467abcad9b03f9ef4b49566267390ee1",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
