@@ -5,6 +5,7 @@ import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
 import { HIDDEN_STARS_MOVIE } from "./HiddenStarsMovie";
 import type { MovieLesson } from "./lessonMovies";
+import { MOON_BISCUITS_MOVIE } from "./MoonBiscuitsMovie";
 import { MoviePlayer, type LessonMovie } from "./MoviePlayer";
 import { ORBIT_CAFE_MOVIE } from "./OrbitCafeMovie";
 import { PANEL_MOVIE } from "./PanelMovie";
@@ -30,6 +31,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-n10-l7": HIDDEN_STARS_MOVIE,
   "g1-sh-l1": ROVER_HATCH_MOVIE,
   "g1-sp-l1": STICKER_MOVIE,
+  "g1-sp-l2": MOON_BISCUITS_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
   "g2-bm-l1": BAR_MODEL_MOVIE,
