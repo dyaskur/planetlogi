@@ -41,6 +41,10 @@ apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.tsx
   s_9b76b39ec9578e::t_b6a845cb38f777 85
   s_9b76b39ec9578e::t_28f960d5123bfb 76-77,81
   s_59d2d26174a43d::t_538c3e5f780dfb 1-75,78-80,82-84,86-114
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_59d2d26174a43d::t_3003b1097b8d61 1
+docs/02-features-student-portal.md
+  s_59d2d26174a43d::t_3003b1097b8d61 197
 ---
 {
   "schema_version": "authorship/3.0.0",
