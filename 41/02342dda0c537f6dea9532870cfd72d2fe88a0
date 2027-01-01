@@ -1,0 +1,14 @@
+docs/admin-deployment-runbook.md
+  h_cd75ea2bdd5ed4 42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4102342dda0c537f6dea9532870cfd72d2fe88a0",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
