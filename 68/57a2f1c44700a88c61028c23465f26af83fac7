@@ -1,0 +1,59 @@
+apps/web/src/routes/$locale/academy/SpaceAcademyPage.test.tsx
+  s_01b0b07f165dee::t_bac10eb61f62d6 369,371,396,402,445,450,500-501,512,518,617,622,696-697,703,705
+apps/web/src/routes/$locale/academy/lessonAvailability.test.ts
+  s_01b0b07f165dee::t_6350393a1ada70 160,172,178,191
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.test.tsx
+  s_01b0b07f165dee::t_3799433c9e94a9 1-348
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.tsx
+  s_01b0b07f165dee::t_9771f7b42c6a0a 1-722
+apps/web/src/routes/$locale/academy/movie/EnergyTrayMovie.test.tsx
+  s_01b0b07f165dee::t_67f0c83a9c4494 1-340
+apps/web/src/routes/$locale/academy/movie/EnergyTrayMovie.tsx
+  s_01b0b07f165dee::t_54bc485bdb3827 1-661
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_5b9e8023316077 7,9,22,29,53-56
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.test.tsx
+  s_01b0b07f165dee::t_3ee2214088d94b 1-354
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.tsx
+  s_01b0b07f165dee::t_b177aa126a63f0 1-691
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.test.tsx
+  s_01b0b07f165dee::t_d449ece09864b7 1-283
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.tsx
+  s_01b0b07f165dee::t_8123baba6ff7b3 1-771
+apps/web/src/routes/$locale/academy/movie/crystalCartArt.tsx
+  s_01b0b07f165dee::t_d0ccd308afede3 1-478
+apps/web/src/routes/$locale/academy/movie/energyTrayArt.tsx
+  s_01b0b07f165dee::t_67aff7b58c2088 1-267
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_caf19882e9a8ed 1
+apps/web/src/routes/$locale/academy/movie/solarPanelsArt.tsx
+  s_01b0b07f165dee::t_95857528c68fbc 1-578
+apps/web/src/routes/$locale/academy/movie/trailMarkersArt.tsx
+  s_01b0b07f165dee::t_f7c47dfd09f2ee 1-396
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_b1aa343b4dc133 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_917073a8acaac9 470-506,519-537,762-810,853-886
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_de16a21915e75b 470-506,519-537,762-810,853-886
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_1c1db092666e6e 33-34,36-37,417-440
+tests/e2e/academy-worked-examples.spec.ts
+  s_01b0b07f165dee::t_13a354bfad4609 92,94,107,110-113,132-133,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6857a2f1c44700a88c61028c23465f26af83fac7",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
