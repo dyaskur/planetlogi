@@ -33,6 +33,7 @@ const LESSONS = {
   "g1-tg-l3": { grade: 1, title: "Kelompok Sama & Penjumlahan Berulang", drag: tryPrediction(7) },
   "g1-tg-l4": { grade: 1, title: "Membandingkan Baris Grafik Gambar", drag: tryPrediction(15) },
   "g1-tg-l5": { grade: 1, title: "Terbanyak dan Terkecil pada Grafik Gambar", drag: tryPrediction(2) },
+  "g1-tg-l6": { grade: 1, title: "Soal Cerita Grafik Gambar", drag: tryPrediction(4) },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
