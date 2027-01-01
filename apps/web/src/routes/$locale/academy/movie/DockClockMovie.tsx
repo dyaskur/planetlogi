@@ -227,8 +227,10 @@ const buildCues = ({ example, leaves, station }: Numbers, again: boolean): Movie
 const DIAL_X = 262;
 const DIAL_Y = 150;
 const DIAL_R = 106;
-/** How near a finger must be to the tip of a hand to take it. */
+/** How near a finger must be to the knob of a hand to take it. */
 const REACH = 36;
+/** The knob on a loose hand. It sits a little before the tip, so it covers no number. */
+const knob = (hand: Hand, place: number) => handTip(hand, place, DIAL_R * 0.86);
 const ROCKET_X = 342;
 const ROCKET_Y = 424;
 const SIGN = { x: 158, y: 334 };
@@ -551,7 +553,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
             {setting ? (
               <>
                 {(["short", "long"] as const).map((hand) => {
-                  const tip = handTip(hand, dock[hand], DIAL_R);
+                  const tip = knob(hand, dock[hand]);
                   return <circle key={hand} cx={tip.x} cy={tip.y} r={dragging === hand ? 15 : 12 + (calm ? 0 : Math.sin(wall * 5) * 1.5)} fill={HAND_COLORS[hand]} stroke="#FFFFFF" strokeWidth="3.5" />;
                 })}
                 <circle
@@ -561,7 +563,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
                   className="cursor-grab"
                   onPointerDown={(event) => {
                     const p = localPoint(event);
-                    const hand = p && handAt(p, { short: handTip("short", dock.short, DIAL_R), long: handTip("long", dock.long, DIAL_R) }, REACH);
+                    const hand = p && handAt(p, { short: knob("short", dock.short), long: knob("long", dock.long) }, REACH);
                     if (!hand) return;
                     event.currentTarget.setPointerCapture?.(event.pointerId);
                     setDragging(hand);
@@ -572,7 +574,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
                   onPointerUp={() => setDragging(null)}
                   onPointerCancel={() => setDragging(null)}
                 />
-                {!mine.touched && !dragging && at("set") > 1.5 ? <HintHand {...handTip("long", dock.long + (calm ? 0 : 2 * easeInOut((wall % 2.4) / 2.4)), DIAL_R)} press={1} /> : null}
+                {!mine.touched && !dragging && at("set") > 1.5 ? <HintHand {...knob("long", dock.long + (calm ? 0 : 2 * easeInOut((wall % 2.4) / 2.4)))} press={1} /> : null}
               </>
             ) : null}
           </g>
