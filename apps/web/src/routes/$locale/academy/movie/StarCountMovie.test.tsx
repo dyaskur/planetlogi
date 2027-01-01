@@ -281,6 +281,36 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     }
   });
 
+  it("changes the picture only in single steps when motion is reduced", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    movie = await startMovie("g1-n10-l1", locale);
+    const look = () => new Set(stage().innerHTML.match(/ [\w-]+="[^"]*\d[^"]*"/g));
+    // A size, place or opacity that is there for only a tenth of a second belongs to an animation.
+    const passing: string[] = [];
+    const watch = async () => {
+      let before = look();
+      let fresh: string[] = [];
+      for (let i = 0; i < 900 && !isTurn(locale); i++) {
+        await movie.run(0.1);
+        const now = look();
+        passing.push(...fresh.filter((value) => !now.has(value)).map((value) => `${movie.subtitle()}:${value}`));
+        fresh = [...now].filter((value) => !before.has(value));
+        before = now;
+      }
+    };
+    await watch();
+    await movie.press(say(locale, "starTwoDots"));
+    await watch();
+    await countStars(locale, 7);
+    await movie.press(say(locale, "done"));
+    await watch();
+    await movie.press("7");
+    await watch();
+    await movie.press("9");
+    await watch();
+    expect(passing).toEqual([]);
+  }, 30_000);
+
   it("keeps Ali's finger on the star that is counted, also with reduced motion", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     movie = await startMovie("g1-n10-l1", locale);

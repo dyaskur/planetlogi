@@ -423,7 +423,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - Math.sin(k * Math.PI) * 14 };
   };
 
-  const lit = since("load", 3, 0.5);
+  const lit = calm ? Math.ceil(since("load", 3, 0.5)) : since("load", 3, 0.5);
   const lift = at("launch") - LIFTOFF;
   const rise = lift > 0 ? (calm ? 900 : 70 * lift ** 2.4) : 0;
   const quake = !calm && lift > 0 && lift < 1.6 ? 2.5 : 0;
@@ -431,11 +431,14 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const jump = Math.min(12, hop("total", 3) + hop("same", 3) + hop("bye", 2));
   // The screen never shows a number that the learner still has to find.
   const screen = after("check") ? "OK!" : ["total", "same", "load"].includes(now) ? String(stars) : after("aliCount") && !after("found") && touched > 0 ? `${touched}?` : "?";
-  const board = after("ready") ? 1 - since("ready", 0, 0.3) : since("name", 0.1, 0.5);
+  // With reduced motion, things on the board appear at once at full size.
+  const pop = (k: number) => (calm ? Math.ceil(k) : backOut(k));
+  const slide = after("ready") ? 1 - since("ready", 0, 0.3) : since("name", 0.1, 0.5);
+  const board = calm ? Math.ceil(slide) : slide;
   const fingerAt = finger();
 
   return (
-    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X} quake={quake} planet={{ x: 205, y: 46, scale: 0.8 }}>
+    <SpaceStage view={view} wall={calm ? 0 : wall} camera={camera} palette={PALETTES.violet} X={X} quake={quake} planet={{ x: 205, y: 46, scale: 0.8 }}>
       <LaunchPad X={X} />
       {flew ? null : (
         <g transform={`translate(${rocket.x} ${rocket.y - rise}) scale(.62)`}>
@@ -445,7 +448,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
         </g>
       )}
       <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump}>
-        {now === "doubt" ? <PuzzledMarks e={at("doubt")} wall={calm ? 0 : wall} /> : null}
+        {now === "doubt" ? <PuzzledMarks e={calm ? 9 : at("doubt")} wall={calm ? 0 : wall} /> : null}
       </AliActor>
 
       {upTo(stars).map((i) => {
@@ -509,9 +512,9 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
       ) : null}
 
       {board > 0 ? (
-        <CountBoard opacity={board} total={now === "recap" ? backOut(since("recap", 3.5, 0.5)) : after("real") ? backOut(since("real", 5.4, 0.5)) : 0}>
+        <CountBoard opacity={board} total={now === "recap" ? pop(since("recap", 3.5, 0.5)) : after("real") ? pop(since("real", 5.4, 0.5)) : 0}>
           {[0, 1, 2].map((i) => {
-            const k = after("real") ? backOut(since("real", 3.9 + i * 0.5, 0.4)) : backOut(since("name", 0.3 + i * 0.8, 0.4));
+            const k = after("real") ? pop(since("real", 3.9 + i * 0.5, 0.4)) : pop(since("name", 0.3 + i * 0.8, 0.4));
             return (
               <g key={i} transform={`translate(${-112 + i * 62} 0) scale(${k})`}>
                 {after("real") ? <Apple number={i + 1} /> : <Star tone={i} dots={0} number={i + 1} />}
@@ -521,7 +524,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
         </CountBoard>
       ) : null}
 
-      <Countdown e={at("launch")} x={200} y={130} />
+      <Countdown e={at("launch")} x={200} y={130} calm={calm} />
       <LiftoffSmoke e={calm ? 0 : lift} x={rocket.x} y={rocket.y} size={0.8} />
       <Confetti e={calm ? 0 : at("total")} x={200} y={250} />
       <Confetti e={calm ? 0 : at("check") - CHECK_FROM - orbs * CHECK_STEP} x={200} y={230} />

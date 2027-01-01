@@ -244,12 +244,12 @@ export function LiftoffSmoke({ e, x, y, size = 1 }: { e: number; x: number; y: n
   );
 }
 
-/** 3, 2, 1 with one number every 1.1 seconds. */
-export function Countdown({ e, x, y }: { e: number; x: number; y: number }) {
+/** 3, 2, 1 with one number every 1.1 seconds. With `calm`, each number appears and goes at full size. */
+export function Countdown({ e, x, y, calm = false }: { e: number; x: number; y: number; calm?: boolean }) {
   return [3, 2, 1].map((n, i) => {
     const own = e - 0.1 - i * 1.1;
     return own > 0 && own < 1.1 ? (
-      <BigText key={n} x={x} y={y} size={96 * backOut(clamp01(own / 0.3))} color="#FBBF24" opacity={1 - clamp01((own - 0.8) / 0.3)}>
+      <BigText key={n} x={x} y={y} size={calm ? 96 : 96 * backOut(clamp01(own / 0.3))} color="#FBBF24" opacity={calm ? 1 : 1 - clamp01((own - 0.8) / 0.3)}>
         {n}
       </BigText>
     ) : null;
