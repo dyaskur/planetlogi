@@ -1,0 +1,53 @@
+apps/web/src/routes/$locale/academy/SpaceAcademyPage.test.tsx
+  s_01b0b07f165dee::t_e169f2a410c94f 369,371,396,402,445,450,500-501,512,518,617,622,696-697,703,705
+apps/web/src/routes/$locale/academy/lessonAvailability.test.ts
+  s_01b0b07f165dee::t_fd48dbcc162921 160,172,178,191
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.test.tsx
+  s_01b0b07f165dee::t_f5e90ee321e2dd 1-348
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.tsx
+  s_01b0b07f165dee::t_09ffd1f55ff9ec 1-722
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_4ad22232f5d262 7,21,28,52-54
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.test.tsx
+  s_01b0b07f165dee::t_e910beb6e71420 1-354
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.tsx
+  s_01b0b07f165dee::t_2ad0b5285cae4e 1-691
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.test.tsx
+  s_01b0b07f165dee::t_0167cf452af33d 1-283
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.tsx
+  s_01b0b07f165dee::t_bb8bb66f54fe82 1-771
+apps/web/src/routes/$locale/academy/movie/crystalCartArt.tsx
+  s_01b0b07f165dee::t_8a86ecef24fca9 1-478
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_345656a08e463c 1
+apps/web/src/routes/$locale/academy/movie/solarPanelsArt.tsx
+  s_01b0b07f165dee::t_d2729568169324 1-578
+apps/web/src/routes/$locale/academy/movie/trailMarkersArt.tsx
+  s_01b0b07f165dee::t_f8440efe45896d 1-396
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_b25393df0e94d8 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_dc3eb540f61427 470-507,762-784,827-860
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_41513abaa743cf 470-507,762-784,827-860
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_c0bdf4d8bed6de 33-35,416-439
+tests/e2e/academy-worked-examples.spec.ts
+  s_01b0b07f165dee::t_7b5ef7edfb264e 92,94,107,110-113,132-133,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16be6c561313846f0c139ed92124bba69a72004a",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
