@@ -653,7 +653,7 @@ describe.each([
     forward: "jump forward", back: "jump back", redTrack: "Red track, jumps of 6", blueTrack: "Blue track, jumps of 9", open: "Open the door", del: "Delete",
     not15: "Is 15 on the red track?", earlier: "Is there an earlier time?", tooFar: "Red is at 24, but blue is only at 0", stepBack: "Red jumped past blue",
     empty: "Type a number first", zero: "Zero is when they started", added: "14 is 4 plus 10", tens: "Try each purple flash", notPurple: "but does purple?", notGreen: "but does green?",
-    neither: "Neither crystal flashes at 15", tooSoon: "purple hasn't flashed again yet", lcm: "LCM of 4 and 10 = 20", practice: "Go to practice", replay: "Watch again", seek: "Jump to another part",
+    neither: "Neither crystal flashes at 15", tooSoon: "purple hasn't flashed again yet", lcm: "LCM of 4 and 10 = 20", practice: "Go to practice", replay: "Watch again", pause: "Pause", seek: "Jump to another part",
     crystal: "tiny crystal", timer: "timer", bike: "bike light", nowAt: "Red is at", close: "Close the movie",
   },
   {
@@ -662,7 +662,7 @@ describe.each([
     not15: "Apakah 15 ada di jalur merah?", earlier: "Adakah waktu yang lebih awal?", tooFar: "Merah di 24, tapi biru baru di 0", stepBack: "Merah melompati biru",
     empty: "Ketik angkanya dulu", zero: "Nol itu saat keduanya mulai", added: "14 itu 4 tambah 10", tens: "Coba setiap kali ungu menyala", notPurple: "tapi apakah ungu juga?", notGreen: "tapi apakah hijau juga?",
     crystal: "kristal kecil", timer: "pengatur waktu", bike: "lampu sepeda", nowAt: "Merah sekarang di", close: "Tutup film",
-    neither: "Tidak ada kristal yang menyala di 15", tooSoon: "ungu belum menyala lagi", lcm: "KPK dari 4 dan 10 = 20", practice: "Lanjut ke latihan", replay: "Tonton lagi", seek: "Pindah ke bagian lain",
+    neither: "Tidak ada kristal yang menyala di 15", tooSoon: "ungu belum menyala lagi", lcm: "KPK dari 4 dan 10 = 20", practice: "Lanjut ke latihan", replay: "Tonton lagi", pause: "Jeda", seek: "Pindah ke bagian lain",
   },
 ])("twin crystals movie ($locale)", (copy) => {
   const stage = () => movie.container.querySelector("svg[role=group]")!.textContent!;
@@ -869,6 +869,68 @@ describe.each([
     await movie.press(copy.close);
     await key(document.body, "4");
     expect(display()).toBe("1");
+  });
+
+  it("opens the second door with Enter, but leaves Enter to a button the learner moved to", async () => {
+    movie = await startMovie("g4-fm-l1", copy.locale);
+    await solveUpToSecondDoor();
+    const display = () => movie.container.querySelector("[role=status]")?.textContent!.trim();
+    /** Presses a key where the focus is. Like a browser, Enter clicks a focused button unless the page stops it. */
+    const key = (name: string, init: KeyboardEventInit = {}) =>
+      act(async () => {
+        const target = document.activeElement!;
+        const goesOn = target.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init }));
+        if (goesOn && name === "Enter" && target instanceof HTMLButtonElement) target.click();
+      });
+    const focus = async (name: string) => {
+      await act(async () => movie.find(name)!.focus());
+      expect(document.activeElement).toBe(movie.find(name));
+    };
+    const tap = async (name: string) => {
+      await focus(name);
+      await act(async () => {
+        movie.find(name)!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+      });
+    };
+
+    // jsdom has no modal dialogs, and nothing in a closed one can have the focus.
+    const dialog = movie.container.querySelector("dialog")!;
+    dialog.close = () => dialog.removeAttribute("open");
+    dialog.setAttribute("open", "");
+
+    // The focus is on the play button, as it is when the movie opens.
+    await focus(copy.pause);
+    await key("1");
+    await key("4");
+    await key("Enter");
+    expect(movie.subtitle()).toContain(copy.added);
+    expect(movie.find(copy.pause)).toBeTruthy();
+
+    // A tapped number keeps the focus. Enter must not type it again.
+    await tap("1");
+    await tap("5");
+    await key("Enter");
+    expect(movie.subtitle()).toContain(copy.neither);
+
+    // With Tab, Enter still presses the button that has the focus.
+    await focus("2");
+    await key("Enter");
+    await key("Enter");
+    expect(display()).toBe("22");
+    await key("Backspace");
+    expect(display()).toBe("2");
+    await focus(copy.del);
+    await key("Enter");
+    expect(display()).toBe("?");
+
+    // Holding Enter down does not try again and again.
+    await key("2");
+    await key("0");
+    await key("Enter", { repeat: true });
+    expect(display()).toBe("20");
+    expect(movie.container.textContent).toContain(copy.turn);
+    await key("Enter");
+    expect(movie.container.textContent).not.toContain(copy.turn);
   });
 
   it("keeps the subtitle in step with every jump after a track hint", async () => {
