@@ -462,6 +462,49 @@
       "tooFew": "Itu terlalu sedikit. Apa ada bola yang terlewat? Sentuh setiap bola satu kali sampai tercentang!",
       "together": "Ayo pakai angka! Sentuh setiap bola satu kali. Angka terakhir adalah jawabannya."
     },
+    "toySatellites": {
+      "guess": {
+        "more": "Lebih banyak",
+        "same": "Sama",
+        "fewer": "Lebih sedikit"
+      },
+      "guessHint": {
+        "same": "Lihat celahnya! Kalau baloknya dirapatkan, ruang kosongnya pindah ke mana?",
+        "fewer": "Kalau dirapatkan, baloknya tidak sampai lagi ke ujung Zip. Ruang kosong itu perlu diisi apa?"
+      },
+      "slideLeft": "Geser balok ke kiri",
+      "slideRight": "Geser balok ke kanan",
+      "put": "Taruh di sini!",
+      "done": "Selesai diukur!",
+      "soFar": "Jumlah balok: {{count}}.",
+      "fits": "Pas! Jumlah balok: {{count}}.",
+      "next": {
+        "touches": "Balok berikutnya menempel.",
+        "gap": "Balok berikutnya menyisakan celah.",
+        "onTop": "Balok berikutnya menumpuk."
+      },
+      "lay": {
+        "start": "Mulai tepat dari ujung Zap! Geser baloknya ke kiri sampai garis hijau.",
+        "gap": "Ups, ada celah! Geser baloknya ke kiri sampai menempel.",
+        "onTop": "Baloknya tidak boleh menumpuk. Geser ke kanan sampai hanya menempel!",
+        "past": "Zap sudah habis di sini! Satu balok lagi akan kelebihan.",
+        "none": "Zap belum punya balok. Taruh yang pertama tepat di ujungnya!",
+        "short": "Zap lebih panjang dari itu! Teruskan sampai ujung satunya."
+      },
+      "longer": {
+        "longOne": "{{value}} itu panjang yang panjang. Hitung bagian yang lebih saja!",
+        "shortOne": "{{value}} itu panjang yang pendek. Balok itu sudah berpasangan. Berapa yang tidak?",
+        "together": "{{value}} itu kedua panjangnya digabung. Kita cari berapa balok lebihnya!",
+        "count": "Lihat di mana yang pendek berakhir. Hitung balok setelah garis itu saja!"
+      },
+      "rules": {
+        "size": "Sama panjang",
+        "end": "Mulai dari ujung",
+        "gaps": "Tanpa celah"
+      },
+      "rulerTitle": "Sama panjang, tanpa celah!",
+      "cm": "sentimeter"
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
