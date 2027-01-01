@@ -1,0 +1,35 @@
+apps/web/src/routes/$locale/academy/movie/MoviePlayer.tsx
+  s_5c17c5e1dc66ca::t_ab69e7ff950941 53-54,61-62,82,111-112,177,187,191,193,202,206-207,210,212,218,233,238,265,269,281,291,299-303,311,339,362
+  s_5c17c5e1dc66ca::t_38ffa7dc40512a 113-116
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.test.tsx
+  s_5c17c5e1dc66ca::t_b318e973666fe3 1-82,110-213
+  s_5c17c5e1dc66ca::t_0d8a6999cef4ea 83-109
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_5c17c5e1dc66ca::t_2f3bb8e63d0b50 5,11-40,45-47,52-80,82-88,90-96,98-103,105-111,113-119,121-124,126-132,134-141,143-150,152-158,160-165,167-173,175-182,184-190,192-199,201-207,209-220,222-228,230-236,238-245,247-253,255-261,263-272,318,320-321,340,344,364,380,438,440,450,454,463,490,501-503,508-517,524,537,543,554-555,557-558,581-582,590,597-607,617,621-622,624,628-630,635-638,642,647,651,659-660,682-683,692,694,696,700,702,722,730,733-734,736,743,746-747,749-750,755,776-777,798,801,803-804,815,820-825
+apps/web/src/routes/$locale/academy/movie/lessonMovies.test.tsx
+  s_5c17c5e1dc66ca::t_156c04745bf684 724,727-728,730-734,737
+apps/web/src/routes/$locale/academy/movie/twinCrystalsArt.tsx
+  s_5c17c5e1dc66ca::t_bd062837fec129 12,14-18,291-292,304,306-307,318-319,328
+docs/02-features-student-portal.md
+  s_5c17c5e1dc66ca::t_d063571a6f4eb7 197
+packages/i18n/locales/en/academy.json
+  s_5c17c5e1dc66ca::t_54ab51110e81f4 325-326,333-338,342-347
+packages/i18n/locales/id/academy.json
+  s_5c17c5e1dc66ca::t_f463eb961c06b8 325-326,333-338,342-347
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c105c5befec5e292032e12f68abd1d612874feb",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
