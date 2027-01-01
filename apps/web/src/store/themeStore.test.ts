@@ -182,4 +182,68 @@ describe("themeStore race & session safety", () => {
     expect(useThemeStore.getState().theme).toBe("cotton-candy");
     expect(useAuthStore.getState().user?.preferredTheme).toBe("cotton-candy");
   });
+
+  it("drains a newer queued write after a same-account hydration bumps sessionGeneration", async () => {
+    const first = deferred<{ preferredTheme: ThemeId }>();
+    const second = deferred<{ preferredTheme: ThemeId }>();
+    const calls: ThemeId[] = [];
+    vi.spyOn(apiClient, "updatePreferredTheme").mockImplementation((theme) => {
+      calls.push(theme);
+      return calls.length === 1 ? first.promise : second.promise;
+    });
+
+    const user = {
+      id: "stu-1",
+      role: "STUDENT" as const,
+      displayName: "Nadia",
+      grade: 3,
+      preferredLocale: "id" as const,
+      preferredTheme: "twilight" as ThemeId,
+      timezone: "Asia/Jakarta",
+    };
+    useAuthStore.getState().setUser(user);
+
+    const p1 = useThemeStore.getState().selectTheme("berry");
+    // Same-account re-hydration (like Daily Orbit submission) bumps sessionGeneration.
+    useAuthStore.getState().setUser({ ...user, totalSp: 50 });
+    const p2 = useThemeStore.getState().selectTheme("cloud-sky");
+
+    first.resolve({ preferredTheme: "berry" });
+    await vi.waitFor(() => expect(calls).toEqual(["berry", "cloud-sky"]));
+
+    second.resolve({ preferredTheme: "cloud-sky" });
+    await Promise.all([p1, p2]);
+
+    expect(useThemeStore.getState().theme).toBe("cloud-sky");
+    expect(useThemeStore.getState().saving).toBe(false);
+    expect(document.documentElement.dataset.theme).toBe("cloud-sky");
+  });
+
+  it("prevents an older in-flight save from overwriting a newer local-only locked-parent selection", async () => {
+    const first = deferred<{ preferredTheme: ThemeId }>();
+    vi.spyOn(apiClient, "updatePreferredTheme").mockReturnValue(first.promise);
+
+    const parent = {
+      id: "par-1",
+      role: "PARENT" as const,
+      displayName: "Sari",
+      preferredLocale: "id" as const,
+      preferredTheme: "twilight" as ThemeId,
+      timezone: "Asia/Jakarta",
+      sessionLocked: false,
+    };
+    useAuthStore.getState().setUser(parent);
+
+    const p1 = useThemeStore.getState().selectTheme("berry");
+    // Parent locks session (same sessionGeneration via state update) then picks cloud-sky locally.
+    useAuthStore.setState({ user: { ...parent, sessionLocked: true } });
+    await useThemeStore.getState().selectTheme("cloud-sky");
+
+    first.resolve({ preferredTheme: "berry" });
+    await p1;
+
+    expect(useThemeStore.getState().theme).toBe("cloud-sky");
+    expect(document.documentElement.dataset.theme).toBe("cloud-sky");
+    expect(useThemeStore.getState().saving).toBe(false);
+  });
 });

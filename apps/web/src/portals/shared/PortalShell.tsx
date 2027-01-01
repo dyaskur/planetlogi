@@ -120,7 +120,7 @@ export function PortalShell({
             <Link
               to={homeTo}
               params={{ locale }}
-              className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl px-1.5 text-base font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
+              className={`flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl px-1.5 text-base font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
             >
               <span
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl planetlogi-keep-white"

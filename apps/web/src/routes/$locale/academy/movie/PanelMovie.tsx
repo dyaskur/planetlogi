@@ -209,7 +209,7 @@ function SizeButtons({ size, onResize, onCheck }: { size: Size; onResize: (lengt
       <button
         type="button"
         onClick={onCheck}
-        className="min-h-12 cursor-pointer rounded-xl bg-[#FBBF24] px-3 font-extrabold sm:px-6 text-[#111827] focus-visible:outline-3 focus-visible:outline-white"
+        className="min-h-12 cursor-pointer rounded-xl bg-[#FBBF24] px-3 font-extrabold sm:px-6 text-[#111827] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]"
       >
         {t("movie.panel.check")}
       </button>

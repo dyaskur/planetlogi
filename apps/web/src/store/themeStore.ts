@@ -22,6 +22,7 @@ export interface ThemeStoreState {
 }
 
 let sessionEpoch = 0;
+let selectionSeq = 0;
 let initialized = false;
 let lastAccountId: string | null = null;
 let lastSyncedAccountKey = "";
@@ -29,6 +30,7 @@ let activeFlush: { epoch: number; promise: Promise<void> } | null = null;
 let pendingWrite: {
   theme: ThemeId;
   epoch: number;
+  selectionSeq: number;
   userId: string;
   sessionGen: number;
 } | null = null;
@@ -81,6 +83,7 @@ async function flushThemeWrites(
       pendingWrite = null;
 
       if (
+        job.selectionSeq !== selectionSeq ||
         currentSessionGeneration() !== job.sessionGen ||
         useAuthStore.getState().user?.id !== job.userId
       ) {
@@ -90,14 +93,17 @@ async function flushThemeWrites(
       set({ saving: true, saveError: false });
       try {
         const res = await apiClient.updatePreferredTheme(job.theme);
-        if (
-          job.epoch !== sessionEpoch ||
-          currentSessionGeneration() !== job.sessionGen ||
-          useAuthStore.getState().user?.id !== job.userId
-        ) {
+        if (job.epoch !== sessionEpoch || useAuthStore.getState().user?.id !== job.userId) {
           return;
         }
-        // Only apply server echo if no newer click for this session replaced it while in flight.
+        // If sessionGeneration changed (e.g. same-account hydration) or a newer local/storage
+        // selection superseded this save, skip committing its echo and continue draining any newer queued work.
+        if (
+          job.selectionSeq !== selectionSeq ||
+          currentSessionGeneration() !== job.sessionGen
+        ) {
+          continue;
+        }
         if (!hasPendingForEpoch(epoch)) {
           const patched = useAuthStore
             .getState()
@@ -105,6 +111,8 @@ async function flushThemeWrites(
           if (patched) {
             lastSyncedAccountKey = `${job.userId}:${res.preferredTheme}`;
           }
+          applyThemeToDocument(res.preferredTheme);
+          writeThemeForOwner(res.preferredTheme, job.userId);
           set((s) => ({
             theme: res.preferredTheme,
             saving: false,
@@ -113,12 +121,14 @@ async function flushThemeWrites(
           }));
         }
       } catch {
-        if (
-          job.epoch !== sessionEpoch ||
-          currentSessionGeneration() !== job.sessionGen ||
-          useAuthStore.getState().user?.id !== job.userId
-        ) {
+        if (job.epoch !== sessionEpoch || useAuthStore.getState().user?.id !== job.userId) {
           return;
+        }
+        if (
+          job.selectionSeq !== selectionSeq ||
+          currentSessionGeneration() !== job.sessionGen
+        ) {
+          continue;
         }
         if (!hasPendingForEpoch(epoch)) {
           set({ saving: false, saveError: true });
@@ -146,12 +156,14 @@ export const useThemeStore = create<ThemeStoreState>((set) => ({
 
   syncFromAccount: (preferredTheme: unknown) => {
     if (!isThemeId(preferredTheme)) return;
+    selectionSeq += 1;
     applyThemeToDocument(preferredTheme);
     writeThemeForOwner(preferredTheme, currentOwnerKey());
     set({ theme: preferredTheme, saveError: false });
   },
 
   selectTheme: async (next: ThemeId) => {
+    const seq = ++selectionSeq;
     const owner = currentOwnerKey();
     applyThemeToDocument(next);
     writeThemeForOwner(next, owner);
@@ -159,7 +171,8 @@ export const useThemeStore = create<ThemeStoreState>((set) => ({
 
     const { user } = useAuthStore.getState();
     if (!user || (user.role === "PARENT" && user.sessionLocked)) {
-      set((s) => ({ savedNonce: s.savedNonce + 1 }));
+      pendingWrite = null;
+      set((s) => ({ saving: false, savedNonce: s.savedNonce + 1 }));
       return;
     }
 
@@ -167,6 +180,7 @@ export const useThemeStore = create<ThemeStoreState>((set) => ({
     pendingWrite = {
       theme: next,
       epoch,
+      selectionSeq: seq,
       userId: user.id,
       sessionGen: currentSessionGeneration(),
     };
@@ -187,6 +201,7 @@ export function initThemeSync(): void {
     if (nextId !== lastAccountId) {
       lastAccountId = nextId;
       sessionEpoch += 1;
+      selectionSeq += 1;
       pendingWrite = null;
       activeFlush = null;
       lastSyncedAccountKey = "";
@@ -209,6 +224,7 @@ export function initThemeSync(): void {
       if (!isThemeId(event.newValue)) return;
       const storedOwner = readStoredThemeOwner();
       if (storedOwner && storedOwner !== currentOwnerKey()) return;
+      selectionSeq += 1;
       applyThemeToDocument(event.newValue);
       useThemeStore.setState({ theme: event.newValue, saveError: false });
     });
@@ -217,6 +233,7 @@ export function initThemeSync(): void {
 
 export function resetThemeSyncForTests(): void {
   sessionEpoch += 1;
+  selectionSeq += 1;
   pendingWrite = null;
   activeFlush = null;
   lastAccountId = useAuthStore.getState().user?.id ?? null;
