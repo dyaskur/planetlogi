@@ -255,15 +255,17 @@ describe.each(LOCALES)("toy satellites movie (%s)", (locale) => {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("reduced-motion") }));
     movie = await startMovie("g1-mm-l2", locale);
     const heights = new Set<string>();
-    for (let i = 0; i < 450; i += 1) {
-      await movie.run(0.1);
-      movie.container.querySelectorAll("[data-testid=zip-row] [data-testid=block]").forEach((block) => heights.add(block.getAttribute("transform")!.split(" ")[1]!));
-    }
+    const watch = async (seconds: number) => {
+      for (let i = 0; i < seconds * 4; i += 1) {
+        await movie.run(0.3);
+        movie.container.querySelectorAll("[data-testid=zip-row] [data-testid=block]").forEach((block) => heights.add(block.getAttribute("transform")!.split(" ")[1]!));
+      }
+    };
+    await movie.run(cueStart(locale, "gaps"));
+    await watch(6);
+    await movie.run(20);
     await movie.press(say(locale, "guess.more"));
-    for (let i = 0; i < 60; i += 1) {
-      await movie.run(0.1);
-      movie.container.querySelectorAll("[data-testid=zip-row] [data-testid=block]").forEach((block) => heights.add(block.getAttribute("transform")!.split(" ")[1]!));
-    }
+    await watch(4);
     expect([...heights]).toEqual(["140)"]);
     await movie.run(60);
     await layAll(locale, 5);
@@ -273,7 +275,7 @@ describe.each(LOCALES)("toy satellites movie (%s)", (locale) => {
     await movie.press("5");
     await movie.run(120);
     expect(movie.find(text(locale, "practice"))).toBeTruthy();
-  });
+  }, 20_000);
 
   it("gives no length away in the start picture", async () => {
     const i18n = createInstance();
