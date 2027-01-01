@@ -586,6 +586,46 @@
       "tooFew": "Itu terlalu sedikit. Apa ada bola yang terlewat? Sentuh setiap bola satu kali sampai tercentang!",
       "together": "Ayo pakai angka! Sentuh setiap bola satu kali. Angka terakhir adalah jawabannya."
     },
+    "dockClock": {
+      "short": "Jarum pendek",
+      "long": "Jarum panjang",
+      "back": "{{hand}} mundur",
+      "forward": "{{hand}} maju",
+      "start": "Jalankan jam!",
+      "halfPast": "setengah {{named}}",
+      "oclock": "pukul {{hour}} tepat",
+      "hands": "Jarum pendek {{short}}. Jarum panjang {{long}}.",
+      "hiddenHands": "Jarum pendek tertutup uap. Jarum panjang {{long}}.",
+      "at": {
+        "on": "di angka {{hour}}",
+        "between": "di tengah, antara {{hour}} dan {{next}}"
+      },
+      "place": {
+        "before": "Tepat di angka {{hour}}",
+        "between": "Di antara {{hour}} dan {{next}}",
+        "after": "Tepat di angka {{next}}"
+      },
+      "guess": {
+        "before": "Di angka {{hour}} itu waktu pukul {{hour}} tepat. Sekarang sudah lewat setengah jam, jadi jarumnya bergeser sedikit!",
+        "after": "Jarum pendek baru sampai di {{next}} setelah satu jam penuh. Jarum panjang baru berputar setengah!"
+      },
+      "set": {
+        "oclock": "Itu pukul {{hour}} tepat. Roketnya berangkat setengah jam lagi. Jarum panjangnya harus ke mana?",
+        "longOnTwelve": "Kalau jarum panjang di 12, artinya selalu jam tepat. Untuk setengah, putar setengah lingkaran!",
+        "longElsewhere": "Jarum panjang ada di {{long}}. Untuk setengah, putar setengah lingkaran dari 12!",
+        "shortOnHour": "Hampir! Jarum pendek masih tepat di {{hour}}. Setelah setengah jam, ia di tengah jalan ke {{next}}!",
+        "shortOnNext": "Kelewatan! Jarum pendek baru sampai di {{next}} saat jarum panjang kembali ke 12.",
+        "hourLate": "Aduh, itu {{late}}, terlambat satu jam! Untuk {{target}}, jarum pendek belum sampai di {{next}}.",
+        "shortElsewhere": "Jarum panjangnya sudah benar! Untuk {{target}}, jarum pendek baru saja melewati {{hour}}."
+      },
+      "read": {
+        "longIsMinutes": "Angka {{long}} itu ditunjuk jarum panjang, yang menunjukkan menit. Jarum mana yang menunjukkan jam?",
+        "notOclock": "Kalau pukul {{value}}, jarum panjang ada di 12. Sekarang ia di mana?",
+        "notHalf": "Kalau pukul {{value}}, jarum panjang ada di 6. Sekarang ia di mana?",
+        "notThereYet": "Jarum pendek belum sampai di {{hour}}. Angka berapa yang baru saja dilewatinya?",
+        "otherHour": "Jarum pendek tidak di {{hour}}. Lihat lagi, ia menunjuk angka berapa?"
+      }
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
