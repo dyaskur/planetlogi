@@ -4,6 +4,7 @@ import { FRUIT_BASKETS_MOVIE } from "./FruitBasketsMovie";
 import { STICKER_PAIRS_MOVIE } from "./StickerPairsMovie";
 import { STAR_TRAILS_MOVIE } from "./StarTrailsMovie";
 import { CREW_STICKERS_MOVIE } from "./CrewStickersMovie";
+import { RAIN_TALLIES_MOVIE } from "./RainTalliesMovie";
 import type { ComponentProps } from "react";
 import { BAR_MODEL_MOVIE } from "./BarModelMovie";
 import { CAMP_STICKERS_MOVIE } from "./CampStickersMovie";
@@ -55,6 +56,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-tg-l4": STICKER_PAIRS_MOVIE,
   "g1-tg-l5": STAR_TRAILS_MOVIE,
   "g1-tg-l6": CREW_STICKERS_MOVIE,
+  "g1-tg-l7": RAIN_TALLIES_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
   "g1-wn-l3": TRAIL_MARKERS_MOVIE,

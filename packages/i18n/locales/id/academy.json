@@ -783,6 +783,17 @@
       "budi": "2 · Budi",
       "rina": "2 · Rina"
     },
+    "rainTallies": {
+      "upright": "Empat garis turus tegak.",
+      "crossed": "Satu kelompok lima. Garis lepas: {{loose}}.",
+      "bundle": "Pasang lima",
+      "single": "Tambah satu",
+      "slash": "Garis miring adalah turus kelima. Ikut hitung garis itu.",
+      "loose": "Kamu baru menghitung garis lepas. Tambahkan kelompok lima juga.",
+      "twice": "Garis miring sudah termasuk dalam lima. Hitung sekali saja.",
+      "first": "Mulai dengan kelompok lima sebelum menghitung garis lepas.",
+      "once": "Kelompok lima sudah terpasang. Sekarang gunakan garis lepas."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
