@@ -23,6 +23,10 @@ packages/i18n/locales/id/academy.json
   s_59d2d26174a43d::t_1f00d8aa21b8fd 728-730
 scripts/ci/movie-shots.mjs
   s_9b76b39ec9578e::t_9b1c70eae49a8f 31,439-446
+docs/02-features-student-portal.md
+  s_59d2d26174a43d::t_8ed82816ee0ff7 197
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_59d2d26174a43d::t_8ed82816ee0ff7 1
 ---
 {
   "schema_version": "authorship/3.0.0",
