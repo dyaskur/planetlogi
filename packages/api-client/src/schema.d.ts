@@ -1758,6 +1758,23 @@ export interface paths {
         patch: operations["profile-update-settings"];
         trace?: never;
     };
+    "/api/v1/profile/theme": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Save the authenticated user's preferred visual theme */
+        patch: operations["profile-update-theme"];
+        trace?: never;
+    };
     "/api/v1/reports/classes/{classId}/export/csv": {
         parameters: {
             query?: never;
@@ -4855,6 +4872,7 @@ export interface components {
             /** Format: int64 */
             pilotLevel?: number;
             preferredLocale: string;
+            preferredTheme?: string;
             privacyConsentRequired?: boolean;
             /** Format: date-time */
             profileCheckLaterUntil?: string;
@@ -6044,6 +6062,15 @@ export interface components {
             tryIt: components["schemas"]["TryItDTO"][] | null;
             workedExamples: components["schemas"]["WorkedExampleDTO"][] | null;
         };
+        ThemePreferenceResponse: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/ThemePreferenceResponse.json
+             */
+            readonly $schema?: string;
+            preferredTheme: string;
+        };
         TopicHeatmapCell: {
             /** Format: int64 */
             attemptedCount: number;
@@ -6282,6 +6309,16 @@ export interface components {
             otpCode?: string;
             otpEnabled?: boolean;
             starDuelCurricula?: string[] | null;
+        };
+        UpdateThemeInput: {
+            /**
+             * Format: uri
+             * @description A URL to the JSON Schema for this object.
+             * @example https://example.com/schemas/UpdateThemeInput.json
+             */
+            readonly $schema?: string;
+            /** @enum {string} */
+            preferredTheme: "twilight" | "berry" | "aurora" | "deep-space" | "cloud-sky" | "cotton-candy";
         };
         UpdateWeeklyDigestPreferencesInput: {
             /**
@@ -11412,6 +11449,45 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileBundle"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "profile-update-theme": {
+        parameters: {
+            query?: {
+                locale?: string;
+            };
+            header?: {
+                Authorization?: string;
+            };
+            path?: never;
+            cookie?: {
+                pl_access?: string;
+            };
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateThemeInput"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThemePreferenceResponse"];
                 };
             };
             /** @description Error */

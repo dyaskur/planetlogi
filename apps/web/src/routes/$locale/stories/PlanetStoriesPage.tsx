@@ -237,6 +237,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
         {/* Illustrated Scene + Dynamic Bilingual Overlay */}
         <GalaxyCard className="overflow-hidden p-0">
           <div
+            data-theme-keep-dark=""
             className="relative flex min-h-72 flex-col justify-between p-6 sm:p-10"
             style={{
               background: `radial-gradient(circle at 25% 25%, ${viewer.accentColor}44, #0B1026 75%)`,

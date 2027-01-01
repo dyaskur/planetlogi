@@ -21,4 +21,11 @@ describe("Ali", () => {
       expect(draw({ mood }, true, 1, true)).toBe(draw({ mood }, true, 1.2, true));
     }
   });
+
+  it("binds costume trim, visor, and boots to theme CSS custom properties", () => {
+    const markup = draw({}, false);
+    expect(markup).toContain("var(--pl-ali-trim");
+    expect(markup).toContain("var(--pl-ali-visor");
+    expect(markup).toContain("var(--pl-ali-boots");
+  });
 });

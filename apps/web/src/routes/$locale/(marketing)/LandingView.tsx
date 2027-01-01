@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { CheckCircle2, Globe, Rocket, ShieldCheck, Sparkles } from "lucide-react";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { GalaxyButton, GalaxyCard, galaxyButtonClass } from "@planetlogi/ui";
@@ -43,6 +43,7 @@ export type LandingDemoState = "idle" | "empty" | "correct" | "wrong";
 export interface LandingViewProps {
   locale: Locale;
   registerHref?: string;
+  headerAccessory?: ReactNode;
   demoAnswer: string;
   demoState: LandingDemoState;
   demoAttempt: number;
@@ -53,6 +54,7 @@ export interface LandingViewProps {
 export function LandingView({
   locale,
   registerHref,
+  headerAccessory,
   demoAnswer,
   demoState,
   demoAttempt,
@@ -72,7 +74,12 @@ export function LandingView({
             href={`/${locale}/landing`}
             className={`flex min-h-11 shrink-0 items-center gap-1.5 sm:gap-2 rounded-xl px-1 sm:px-2 text-base sm:text-lg font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
           >
-            <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1]">
+            <span
+              className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl planetlogi-keep-white text-white"
+              style={{
+                background: "linear-gradient(135deg, var(--pl-logo-from, #22D3EE), var(--pl-logo-to, #6366F1))",
+              }}
+            >
               <Rocket className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             </span>
             <span>{copy.brand}</span>
@@ -82,6 +89,7 @@ export function LandingView({
             aria-label={copy.primaryNavLabel}
             className="flex shrink-0 items-center gap-1.5 sm:gap-2"
           >
+            {headerAccessory}
             <a
               href={`/${copy.nextLocale}/landing`}
               aria-label={copy.switchLocaleAriaLabel}

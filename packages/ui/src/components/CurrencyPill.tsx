@@ -36,7 +36,8 @@ export function CurrencyPill({ kind, value, label, tone = "onDark" }: CurrencyPi
   const colorClass = tone === "onLight" ? style.onLight : style.onDark;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold planetlogi-tabular ${colorClass}`}
+      data-kind={kind}
+      className={`planetlogi-currency-pill inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-bold planetlogi-tabular ${colorClass}`}
     >
       <span aria-hidden="true">{style.icon}</span>
       <span>{value}</span>

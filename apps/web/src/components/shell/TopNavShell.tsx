@@ -22,6 +22,7 @@ import { setAppLocale } from "../../i18n/init";
 import { apiClient, useAuthStore } from "../../store/authStore";
 import { confirmLocaleSwitch } from "../../store/navigationGuard";
 import { SessionExpiredModal } from "../auth/SessionExpiredModal";
+import { ThemeSwitcher } from "../theme/ThemeSwitcher";
 import { NotificationList, knownNotifications } from "./NotificationList";
 
 interface TopNavShellProps {
@@ -318,7 +319,12 @@ export function TopNavShell({ locale, portalMode = "all", children }: TopNavShel
               params={{ locale }}
               className={`flex min-h-11 min-w-0 shrink items-center gap-1.5 sm:gap-2 rounded-xl px-1 sm:px-2 font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
             >
-              <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#22D3EE] to-[#6366F1] text-white shadow">
+              <span
+                className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl planetlogi-keep-white text-white shadow"
+                style={{
+                  background: "linear-gradient(135deg, var(--pl-logo-from, #22D3EE), var(--pl-logo-to, #6366F1))",
+                }}
+              >
                 <Rocket className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
               </span>
               <span className="truncate text-sm sm:text-lg">{t("brand")}</span>
@@ -503,6 +509,9 @@ export function TopNavShell({ locale, portalMode = "all", children }: TopNavShel
                 </div>
               ) : null}
             </div>
+
+            {/* Theme Switcher */}
+            <ThemeSwitcher variant="popover" />
 
             {/* Language Quick Switcher (EN / ID) */}
             <button

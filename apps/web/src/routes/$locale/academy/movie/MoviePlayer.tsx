@@ -366,7 +366,7 @@ export function MoviePlayer({
     if (turn && !engine.current?.playing) play();
   };
   const roundButton =
-    "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white cursor-pointer focus-visible:outline-3 focus-visible:outline-[#FBBF24]";
+    "inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[var(--pl-fg,#FFFFFF)] cursor-pointer focus-visible:outline-3 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]";
 
   return (
     <div ref={boxRef}>
@@ -384,13 +384,13 @@ export function MoviePlayer({
         }}
         className={
           focused
-            ? "fixed inset-0 z-50 m-0 block h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[#0B1026] p-0 text-white select-none"
-            : "static m-0 mx-auto block w-full max-w-none overflow-hidden rounded-3xl border border-indigo-400/30 bg-[#0B1026] p-0 text-white select-none sm:max-w-[calc((100dvh-17rem)*1.78)]"
+            ? "fixed inset-0 z-50 m-0 block h-dvh max-h-none w-full max-w-none overflow-hidden border-0 bg-[var(--pl-bg-solid,#0B1026)] p-0 text-[var(--pl-fg,#FFFFFF)] select-none"
+            : "static m-0 mx-auto block w-full max-w-none overflow-hidden rounded-3xl border border-[var(--pl-border,rgba(129,140,248,0.3))] bg-[var(--pl-bg-solid,#0B1026)] p-0 text-[var(--pl-fg,#FFFFFF)] select-none sm:max-w-[calc((100dvh-17rem)*1.78)]"
         }
       >
         <div
           ref={shellRef}
-          className={`flex flex-col bg-[#0B1026] ${
+          className={`flex flex-col bg-[var(--pl-bg-solid,#0B1026)] ${
             focused
               ? "h-full pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] short-wide:flex-row"
               : ""
@@ -398,7 +398,8 @@ export function MoviePlayer({
         >
           <div
             ref={stageRef}
-            className={`relative w-full overflow-hidden ${focused ? "min-h-0 min-w-0 flex-1" : "aspect-[10/11] sm:aspect-[16/9]"}`}
+            data-theme-keep-dark=""
+            className={`relative w-full overflow-hidden text-white ${focused ? "min-h-0 min-w-0 flex-1" : "aspect-[10/11] sm:aspect-[16/9]"}`}
           >
             {/* The scene takes no input on the page, where the movie is paused. */}
             <div className="absolute inset-0" inert={!focused}>
@@ -518,7 +519,7 @@ export function MoviePlayer({
                   ? words.map((word, i) => (
                       <span
                         key={`${cue.id}-${i}`}
-                        className={`transition-colors duration-200 ${i < shown ? "text-white" : "text-white/50"} ${reaction ? "text-[#FBBF24]" : ""}`}
+                        className={`transition-colors duration-200 ${i < shown ? "text-[var(--pl-fg,#FFFFFF)]" : "text-[var(--pl-fg-subtle,rgba(255,255,255,0.5))]"} ${reaction ? "text-[var(--pl-gold-text,#FBBF24)]" : ""}`}
                       >
                         {word}{" "}
                       </span>
@@ -537,7 +538,7 @@ export function MoviePlayer({
                 type="button"
                 onClick={ended ? replay : frame.playing ? pause : play}
                 aria-label={ended ? t("movie.replay") : frame.playing ? t("movie.pause") : t("movie.play")}
-                className={`${roundButton} bg-[#6366F1] hover:bg-[#818CF8]`}
+                className={`${roundButton} bg-[var(--pl-primary,#6366F1)] hover:bg-[var(--pl-primary-hover,#818CF8)] text-[var(--pl-primary-fg,#FFFFFF)] planetlogi-keep-white`}
               >
                 {ended ? (
                   <RotateCcw className="h-6 w-6" aria-hidden="true" />
@@ -548,10 +549,10 @@ export function MoviePlayer({
                 )}
               </button>
 
-              <div className="relative h-12 min-w-0 flex-1 rounded-xl has-focus-visible:outline-3 has-focus-visible:outline-[#FBBF24]">
-                <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-white/20">
+              <div className="relative h-12 min-w-0 flex-1 rounded-xl has-focus-visible:outline-3 has-focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]">
+                <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full bg-[var(--pl-border-strong,rgba(255,255,255,0.2))]">
                   <div
-                    className="h-full rounded-full bg-[#22D3EE]"
+                    className="h-full rounded-full bg-[var(--pl-accent,#22D3EE)]"
                     style={{ width: `${(frame.t / timeline.duration) * 100}%` }}
                   />
                 </div>
@@ -587,7 +588,7 @@ export function MoviePlayer({
                 onClick={toggleMuted}
                 aria-pressed={muted}
                 aria-label={muted ? t("movie.unmute") : t("movie.mute")}
-                className={`${roundButton} hover:bg-white/10`}
+                className={`${roundButton} hover:bg-[var(--pl-ghost-hover,rgba(255,255,255,0.1))]`}
               >
                 {muted ? (
                   <VolumeX className="h-6 w-6" aria-hidden="true" />
@@ -603,7 +604,7 @@ export function MoviePlayer({
                     else void shellRef.current?.requestFullscreen().catch(() => {});
                   }}
                   aria-label={t("movie.fullscreen")}
-                  className={`${roundButton} hover:bg-white/10 short-wide:hidden`}
+                  className={`${roundButton} hover:bg-[var(--pl-ghost-hover,rgba(255,255,255,0.1))] short-wide:hidden`}
                 >
                   <Maximize className="h-6 w-6" aria-hidden="true" />
                 </button>
@@ -612,7 +613,7 @@ export function MoviePlayer({
                 type="button"
                 onClick={() => leaveFocus()}
                 aria-label={t("movie.close")}
-                className={`${roundButton} bg-white/20 hover:bg-white/30`}
+                className={`${roundButton} bg-[var(--pl-secondary-bg,rgba(255,255,255,0.2))] hover:bg-[var(--pl-secondary-hover,rgba(255,255,255,0.3))] text-[var(--pl-secondary-fg,#FFFFFF)]`}
               >
                 <X className="h-7 w-7" aria-hidden="true" />
               </button>

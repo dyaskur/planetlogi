@@ -14,7 +14,7 @@ export function DifficultyMeter({ level, label }: DifficultyMeterProps) {
         <span
           key={idx}
           aria-hidden="true"
-          className={idx <= level ? "text-[#F97316]" : "text-slate-600"}
+          className={idx <= level ? "text-[#F97316]" : "text-slate-600 planetlogi-meter-off"}
         >
           ●
         </span>
