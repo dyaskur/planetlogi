@@ -76,6 +76,8 @@ export const BISCUIT_NUMBERS: readonly Numbers[] = [
 
 const tensOf = (n: number) => Math.floor(n / 10);
 const onesOf = (n: number) => n % 10;
+const enTens = (n: number) => (n === 1 ? "1 ten" : `${n} tens`);
+const enOnes = (n: number) => (n === 1 ? "1 one" : `${n} ones`);
 
 const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
   const sT = tensOf(n.start);
@@ -111,7 +113,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
       id: "tin",
       say: {
         en: `This biscuit tin holds ${n.start} moon biscuits: ${sT} packs of ten, and ${sO} loose ones.`,
-        id: `Kaleng biskuit ini berisi ${n.start} biskuit bulan: ${sT} bungkus puluhan, dan ${sO} satuan lepas.`,
+        id: `Kaleng biskuit ini berisi ${n.start} biskuit bulan: ${sT} bungkus isi sepuluh, dan ${sO} biskuit satuan.`,
       },
       min: 6.4,
       sfx: [{ at: 0.3, kind: "pop" }],
@@ -119,7 +121,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
     {
       id: "crew",
       say: {
-        en: `The night crew got hungry and ate ${n.eat} biscuits — that is ${eT} tens and ${eO} ones!`,
+        en: `The night crew got hungry and ate ${n.eat} biscuits — that is ${enTens(eT)} and ${enOnes(eO)}!`,
         id: `Kru malam lapar dan memakan ${n.eat} biskuit — yaitu ${eT} puluhan dan ${eO} satuan!`,
       },
       min: 6.2,
@@ -137,7 +139,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
     {
       id: "warning",
       say: {
-        en: `Careful — never take the ${eO} ones from the tens! Take tens from tens, and ones from ones.`,
+        en: `Careful — never take ${enOnes(eO)} from the tens! Take tens from tens, and ones from ones.`,
         id: `Hati-hati — jangan ambil ${eO} satuan dari kolom puluhan! Kurangi puluhan dari puluhan, dan satuan dari satuan.`,
       },
       min: 6.8,
@@ -166,7 +168,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
       id: "takeAway",
       turn: true,
       say: {
-        en: `Your turn! Take away ${eT} tens and ${eO} ones from the tin, then press Check!`,
+        en: `Your turn! Take away ${enTens(eT)} and ${enOnes(eO)} from the tin, then press Check!`,
         id: `Giliranmu! Ambil ${eT} puluhan dan ${eO} satuan dari kaleng, lalu tekan Periksa!`,
       },
       min: 5.8,
@@ -174,7 +176,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
     {
       id: "checked",
       say: {
-        en: `Spot on! ${sT} tens minus ${eT} tens leaves ${lT} tens. ${sO} ones minus ${eO} ones leaves ${lO} ones — ${n.left} biscuits left!`,
+        en: `Spot on! ${enTens(sT)} minus ${enTens(eT)} leaves ${enTens(lT)}. ${enOnes(sO)} minus ${enOnes(eO)} leaves ${enOnes(lO)} — ${n.left} biscuits left!`,
         id: `Tepat sekali! ${sT} puluhan kurang ${eT} puluhan jadi ${lT} puluhan. ${sO} satuan kurang ${eO} satuan jadi ${lO} satuan — sisa ${n.left} biskuit!`,
       },
       min: 8.6,
@@ -201,7 +203,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
     {
       id: "soloSolved",
       say: {
-        en: `Yes, ${n.soloLeft}! ${s2T} minus ${e2T} is ${l2T} tens, and ${s2O} minus ${e2O} is ${l2O} ones!`,
+        en: `Yes, ${n.soloLeft}! ${s2T} minus ${e2T} is ${enTens(l2T)}, and ${s2O} minus ${e2O} is ${enOnes(l2O)}!`,
         id: `Benar, ${n.soloLeft}! ${s2T} kurang ${e2T} jadi ${l2T} puluhan, dan ${s2O} kurang ${e2O} jadi ${l2O} satuan!`,
       },
       min: 6.8,
@@ -220,7 +222,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
       id: "real",
       say: {
         en: "Real astronauts pack snacks in counted pouches too. Splitting tens and ones also helps when you count pocket money or share snacks!",
-        id: "Astronaut sungguhan juga mengemas camilan dalam paket terhitung. Memisahkan puluhan dan satuan juga membantu saat menghitung uang saku atau berbagi camilan!",
+        id: "Astronaut sungguhan juga membawa camilan dalam kemasan terhitung. Memisahkan puluhan dan satuan juga membantu saat menghitung uang saku atau berbagi camilan!",
       },
       min: 8.6,
     },
@@ -243,7 +245,7 @@ const CAMERA: Record<string, CameraShot> = {
   predict: [1, 200, 220],
   takeAway: [1, 200, 220],
   secondTin: [1, 200, 220],
-  rule: [1.05, 195, 220],
+  rule: [1, 200, 220],
 };
 
 const POSES: Record<string, AliPose> = {
@@ -265,7 +267,7 @@ const POSES: Record<string, AliPose> = {
 };
 
 type Version = { numbers: Numbers; cues: MovieCue[] };
-type TakeState = { run?: number; tens: number; ones: number; at: number };
+type TakeState = { run?: number; tens: number; ones: number };
 
 function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx, react, version }: MovieSceneProps & { version: Version }) {
   const { t } = useTranslation("academy");
@@ -276,20 +278,23 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
   const eO = onesOf(numbers.eat);
 
   const [predictState, setPredictState] = useState<QuizState>({ wrong: [], at: -9 });
-  const [takeState, setTakeState] = useState<TakeState>({ tens: 0, ones: 0, at: -9 });
+  const [takeState, setTakeState] = useState<TakeState>({ tens: 0, ones: 0 });
   const [soloState, setSoloState] = useState<QuizState>({ wrong: [], at: -9 });
 
   const { X, now, hop } = sceneClock({ at, calm }, cues, view);
   const camera = cameraAt({ at, calm }, cues, CAMERA);
 
+  const tensLabel = (count: number) => t("movie.moonBiscuits.tensUnit", { count });
+  const onesLabel = (count: number) => t("movie.moonBiscuits.onesUnit", { count });
+
   const predictWrong = predictState.run === runs.predict ? predictState.wrong : [];
   const soloWrong = soloState.run === runs.solo ? soloState.wrong : [];
 
-  const activeTake = takeState.run === runs.takeAway ? takeState : { tens: 0, ones: 0, at: -9 };
+  const activeTake = takeState.run === runs.takeAway ? takeState : { tens: 0, ones: 0 };
   const takenTens = at("checked") >= 0 && at("secondTin") < 0 ? eT : activeTake.tens;
   const takenOnes = at("checked") >= 0 && at("secondTin") < 0 ? eO : activeTake.ones;
 
-  const isSecondTin = at("secondTin") >= 0 && at("rule") < 0;
+  const isSecondTin = at("secondTin") >= 0;
   const isSummary = at("rule") >= 0;
 
   const handlePredict = (value: number) => {
@@ -301,9 +306,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
     setPredictState({ run: runs.predict, wrong: [...predictWrong, value], at: wall });
     sfx("oops");
     if (value === numbers.swapped) {
-      react(t("movie.moonBiscuits.swappedHint", { eatTens: eT, eatOnes: eO }));
+      react(t("movie.moonBiscuits.swappedHint", { eatTens: tensLabel(eT), eatOnes: onesLabel(eO) }));
     } else if (value === numbers.onlyTens) {
-      react(t("movie.moonBiscuits.onlyTensHint", { eatOnes: eO }));
+      react(t("movie.moonBiscuits.onlyTensHint", { eatOnes: onesLabel(eO) }));
     } else {
       react(t("movie.moonBiscuits.splitHint", { start: numbers.start, eat: numbers.eat }));
     }
@@ -317,7 +322,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
       return;
     }
     const next = activeTake.tens + 1;
-    setTakeState({ run: runs.takeAway, tens: next, ones: activeTake.ones, at: wall });
+    setTakeState({ run: runs.takeAway, tens: next, ones: activeTake.ones });
     sfx("pop", next);
   };
 
@@ -329,13 +334,13 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
       return;
     }
     const next = activeTake.ones + 1;
-    setTakeState({ run: runs.takeAway, tens: activeTake.tens, ones: next, at: wall });
+    setTakeState({ run: runs.takeAway, tens: activeTake.tens, ones: next });
     sfx("pop", next + 3);
   };
 
   const handleReset = () => {
     if (turn !== "takeAway") return;
-    setTakeState({ run: runs.takeAway, tens: 0, ones: 0, at: wall });
+    setTakeState({ run: runs.takeAway, tens: 0, ones: 0 });
     sfx("whoosh");
   };
 
@@ -346,18 +351,28 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
       return;
     }
     sfx("oops");
+    const swappedPick =
+      activeTake.tens === eO && activeTake.tens !== eT && (activeTake.ones === eT || activeTake.tens > eT);
+
     if (activeTake.tens === 0 && activeTake.ones === 0) {
-      react(t("movie.moonBiscuits.noneTaken", { eatTens: eT, eatOnes: eO }));
-    } else if (activeTake.tens === eO && activeTake.tens !== eT) {
-      react(t("movie.moonBiscuits.tookOnesFromTens", { eatTens: eT, eatOnes: eO }));
+      react(t("movie.moonBiscuits.noneTaken", { eatTens: tensLabel(eT), eatOnes: onesLabel(eO) }));
+    } else if (swappedPick) {
+      react(
+        t("movie.moonBiscuits.tookOnesFromTens", {
+          pickedTens: tensLabel(activeTake.tens),
+          onesDigit: eO,
+          eatTens: tensLabel(eT),
+          eatOnes: onesLabel(eO),
+        })
+      );
     } else if (activeTake.tens < eT) {
-      react(t("movie.moonBiscuits.needMoreTens", { have: activeTake.tens, need: eT }));
+      react(t("movie.moonBiscuits.needMoreTens", { have: tensLabel(activeTake.tens), need: tensLabel(eT) }));
     } else if (activeTake.tens > eT) {
-      react(t("movie.moonBiscuits.tooManyTens", { have: activeTake.tens, need: eT }));
+      react(t("movie.moonBiscuits.tooManyTens", { have: tensLabel(activeTake.tens), need: tensLabel(eT) }));
     } else if (activeTake.ones < eO) {
-      react(t("movie.moonBiscuits.needMoreOnes", { have: activeTake.ones, need: eO }));
+      react(t("movie.moonBiscuits.needMoreOnes", { have: onesLabel(activeTake.ones), need: onesLabel(eO) }));
     } else {
-      react(t("movie.moonBiscuits.tooManyOnes", { have: activeTake.ones, need: eO }));
+      react(t("movie.moonBiscuits.tooManyOnes", { have: onesLabel(activeTake.ones), need: onesLabel(eO) }));
     }
   };
 
@@ -372,9 +387,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
     const e2T = tensOf(numbers.soloEat);
     const e2O = onesOf(numbers.soloEat);
     if (value === numbers.soloSwapped) {
-      react(t("movie.moonBiscuits.swappedHint", { eatTens: e2T, eatOnes: e2O }));
+      react(t("movie.moonBiscuits.swappedHint", { eatTens: tensLabel(e2T), eatOnes: onesLabel(e2O) }));
     } else if (value === numbers.soloOnlyTens) {
-      react(t("movie.moonBiscuits.onlyTensHint", { eatOnes: e2O }));
+      react(t("movie.moonBiscuits.onlyTensHint", { eatOnes: onesLabel(e2O) }));
     } else {
       react(t("movie.moonBiscuits.splitHint", { start: numbers.soloStart, eat: numbers.soloEat }));
     }
@@ -414,8 +429,8 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
   return (
     <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X}>
       <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump}>
-        {now === "crew" && <PuzzledMarks e={at("crew")} wall={wall} />}
-        {(now === "split" || now === "rule") && <IdeaBulb e={at(now)} wall={wall} />}
+        {!calm && now === "crew" && <PuzzledMarks e={at("crew")} wall={wall} />}
+        {!calm && (now === "split" || now === "rule") && <IdeaBulb e={at(now)} wall={wall} />}
       </AliActor>
 
       {showBoard && (
@@ -450,18 +465,13 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
             y={TIN_Y}
             totalTens={tinTotalTens}
             totalOnes={tinTotalOnes}
-            takenTens={isSummary ? eT : tinTakenTens}
-            takenOnes={isSummary ? eO : tinTakenOnes}
+            takenTens={tinTakenTens}
+            takenOnes={tinTakenOnes}
             tensLabel={t("movie.moonBiscuits.tensShort")}
             onesLabel={t("movie.moonBiscuits.onesShort")}
-            tinTitle={t(isSecondTin ? "movie.moonBiscuits.morningTin" : "movie.moonBiscuits.nightTin")}
+            tinTitle={t(isSecondTin ? "movie.moonBiscuits.launchTin" : "movie.moonBiscuits.nightTin")}
             closed={tinClosed}
             highlightCol={highlightCol}
-            interactive={turn === "takeAway"}
-            takeTenLabel={t("movie.moonBiscuits.takeTen")}
-            takeOneLabel={t("movie.moonBiscuits.takeOne")}
-            onTakeTen={handleTakeTen}
-            onTakeOne={handleTakeOne}
           />
           {showTakeHint && <HintHand x={X(258) - 56} y={TIN_Y - 56} press={calm ? 0 : Math.abs(Math.sin(wall * 3))} />}
         </g>
@@ -479,7 +489,10 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
         createPortal(
           <div className="mx-auto flex max-w-xl flex-col items-center gap-1.5 px-3 pb-3 short:pb-2">
             <div role="status" className="text-sm font-bold text-amber-200">
-              {t("movie.moonBiscuits.takenStatus", { tens: activeTake.tens, ones: activeTake.ones })}
+              {t("movie.moonBiscuits.takenStatus", {
+                tens: tensLabel(activeTake.tens),
+                ones: onesLabel(activeTake.ones),
+              })}
             </div>
             <div className="grid w-full grid-cols-4 gap-1.5">
               <button
@@ -530,7 +543,7 @@ const makeMovie = (numbers: Numbers, again: boolean): LessonMovie => {
   return {
     cues: version.cues,
     Scene: (props) => <Scene {...props} version={version} />,
-    poster: { cue: "checked", at: 1.5 },
+    poster: { cue: "split", at: 2.0 },
   };
 };
 

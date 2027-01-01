@@ -1,4 +1,4 @@
-import { BigText, SceneButton } from "./props";
+import { BigText } from "./props";
 
 export const TIN_Y = 398;
 
@@ -31,34 +31,38 @@ export function MoonBiscuit({
 export function TenPack({
   x,
   y,
+  compact = false,
   faded = false,
   highlight = false,
 }: {
   x: number;
   y: number;
+  compact?: boolean;
   faded?: boolean;
   highlight?: boolean;
 }) {
+  const halfW = compact ? 9 : 11;
+  const badgeHalfW = compact ? 8 : 9.5;
   return (
     <g transform={`translate(${x} ${y})`} opacity={faded ? 0.22 : 1}>
-      {highlight && <rect x="-15" y="-82" width="30" height="86" rx="9" fill="#FDE68A" opacity="0.38" />}
+      {highlight && <rect x={-halfW - 2} y="-82" width={(halfW + 2) * 2} height="86" rx="8" fill="#FDE68A" opacity="0.38" />}
       <rect
-        x="-12"
+        x={-halfW}
         y="-78"
-        width="24"
+        width={halfW * 2}
         height="78"
-        rx="6"
+        rx="5.5"
         fill="#F59E0B"
         stroke={faded ? "#94A3B8" : "#FEF3C7"}
-        strokeWidth="2.4"
+        strokeWidth="2.2"
         strokeDasharray={faded ? "4 3" : undefined}
       />
       {/* Horizontal biscuit stack ridges so shape alone signals a bundle of 10 */}
       {Array.from({ length: 4 }, (_, i) => (
-        <line key={i} x1="-9" y1={-66 + i * 16} x2="9" y2={-66 + i * 16} stroke="#B45309" strokeWidth="1.5" opacity="0.55" />
+        <line key={i} x1={-halfW + 2.5} y1={-66 + i * 16} x2={halfW - 2.5} y2={-66 + i * 16} stroke="#B45309" strokeWidth="1.5" opacity="0.55" />
       ))}
-      <rect x="-10" y="-49" width="20" height="22" rx="5" fill="#1E1B4B" stroke="#FDE68A" strokeWidth="1.6" />
-      <text x="0" y="-33.5" textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#FDE68A">
+      <rect x={-badgeHalfW} y="-49" width={badgeHalfW * 2} height="22" rx="4.5" fill="#1E1B4B" stroke="#FDE68A" strokeWidth="1.5" />
+      <text x="0" y="-33.5" textAnchor="middle" fontSize={compact ? "11.5" : "13"} fontWeight="800" fill="#FDE68A">
         10
       </text>
     </g>
@@ -79,7 +83,7 @@ export function TinBench({ x, y }: { x: number; y: number }) {
 
 /**
  * Place-value biscuit tin split into Tens (left) and Ones (right).
- * Interactive when `interactive` is true: tapping a remaining pack or biscuit removes one.
+ * Display-only so every interactive control is a >= 48x48px HTML button in `controls`.
  */
 export function BiscuitTin({
   x,
@@ -93,11 +97,6 @@ export function BiscuitTin({
   tinTitle,
   closed = false,
   highlightCol = null,
-  interactive = false,
-  takeTenLabel,
-  takeOneLabel,
-  onTakeTen,
-  onTakeOne,
 }: {
   x: number;
   y: number;
@@ -110,15 +109,11 @@ export function BiscuitTin({
   tinTitle: string;
   closed?: boolean;
   highlightCol?: "tens" | "ones" | null;
-  interactive?: boolean;
-  takeTenLabel?: string;
-  takeOneLabel?: string;
-  onTakeTen?: () => void;
-  onTakeOne?: () => void;
 }) {
   const leftTens = Math.max(0, totalTens - takenTens);
   const leftOnes = Math.max(0, totalOnes - takenOnes);
-  const packStep = totalTens > 5 ? 23 : 27;
+  const compact = totalTens > 5;
+  const packStep = compact ? 20 : 25;
   const packStart = -((totalTens - 1) * packStep) / 2;
 
   return (
@@ -161,17 +156,9 @@ export function BiscuitTin({
             {Array.from({ length: totalTens }, (_, i) => {
               const isTaken = i >= leftTens;
               const px = packStart + i * packStep;
-              const pack = <TenPack x={px} y={0} faded={isTaken} highlight={highlightCol === "tens" && !isTaken} />;
-              if (interactive && !isTaken && onTakeTen && takeTenLabel) {
-                return (
-                  <SceneButton key={i} label={takeTenLabel} onPress={onTakeTen} data-testid={`ten-pack-${i}`}>
-                    {pack}
-                  </SceneButton>
-                );
-              }
               return (
                 <g key={i} data-testid={isTaken ? `ten-pack-taken-${i}` : `ten-pack-${i}`}>
-                  {pack}
+                  <TenPack x={px} y={0} compact={compact} faded={isTaken} highlight={highlightCol === "tens" && !isTaken} />
                 </g>
               );
             })}
@@ -200,17 +187,9 @@ export function BiscuitTin({
               const row = Math.floor(i / 3);
               const bx = (col - 1) * 28;
               const by = row * 26;
-              const biscuit = <MoonBiscuit x={bx} y={by} r={10.5} faded={isTaken} highlight={highlightCol === "ones" && !isTaken} />;
-              if (interactive && !isTaken && onTakeOne && takeOneLabel) {
-                return (
-                  <SceneButton key={i} label={takeOneLabel} onPress={onTakeOne} data-testid={`one-biscuit-${i}`}>
-                    {biscuit}
-                  </SceneButton>
-                );
-              }
               return (
                 <g key={i} data-testid={isTaken ? `one-biscuit-taken-${i}` : `one-biscuit-${i}`}>
-                  {biscuit}
+                  <MoonBiscuit x={bx} y={by} r={10.5} faded={isTaken} highlight={highlightCol === "ones" && !isTaken} />
                 </g>
               );
             })}
