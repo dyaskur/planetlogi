@@ -42,7 +42,7 @@ export const CRATE_STYLES: readonly [CrateStyle, CrateStyle, CrateStyle] = [
 /** Small SVG shape emblem used inside HTML choice buttons alongside numbers. */
 export function CrateEmblemIcon({ style }: { style: CrateStyle }) {
   return (
-    <svg viewBox="-10 -10 20 20" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4 short-wide:h-3 short-wide:w-3" aria-hidden="true">
+    <svg viewBox="-10 -10 20 20" className="h-3.5 w-3.5 shrink-0 md:h-4 md:w-4 short-wide:h-3 short-wide:w-3" aria-hidden="true">
       <path d={style.emblem} fill={style.fill} stroke="#0B1026" strokeWidth="1.8" strokeLinejoin="round" />
     </svg>
   );
@@ -112,9 +112,9 @@ export function GemCrate({
   remaining?: number;
   /** True once this crate's gems have been bundled into the 10-block. */
   packed?: boolean;
-  /** Visual state: none | pair (highlighted as part of a pair) | warn (forgotten / wrong) | active (ready to unpack). */
-  highlight?: "none" | "pair" | "warn" | "active";
-  /** Optional short label beneath the crate (e.g. "In 10!" or "3rd crate"). */
+  /** Visual state: none | next (highlighted remaining crate) | warn (forgotten / wrong) | active (ready to unpack). */
+  highlight?: "none" | "next" | "warn" | "active";
+  /** Optional short label beneath the crate (e.g. "Packed into 10!" or "Still to add"). */
   badgeText?: string;
 }) {
   const style = CRATE_STYLES[index];
@@ -125,7 +125,7 @@ export function GemCrate({
   const border =
     highlight === "warn"
       ? "#F87171"
-      : highlight === "pair" || highlight === "active"
+      : highlight === "next" || highlight === "active"
         ? "#FACC15"
         : packed
           ? "#475569"
@@ -223,7 +223,7 @@ export function GemCrate({
           x={x}
           y={y + 21}
           textAnchor="middle"
-          fontSize="11.5"
+          fontSize="10"
           fontWeight="800"
           fill={highlight === "warn" ? "#FCA5A5" : packed ? "#86EFAC" : "#FDE68A"}
         >
@@ -351,12 +351,12 @@ export function MakeTenGoalCard({
   tried?: { a: number; b: number; sum: number };
   alpha?: number;
 }) {
-  const w = 248;
+  const w = 252;
   const h = 112;
   const cx = x + w / 2;
   return (
     <SkyBoard x={x} y={y} w={w} h={h} alpha={alpha}>
-      <BigText x={cx} y={y + 26} size={14} color="#FDE68A">
+      <BigText x={cx} y={y + 26} size={13} color="#FDE68A">
         {title}
       </BigText>
 

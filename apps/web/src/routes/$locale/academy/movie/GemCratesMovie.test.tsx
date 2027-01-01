@@ -49,6 +49,10 @@ describe("gem crates numbers", () => {
     ({ first, pairOrder, second, twoCrateDistractor, aloneOptions }) => {
       for (const shipment of [first, second]) {
         const [a, b, c] = shipment.crates;
+        for (const v of shipment.crates) {
+          expect(v).toBeGreaterThanOrEqual(1);
+          expect(v).toBeLessThanOrEqual(9);
+        }
         expect(new Set(shipment.crates).size).toBe(3);
         const [m0, m1] = shipment.makeTen;
         expect(shipment.crates[m0] + shipment.crates[m1]).toBe(10);
@@ -70,7 +74,7 @@ describe("gem crates numbers", () => {
       // Challenge 1 pair buttons contain all three distinct pairs.
       expect(new Set(pairOrder.map(([i, j]) => `${i}-${j}`)).size).toBe(3);
 
-      // Challenge 3 distractors catch forgetting the third crate and never equal the right answer.
+      // Challenge 3 distractors catch leaving out a crate (either the leftover crate or one of the make-10 crates) and never equal the right answer.
       const [d0, d1] = twoCrateDistractor.pair;
       expect(second.crates[d0] + second.crates[d1]).toBe(twoCrateDistractor.sum);
       expect([d0, d1, twoCrateDistractor.missed].sort()).toEqual([0, 1, 2]);
@@ -137,6 +141,11 @@ describe.each(LOCALES)("gem crates movie (%s)", (locale) => {
         expect(hasTenBlock()).toBe(false);
       }
 
+      // Repeat tap on an already-tried wrong pair is ignored (does not overwrite the latest hint).
+      const latestPairHint = movie.subtitle();
+      await movie.press(pairLabel(locale, first.crates, wrongPairs[0]!));
+      expect(movie.subtitle()).toBe(latestPairHint);
+
       // Pick the make-10 pair
       await movie.press(pairLabel(locale, first.crates, first.makeTen));
       await movie.run(1);
@@ -145,9 +154,11 @@ describe.each(LOCALES)("gem crates movie (%s)", (locale) => {
       expect(stage().querySelector(`[data-testid=gem-crate-${first.makeTen[1]}]`)?.getAttribute("data-packed")).toBe("true");
       expect(stage().querySelector(`[data-testid=gem-crate-${first.third}]`)?.getAttribute("data-packed")).toBe("false");
 
-      // Challenge 2: hands-on pack the third crate — catches forgetting the third crate!
+      // Challenge 2: hands-on pack the remaining crate — catches forgetting the remaining crate!
       await movie.run(60);
       expect(isTurn(locale)).toBe(true);
+      expect(movie.find(say(locale, "addGem"))).toBeTruthy();
+      expect(movie.find(say(locale, "scanDone"))).toBeTruthy();
       const extra = first.crates[first.third];
       expect(movie.container.querySelector("[role=status]")!.textContent).toBe(say(locale, "packStatus", { added: 0, total: 10 }));
 
@@ -199,6 +210,11 @@ describe.each(LOCALES)("gem crates movie (%s)", (locale) => {
         })
       );
       expect(stage().querySelector(`[data-testid=crate-warn-${twoCrateDistractor.missed}]`)).toBeTruthy();
+
+      // Repeat tap on already-tried "10" is ignored (keeps the latest hint for dSum).
+      const latestAloneHint = movie.subtitle();
+      await movie.press("10");
+      expect(movie.subtitle()).toBe(latestAloneHint);
 
       // Correct answer
       await movie.press(String(second.total));

@@ -16,7 +16,7 @@ import {
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti } from "./props";
-import { cameraAt, IdeaBulb, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
+import { IdeaBulb, PALETTES, PuzzledMarks, sceneClock, SpaceStage } from "./stage";
 import { SkyBoard } from "./starTrayArt";
 import type { MovieCue } from "./timeline";
 
@@ -127,7 +127,7 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
       id: "idea",
       say: {
         en: "I have a faster trick! Ten gems snap together into one neat ten-block, and adding to ten is super easy!",
-        id: "Aku punya cara lebih cepat! Sepuluh permata bisa disatukan jadi satu blok puluhan, dan menambah dari sepuluh itu gampang sekali!",
+        id: "Aku punya cara lebih cepat! Sepuluh permata bisa disatukan jadi satu blok puluhan, dan menambahkan bilangan ke sepuluh itu gampang sekali!",
       },
       min: 6.2,
       sfx: [{ at: 0.25, kind: "idea" }],
@@ -135,8 +135,8 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
     {
       id: "look",
       say: {
-        en: `Look closely at ${word("en", a)}, ${word("en", b)}, and ${word("en", c)}. First, join two crates that make ten, then add the third crate!`,
-        id: `Perhatikan ${word("id", a)}, ${word("id", b)}, dan ${word("id", c)}. Gabungkan dua peti yang jumlahnya sepuluh dulu, lalu tambah peti ketiga!`,
+        en: `Look closely at ${word("en", a)}, ${word("en", b)}, and ${word("en", c)}. First, join two crates that make ten, then add the remaining crate!`,
+        id: `Perhatikan ${word("id", a)}, ${word("id", b)}, dan ${word("id", c)}. Gabungkan dua peti yang jumlahnya sepuluh dulu, lalu tambah peti sisanya!`,
       },
       min: 6.2,
       sfx: [{ at: 0.3, kind: "pop", step: 1 }],
@@ -153,8 +153,8 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
     {
       id: "joinTen",
       say: {
-        en: `Yes! ${Word("en", p1)} and ${word("en", p2)} snap together into one ten-block! Wait — we are not done yet. There is still the third crate with ${word("en", extra)} gems!`,
-        id: `Benar! ${Word("id", p1)} dan ${word("id", p2)} menyatu jadi satu blok sepuluh! Tunggu — belum selesai. Masih ada peti ketiga berisi ${word("id", extra)} permata!`,
+        en: `Yes! ${Word("en", p1)} and ${word("en", p2)} snap together into one ten-block! Wait — we are not done yet. There is still one crate left with ${word("en", extra)} gems!`,
+        id: `Benar! ${Word("id", p1)} dan ${word("id", p2)} menyatu jadi satu blok puluhan! Tunggu — belum selesai. Masih ada satu peti tersisa berisi ${word("id", extra)} permata!`,
       },
       min: 7.4,
       sfx: [{ at: 0.05, kind: "tada" }, { at: 0.6, kind: "zip" }],
@@ -163,8 +163,8 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
       id: "packTotal",
       turn: true,
       say: {
-        en: `Your turn! Tap Add 1 gem to pack all ${word("en", extra)} gems from the third crate beside our ten-block.`,
-        id: `Giliranmu! Ketuk Tambah 1 permata untuk memasukkan semua ${word("id", extra)} permata dari peti ketiga di samping blok sepuluh.`,
+        en: `Your turn! Tap Add 1 gem to pack all ${word("en", extra)} gems from the remaining crate beside our ten-block.`,
+        id: `Giliranmu! Ketuk Tambah 1 permata untuk memasukkan semua ${word("id", extra)} permata dari peti yang tersisa di samping blok puluhan.`,
       },
     },
     {
@@ -180,7 +180,7 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
       id: "aloneIntro",
       say: {
         en: `Here comes one more shipment! Three crates hold ${word("en", s0)}, ${word("en", s1)}, and ${word("en", s2)} gems.`,
-        id: `Satu kiriman lagi datang! Tiga peti ini berisi ${word("id", s0)}, ${word("id", s1)}, dan ${word("id", s2)} permata.`,
+        id: `Ada kiriman lagi! Tiga peti ini berisi ${word("id", s0)}, ${word("id", s1)}, dan ${word("id", s2)} permata.`,
       },
       min: 5.2,
       sfx: [{ at: 0.2, kind: "whoosh" }],
@@ -189,8 +189,8 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
       id: "alone",
       turn: true,
       say: {
-        en: `All yours! Group two crates to make ten first, and don't forget the third crate. How many gems are there in all?`,
-        id: `Tugasmu sendiri! Kelompokkan dua peti agar jadi sepuluh dulu, dan jangan lupa peti ketiga. Berapa semua permatanya?`,
+        en: `All yours! Group two crates to make ten first, and don't forget the remaining crate. How many gems are there in all?`,
+        id: `Sekarang giliranmu sendiri! Kelompokkan dua peti agar jadi sepuluh dulu, dan jangan lupa peti yang tersisa. Berapa jumlah semua permata?`,
       },
     },
     {
@@ -205,8 +205,8 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
     {
       id: "recap",
       say: {
-        en: "This method is called grouping two numbers first! Join two numbers that make ten, then always add the third number.",
-        id: "Cara ini disebut mengelompokkan dua bilangan lebih dulu! Gabungkan dua bilangan yang jadi sepuluh, lalu selalu tambahkan bilangan ketiga.",
+        en: "This method is called grouping two numbers first! Join two numbers that make ten, then always add the remaining number.",
+        id: "Cara ini disebut mengelompokkan dua bilangan lebih dulu! Gabungkan dua bilangan yang jadi sepuluh, lalu selalu tambahkan bilangan sisanya.",
       },
       min: 6.4,
       sfx: [{ at: 0.25, kind: "idea" }],
@@ -214,8 +214,8 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
     {
       id: "anyPair",
       say: {
-        en: "And if no two numbers make ten, you can still add any two easy numbers first, then add the third!",
-        id: "Kalau tidak ada dua bilangan yang jadi sepuluh, kamu tetap bisa menjumlahkan dua bilangan yang mudah dulu, lalu tambah bilangan ketiga!",
+        en: "And if no two numbers make ten, you can still add any two easy numbers first, then add the last number!",
+        id: "Kalau tidak ada dua bilangan yang jadi sepuluh, kamu tetap bisa menjumlahkan dua bilangan yang mudah dulu, lalu tambah bilangan terakhir!",
       },
       min: 6.2,
       sfx: [{ at: 0.25, kind: "pop", step: 2 }],
@@ -224,7 +224,7 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
       id: "real",
       say: {
         en: "You use this in real life too — like counting 6 red apples, 5 bananas, and 4 green apples: 6 and 4 make 10, plus 5 makes 15!",
-        id: "Kamu juga memakainya sehari-hari — misalnya menghitung 6 apel merah, 5 pisang, dan 4 apel hijau: 6 dan 4 jadi 10, tambah 5 jadi 15!",
+        id: "Kamu juga memakainya sehari-hari — misalnya menghitung 6 apel merah, 5 buah pisang, dan 4 apel hijau: 6 dan 4 jadi 10, tambah 5 jadi 15!",
       },
       min: 6.8,
       sfx: [{ at: 0.3, kind: "pop" }, { at: 2.8, kind: "pop", step: 4 }],
@@ -232,8 +232,8 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
     {
       id: "bye",
       say: {
-        en: "Group two numbers first and never forget the third! Ready to try some on your own? Bye!",
-        id: "Kelompokkan dua bilangan dulu dan jangan lupa yang ketiga! Siap berlatih sendiri? Dadah!",
+        en: "Group two numbers first and never forget the remaining one! Ready to try some on your own? Bye!",
+        id: "Kelompokkan dua bilangan dulu dan jangan lupa bilangan sisanya! Siap berlatih sendiri? Dadah!",
       },
       min: 5.2,
       sfx: [{ at: 0.3, kind: "tada" }],
@@ -297,7 +297,7 @@ function PairButtons({
             aria-disabled={off}
             aria-label={t("movie.gemCrates.pairButton", { a, b })}
             onClick={() => onPick(pair)}
-            className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-1.5 text-base font-extrabold sm:gap-1.5 sm:px-3 sm:text-xl short-wide:gap-0.5 short-wide:px-1 short-wide:text-sm ${FOCUS} ${
+            className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 whitespace-nowrap rounded-2xl px-1.5 text-base font-extrabold md:gap-1.5 md:px-3 md:text-xl short-wide:gap-0.5 short-wide:px-1 short-wide:text-sm ${FOCUS} ${
               off
                 ? "border-2 border-slate-500 bg-slate-800 text-slate-300"
                 : "bg-[#FDE68A] text-[#111827] hover:bg-white"
@@ -372,18 +372,14 @@ function Scene({
   const after = (id: string) => at(id) >= 0;
   const show = (k: number) => (calm ? 1 : k);
 
-  const camera = cameraAt({ at, calm }, cues, {
-    hello: [1, 200, 220],
-  } satisfies Record<string, CameraShot>);
-
   const pairTries = pairState.run === runs.pickPair ? pairState : NO_PAIR;
   const pack = packState.run === runs.packTotal ? packState : NO_PACK;
   const aloneTries = aloneState.run === runs.alone ? aloneState : NO_ALONE;
 
   // --- Challenge 1: pick the two crates that make 10 --------------------------
   const pickPair = (pair: PairChoice) => {
-    if (turn !== "pickPair") return;
     const key = pairKey(pair);
+    if (turn !== "pickPair" || pairTries.wrong.includes(key)) return;
     const a = first.crates[pair[0]];
     const b = first.crates[pair[1]];
     const sum = a + b;
@@ -395,7 +391,7 @@ function Scene({
     react(t(sum > 10 ? "movie.gemCrates.pairTooBig" : "movie.gemCrates.pairTooSmall", { a, b, sum }));
     setPairState({
       run: runs.pickPair,
-      wrong: pairTries.wrong.includes(key) ? pairTries.wrong : [...pairTries.wrong, key],
+      wrong: [...pairTries.wrong, key],
       lastTried: { pair, a, b, sum },
     });
   };
@@ -440,7 +436,7 @@ function Scene({
 
   // --- Challenge 3: independent 3-crate addition ------------------------------
   const pickAlone = (value: number) => {
-    if (turn !== "alone") return;
+    if (turn !== "alone" || aloneTries.wrong.includes(value)) return;
     if (value === second.total) {
       solve();
       return;
@@ -469,7 +465,7 @@ function Scene({
     react(hint);
     setAloneState({
       run: runs.alone,
-      wrong: aloneTries.wrong.includes(value) ? aloneTries.wrong : [...aloneTries.wrong, value],
+      wrong: [...aloneTries.wrong, value],
       warnCrate,
     });
   };
@@ -503,12 +499,12 @@ function Scene({
           : -1;
 
   const crateXs: readonly [number, number, number] = [X(146), X(244), X(342)];
-  const dockX = X(116);
+  const dockX = X(124);
   const boardX = X(124);
   const boardY = 20;
 
   return (
-    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 358, y: 42, scale: 0.64 }}>
+    <SpaceStage view={view} wall={wall} camera={[1, 200, 220]} palette={PALETTES.violet} X={X} planet={{ x: 358, y: 42, scale: 0.64 }}>
       {/* Cargo bench */}
       <CrateBench view={view} />
 
@@ -619,7 +615,7 @@ function Scene({
                 ? Math.max(0, count - dockOnes)
                 : count;
 
-        let highlight: "none" | "pair" | "warn" | "active" = "none";
+        let highlight: "none" | "next" | "warn" | "active" = "none";
         if (turn === "pickPair" && pairTries.lastTried?.pair.includes(idx)) {
           highlight = "warn";
         } else if (turn === "packTotal" && isThird) {
@@ -627,7 +623,7 @@ function Scene({
         } else if (turn === "alone" && aloneTries.warnCrate === idx) {
           highlight = "warn";
         } else if ((now === "joinTen" || now === "gotAlone") && isThird) {
-          highlight = "pair";
+          highlight = "next";
         }
 
         const badgeText =
@@ -673,25 +669,25 @@ function Scene({
           <div className="mx-auto flex max-w-lg flex-col items-center gap-1.5 px-3 pb-3 short:pb-2">
             <span
               role="status"
-              className="rounded-xl border border-indigo-400/40 bg-indigo-950/90 px-3 py-1 text-sm font-extrabold text-amber-200 tabular-nums"
+              className="rounded-xl border border-indigo-400/40 bg-indigo-950/90 px-3 py-1 text-sm font-extrabold text-amber-200 tabular-nums short-wide:px-2 short-wide:text-xs"
             >
               {t("movie.gemCrates.packStatus", { added: pack.added, total: 10 + pack.added })}
             </span>
-            <div className="grid w-full grid-cols-2 gap-2">
+            <div className="grid w-full grid-cols-2 gap-2 short-wide:grid-cols-[1.35fr_1fr] short-wide:gap-1.5">
               <button
                 type="button"
                 onClick={addOneGem}
-                className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-2xl bg-[#34D399] px-2.5 text-sm font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] sm:text-base ${FOCUS}`}
+                className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[#34D399] px-2.5 text-sm font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] md:text-base short-wide:gap-0.5 short-wide:px-1.5 short-wide:text-xs ${FOCUS}`}
               >
-                <Plus className="h-4 w-4 shrink-0 stroke-[3]" aria-hidden="true" />
+                <Plus className="h-4 w-4 shrink-0 stroke-[3] short-wide:h-3.5 short-wide:w-3.5" aria-hidden="true" />
                 {t("movie.gemCrates.addGem")}
               </button>
               <button
                 type="button"
                 onClick={checkPackTotal}
-                className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-2xl bg-[#FDE68A] px-2.5 text-sm font-extrabold text-[#111827] hover:bg-white sm:text-base ${FOCUS}`}
+                className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 whitespace-nowrap rounded-2xl bg-[#FDE68A] px-2.5 text-sm font-extrabold text-[#111827] hover:bg-white md:text-base short-wide:gap-0.5 short-wide:px-1.5 short-wide:text-xs ${FOCUS}`}
               >
-                <Check className="h-4 w-4 shrink-0 stroke-[3]" aria-hidden="true" />
+                <Check className="h-4 w-4 shrink-0 stroke-[3] short-wide:h-3.5 short-wide:w-3.5" aria-hidden="true" />
                 {t("movie.gemCrates.scanDone")}
               </button>
             </div>
