@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { resources, type Locale } from "@planetlogi/i18n";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CART_NUMBERS, CRYSTAL_CART_MOVIE } from "./CrystalCartMovie";
+import LessonMoviePlayer from "./LessonMoviePlayer";
 import { startMovie } from "./movieTestKit";
 import { buildTimeline } from "./timeline";
 
@@ -10,9 +14,10 @@ const VERSIONS = [CRYSTAL_CART_MOVIE, ...CRYSTAL_CART_MOVIE.replays!];
 const LOCALES = ["en", "id"] as const;
 const PLAYS = LOCALES.flatMap((locale) => CART_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
 
-let movie: Awaited<ReturnType<typeof startMovie>>;
+let movie: Awaited<ReturnType<typeof startMovie>> | undefined;
 afterEach(async () => {
   await movie?.stop();
+  movie = undefined;
 });
 
 const asc = (nums: readonly number[]) => [...nums].sort((a, b) => a - b);
@@ -25,13 +30,13 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
   return out;
 };
 const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `crystalCart.${key}`, vars);
-const isTurn = (locale: Locale) => movie.container.textContent!.includes(text(locale, "yourTurn"));
-const stage = () => movie.container.querySelector("svg[role=group]")!;
+const isTurn = (locale: Locale) => movie!.container.textContent!.includes(text(locale, "yourTurn"));
+const stage = () => movie!.container.querySelector("svg[role=group]")!;
 const pinnedValues = () =>
   [...stage().querySelectorAll("[data-testid^=track-pin-]")].map((el) => Number(el.getAttribute("data-testid")!.replace("track-pin-", "")));
 
 const seekTo = async (seconds: number) => {
-  const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
+  const bar = movie!.container.querySelector<HTMLInputElement>("input[type=range]")!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(bar, String(seconds));
     bar.dispatchEvent(new Event("input", { bubbles: true }));
@@ -96,7 +101,7 @@ describe("crystal cart numbers", () => {
 });
 
 describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
-  it("plays all 3 sets and wraps around with wrong answers, hints, track taps, and clean replay state", async () => {
+  it("plays all 3 sets and wraps around with wrong answers, hints, and clean replay state", async () => {
     const onFinish = vi.fn();
     movie = await startMovie("g1-wn-l4", locale, onFinish);
 
@@ -126,9 +131,10 @@ describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
       await movie.run(1);
       expect(pinnedValues().sort((a, b) => a - b)).toEqual(asc(cart1));
 
-      // Challenge 2: hands-on load cart greatest -> smallest (test wrong 1-digit, wrong teen, SVG pin tap & HTML buttons)
+      // Challenge 2: hands-on load cart greatest -> smallest (portaled >=48px HTML buttons only; no cramped SVG pin buttons)
       await movie.run(60);
       expect(isTurn(locale)).toBe(true);
+      expect(stage().querySelectorAll("[role=button]").length).toBe(0);
       expect(movie.container.querySelector("[role=status]")!.textContent).toBe(say(locale, "loadedStatus", { count: 0, total: 4 }));
 
       await movie.press(String(min1));
@@ -136,8 +142,7 @@ describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
       await movie.press(String(mid1Low));
       expect(movie.subtitle()).toBe(say(locale, "loadOrderTeen", { picked: mid1Low }));
 
-      // Tap greatest directly on the SVG track pin, then use buttons for the rest
-      await movie.press(say(locale, "crystalPin", { value: max1 }));
+      await movie.press(String(max1));
       expect(movie.subtitle()).toBe(say(locale, "loadedNext", { picked: max1, left: 3 }));
       expect(movie.container.querySelector("[role=status]")!.textContent).toBe(say(locale, "loadedStatus", { count: 1, total: 4 }));
       expect(movie.find(String(max1))!.getAttribute("aria-disabled")).toBe("true");
@@ -148,7 +153,7 @@ describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
       await movie.run(1);
       expect(isTurn(locale)).toBe(false);
 
-      // Challenge 3a: alone smallest on cart 2 (no pins beforehand; test greatest swap + teen ones trap)
+      // Challenge 3a: alone smallest on cart 2 (no pins beforehand; test right-side swap + teen ones trap)
       await movie.run(80);
       expect(isTurn(locale)).toBe(true);
       expect(pinnedValues()).toEqual([]);
@@ -189,12 +194,12 @@ describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
 
     await movie.press(text(locale, "practice"));
     await vi.waitFor(async () => {
-      await movie.run(0.1);
+      await movie!.run(0.1);
       expect(onFinish).toHaveBeenCalledOnce();
     });
   }, 60_000);
 
-  it("resets challenge state on seek and preserves replay version across pause and reopen", async () => {
+  it("resets challenge state on seek, supports keyboard focus on native buttons, and preserves replay version", async () => {
     movie = await startMovie("g1-wn-l4", locale);
 
     // Seek forward is clamped at Challenge 1 until solved
@@ -202,7 +207,11 @@ describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
     await seekTo(9999);
     await movie.run(1);
     expect(isTurn(locale)).toBe(true);
-    expect(movie.find("9")).toBeTruthy();
+    const btn9 = movie.find("9") as HTMLButtonElement;
+    expect(btn9.tagName).toBe("BUTTON");
+    expect(btn9.type).toBe("button");
+    expect(btn9.disabled).toBe(false);
+    expect(btn9.tabIndex).toBe(0);
 
     // Mark 9 wrong, then seek back to predictGreatest -> cleanly reset!
     await movie.press("9");
@@ -230,12 +239,12 @@ describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
     await movie.press(text(locale, "pause"));
     await movie.press(text(locale, "play"));
     await movie.press(text(locale, "close"));
-    await act(async () => movie.container.querySelector<HTMLElement>("button[class*='absolute']")!.click());
+    await act(async () => movie!.container.querySelector<HTMLElement>("button[class*='absolute']")!.click());
     expect(movie.find("16")).toBeTruthy();
     expect(movie.find("17")).toBeUndefined();
   });
 
-  it("supports reduced motion cleanly from start to finish", async () => {
+  it("supports reduced motion cleanly without confetti or puzzled motion marks", async () => {
     const previous = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation(
       (query: string) =>
@@ -253,17 +262,87 @@ describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
     try {
       movie = await startMovie("g1-wn-l4", locale);
       await movie.run(80);
+      // In calm mode, animated PuzzledMarks (?) above Ali are suppressed (only the 4 cart slot "?" remain)
+      const questionMarks = [...stage().querySelectorAll("text")].filter((el) => el.textContent === "?");
+      expect(questionMarks.length).toBe(4);
+
       await movie.press("17");
+      await movie.run(0.4);
+      // Confetti rects (rx="1.5") are suppressed in calm mode
+      expect(stage().querySelectorAll('rect[rx="1.5"]').length).toBe(0);
+
       await movie.run(60);
       for (const v of [17, 15, 12, 9]) await movie.press(String(v));
+      await movie.run(0.4);
+      expect(stage().querySelectorAll('rect[rx="1.5"]').length).toBe(0);
+
       await movie.run(80);
       await movie.press("8");
       await movie.run(60);
       await movie.press("19");
+      await movie.run(0.4);
+      expect(stage().querySelectorAll('rect[rx="1.5"]').length).toBe(0);
+
       await movie.run(120);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     } finally {
       window.matchMedia = previous;
+    }
+  });
+});
+
+describe("mid-movie locale switching", () => {
+  it("switches subtitles and controls cleanly from en to id mid-playback", async () => {
+    let frames: FrameRequestCallback[] = [];
+    let now = 0;
+    vi.stubGlobal("requestAnimationFrame", (f: FrameRequestCallback) => frames.push(f));
+    vi.stubGlobal("cancelAnimationFrame", () => {
+      frames = [];
+    });
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({ resources, lng: "en", ns: ["academy"], defaultNS: "academy", interpolation: { escapeValue: false } });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const run = async (seconds: number) => {
+      await act(async () => {
+        for (let i = 0; i < seconds * 10 && frames.length > 0; i++) {
+          const batch = frames;
+          frames = [];
+          now += 100;
+          batch.forEach((f) => f(now));
+        }
+      });
+    };
+
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <LessonMoviePlayer lessonCode="g1-wn-l4" locale="en" title="Movie" />
+          </I18nextProvider>
+        );
+      });
+      await act(async () => container.querySelector<HTMLElement>("button")!.click());
+      await run(80);
+      expect(container.textContent).toContain("Your turn!");
+      expect(container.querySelector("p[aria-live]")!.textContent).toContain("greatest number");
+
+      // Switch locale to id mid-challenge
+      await act(async () => {
+        await i18n.changeLanguage("id");
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <LessonMoviePlayer lessonCode="g1-wn-l4" locale="id" title="Film" />
+          </I18nextProvider>
+        );
+      });
+      expect(container.textContent).toContain("Giliranmu!");
+      expect(container.querySelector("p[aria-live]")!.textContent).toContain("paling besar");
+    } finally {
+      await act(async () => root.unmount());
+      vi.unstubAllGlobals();
+      container.remove();
     }
   });
 });

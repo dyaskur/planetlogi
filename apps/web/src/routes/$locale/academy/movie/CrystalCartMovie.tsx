@@ -15,15 +15,13 @@ import {
   INK,
   NumberTrack20,
   SkyBoard,
-  StarCrystal,
   TenCompareBoard,
-  TRACK_Y,
   type CrystalStyle,
   type TrackPin,
 } from "./crystalCartArt";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
-import { BigText, Confetti, HintHand, SceneButton } from "./props";
+import { BigText, Confetti, HintHand } from "./props";
 import { cameraAt, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
 import { easeInOut, type MovieCue } from "./timeline";
 
@@ -92,7 +90,7 @@ const buildCues = ({ cart1, cart2 }: Numbers, again: boolean): MovieCue[] => {
       id: "tenGate",
       say: {
         en: "Look at ten in the middle! One-digit numbers sit before ten. Teen numbers have one ten and sit past ten!",
-        id: "Lihat sepuluh di tengah! Bilangan satu angka ada sebelum sepuluh. Bilangan belasan punya satu puluhan, lewat sepuluh!",
+        id: "Lihat sepuluh di tengah! Bilangan satu angka ada sebelum sepuluh. Bilangan belasan punya satu puluhan, setelah sepuluh!",
       },
       min: 6.2,
       sfx: [{ at: 0.3, kind: "idea" }, { at: 3.1, kind: "pop", step: 4 }],
@@ -178,8 +176,8 @@ const buildCues = ({ cart1, cart2 }: Numbers, again: boolean): MovieCue[] => {
     {
       id: "gotGreatest",
       say: {
-        en: `Awesome — ${word("en", max2)}! In order: ${listWords("en", sorted2Asc)}. Smallest on the left, greatest on the right!`,
-        id: `Hebat — ${word("id", max2)}! Urutannya: ${listWords("id", sorted2Asc)}. Terkecil di kiri, terbesar di kanan!`,
+        en: `Awesome — ${word("en", max2)}! On the track: ${listWords("en", sorted2Asc)} — smallest left, greatest right!`,
+        id: `Hebat — ${word("id", max2)}! Di garis bilangan: ${listWords("id", sorted2Asc)} — terkecil di kiri, terbesar di kanan!`,
       },
       min: 5.4,
       sfx: [{ at: 0.05, kind: "tada" }],
@@ -187,8 +185,8 @@ const buildCues = ({ cart1, cart2 }: Numbers, again: boolean): MovieCue[] => {
     {
       id: "recap",
       say: {
-        en: "Remember: check the tens first! Past ten beats one-digit numbers, and farther right means greater.",
-        id: "Ingat ya: cek puluhannya dulu! Lewat sepuluh selalu lebih besar dari satu angka, dan makin ke kanan makin besar.",
+        en: "Remember: check tens first! Past ten beats one-digit numbers, and farther right on the track means greater.",
+        id: "Ingat ya: cek puluhannya dulu! Setelah sepuluh lebih besar dari satu angka, dan makin ke kanan di garis bilangan makin besar.",
       },
       min: 5.4,
       sfx: [{ at: 0.3, kind: "idea" }],
@@ -395,9 +393,7 @@ function Scene({
     const hint =
       value === max2
         ? t("movie.crystalCart.swappedGreatestForSmallest", { picked: value })
-        : ones < min2
-          ? t("movie.crystalCart.teenOnesTrapSmallest", { picked: value, ones })
-          : t("movie.crystalCart.notSmallestTeen", { picked: value, ones });
+        : t("movie.crystalCart.teenOnesTrapSmallest", { picked: value, ones });
     react(hint);
     setSmallState({ run: runs.aloneSmallest, wrong: [...smallTries.wrong, value] });
   };
@@ -480,7 +476,6 @@ function Scene({
               : v === min1 && after("cartLoaded")
                 ? "smallest"
                 : undefined,
-          interactive: turn === "loadCart" && !loading.loaded.includes(v),
         }));
     }
 
@@ -510,7 +505,7 @@ function Scene({
       ? at(now)
       : -1;
 
-  const boardX = X(138);
+  const boardX = X(134);
   const boardY = 14;
   const cartX = X(256) + rollIn + rollOut;
 
@@ -537,61 +532,61 @@ function Scene({
       )}
 
       {now === "revealTrack" && (
-        <SkyBoard x={boardX} y={boardY} w={248} h={90} alpha={show(since("revealTrack", 0, 0.4))}>
-          <BigText x={boardX + 124} y={boardY + 28} size={14} color="#FDE68A">
+        <SkyBoard x={boardX} y={boardY} w={256} h={90} alpha={show(since("revealTrack", 0, 0.4))}>
+          <BigText x={boardX + 128} y={boardY + 28} size={14} color="#FDE68A">
             {t("movie.crystalCart.greatestFound", { value: max1 })}
           </BigText>
-          <text x={boardX + 124} y={boardY + 62} textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#86EFAC">
+          <text x={boardX + 128} y={boardY + 62} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#86EFAC">
             {t("movie.crystalCart.tenAndOnes", { value: max1, ones: max1 % 10, small: min1 })}
           </text>
         </SkyBoard>
       )}
 
       {now === "cartLoaded" && (
-        <SkyBoard x={boardX} y={boardY} w={248} h={90} alpha={show(since("cartLoaded", 0, 0.4))}>
-          <BigText x={boardX + 124} y={boardY + 28} size={14} color="#FDE68A">
+        <SkyBoard x={boardX} y={boardY} w={256} h={90} alpha={show(since("cartLoaded", 0, 0.4))}>
+          <BigText x={boardX + 128} y={boardY + 28} size={14} color="#FDE68A">
             {t("movie.crystalCart.greatestToSmallest")}
           </BigText>
-          <BigText x={boardX + 124} y={boardY + 62} size={19} color="#86EFAC">
+          <BigText x={boardX + 128} y={boardY + 62} size={19} color="#86EFAC">
             {sorted1Desc.join("  >  ")}
           </BigText>
         </SkyBoard>
       )}
 
       {now === "gotGreatest" && (
-        <SkyBoard x={boardX} y={boardY} w={248} h={90} alpha={show(since("gotGreatest", 0, 0.4))}>
-          <BigText x={boardX + 124} y={boardY + 28} size={14} color="#FDE68A">
+        <SkyBoard x={boardX} y={boardY} w={256} h={90} alpha={show(since("gotGreatest", 0, 0.4))}>
+          <BigText x={boardX + 128} y={boardY + 28} size={13.5} color="#FDE68A">
             {t("movie.crystalCart.smallestToGreatest")}
           </BigText>
-          <BigText x={boardX + 124} y={boardY + 62} size={19} color="#67E8F9">
+          <BigText x={boardX + 128} y={boardY + 62} size={19} color="#67E8F9">
             {sorted2Asc.join("  <  ")}
           </BigText>
         </SkyBoard>
       )}
 
       {now === "recap" && (
-        <SkyBoard x={boardX} y={boardY} w={248} h={94} alpha={show(since("recap", 0, 0.4))}>
-          <BigText x={boardX + 124} y={boardY + 26} size={14} color="#FDE68A">
+        <SkyBoard x={boardX} y={boardY} w={256} h={94} alpha={show(since("recap", 0, 0.4))}>
+          <BigText x={boardX + 128} y={boardY + 25} size={14} color="#FDE68A">
             {t("movie.crystalCart.recapTitle")}
           </BigText>
-          <text x={boardX + 124} y={boardY + 54} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#86EFAC">
+          <text x={boardX + 128} y={boardY + 53} textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#86EFAC">
             {t("movie.crystalCart.recapLine1")}
           </text>
-          <text x={boardX + 124} y={boardY + 78} textAnchor="middle" fontSize="11.5" fontWeight="700" fill="#7DD3FC">
+          <text x={boardX + 128} y={boardY + 76} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#7DD3FC">
             {t("movie.crystalCart.recapLine2")}
           </text>
         </SkyBoard>
       )}
 
       {now === "real" && (
-        <SkyBoard x={boardX} y={boardY} w={248} h={94} alpha={show(since("real", 0, 0.4))}>
-          <BigText x={boardX + 124} y={boardY + 26} size={14} color="#FDE68A">
+        <SkyBoard x={boardX} y={boardY} w={256} h={94} alpha={show(since("real", 0, 0.4))}>
+          <BigText x={boardX + 128} y={boardY + 26} size={14} color="#FDE68A">
             {t("movie.crystalCart.realTitle")}
           </BigText>
-          <text x={boardX + 124} y={boardY + 54} textAnchor="middle" fontSize="12" fontWeight="800" fill="#E0E7FF">
+          <text x={boardX + 128} y={boardY + 54} textAnchor="middle" fontSize="12" fontWeight="800" fill="#E0E7FF">
             {t("movie.crystalCart.realLine1")}
           </text>
-          <text x={boardX + 124} y={boardY + 78} textAnchor="middle" fontSize="12" fontWeight="700" fill="#86EFAC">
+          <text x={boardX + 128} y={boardY + 78} textAnchor="middle" fontSize="12" fontWeight="700" fill="#86EFAC">
             {t("movie.crystalCart.realLine2")}
           </text>
         </SkyBoard>
@@ -609,15 +604,16 @@ function Scene({
         />
       )}
 
-      {/* The Crystal Cart */}
+      {/* The Crystal Cart (softly dimmed during recap so attention stays on the number track rule) */}
       <CrystalCart
         x={cartX}
         y={CART_Y}
         loaded={cartLoaded}
         stylesByValue={activeStyles}
         balanced={cartBalanced}
+        dim={now === "recap"}
         orderLabel="→"
-        slotLabel={t("movie.crystalCart.slotLabel")}
+        slotLabel={(num) => t("movie.crystalCart.slotLabel", { num })}
         greatestTag={t("movie.crystalCart.greatestShort")}
         smallestTag={t("movie.crystalCart.smallestShort")}
       />
@@ -643,37 +639,11 @@ function Scene({
         greatLabel={t("movie.crystalCart.greater")}
         beforeTenLabel={t("movie.crystalCart.beforeTenZone")}
         pastTenLabel={t("movie.crystalCart.pastTenZone")}
-        renderPin={
-          turn === "loadCart"
-            ? (pin, tx, py) => (
-                <g data-testid={`track-pin-${pin.value}`}>
-                  <line
-                    x1={tx}
-                    x2={tx}
-                    y1={py + 16}
-                    y2={TRACK_Y - 2}
-                    stroke={pin.loaded ? "#64748B" : pin.style.fill}
-                    strokeWidth="2.2"
-                    opacity={pin.loaded ? 0.35 : 0.9}
-                  />
-                  <circle cx={tx} cy={TRACK_Y} r="4.5" fill={pin.loaded ? "#34D399" : pin.style.fill} stroke={INK} strokeWidth="1.5" />
-                  {pin.interactive ? (
-                    <SceneButton label={t("movie.crystalCart.crystalPin", { value: pin.value })} onPress={() => pickToLoad(pin.value)}>
-                      <rect x={tx - 18} y={py - 22} width="36" height="44" fill="transparent" />
-                      <StarCrystal value={pin.value} style={pin.style} x={tx} y={py} scale={0.82} />
-                    </SceneButton>
-                  ) : (
-                    <StarCrystal value={pin.value} style={pin.style} x={tx} y={py} scale={0.78} dim />
-                  )}
-                </g>
-              )
-            : undefined
-        }
       />
 
-      {/* Gentle hand hint pointing near the right end of the track right after a wrong pick */}
+      {/* Gentle hand hint pointing near the far-right end (20) of the track right after a wrong pick */}
       {turn === "loadCart" && loading.showHand && loading.loaded.length < 4 ? (
-        <g transform={`translate(${X(352)} 338) scale(0.62)`}>
+        <g transform={`translate(${X(370)} 362) scale(0.55)`}>
           <HintHand x={0} y={0} press={calm ? 0 : (Math.sin(wall * 5) + 1) / 2} />
         </g>
       ) : null}
@@ -684,7 +654,7 @@ function Scene({
       {!calm && <Confetti e={at("gotSmallest")} x={X(160)} y={320} />}
       {!calm && <Confetti e={at("gotGreatest")} x={X(310)} y={320} />}
 
-      {/* Accessible HTML controls below subtitles */}
+      {/* Accessible HTML controls below subtitles (all >= 48x48 px) */}
       {turn === "predictGreatest" &&
         controls &&
         createPortal(

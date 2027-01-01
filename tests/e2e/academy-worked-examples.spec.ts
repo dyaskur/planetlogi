@@ -89,9 +89,9 @@ async function mockBaseApi(page: Page, locale: "en" | "id") {
     return route.fulfill({ status: 500, json: { message: "unexpected mutation" } });
   });
 
-  await page.route("**/api/v1/academy/lessons/g1-wn-l4**", (route) =>
+  await page.route("**/api/v1/academy/lessons/g1-mm-l2**", (route) =>
     route.fulfill({
-      json: makeLesson("g1-wn-l4", 1, "num-order-within-20", locale === "id" ? "Terbesar & Terkecil sampai 20" : "Greatest & Smallest within 20"),
+      json: makeLesson("g1-mm-l2", 1, "measure-length-compare", locale === "id" ? "Mengukur Panjang dengan Satuan" : "Measuring Length in Units"),
     })
   );
   await page.route("**/api/v1/academy/lessons/g6-ch-l5**", (route) =>
@@ -130,7 +130,7 @@ for (const locale of ["en", "id"] as const) {
       const tracker = await mockBaseApi(page, locale);
 
       // G1 no-media lesson -> read-only worked example, no blank video frame
-      await page.goto(`/${locale}/academy?grade=1&lesson=g1-wn-l4`);
+      await page.goto(`/${locale}/academy?grade=1&lesson=g1-mm-l2`);
       const examplePlayer = page.getByTestId("worked-example-player");
       await expect(examplePlayer).toBeVisible();
       await expect(examplePlayer).toHaveAttribute("data-source", "mathengine");

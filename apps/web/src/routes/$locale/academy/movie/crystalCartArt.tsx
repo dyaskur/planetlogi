@@ -4,8 +4,8 @@ import { clamp01 } from "./timeline";
 
 export const INK = "#0B1026";
 export const GOLD = "#FBBF24";
-export const TRACK_Y = 382;
-export const CART_Y = 278;
+export const TRACK_Y = 392;
+export const CART_Y = 276;
 
 /** Four distinct crystal shapes & colours so colour is never the only signal, all at equal visual size. */
 export type CrystalStyle = {
@@ -147,6 +147,7 @@ export function CrystalCart({
   loaded,
   stylesByValue,
   balanced,
+  dim = false,
   orderLabel,
   slotLabel,
   greatestTag,
@@ -157,14 +158,15 @@ export function CrystalCart({
   loaded: readonly number[];
   stylesByValue: ReadonlyMap<number, CrystalStyle>;
   balanced: boolean;
+  dim?: boolean;
   orderLabel: string;
-  slotLabel: string;
+  slotLabel: (num: number) => string;
   greatestTag: string;
   smallestTag: string;
 }) {
   const slotXs = [-81, -27, 27, 81];
   return (
-    <g data-testid="crystal-cart" transform={`translate(${x} ${y})`}>
+    <g data-testid="crystal-cart" transform={`translate(${x} ${y})`} opacity={dim ? 0.35 : 1}>
       {/* Soft ground shadow */}
       <ellipse cx="0" cy="10" rx="116" ry="8" fill={INK} opacity="0.4" />
       {/* Balanced glow */}
@@ -227,7 +229,7 @@ export function CrystalCart({
             ) : (
               <g>
                 <text y="-3" textAnchor="middle" fontSize="11" fontWeight="800" fill="#94A3B8">
-                  {slotLabel.replace("{{num}}", String(idx + 1))}
+                  {slotLabel(idx + 1)}
                 </text>
                 <text y="13" textAnchor="middle" fontSize="15" fontWeight="800" fill="#CBD5E1">
                   ?
@@ -292,10 +294,9 @@ export type TrackPin = {
   muted?: boolean;
   highlight?: boolean;
   badge?: "greatest" | "smallest";
-  interactive?: boolean;
 };
 
-/** 0-to-20 Number Track with a glowing 10-gate dividing 1-digit numbers (left) from teen numbers (right). */
+/** 0-to-20 Number Track with a glowing 10-gate dividing 1-digit numbers (left) from 2-digit numbers (right). */
 export function NumberTrack20({
   X,
   opacity,
@@ -306,7 +307,6 @@ export function NumberTrack20({
   greatLabel,
   beforeTenLabel,
   pastTenLabel,
-  renderPin,
 }: {
   X: (x: number) => number;
   opacity: number;
@@ -318,7 +318,6 @@ export function NumberTrack20({
   greatLabel: string;
   beforeTenLabel: string;
   pastTenLabel: string;
-  renderPin?: (pin: TrackPin, px: number, py: number) => ReactNode;
 }) {
   if (opacity <= 0.01) return null;
   const px = (n: number) => X(trackX(n));
@@ -329,24 +328,24 @@ export function NumberTrack20({
   return (
     <g data-testid="number-track" opacity={clamp01(opacity)}>
       {/* Panel backdrop */}
-      <rect x={leftEdge} y="302" width={rightEdge - leftEdge} height="128" rx="18" fill={INK} stroke="#818CF8" strokeWidth="2.5" />
+      <rect x={leftEdge} y="300" width={rightEdge - leftEdge} height="134" rx="18" fill={INK} stroke="#818CF8" strokeWidth="2.5" />
 
-      {/* Highlighted before-10 vs past-10 zones */}
+      {/* Highlighted before-10 vs past-10 zones — labels sit cleanly above pin badges */}
       {showTenZones ? (
         <g>
-          <rect x={px(0) - 4} y="308" width={tenX - px(0)} height="96" rx="10" fill="#38BDF8" opacity="0.1" />
-          <rect x={tenX + 4} y="308" width={px(20) - tenX} height="96" rx="10" fill={GOLD} opacity="0.12" />
-          <text x={(px(0) + tenX) / 2} y="322" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#7DD3FC">
+          <rect x={px(0) - 4} y="304" width={tenX - px(0)} height="104" rx="10" fill="#38BDF8" opacity="0.1" />
+          <rect x={tenX + 4} y="304" width={px(20) - tenX} height="104" rx="10" fill={GOLD} opacity="0.12" />
+          <text x={(px(0) + tenX) / 2} y="316" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#7DD3FC">
             {beforeTenLabel}
           </text>
-          <text x={(tenX + px(20)) / 2} y="322" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#FDE68A">
+          <text x={(tenX + px(20)) / 2} y="316" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#FDE68A">
             {pastTenLabel}
           </text>
         </g>
       ) : null}
 
       {/* Glowing 10 gate */}
-      <line x1={tenX} x2={tenX} y1="312" y2="394" stroke={GOLD} strokeWidth="2.5" strokeDasharray="5 4" opacity={showTenZones ? 0.95 : 0.55} />
+      <line x1={tenX} x2={tenX} y1="308" y2="402" stroke={GOLD} strokeWidth="2.5" strokeDasharray="5 4" opacity={showTenZones ? 0.95 : 0.55} />
 
       {/* Main track bar */}
       <line x1={px(0)} x2={px(20)} y1={TRACK_Y} y2={TRACK_Y} stroke="#94A3B8" strokeWidth="5" strokeLinecap="round" />
@@ -361,8 +360,8 @@ export function NumberTrack20({
             <line
               x1={tx}
               x2={tx}
-              y1={TRACK_Y - (isTen ? 11 : major ? 8 : 4)}
-              y2={TRACK_Y + (isTen ? 11 : major ? 8 : 4)}
+              y1={TRACK_Y - (isTen ? 10 : major ? 7 : 4)}
+              y2={TRACK_Y + (isTen ? 10 : major ? 7 : 4)}
               stroke={isTen ? GOLD : major ? "#E2E8F0" : "#64748B"}
               strokeWidth={isTen ? 3 : major ? 2.2 : 1.5}
               strokeLinecap="round"
@@ -370,9 +369,9 @@ export function NumberTrack20({
             {major ? (
               <text
                 x={tx}
-                y={TRACK_Y + 25}
+                y={TRACK_Y + 21}
                 textAnchor="middle"
-                fontSize={isTen ? 15 : 13}
+                fontSize={isTen ? 14.5 : 12.5}
                 fontWeight="800"
                 fill={isTen ? GOLD : "#E2E8F0"}
               >
@@ -384,10 +383,10 @@ export function NumberTrack20({
       })}
 
       {/* Direction labels with arrows (never colour alone) */}
-      <text x={leftEdge + 12} y="422" textAnchor="start" fontSize="11" fontWeight="800" fill="#7DD3FC">
+      <text x={leftEdge + 12} y="427" textAnchor="start" fontSize="10.5" fontWeight="800" fill="#7DD3FC">
         {`← ${smallLabel}`}
       </text>
-      <text x={rightEdge - 12} y="422" textAnchor="end" fontSize="11" fontWeight="800" fill={GOLD}>
+      <text x={rightEdge - 12} y="427" textAnchor="end" fontSize="10.5" fontWeight="800" fill={GOLD}>
         {`${greatLabel} →`}
       </text>
 
@@ -401,30 +400,29 @@ export function NumberTrack20({
         </g>
       ) : null}
 
-      {/* Crystal pins placed on the track */}
+      {/* Crystal pins placed on the track (py=358, scale=0.78 -> badge top ~331, clear of zone label at y=316) */}
       {pins.map((pin) => {
         const tx = px(pin.value);
-        const py = 346;
-        if (renderPin) return <g key={pin.value}>{renderPin(pin, tx, py)}</g>;
+        const py = 358;
         return (
           <g key={pin.value} data-testid={`track-pin-${pin.value}`}>
             <line
               x1={tx}
               x2={tx}
-              y1={py + 16}
+              y1={py + 15}
               y2={TRACK_Y - 2}
-              stroke={pin.highlight ? GOLD : pin.style.fill}
+              stroke={pin.loaded ? "#64748B" : pin.highlight ? GOLD : pin.style.fill}
               strokeWidth={pin.highlight ? 3 : 2}
               strokeDasharray={pin.muted ? "3 3" : undefined}
               opacity={pin.loaded ? 0.35 : 0.9}
             />
-            <circle cx={tx} cy={TRACK_Y} r="4.5" fill={pin.highlight ? GOLD : pin.style.fill} stroke={INK} strokeWidth="1.5" />
+            <circle cx={tx} cy={TRACK_Y} r="4.5" fill={pin.loaded ? "#34D399" : pin.highlight ? GOLD : pin.style.fill} stroke={INK} strokeWidth="1.5" />
             <StarCrystal
               value={pin.value}
               style={pin.style}
               x={tx}
               y={py}
-              scale={0.82}
+              scale={0.78}
               highlight={pin.highlight}
               dim={pin.loaded || pin.muted}
               badge={pin.badge}
@@ -436,7 +434,7 @@ export function NumberTrack20({
   );
 }
 
-/** SkyBoard showing 1-digit (0 tens) vs teen (1 ten + ones) cleanly. */
+/** SkyBoard showing 0–9 (0 tens) vs 11–20 (1 ten or more) cleanly. */
 export function TenCompareBoard({
   x,
   y,
@@ -457,22 +455,22 @@ export function TenCompareBoard({
   rightSub: string;
 }) {
   return (
-    <SkyBoard x={x} y={y} w={248} h={98} alpha={alpha}>
-      <BigText x={x + 124} y={y + 21} size={13} color="#FDE68A">
+    <SkyBoard x={x} y={y} w={256} h={98} alpha={alpha}>
+      <BigText x={x + 128} y={y + 21} size={13} color="#FDE68A">
         {title}
       </BigText>
-      <rect x={x + 10} y={y + 34} width="108" height="54" rx="10" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.8" />
-      <text x={x + 64} y={y + 54} textAnchor="middle" fontSize="13" fontWeight="800" fill="#7DD3FC">
+      <rect x={x + 8} y={y + 34} width="116" height="54" rx="10" fill="#0F172A" stroke="#38BDF8" strokeWidth="1.8" />
+      <text x={x + 66} y={y + 54} textAnchor="middle" fontSize="13" fontWeight="800" fill="#7DD3FC">
         {leftHead}
       </text>
-      <text x={x + 64} y={y + 74} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#CBD5E1">
+      <text x={x + 66} y={y + 74} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#CBD5E1">
         {leftSub}
       </text>
-      <rect x={x + 130} y={y + 34} width="108" height="54" rx="10" fill="#0F172A" stroke={GOLD} strokeWidth="1.8" />
-      <text x={x + 184} y={y + 54} textAnchor="middle" fontSize="13" fontWeight="800" fill={GOLD}>
+      <rect x={x + 132} y={y + 34} width="116" height="54" rx="10" fill="#0F172A" stroke={GOLD} strokeWidth="1.8" />
+      <text x={x + 190} y={y + 54} textAnchor="middle" fontSize="13" fontWeight="800" fill={GOLD}>
         {rightHead}
       </text>
-      <text x={x + 184} y={y + 74} textAnchor="middle" fontSize="10.5" fontWeight="700" fill="#FEF3C7">
+      <text x={x + 190} y={y + 74} textAnchor="middle" fontSize="9.6" fontWeight="700" fill="#FEF3C7">
         {rightSub}
       </text>
     </SkyBoard>
