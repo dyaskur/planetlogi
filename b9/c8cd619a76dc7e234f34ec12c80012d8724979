@@ -1,0 +1,61 @@
+apps/web/src/components/shell/TopNavShell.tsx
+  s_208f679af7b884::t_2f1caa1217e84d 25,322-327,513-515
+apps/web/src/components/theme/ThemeSwitcher.test.tsx
+  s_208f679af7b884::t_9993688ded7f1d 1-107
+apps/web/src/components/theme/ThemeSwitcher.tsx
+  s_208f679af7b884::t_9f03bad2b4b49f 1-264
+apps/web/src/routes/$locale/(marketing)/LandingView.tsx
+  s_208f679af7b884::t_2979a19a45d8d2 1,46,57,77-82,92
+apps/web/src/routes/$locale/academy/movie/Ali.test.tsx
+  s_208f679af7b884::t_af168f5034c4ea 24-30
+apps/web/src/routes/$locale/academy/movie/Ali.tsx
+  s_208f679af7b884::t_1eabb41212065e 45,51,68-69,79-80,83,90-92
+apps/web/src/routes/$locale/academy/movie/MoviePlayer.tsx
+  s_208f679af7b884::t_71eb9da0545d8c 369,387-388,393,401-402,522,541,552-553,555,591,607,616
+apps/web/src/routes/$locale/stories/PlanetStoriesPage.tsx
+  s_208f679af7b884::t_69229d461d2a56 240
+docs/architecture-map.md
+  s_208f679af7b884::t_fc13e09eaebeeb 24
+packages/ui/src/tokens.css
+  s_208f679af7b884::t_76f07513aa7edd 1-4,6-13,17-61,74-204,208-557
+apps/api/internal/modules/auth/types.go
+  s_208f679af7b884::t_116485baf2e289 23
+apps/api/internal/modules/profile/theme_test.go
+  s_208f679af7b884::t_eba95fe8219cd7 1-80
+apps/web/src/main.tsx
+  s_208f679af7b884::t_d5899a17d59afc 9,12
+apps/web/src/portals/shared/PortalShell.tsx
+  s_208f679af7b884::t_0d8eee63b12f5b 9,125-130,175
+apps/web/src/portals/shared/mountPortal.tsx
+  s_208f679af7b884::t_f96849f4008657 6,9
+apps/web/src/routes/$locale/(marketing)/LandingPage.tsx
+  s_208f679af7b884::t_6454ee152ffd21 3,32
+apps/web/src/routes/$locale/astro-buddy/AstroBuddyPage.tsx
+  s_208f679af7b884::t_5a5fc27cb45631 10,255-258
+apps/web/src/routes/$locale/profile-settings/ProfileSettingsPage.tsx
+  s_208f679af7b884::t_f466ff1ee2c815 9,645-649
+apps/web/src/store/themeStore.ts
+  s_208f679af7b884::t_70d57ec9245305 1-122
+packages/api-client/src/index.ts
+  s_208f679af7b884::t_47d081f1978e0d 11-18,25,2783-2788
+packages/i18n/locales/en/common.json
+  s_208f679af7b884::t_6bacbd68e2af07 72-99
+packages/i18n/locales/id/common.json
+  s_208f679af7b884::t_e3d9205c37bbe3 72-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b9c8cd619a76dc7e234f34ec12c80012d8724979",
+  "prompts": {},
+  "sessions": {
+    "s_208f679af7b884": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cf12-1309-7e73-824c-dc1767e1a0f4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
