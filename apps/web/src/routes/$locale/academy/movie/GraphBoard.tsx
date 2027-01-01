@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { BigText } from "./props";
 
-type Row = { count: number; spaced?: boolean; large?: boolean; marked?: number; slots?: number };
+type Row = { count: number; spaced?: boolean; large?: boolean; marked?: number; slots?: number; columns?: number };
 const colors = ["#ff8092", "#64ddff", "#80efb3"];
 
 export function StarSticker({ scale = 1 }: { scale?: number }) {
@@ -28,7 +28,7 @@ export function GraphBoard({ rows, children, tilt = 0 }: { rows: Row[]; children
       <rect x="15" y="58" width="370" height="185" rx="24" fill="#39297b" stroke="#161338" strokeWidth="5" />
       <rect x="15" y="51" width="370" height="184" rx="24" fill="#191542" stroke="#b4a4ff" strokeWidth="4" />
       {children}
-      {rows.map(({ count, spaced, large, marked = 0, slots = count }, r) => {
+      {rows.map(({ count, spaced, large, marked = 0, slots = count, columns = slots }, r) => {
         const y = rows.length === 3 ? 91 + r * 52 : 125 + r * 66;
         return (
           <g
@@ -45,7 +45,7 @@ export function GraphBoard({ rows, children, tilt = 0 }: { rows: Row[]; children
             {Array.from({ length: Math.max(slots, count) }, (_, i) => (
               <g
                 key={i}
-                transform={`translate(${91 + i * (spaced ? 254 / Math.max(1, slots - 1) : Math.min(42, 255 / Math.max(1, slots - 1)))} 0)`}
+                transform={`translate(${91 + i * (spaced ? 254 / Math.max(1, slots - 1) : Math.min(42, 255 / Math.max(1, columns - 1)))} 0)`}
               >
                 {i < marked ? (
                   <rect x="-14" y="-18" width="28" height="36" rx="8" stroke="#79ffda" strokeWidth="2" fill="#11666c" />

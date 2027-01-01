@@ -755,6 +755,15 @@
       "empty": "Masih ada keranjang kosong! Isi dulu sebelum dikirim.",
       "ready": "Semua keranjang sudah terisi sama banyak. Kirim sekarang."
     },
+    "stickerPairs": {
+      "pair": "Pasangkan",
+      "extra": "Hitung sisa",
+      "sum": "Kalau dijumlahkan, semua ikut terhitung. Cari yang tanpa pasangan saja.",
+      "pairs": "Bintang itu punya pasangan. Hitung yang tersisa.",
+      "whole": "Itu seluruh baris. Sisihkan bintang yang berpasangan.",
+      "partners": "Masih ada pasangan di bawah. Pasangkan dulu.",
+      "none": "Pasangan di bawah sudah habis. Hitung sisanya satu per satu."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
