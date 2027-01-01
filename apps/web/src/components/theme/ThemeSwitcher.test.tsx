@@ -112,4 +112,49 @@ describe("ThemeSwitcher", () => {
     expect(document.documentElement.dataset.themeMode).toBe("light");
     expect(useAuthStore.getState().user?.preferredTheme).toBe("cotton-candy");
   });
+
+  it("keeps grid radios focusable for arrow navigation while a theme save is in flight and exposes group labels", async () => {
+    vi.spyOn(apiClient, "updatePreferredTheme").mockImplementation(
+      () => new Promise(() => {})
+    );
+    useAuthStore.setState({
+      user: {
+        id: "stu-2",
+        role: "STUDENT",
+        displayName: "Bima",
+        grade: 4,
+        preferredLocale: "en",
+        preferredTheme: "twilight",
+        timezone: "Asia/Jakarta",
+      },
+      hydrated: true,
+    });
+
+    await act(async () => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <ThemeSwitcher variant="grid" />
+        </I18nextProvider>
+      );
+    });
+
+    const groups = container.querySelectorAll("[role='group'][aria-labelledby]");
+    expect(groups).toHaveLength(2);
+
+    const radios = Array.from(container.querySelectorAll<HTMLButtonElement>("button[role='radio']"));
+    radios[0]!.focus();
+
+    await act(async () => {
+      radios[0]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    });
+    expect(document.documentElement.dataset.theme).toBe("berry");
+    expect(radios[1]!.disabled).toBe(false);
+    expect(document.activeElement).toBe(radios[1]);
+
+    await act(async () => {
+      radios[1]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    });
+    expect(document.documentElement.dataset.theme).toBe("aurora");
+    expect(document.activeElement).toBe(radios[2]);
+  });
 });

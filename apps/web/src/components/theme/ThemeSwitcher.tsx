@@ -83,6 +83,7 @@ export function ThemeSwitcher({
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#22D3EE)]";
 
   function handleSelect(id: ThemeId, closePopover = true) {
+    if (saving && id === activeTheme) return;
     void selectTheme(id);
     if (variant === "popover" && closePopover) {
       setOpen(false);
@@ -155,10 +156,11 @@ export function ThemeSwitcher({
         <div role="radiogroup" aria-label={t("theme.title")} className="space-y-4">
           {GROUPS.map((group) => {
             const items = ORDERED_THEMES.filter((item) => item.group === group);
+            const groupHeadingId = `${panelId}-grid-group-${group}`;
             return (
-              <div key={group} className="space-y-2">
+              <div key={group} role="group" aria-labelledby={groupHeadingId} className="space-y-2">
                 <p
-                  aria-hidden="true"
+                  id={groupHeadingId}
                   className="text-xs font-bold uppercase tracking-wider text-[var(--pl-fg-subtle)]"
                 >
                   {t(`theme.groups.${group}`)}
@@ -176,7 +178,6 @@ export function ThemeSwitcher({
                         type="button"
                         role="radio"
                         tabIndex={selected ? 0 : -1}
-                        disabled={saving && selected}
                         aria-checked={selected}
                         onClick={() => handleSelect(item.id)}
                         onKeyDown={(e) => handleRadioKeyDown(e, item.id)}
@@ -273,10 +274,11 @@ export function ThemeSwitcher({
           <div role="radiogroup" aria-label={t("theme.title")} className="space-y-3">
             {GROUPS.map((group) => {
               const items = ORDERED_THEMES.filter((item) => item.group === group);
+              const groupHeadingId = `${panelId}-popover-group-${group}`;
               return (
-                <div key={group} className="space-y-1">
+                <div key={group} role="group" aria-labelledby={groupHeadingId} className="space-y-1">
                   <p
-                    aria-hidden="true"
+                    id={groupHeadingId}
                     className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--pl-fg-subtle)]"
                   >
                     {t(`theme.groups.${group}`)}

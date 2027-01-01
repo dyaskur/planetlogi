@@ -450,16 +450,16 @@ body {
   border-color: var(--pl-border);
 }
 
-[data-theme-mode="light"] .text-slate-100:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]),
-[data-theme-mode="light"] .text-slate-200:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]) {
+[data-theme-mode="light"] .text-slate-100:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not(.bg-slate-800):not(.bg-slate-900):not(.bg-slate-950),
+[data-theme-mode="light"] .text-slate-200:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not(.bg-slate-800):not(.bg-slate-900):not(.bg-slate-950) {
   color: var(--pl-fg);
 }
 
-[data-theme-mode="light"] .text-slate-300:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]) {
+[data-theme-mode="light"] .text-slate-300:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not(.bg-slate-800):not(.bg-slate-900):not(.bg-slate-950) {
   color: var(--pl-fg-muted);
 }
 
-[data-theme-mode="light"] .text-slate-400:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not([class*="bg-slate-800"]):not([class*="bg-slate-900"]):not([class*="bg-slate-950"]) {
+[data-theme-mode="light"] .text-slate-400:not([data-theme-keep-dark]):not([data-theme-keep-dark] *):not(.planetlogi-keep-white):not(.bg-slate-800):not(.bg-slate-900):not(.bg-slate-950) {
   color: var(--pl-fg-subtle);
 }
 
