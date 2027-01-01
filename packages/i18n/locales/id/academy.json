@@ -332,6 +332,17 @@
       "look": "Ketuk kotaknya dan lihat isinya. Ada berapa bola?",
       "open": "Kotaknya sudah terbuka. Ada berapa bola di dalamnya?"
     },
+    "starTray": {
+      "addStar": "Tambah 1 bintang",
+      "trayStatus": "{{have}} + {{added}} = {{total}}",
+      "chartTitle": "Pasangan Bilangan 10",
+      "realTitle": "Sepuluh Jari!",
+      "realLine1": "6 terangkat + 4 terlipat = 10",
+      "realLine2": "Hitung jari yang terlipat agar jadi 10!",
+      "addTenMistake": "Menambah 10 lagi akan meluap lewat 10! Hitung slot kosong setelah {{have}}.",
+      "sameAsHave": "Sudah ada {{have}} bintang di baki! Hitung slot kosong agar sampai 10.",
+      "countOnHint": "Mulai dari {{have}} lalu hitung maju melewati slot kosong sampai 10!"
+    },
     "codeLockers": {
       "keyPrompt": "Cocokkan kunci ini!",
       "realTitle": "Kata di Mana-mana!",
