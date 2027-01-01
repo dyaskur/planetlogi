@@ -34,12 +34,12 @@ Configure strictly separate values inside **Cloudflare Pages → `planetlogi-adm
 
 | Variable | Production | Preview |
 |---|---|---|
-| `ADMIN_API_UPSTREAM_ORIGIN` | `https://api.yaskur.net` *(required)* | `https://api.yaskur.net` *(required strictly for isolation verification — preview never forwards to it)* |
-| `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` | *(unset)* | `https://<staging-api-host>` (**required; must differ from prod**) |
+| `ADMIN_API_UPSTREAM_ORIGIN` | `https://api.yaskur.net` *(required)* | `https://api.yaskur.net` *(required for preview config validation)* |
+| `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` | *(unset)* | `https://api.yaskur.net` or `https://<staging-api-host>` (**required; may equal prod when no staging API exists**) |
 | `ADMIN_EXPECTED_ORIGIN` | `https://admin.planetlogi.yaskur.net` | `https://admin.planetlogi.yaskur.net` |
 | `ADMIN_DEPLOY_ENV` | `production` | `preview` |
 
-The Pages Function **fails closed (`503`)** on previews if `ADMIN_API_UPSTREAM_ORIGIN` or `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` is missing, malformed, or equal.
+The Pages Function **fails closed (`503`)** on previews if `ADMIN_API_UPSTREAM_ORIGIN` or `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` is missing or malformed. An origin equal to production is permitted for frontend-only previews: unauthenticated reads/login reach `https://api.yaskur.net`, while cookie-authenticated mutations and `POST /api/v1/auth/refresh` are rejected with `403` by the Go API's `csrfOriginMiddleware` unless the API allows the preview origin suffix (staging-only per section 2.4–2.5).
 
 ### 2.3 GitHub Actions repository variables & secrets
 Existing secrets reused by [.github/workflows/deploy-admin.yml](../.github/workflows/deploy-admin.yml):
@@ -50,7 +50,7 @@ New repository variables (no legacy static fallback defaults):
 - `CF_ADMIN_PAGES_PROJECT` (optional; defaults to `planetlogi-admin`)
 - `ADMIN_SITE_ORIGIN` = `https://admin.planetlogi.yaskur.net`
 - `ADMIN_API_UPSTREAM_ORIGIN` = `https://api.yaskur.net`
-- `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` = `https://<staging-api-host>` (required for PR previews; must differ from `ADMIN_API_UPSTREAM_ORIGIN`)
+- `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` = `https://api.yaskur.net` or `https://<staging-api-host>` (required for PR previews; may equal `ADMIN_API_UPSTREAM_ORIGIN`)
 
 Until these secrets/variables are set, `deploy-admin.yml` logs a notice and skips deployment cleanly.
 

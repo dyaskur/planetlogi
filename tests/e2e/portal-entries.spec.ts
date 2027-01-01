@@ -847,7 +847,7 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
       expect(prevRes.status).toBe(401);
       expect(previewHits).toContain("GET /api/v1/auth/me");
 
-      const misconfigured = await parentWorker.handlePortalEdgeRequest(
+      const sharedWithProd = await parentWorker.handlePortalEdgeRequest(
         new Request("https://pr-7.planetlogi-parent.pages.dev/api/v1/auth/me"),
         {
           ALLOW_LOOPBACK_UPSTREAM: "true",
@@ -855,7 +855,7 @@ test.describe("Two-host simultaneous sessions via real portal _worker.js proxies
           PARENT_PREVIEW_API_UPSTREAM_ORIGIN: prodApiOrigin,
         }
       );
-      expect(misconfigured.status).toBe(503);
+      expect(sharedWithProd.status).toBe(401);
     } finally {
       await context.close();
       await Promise.all([

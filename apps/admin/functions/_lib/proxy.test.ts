@@ -130,9 +130,9 @@ describe("admin Pages Function /api/* proxy", () => {
       CF_PAGES_BRANCH: "pr-279",
     });
     expect(sharedWithProd).toEqual({
-      ok: false,
-      status: 503,
-      detail: "preview API upstream must be isolated from production",
+      ok: true,
+      upstreamOrigin: "https://api.yaskur.net",
+      preview: true,
     });
 
     const isolatedPreview = resolveUpstreamOrigin(previewUrl, {

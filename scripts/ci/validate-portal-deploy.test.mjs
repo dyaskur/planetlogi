@@ -63,17 +63,15 @@ test("rejects project collisions, malformed origins, and shared prod preview API
       }),
     /dot/
   );
-  assert.throws(
-    () =>
-      validatePortalDeployConfig({
-        portal: "parent",
-        mode: "preview",
-        project: "planetlogi-parent",
-        siteOrigin: "https://pr-2.planetlogi-parent.pages.dev",
-        apiUpstreamOrigin: "https://api.planetlogi.example",
-        previewApiUpstreamOrigin: "https://API.PLANETLOGI.EXAMPLE:443",
-      }),
-    /must differ/
+  assert.doesNotThrow(() =>
+    validatePortalDeployConfig({
+      portal: "parent",
+      mode: "preview",
+      project: "planetlogi-parent",
+      siteOrigin: "https://pr-2.planetlogi-parent.pages.dev",
+      apiUpstreamOrigin: "https://api.planetlogi.example",
+      previewApiUpstreamOrigin: "https://API.PLANETLOGI.EXAMPLE:443",
+    })
   );
   assert.throws(
     () =>
@@ -96,17 +94,15 @@ test("rejects project collisions, malformed origins, and shared prod preview API
       }),
     /PUBLIC_API_UPSTREAM_ORIGIN/
   );
-  assert.throws(
-    () =>
-      validatePortalDeployConfig({
-        portal: "public",
-        mode: "preview",
-        project: "planetlogi-public",
-        siteOrigin: "https://pr-2.planetlogi-public.pages.dev",
-        apiUpstreamOrigin: "https://api.planetlogi.example",
-        previewApiUpstreamOrigin: "https://api.planetlogi.example",
-      }),
-    /must differ/
+  assert.doesNotThrow(() =>
+    validatePortalDeployConfig({
+      portal: "public",
+      mode: "preview",
+      project: "planetlogi-public",
+      siteOrigin: "https://pr-2.planetlogi-public.pages.dev",
+      apiUpstreamOrigin: "https://api.planetlogi.example",
+      previewApiUpstreamOrigin: "https://api.planetlogi.example",
+    })
   );
 });
 

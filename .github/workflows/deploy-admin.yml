@@ -244,7 +244,7 @@ jobs:
               aliasUrl ? `- **Preview:** ${aliasUrl}` : null,
               deployUrl ? `- **Deployment:** ${deployUrl}` : null,
               `- **Commit:** \`${shortSha}\``,
-              `- **Note:** \`X-Robots-Tag: noindex, nofollow\` is applied and preview \`/api/*\` requests require an isolated \`ADMIN_PREVIEW_API_UPSTREAM_ORIGIN\`.`,
+              `- **Note:** \`X-Robots-Tag: noindex, nofollow\` is applied and preview \`/api/*\` requests use \`ADMIN_PREVIEW_API_UPSTREAM_ORIGIN\` (may point at production when no staging API exists).`,
             ]
               .filter((line) => line !== null)
               .join("\n");

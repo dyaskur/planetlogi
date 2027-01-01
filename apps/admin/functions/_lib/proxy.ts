@@ -197,13 +197,6 @@ export function resolveUpstreamOrigin(
         detail: "preview API upstream origin is not configured",
       };
     }
-    if (previewOrigin.toLowerCase() === prodOrigin.toLowerCase()) {
-      return {
-        ok: false,
-        status: 503,
-        detail: "preview API upstream must be isolated from production",
-      };
-    }
     return { ok: true, upstreamOrigin: previewOrigin, preview: true };
   }
 

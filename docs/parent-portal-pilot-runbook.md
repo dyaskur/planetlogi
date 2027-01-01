@@ -50,7 +50,7 @@ This runbook documents the provisioning prerequisites, shared-device lock/reauth
 1. Create Pages project `planetlogi-parent` and attach custom domain `parent.planetlogi.yaskur.net` (Active TLS).
 2. Configure environment variables:
    - Production: `PARENT_API_UPSTREAM_ORIGIN=https://api.yaskur.net`, `PARENT_EXPECTED_ORIGIN=https://parent.planetlogi.yaskur.net`, `PARENT_DEPLOY_ENV=production`
-   - Preview: `PARENT_API_UPSTREAM_ORIGIN=https://api.yaskur.net`, `PARENT_PREVIEW_API_UPSTREAM_ORIGIN=https://<staging-api-host>` (must differ from prod), `PARENT_DEPLOY_ENV=preview`
+   - Preview: `PARENT_API_UPSTREAM_ORIGIN=https://api.yaskur.net`, `PARENT_PREVIEW_API_UPSTREAM_ORIGIN=https://api.yaskur.net` (or `https://<staging-api-host>`), `PARENT_DEPLOY_ENV=preview`
 
 ### GitHub Actions Repository Variables
 - `CF_PARENT_PAGES_PROJECT=planetlogi-parent`
