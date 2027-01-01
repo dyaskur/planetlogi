@@ -1,0 +1,30 @@
+apps/web/src/routes/$locale/academy/SpaceAcademyPage.test.tsx
+  h_cd75ea2bdd5ed4 369,371,396,402,445,450,500-501,512,518,617,622,696-697,703,705
+apps/web/src/routes/$locale/academy/lessonAvailability.test.ts
+  h_cd75ea2bdd5ed4 160,172,178,191
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.test.tsx
+  h_cd75ea2bdd5ed4 1-269
+apps/web/src/routes/$locale/academy/movie/CrystalCartMovie.tsx
+  h_cd75ea2bdd5ed4 1-752
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  h_cd75ea2bdd5ed4 6,36
+apps/web/src/routes/$locale/academy/movie/crystalCartArt.tsx
+  h_cd75ea2bdd5ed4 1-480
+packages/i18n/locales/en/academy.json
+  h_cd75ea2bdd5ed4 541-576
+packages/i18n/locales/id/academy.json
+  h_cd75ea2bdd5ed4 541-576
+scripts/ci/movie-shots.mjs
+  h_cd75ea2bdd5ed4 27,383-390
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ed072fe6d4e77bc67bb9449181b7f05b98fb60e0",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
