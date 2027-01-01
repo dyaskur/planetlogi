@@ -1,0 +1,35 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_208f679af7b884::t_8f49ff5a32e079 9,23
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_208f679af7b884::t_8f49ff5a32e079 1
+packages/i18n/locales/en/academy.json
+  s_208f679af7b884::t_8f49ff5a32e079 316-327
+docs/02-features-student-portal.md
+  s_208f679af7b884::t_8f49ff5a32e079 197
+scripts/ci/movie-shots.mjs
+  s_208f679af7b884::t_8f49ff5a32e079 23,364-367
+  s_208f679af7b884::t_fe82a610826726 368
+apps/web/src/routes/$locale/academy/movie/RoverMovie.tsx
+  s_208f679af7b884::t_8f49ff5a32e079 1-49,52-107,225
+  s_208f679af7b884::t_2668f7c7513b3e 50-51,108-224
+packages/i18n/locales/id/academy.json
+  s_208f679af7b884::t_8f49ff5a32e079 316-327
+apps/web/src/routes/$locale/academy/movie/RoverMovie.test.tsx
+  s_208f679af7b884::t_54358d731a1da8 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "68666df65c90a839942dd7ac400b30d5d232d6bf",
+  "prompts": {},
+  "sessions": {
+    "s_208f679af7b884": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2cf12-1309-7e73-824c-dc1767e1a0f4",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
