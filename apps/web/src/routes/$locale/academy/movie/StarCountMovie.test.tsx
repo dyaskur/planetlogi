@@ -80,9 +80,12 @@ describe("star count numbers", () => {
   });
 
   it.each([["muddle", MUDDLE], ["spread", SPREAD], ["orbs", ORB_PLACES]] as const)("leaves a finger of room around everything (%s)", (_, places) => {
+    // 44 px on a screen that is 300 px high, where the 440 high picture is at its smallest.
+    expect((2 * MARK_R * 300) / 440).toBeGreaterThanOrEqual(44);
     places.forEach(([x, y], i) => {
-      expect(y + MARK_R).toBeLessThanOrEqual(441);
-      for (const [x2, y2] of places.slice(i + 1)) expect(Math.hypot(x - x2, y - y2)).toBeGreaterThanOrEqual(2 * MARK_R - 1);
+      expect(y + MARK_R).toBeLessThanOrEqual(440);
+      expect(Math.abs(x - 200) + MARK_R).toBeLessThanOrEqual(200);
+      for (const [x2, y2] of places.slice(i + 1)) expect(Math.hypot(x - x2, y - y2)).toBeGreaterThanOrEqual(2 * MARK_R);
     });
   });
 

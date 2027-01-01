@@ -3,16 +3,16 @@ import { BigText, StarRock } from "./props";
 
 export type Point = readonly [x: number, y: number];
 
-/** Room for a finger around each thing to count. Things are at least two of these apart. */
-export const MARK_R = 29;
+/** Room for a finger around each thing to count. It is 45 px wide on a phone held sideways (300 px high). */
+export const MARK_R = 33;
 const INK = "#0B1026";
 const GOLD = "#FBBF24";
 
 /** Where the stars land. The order jumps around, so counting along a row is not the same as Ali's count. */
-export const MUDDLE: readonly Point[] = [[148, 360], [214, 308], [278, 362], [182, 412], [86, 314], [246, 411], [332, 316], [116, 411]];
+export const MUDDLE: readonly Point[] = [[150, 348], [214, 308], [284, 347], [182, 407], [86, 314], [250, 407], [342, 312], [112, 407]];
 /** The same stars after the wind: much farther apart. */
-export const SPREAD: readonly Point[] = [[104, 410], [160, 318], [268, 314], [212, 404], [36, 322], [318, 408], [368, 324], [38, 402]];
-export const ORB_PLACES: readonly Point[] = [[60, 318], [128, 352], [196, 312], [262, 350], [332, 316], [92, 410], [160, 411], [228, 410], [296, 411], [362, 384]];
+export const SPREAD: readonly Point[] = [[104, 406], [160, 318], [268, 314], [212, 404], [36, 322], [318, 406], [366, 324], [38, 402]];
+export const ORB_PLACES: readonly Point[] = [[60, 318], [126, 348], [196, 312], [262, 348], [332, 316], [92, 407], [160, 407], [228, 407], [296, 407], [362, 384]];
 
 export function LaunchPad({ X }: { X: (x: number) => number }) {
   const rx = X(396) - 200;
