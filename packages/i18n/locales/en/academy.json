@@ -783,6 +783,17 @@
       "budi": "2 · Budi",
       "rina": "2 · Rina"
     },
+    "rainTallies": {
+      "upright": "Four upright tally marks.",
+      "crossed": "One bundle of five. Loose marks: {{loose}}.",
+      "bundle": "Place five",
+      "single": "Add one",
+      "slash": "The slanting line is the fifth mark. Include it in your count.",
+      "loose": "You counted the loose marks. Add the whole bundle too.",
+      "twice": "The slanting line is already in the five. Count it only once.",
+      "first": "Start with the crossed bundle before the loose marks.",
+      "once": "The bundle is on the chart. Now use the loose marks."
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",
