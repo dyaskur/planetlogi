@@ -1,0 +1,33 @@
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
+  s_9b76b39ec9578e::t_b463837220813f 1-12
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
+  s_9b76b39ec9578e::t_da135e46010a8a 1-122
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_9b76b39ec9578e::t_821086927dd80b 3,24
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_9b76b39ec9578e::t_66f017e6fa4a97 1
+docs/02-features-student-portal.md
+  s_9b76b39ec9578e::t_76906ab8b75971 197
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_ee5711804ababf 376-383
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_c88bc9a699a0f2 376-383
+scripts/ci/movie-shots.mjs
+  s_9b76b39ec9578e::t_8f9647bc9e2740 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "00e3f33c6046c539311af131fa49e5db3733f485",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
