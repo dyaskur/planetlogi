@@ -104,13 +104,13 @@ async function mockBaseApi(page: Page, locale: "en" | "id") {
       json: makeLesson("g3-fr-l4", 3, "frac-compare-unlike", locale === "id" ? "Membandingkan Pecahan Berbeda" : "Compare Fractions"),
     })
   );
-  await page.route("**/api/v1/academy/lessons/g1-mm-l1**", (route) =>
+  await page.route("**/api/v1/academy/lessons/g6-ch-l4**", (route) =>
     route.fulfill({
       json: makeLesson(
-        "g1-mm-l1",
-        1,
-        "measure-clock-oclock-half",
-        locale === "id" ? "Membaca Jam (Tepat & Setengah)" : "Telling Time (O'Clock & Half Past)",
+        "g6-ch-l4",
+        6,
+        "geo-semicircle-perimeter",
+        locale === "id" ? "Keliling Setengah Lingkaran" : "Perimeter of a Semicircle",
         {
           conceptVideoUrl: "https://broken.invalid/concept.mp4",
         }
@@ -188,7 +188,7 @@ test("broken concept video falls back to worked example with retry button", asyn
   await mockBaseApi(page, "en");
   await page.route("https://broken.invalid/**", (route) => route.abort("failed"));
 
-  await page.goto("/en/academy?grade=1&lesson=g1-mm-l1");
+  await page.goto("/en/academy?grade=6&lesson=g6-ch-l4");
   await expect(page.getByRole("alert")).toContainText(/couldn't play right now/i);
   await expect(page.getByRole("button", { name: "Try Video Again" })).toBeVisible();
   await expect(page.getByTestId("worked-example-player")).toBeVisible();
