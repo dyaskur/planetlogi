@@ -43,6 +43,10 @@ apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
   s_9b76b39ec9578e::t_b463837220813f 1-12
 apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
   s_9b76b39ec9578e::t_da135e46010a8a 1-122
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_59d2d26174a43d::t_ba7f84d16c7537 1
+docs/02-features-student-portal.md
+  s_59d2d26174a43d::t_ba7f84d16c7537 197
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -50,6 +54,14 @@ apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
   "base_commit_sha": "c80c186603f069b382d73995034f02bb4ba6804f",
   "prompts": {},
   "sessions": {
+    "s_59d2d26174a43d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d2cba94ecffeLBg4r8OGs4nv0t",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
     "s_9b76b39ec9578e": {
       "agent_id": {
         "tool": "codex",
