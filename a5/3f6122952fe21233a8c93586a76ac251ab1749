@@ -1,0 +1,37 @@
+apps/web/src/routes/$locale/academy/movie/CampMovie.tsx
+  s_9b76b39ec9578e::t_acf76ffcce4c5f 1-14,16-27,29-44,46-52,54-59,61-75,77,79-86,88,90,93-102,104-108,110-117
+  s_9b76b39ec9578e::t_7d22ca6cb1161f 15,28,45,53,60,76,78,87,89,91-92,103,109
+apps/web/src/routes/$locale/academy/movie/GraphBoard.tsx
+  s_9b76b39ec9578e::t_acf76ffcce4c5f 1-7,9-23,25-30,32-37,39-40,42,44,47,49,51,53-58
+  s_9b76b39ec9578e::t_37fa15f8bd020b 8,24,31,38,41,43,45-46,48,50,52
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.test.tsx
+  s_9b76b39ec9578e::t_d0cae23517ce00 1-12
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.tsx
+  s_9b76b39ec9578e::t_8aab5352c17e5f 1-111
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_9b76b39ec9578e::t_709bd1c8f01c4c 1,26
+apps/web/src/routes/$locale/academy/movie/campMovieChecks.ts
+  s_9b76b39ec9578e::t_14f69fabdd0c91 1-54
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_3792e9d3d8f377 434-442
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_ec3c826f6acf82 434-442
+scripts/ci/movie-shots.mjs
+  s_9b76b39ec9578e::t_9b1c70eae49a8f 21,372-379
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a53f6122952fe21233a8c93586a76ac251ab1749",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
