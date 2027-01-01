@@ -102,10 +102,13 @@ Before marking PR ready for review / merge, confirm:
 - **Branch naming**: `<track>/<issue-or-task-id>-<short-slug>` (e.g. `be/issue-212-astro-buddy`, `fe/p1-fe-03-question-player`).
 - **Commit format**: `<type>(<scope>): [<ISSUE-OR-TASK-ID>] <concise summary>`
   - Example: `feat(daily-orbit): [ISSUE-212] implement Astro Buddy save state`
+- **Small, Frequent Merges**: Merge completed atomic tasks into `main` promptly to unblock downstream tasks.
+- **Review Before Merge**: every PR, including when user asks for autonomous work:
   1. After opening PR, start review subthread with Opencode `deepseek-4.1-flash` effort max.
   2. Wait for CodeRabbit and other reviewers. CodeRabbit reviews once per PR. If rate-limited, comment `@coderabbitai review` when limit ends.
   3. Check each finding, fix real ones, have subthread reviewer review changes again. Repeat until no blockers remain.
   4. Merge only after at least 2 completed reviews. Rate-limited, skipped or neutral check does not count.
+- **Squash Merge Only**: ALWAYS **squash merge** (`gh pr merge --squash` / GitHub `squash` method) into `main` for clean linear history. Never regular merge commits or multi-commit merges into `main`.
 
 ---
 
