@@ -51,6 +51,14 @@ describe("ThemeSwitcher", () => {
 
     const buttons = Array.from(container.querySelectorAll("button[role='radio']"));
     expect(buttons).toHaveLength(6);
+    expect(container.querySelectorAll("[role='radiogroup']")).toHaveLength(1);
+    expect(buttons.filter((b) => b.getAttribute("tabindex") === "0")).toHaveLength(1);
+
+    // ArrowDown moves selection across the single logical radio group without closing the popover.
+    await act(async () => {
+      buttons[0]!.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    });
+    expect(document.documentElement.dataset.theme).toBe("berry");
 
     const cloudSkyBtn = buttons.find((b) => b.textContent?.includes("Cloud Sky"));
     expect(cloudSkyBtn).toBeDefined();

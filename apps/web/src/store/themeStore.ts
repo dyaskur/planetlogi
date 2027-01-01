@@ -8,7 +8,9 @@ import {
   writeStoredTheme,
   type ThemeId,
 } from "@planetlogi/ui/themes";
-import { apiClient, useAuthStore } from "./authStore";
+import { apiClient, currentSessionGeneration, useAuthStore } from "./authStore";
+
+const THEME_OWNER_STORAGE_KEY = "planetlogi:theme-owner:v1";
 
 export interface ThemeStoreState {
   theme: ThemeId;
@@ -19,13 +21,108 @@ export interface ThemeStoreState {
   syncFromAccount: (preferredTheme: unknown) => void;
 }
 
-let requestSeq = 0;
+let sessionEpoch = 0;
 let initialized = false;
+let lastAccountId: string | null = null;
 let lastSyncedAccountKey = "";
+let flushPromise: Promise<void> | null = null;
+let pendingWrite: {
+  theme: ThemeId;
+  epoch: number;
+  userId: string;
+  sessionGen: number;
+} | null = null;
+
+function currentOwnerKey(): string {
+  return useAuthStore.getState().user?.id ?? "guest";
+}
+
+function writeThemeForOwner(theme: ThemeId, owner: string): void {
+  writeStoredTheme(theme);
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_OWNER_STORAGE_KEY, owner);
+  } catch {
+    // Ignore restricted/private-mode storage failures.
+  }
+}
+
+function readStoredThemeOwner(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(THEME_OWNER_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
 
 const initialTheme: ThemeId = typeof window !== "undefined" ? readStoredTheme() : DEFAULT_THEME_ID;
 if (typeof document !== "undefined") {
   applyThemeToDocument(initialTheme);
+}
+
+async function flushThemeWrites(set: (partial: Partial<ThemeStoreState> | ((s: ThemeStoreState) => Partial<ThemeStoreState>)) => void): Promise<void> {
+  if (flushPromise) return flushPromise;
+
+  flushPromise = (async () => {
+    while (pendingWrite) {
+      const job = pendingWrite;
+      pendingWrite = null;
+
+      if (
+        job.epoch !== sessionEpoch ||
+        currentSessionGeneration() !== job.sessionGen ||
+        useAuthStore.getState().user?.id !== job.userId
+      ) {
+        continue;
+      }
+
+      set({ saving: true, saveError: false });
+      try {
+        const res = await apiClient.updatePreferredTheme(job.theme);
+        if (
+          job.epoch !== sessionEpoch ||
+          currentSessionGeneration() !== job.sessionGen ||
+          useAuthStore.getState().user?.id !== job.userId
+        ) {
+          continue;
+        }
+        // Only apply server echo if no newer click replaced it while in flight.
+        if (!pendingWrite) {
+          const patched = useAuthStore
+            .getState()
+            .patchCurrentUser({ preferredTheme: res.preferredTheme }, job.userId, job.sessionGen);
+          if (patched) {
+            lastSyncedAccountKey = `${job.userId}:${res.preferredTheme}`;
+          }
+          set((s) => ({
+            theme: res.preferredTheme,
+            saving: false,
+            saveError: false,
+            savedNonce: s.savedNonce + 1,
+          }));
+        }
+      } catch {
+        if (
+          job.epoch !== sessionEpoch ||
+          currentSessionGeneration() !== job.sessionGen ||
+          useAuthStore.getState().user?.id !== job.userId
+        ) {
+          continue;
+        }
+        if (!pendingWrite) {
+          set({ saving: false, saveError: true });
+        }
+      }
+    }
+    if (!pendingWrite) {
+      set({ saving: false });
+    }
+  })().finally(() => {
+    flushPromise = null;
+  });
+
+  return flushPromise;
 }
 
 export const useThemeStore = create<ThemeStoreState>((set) => ({
@@ -37,42 +134,29 @@ export const useThemeStore = create<ThemeStoreState>((set) => ({
   syncFromAccount: (preferredTheme: unknown) => {
     if (!isThemeId(preferredTheme)) return;
     applyThemeToDocument(preferredTheme);
-    writeStoredTheme(preferredTheme);
+    writeThemeForOwner(preferredTheme, currentOwnerKey());
     set({ theme: preferredTheme, saveError: false });
   },
 
   selectTheme: async (next: ThemeId) => {
-    const seq = ++requestSeq;
+    const owner = currentOwnerKey();
     applyThemeToDocument(next);
-    writeStoredTheme(next);
+    writeThemeForOwner(next, owner);
     set({ theme: next, saveError: false });
 
-    const { user, setUser } = useAuthStore.getState();
+    const { user } = useAuthStore.getState();
     if (!user || (user.role === "PARENT" && user.sessionLocked)) {
       set((s) => ({ savedNonce: s.savedNonce + 1 }));
       return;
     }
 
-    const requestUserId = user.id;
-    set({ saving: true });
-    try {
-      const res = await apiClient.updatePreferredTheme(next);
-      if (seq !== requestSeq) return;
-      const latestUser = useAuthStore.getState().user;
-      if (latestUser && latestUser.id === requestUserId) {
-        lastSyncedAccountKey = `${latestUser.id}:${res.preferredTheme}`;
-        setUser({ ...latestUser, preferredTheme: res.preferredTheme });
-      }
-      set((s) => ({
-        theme: res.preferredTheme,
-        saving: false,
-        saveError: false,
-        savedNonce: s.savedNonce + 1,
-      }));
-    } catch {
-      if (seq !== requestSeq) return;
-      set({ saving: false, saveError: true });
-    }
+    pendingWrite = {
+      theme: next,
+      epoch: sessionEpoch,
+      userId: user.id,
+      sessionGen: currentSessionGeneration(),
+    };
+    await flushThemeWrites(set);
   },
 }));
 
@@ -85,10 +169,15 @@ export function initThemeSync(): void {
   useThemeStore.setState({ theme: stored });
 
   const syncUserTheme = (user: ReturnType<typeof useAuthStore.getState>["user"]) => {
-    if (!user) {
+    const nextId = user?.id ?? null;
+    if (nextId !== lastAccountId) {
+      lastAccountId = nextId;
+      sessionEpoch += 1;
+      pendingWrite = null;
       lastSyncedAccountKey = "";
-      return;
+      useThemeStore.setState({ saving: false, saveError: false });
     }
+    if (!user) return;
     if (!isThemeId(user.preferredTheme)) return;
     const key = `${user.id}:${user.preferredTheme}`;
     if (key === lastSyncedAccountKey) return;
@@ -103,6 +192,8 @@ export function initThemeSync(): void {
     window.addEventListener("storage", (event) => {
       if (event.key !== THEME_STORAGE_KEY) return;
       if (!isThemeId(event.newValue)) return;
+      const storedOwner = readStoredThemeOwner();
+      if (storedOwner && storedOwner !== currentOwnerKey()) return;
       applyThemeToDocument(event.newValue);
       useThemeStore.setState({ theme: event.newValue, saveError: false });
     });
@@ -110,7 +201,10 @@ export function initThemeSync(): void {
 }
 
 export function resetThemeSyncForTests(): void {
-  requestSeq = 0;
+  sessionEpoch += 1;
+  pendingWrite = null;
+  flushPromise = null;
+  lastAccountId = useAuthStore.getState().user?.id ?? null;
   lastSyncedAccountKey = "";
   applyThemeToDocument(DEFAULT_THEME_ID);
   useThemeStore.setState({

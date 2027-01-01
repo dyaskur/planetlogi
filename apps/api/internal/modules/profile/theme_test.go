@@ -75,6 +75,14 @@ func TestUpdatePreferredThemeRoutes(t *testing.T) {
 			if got != tc.theme {
 				t.Fatalf("expected stored theme %q, got %q", tc.theme, got)
 			}
+			rawTok := strings.TrimPrefix(tc.header, "Authorization: Bearer ")
+			resolved, err := fx.Service.ResolvePrincipal(context.Background(), rawTok)
+			if err != nil {
+				t.Fatalf("resolve principal after theme update: %v", err)
+			}
+			if resolved.PreferredTheme != tc.theme {
+				t.Fatalf("expected resolved principal theme %q, got %q", tc.theme, resolved.PreferredTheme)
+			}
 		})
 	}
 }

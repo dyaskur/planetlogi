@@ -108,7 +108,7 @@ function Screenshot({ media, base, locale }: { media: Media; base: string; local
     <div className="min-w-0 rounded-xl focus-within:ring-2 focus-within:ring-cyan-300">
       {view(false)}
       {toggles}
-      <dialog ref={dialog} aria-label={media.alt[locale]} className="m-auto w-[96vw] max-w-6xl rounded-2xl bg-[#101733] p-3 text-white backdrop:bg-black/80">
+      <dialog ref={dialog} data-theme-keep-dark="" aria-label={media.alt[locale]} className="m-auto w-[96vw] max-w-6xl rounded-2xl bg-[#101733] p-3 text-white backdrop:bg-black/80">
         <div className="flex items-center justify-between gap-2">
           <span className="text-sm">{media.alt[locale]}</span>
           <button className={control} aria-label={t("media.close")} onClick={() => dialog.current?.close()}><X /></button>

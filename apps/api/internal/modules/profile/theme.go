@@ -65,6 +65,9 @@ func (s *Service) UpdatePreferredTheme(ctx context.Context, actor auth.Principal
 	}
 	s.memThemes[actor.ID] = theme
 	s.mu.Unlock()
+	if s.authSvc != nil {
+		s.authSvc.SetInMemoryPreferredTheme(actor.ID, theme)
+	}
 	return ThemePreferenceResponse{PreferredTheme: theme}, nil
 }
 

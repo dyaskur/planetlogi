@@ -776,7 +776,7 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 	err := pgx.BeginTxFunc(ctx, s.pool, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, func(tx pgx.Tx) error {
 		account, err := queryRowAsMap(ctx, tx, `
 			SELECT id::text, role, email, phone, display_name, otp_enabled,
-			       preferred_locale, timezone, created_at, updated_at,
+			       preferred_locale, preferred_theme, timezone, created_at, updated_at,
 			       weekly_digest_enabled, weekly_digest_channel, weekly_digest_locale,
 			       weekly_digest_day_of_week, weekly_digest_hour_local
 			FROM user_accounts
@@ -805,7 +805,7 @@ func (s *Service) executePrivacyExportJob(ctx context.Context, jobID, accountID 
 		children, err := queryRowsAsMaps(ctx, tx, `
 			SELECT id::text, parent_account_id::text, school_id::text, classroom_id::text,
 			       login_id, first_name, masked_display_name, grade, birthday, gender,
-			       preferred_locale, timezone, avatar_pack_id, avatar_item_id,
+			       preferred_locale, preferred_theme, timezone, avatar_pack_id, avatar_item_id,
 			       astro_buddy_config, astro_buddy_name, crew_code, daily_orbit_tier,
 			       active_daily_curricula_by_subject, active_duel_curricula_by_subject,
 			       brain_galaxy_daily_cap_sec, brain_galaxy_window_start::text,

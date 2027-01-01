@@ -155,9 +155,10 @@ type Service struct {
 	memLockedSIDs     map[string]time.Time
 	memLockIDs        map[string]string
 	memReauthUntil    map[string]time.Time
-	memLoginTries     map[string]*loginAttemptEntry
-	memRegisterTries  map[string]*loginAttemptEntry
-	memPwdResetReqs   map[string]*loginAttemptEntry
+	memLoginTries      map[string]*loginAttemptEntry
+	memRegisterTries   map[string]*loginAttemptEntry
+	memPwdResetReqs    map[string]*loginAttemptEntry
+	memPreferredThemes map[string]string
 	nowClock          func() time.Time
 }
 
@@ -268,6 +269,7 @@ func (s *Service) Login(ctx context.Context, identifier, password string) (*Prin
 		return nil, TokenPair{}, err
 	}
 	s.attachParentSessionState(ctx, &rec.Principal, sid)
+	s.applyInMemoryPreferredTheme(&rec.Principal)
 	return &rec.Principal, pair, nil
 }
 
@@ -341,6 +343,7 @@ func (s *Service) Refresh(ctx context.Context, refreshToken string) (*Principal,
 		return nil, TokenPair{}, err
 	}
 	s.attachParentSessionState(ctx, p, sid)
+	s.applyInMemoryPreferredTheme(p)
 	return p, pair, nil
 }
 
@@ -629,6 +632,7 @@ func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Pr
 	if s.store == nil {
 		p := &Principal{ID: claims.Subject, Role: claims.Role}
 		s.attachParentSessionState(ctx, p, claims.SessionID)
+		s.applyInMemoryPreferredTheme(p)
 		return p, nil
 	}
 	p, err := s.store.FindByIDAndRole(ctx, claims.Subject, claims.Role)
@@ -639,7 +643,34 @@ func (s *Service) ResolvePrincipal(ctx context.Context, accessToken string) (*Pr
 		return nil, err
 	}
 	s.attachParentSessionState(ctx, p, claims.SessionID)
+	s.applyInMemoryPreferredTheme(p)
 	return p, nil
+}
+
+// SetInMemoryPreferredTheme records a theme choice for demo/in-memory accounts
+// so subsequent Login, Refresh, and ResolvePrincipal calls restore it.
+func (s *Service) SetInMemoryPreferredTheme(principalID, theme string) {
+	if s == nil || strings.TrimSpace(principalID) == "" || strings.TrimSpace(theme) == "" {
+		return
+	}
+	s.mu.Lock()
+	if s.memPreferredThemes == nil {
+		s.memPreferredThemes = make(map[string]string)
+	}
+	s.memPreferredThemes[principalID] = theme
+	s.mu.Unlock()
+}
+
+func (s *Service) applyInMemoryPreferredTheme(p *Principal) {
+	if s == nil || p == nil || p.ID == "" {
+		return
+	}
+	s.mu.Lock()
+	theme := s.memPreferredThemes[p.ID]
+	s.mu.Unlock()
+	if theme != "" {
+		p.PreferredTheme = theme
+	}
 }
 
 // LookupStudentTimezone returns the authoritative configured timezone for a student,

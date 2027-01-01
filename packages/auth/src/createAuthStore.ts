@@ -21,6 +21,11 @@ export interface AuthState {
   sessionExpired: boolean;
   logoutError: boolean;
   setUser: (user: Principal | null) => void;
+  patchCurrentUser: (
+    patch: Partial<Principal>,
+    expectedUserId: string,
+    capturedGeneration: number
+  ) => boolean;
   syncRefreshedUser: (user: Principal, capturedToken?: number) => void;
   markSessionExpired: (capturedToken?: number) => void;
   openLoginModal: () => void;
@@ -77,6 +82,17 @@ export function createAuthStore(options: CreateAuthStoreOptions) {
         sessionExpired: false,
         logoutError: false,
       });
+    },
+    patchCurrentUser: (patch, expectedUserId, capturedGeneration) => {
+      if (logoutInFlight > 0 || sessionGeneration !== capturedGeneration) {
+        return false;
+      }
+      const current = get().user;
+      if (!current || current.id !== expectedUserId) {
+        return false;
+      }
+      set({ user: { ...current, ...patch } });
+      return true;
     },
     syncRefreshedUser: (user, capturedToken) => {
       if (logoutInFlight > 0) return;
