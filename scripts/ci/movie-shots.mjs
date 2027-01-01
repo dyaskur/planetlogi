@@ -16,6 +16,7 @@ const LESSONS = {
   "g1-n10-l2": { grade: 1, title: "Mengenal Bilangan Nol", drag: tapRackWithOnePod },
   "g1-n10-l3": { grade: 1, title: "1 Lebihnya dan 1 Kurangnya", drag: tapWrongStepChoice },
   "g1-n10-l4": { grade: 1, title: "Urutan Posisi (ke-1 sampai ke-10)", drag: tapWrongParadeChoice },
+  "g1-n10-l5": { grade: 1, title: "Bilangan sampai 10 dalam Huruf", drag: tapWrongLockerKey },
   "g1-sh-l1": { grade: 1, title: "Mengenal Sisi Bangun Datar", drag: tapTrianglePatch },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
@@ -349,6 +350,14 @@ async function tapWrongParadeChoice(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: "4 roket" })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 4 roket did not mark it tried"));
+}
+
+async function tapWrongLockerKey(page) {
+  await page.getByRole("button", { name: "7", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^7$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 7 did not mark it tried"));
 }
 
 async function tapTrianglePatch(page) {
