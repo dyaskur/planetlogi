@@ -17,6 +17,7 @@ apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
   s_9b76b39ec9578e::t_673693a3db4bfe 2,52
   s_9b76b39ec9578e::t_821086927dd80b 3,53
   s_9b76b39ec9578e::t_7fc2e4063b8182 5,55
+  s_59d2d26174a43d::t_9731033c927a38 6,56
 apps/web/src/routes/$locale/academy/movie/campMovieChecks.ts
   s_9b76b39ec9578e::t_14f69fabdd0c91 1-54
 packages/i18n/locales/en/academy.json
@@ -25,17 +26,20 @@ packages/i18n/locales/en/academy.json
   s_9b76b39ec9578e::t_b2a32ff311e7ad 717-725
   s_9b76b39ec9578e::t_ee5711804ababf 726-733
   s_9b76b39ec9578e::t_dbe46e15a049b5 743-751
+  s_59d2d26174a43d::t_9731033c927a38 752-761
 packages/i18n/locales/id/academy.json
   s_9b76b39ec9578e::t_ec3c826f6acf82 708-716
   s_9b76b39ec9578e::t_65c324ea35fd4f 705-707
   s_9b76b39ec9578e::t_c944774975887f 717-725
   s_9b76b39ec9578e::t_c88bc9a699a0f2 726-733
   s_9b76b39ec9578e::t_8d2985c23ce830 743-751
+  s_59d2d26174a43d::t_9731033c927a38 752-761
 scripts/ci/movie-shots.mjs
   s_9b76b39ec9578e::t_9b1c70eae49a8f 31,435-442
   s_9b76b39ec9578e::t_2a0f062d886a36 32
   s_9b76b39ec9578e::t_8f9647bc9e2740 33
   s_9b76b39ec9578e::t_847d7dc14cd14b 35
+  s_59d2d26174a43d::t_9731033c927a38 36
 apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.test.tsx
   s_9b76b39ec9578e::t_b6a845cb38f777 3,5-6,15-30
   s_9b76b39ec9578e::t_8494c3cca31a02 31
@@ -47,6 +51,14 @@ apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
   s_9b76b39ec9578e::t_b463837220813f 1-12
 apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
   s_9b76b39ec9578e::t_da135e46010a8a 1-122
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_59d2d26174a43d::t_9731033c927a38 1
+docs/02-features-student-portal.md
+  s_59d2d26174a43d::t_9731033c927a38 197
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.test.tsx
+  s_59d2d26174a43d::t_9731033c927a38 1-12
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.tsx
+  s_59d2d26174a43d::t_9731033c927a38 1-104
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -54,6 +66,14 @@ apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
   "base_commit_sha": "1e1705bf06a4bafd221331ec7a60b8a1a1a09bec",
   "prompts": {},
   "sessions": {
+    "s_59d2d26174a43d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d2cba94ecffeLBg4r8OGs4nv0t",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
     "s_9b76b39ec9578e": {
       "agent_id": {
         "tool": "codex",
