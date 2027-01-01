@@ -39,7 +39,7 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
     say: again
       ? {
           en: "Hi again, it's Ali! Our Terra Pebble star tray needs ten stars to glow again!",
-          id: "Halo lagi, ini Ali! Baki bintang Planet Kerikil butuh sepuluh bintang lagi supaya menyala!",
+          id: "Halo lagi, ini Ali! Baki bintang Planet Kerikil butuh sepuluh bintang supaya menyala lagi!",
         }
       : {
           en: "Hi, it's Ali! This star tray powers our rocket — it needs ten stars in all to glow!",
