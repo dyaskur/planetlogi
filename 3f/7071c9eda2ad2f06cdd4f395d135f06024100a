@@ -1,0 +1,26 @@
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.test.tsx
+  s_9b76b39ec9578e::t_65c324ea35fd4f 3,5,14-32
+  s_9b76b39ec9578e::t_79898dec33f5b4 33
+apps/web/src/routes/$locale/academy/movie/GraphBoard.tsx
+  s_9b76b39ec9578e::t_65c324ea35fd4f 2,25,34-39
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_65c324ea35fd4f 390-392
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_65c324ea35fd4f 390-392
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f7071c9eda2ad2f06cdd4f395d135f06024100a",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
