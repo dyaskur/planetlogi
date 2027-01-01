@@ -152,7 +152,8 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 	var rec CredentialRecord
 	var dailyRaw []byte
 	err := s.pool.QueryRow(ctx, `
-		SELECT sp.id::text, sp.password_hash, sp.first_name, sp.grade, sp.preferred_locale, sp.timezone,
+		SELECT sp.id::text, sp.password_hash, sp.first_name, sp.grade, sp.preferred_locale,
+		       COALESCE(sp.preferred_theme, 'twilight'), sp.timezone,
 		       sp.avatar_item_id, COALESCE(w.total_sp, 0), COALESCE(w.astro_coins, 0), COALESCE(w.pilot_level, 1),
 		       COALESCE(st.current_streak, 0),
 		       `+studentHasActivitySQL+`,
@@ -175,6 +176,7 @@ func (s *PGStore) findStudentByLoginID(ctx context.Context, loginID string) (*Cr
 		&rec.Principal.DisplayName,
 		&rec.Principal.Grade,
 		&rec.Principal.PreferredLocale,
+		&rec.Principal.PreferredTheme,
 		&rec.Principal.Timezone,
 		&rec.Principal.AvatarItemID,
 		&rec.Principal.TotalSP,
@@ -204,7 +206,8 @@ func (s *PGStore) findUserAccountByEmail(ctx context.Context, email string) (*Cr
 	var rec CredentialRecord
 	var roleStr string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale, timezone,
+		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale,
+		       COALESCE(preferred_theme, 'twilight'), timezone,
 		       `+privacyConsentRequiredSQL+`
 		FROM user_accounts
 		WHERE lower(email) = lower($1)
@@ -216,6 +219,7 @@ func (s *PGStore) findUserAccountByEmail(ctx context.Context, email string) (*Cr
 		&rec.PasswordHash,
 		&rec.Principal.OTPEnabled,
 		&rec.Principal.PreferredLocale,
+		&rec.Principal.PreferredTheme,
 		&rec.Principal.Timezone,
 		&rec.Principal.PrivacyConsentRequired,
 	)
@@ -233,7 +237,8 @@ func (s *PGStore) findUserAccountByPhone(ctx context.Context, phone string) (*Cr
 	var rec CredentialRecord
 	var roleStr string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale, timezone,
+		SELECT id::text, role, display_name, password_hash, otp_enabled, preferred_locale,
+		       COALESCE(preferred_theme, 'twilight'), timezone,
 		       `+privacyConsentRequiredSQL+`
 		FROM user_accounts
 		WHERE phone = $1
@@ -245,6 +250,7 @@ func (s *PGStore) findUserAccountByPhone(ctx context.Context, phone string) (*Cr
 		&rec.PasswordHash,
 		&rec.Principal.OTPEnabled,
 		&rec.Principal.PreferredLocale,
+		&rec.Principal.PreferredTheme,
 		&rec.Principal.Timezone,
 		&rec.Principal.PrivacyConsentRequired,
 	)
@@ -269,7 +275,8 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 		var p Principal
 		var dailyRaw []byte
 		err := s.pool.QueryRow(ctx, `
-			SELECT sp.id::text, sp.first_name, sp.grade, sp.preferred_locale, sp.timezone,
+			SELECT sp.id::text, sp.first_name, sp.grade, sp.preferred_locale,
+			       COALESCE(sp.preferred_theme, 'twilight'), sp.timezone,
 			       sp.avatar_item_id, COALESCE(w.total_sp, 0), COALESCE(w.astro_coins, 0), COALESCE(w.pilot_level, 1),
 			       COALESCE(st.current_streak, 0),
 			       `+studentHasActivitySQL+`,
@@ -286,7 +293,7 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 			LEFT JOIN student_streaks st ON st.student_id = sp.id AND st.subject_id = sub.id
 			WHERE sp.id = $1::uuid
 		`, id).Scan(
-			&p.ID, &p.DisplayName, &p.Grade, &p.PreferredLocale, &p.Timezone,
+			&p.ID, &p.DisplayName, &p.Grade, &p.PreferredLocale, &p.PreferredTheme, &p.Timezone,
 			&p.AvatarItemID, &p.TotalSP, &p.AstroCoins, &p.PilotLevel, &p.CurrentStreak, &p.HasActivity,
 			&p.SchoolName, &p.SchoolManaged, &dailyRaw, &p.ProfileCheckedAt, &p.ProfileCheckLaterUntil, &p.OnboardingCompletedAt,
 		)
@@ -304,11 +311,12 @@ func (s *PGStore) FindByIDAndRole(ctx context.Context, id string, role Role) (*P
 	var p Principal
 	var roleStr string
 	err := s.pool.QueryRow(ctx, `
-		SELECT id::text, role, display_name, otp_enabled, preferred_locale, timezone,
+		SELECT id::text, role, display_name, otp_enabled, preferred_locale,
+		       COALESCE(preferred_theme, 'twilight'), timezone,
 		       `+privacyConsentRequiredSQL+`
 		FROM user_accounts
 		WHERE id = $1::uuid
-	`, id).Scan(&p.ID, &roleStr, &p.DisplayName, &p.OTPEnabled, &p.PreferredLocale, &p.Timezone, &p.PrivacyConsentRequired)
+	`, id).Scan(&p.ID, &roleStr, &p.DisplayName, &p.OTPEnabled, &p.PreferredLocale, &p.PreferredTheme, &p.Timezone, &p.PrivacyConsentRequired)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, ErrNotFound

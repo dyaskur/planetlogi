@@ -69,6 +69,34 @@
     "id": "Bahasa Indonesia",
     "switchTo": "{{code}} — Ubah bahasa ke {{lang}}"
   },
+  "theme": {
+    "label": "Tema",
+    "title": "Tema Galaksi",
+    "subtitle": "Pilih warna favoritmu — tersimpan di akunmu di semua perangkat.",
+    "openPicker": "Ubah tema (aktif: {{theme}})",
+    "saved": "Tema tersimpan!",
+    "saveError": "Aktif di perangkat ini, tapi belum bisa tersinkron ke akun saat ini.",
+    "groups": {
+      "cosmic": "Kosmik Hangat",
+      "bright": "Cerah & Pastel"
+    },
+    "names": {
+      "twilight": "Twilight Magic",
+      "berry": "Berry Stardust",
+      "aurora": "Aurora Forest",
+      "deep-space": "Deep Space",
+      "cloud-sky": "Cloud Sky",
+      "cotton-candy": "Cotton Candy"
+    },
+    "descriptions": {
+      "twilight": "Ungu senja hangat, coral, dan bintang emas",
+      "berry": "Plum berry, rose pink, dan peach lembut",
+      "aurora": "Aurora zamrud segar, teal, dan kilau kuning",
+      "deep-space": "Biru malam klasik, indigo, dan cyan",
+      "cloud-sky": "Langit pagi cerah, awan bersih, dan matahari",
+      "cotton-candy": "Pastel blush lembut, lilac, dan krem hangat"
+    }
+  },
   "pwa": {
     "offlineTitle": "Kamu sedang terbang offline!",
     "offlineBody": "Sambungkan kembali internet untuk mengirim misi baru. Draf jawabanmu tetap tersimpan aman di perangkat ini.",

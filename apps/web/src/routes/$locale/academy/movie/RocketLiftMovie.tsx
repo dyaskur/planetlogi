@@ -394,7 +394,7 @@ function StepArrow({ from, side = 1, label, scale = 1 }: { from: number; side?: 
 }
 
 const BUTTON =
-  "relative inline-flex min-h-14 short:min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-2 text-lg font-extrabold focus-visible:outline-3 focus-visible:outline-white";
+  "relative inline-flex min-h-14 short:min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-2 text-lg font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]";
 const LIVE = "cursor-pointer";
 const IDLE = "cursor-default opacity-40";
 

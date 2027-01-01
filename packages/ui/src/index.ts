@@ -5,3 +5,4 @@ export * from "./components/DifficultyMeter";
 export * from "./components/ProficiencyPill";
 export * from "./components/StarRating";
 export * from "./planets";
+export * from "./themes";

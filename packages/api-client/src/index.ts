@@ -8,12 +8,21 @@ export type Role =
   | "ADMIN"
   | "CONTENT_EDITOR";
 
+export type ThemeId =
+  | "twilight"
+  | "berry"
+  | "aurora"
+  | "deep-space"
+  | "cloud-sky"
+  | "cotton-candy";
+
 export interface Principal {
   id: string;
   role: Role;
   displayName: string;
   grade?: number;
   preferredLocale: "en" | "id";
+  preferredTheme?: ThemeId;
   timezone: string;
   otpEnabled?: boolean;
   avatarItemId?: string;
@@ -2769,6 +2778,12 @@ export function createApiClient(baseUrl: string, options?: ApiClientOptions) {
       return request<ProfileBundle>("/api/v1/profile/settings", {
         method: "PATCH",
         body: JSON.stringify(payload),
+      });
+    },
+    updatePreferredTheme(preferredTheme: ThemeId) {
+      return request<{ preferredTheme: ThemeId }>("/api/v1/profile/theme", {
+        method: "PATCH",
+        body: JSON.stringify({ preferredTheme }),
       });
     },
     getParentOverview(locale: string, childId?: string) {

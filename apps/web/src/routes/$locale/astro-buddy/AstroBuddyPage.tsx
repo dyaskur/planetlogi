@@ -7,6 +7,7 @@ import type { Locale } from "@planetlogi/i18n";
 import type { AstroBuddyConfig } from "@planetlogi/api-client";
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { AstroBuddyAvatar } from "../../../components/astro-buddy/AstroBuddyAvatar";
+import { ThemeSwitcher } from "../../../components/theme/ThemeSwitcher";
 import { apiClient, useAuthStore } from "../../../store/authStore";
 
 const BODY_SHAPES = ["round", "star", "pear", "cube"] as const;
@@ -251,6 +252,10 @@ export function AstroBuddyPage({ locale }: { locale: Locale }) {
         </GalaxyCard>
       </div>
 
+      {/* Galaxy Theme Switcher */}
+      <GalaxyCard>
+        <ThemeSwitcher variant="grid" />
+      </GalaxyCard>
     </div>
   );
 }

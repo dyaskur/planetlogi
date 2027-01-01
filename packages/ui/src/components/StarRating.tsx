@@ -14,7 +14,7 @@ export function StarRating({ stars, label }: StarRatingProps) {
         <span
           key={idx}
           aria-hidden="true"
-          className={idx <= stars ? "text-[#FBBF24]" : "text-slate-600"}
+          className={idx <= stars ? "text-[#FBBF24]" : "text-slate-600 planetlogi-meter-off"}
         >
           ★
         </span>

@@ -6713,6 +6713,9 @@
           "preferredLocale": {
             "type": "string"
           },
+          "preferredTheme": {
+            "type": "string"
+          },
           "privacyConsentRequired": {
             "type": "boolean"
           },
@@ -10186,6 +10189,27 @@
         ],
         "type": "object"
       },
+      "ThemePreferenceResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/ThemePreferenceResponse.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "preferredTheme": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "preferredTheme"
+        ],
+        "type": "object"
+      },
       "TopicHeatmapCell": {
         "additionalProperties": false,
         "properties": {
@@ -10858,6 +10882,35 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "UpdateThemeInput": {
+        "additionalProperties": false,
+        "properties": {
+          "$schema": {
+            "description": "A URL to the JSON Schema for this object.",
+            "examples": [
+              "https://example.com/schemas/UpdateThemeInput.json"
+            ],
+            "format": "uri",
+            "readOnly": true,
+            "type": "string"
+          },
+          "preferredTheme": {
+            "enum": [
+              "twilight",
+              "berry",
+              "aurora",
+              "deep-space",
+              "cloud-sky",
+              "cotton-candy"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "preferredTheme"
+        ],
         "type": "object"
       },
       "UpdateWeeklyDigestPreferencesInput": {
@@ -19689,6 +19742,80 @@
           }
         ],
         "summary": "Update OTP-protected family language, curricula, and Brain Galaxy screen-time limits",
+        "tags": [
+          "Profile"
+        ]
+      }
+    },
+    "/api/v1/profile/theme": {
+      "patch": {
+        "operationId": "profile-update-theme",
+        "parameters": [
+          {
+            "in": "cookie",
+            "name": "pl_access",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Authorization",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "default": "en",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateThemeInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ThemePreferenceResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "security": [
+          {
+            "accessCookie": []
+          },
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Save the authenticated user's preferred visual theme",
         "tags": [
           "Profile"
         ]
