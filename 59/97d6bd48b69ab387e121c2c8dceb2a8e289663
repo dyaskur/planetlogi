@@ -1,0 +1,25 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_9b76b39ec9578e::t_7fc2e4063b8182 5,34
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_dbe46e15a049b5 428-436
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_8d2985c23ce830 428-436
+scripts/ci/movie-shots.mjs
+  s_9b76b39ec9578e::t_847d7dc14cd14b 24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5997d6bd48b69ab387e121c2c8dceb2a8e289663",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
