@@ -45,9 +45,15 @@ describe.each(["en", "id"] as const)("rover distance log (%s)", (locale) => {
       await movie.press(km(first + second));
       await movie.run(160);
       const [one, ten] = String(first);
+      const firstRow = () => movie.container.querySelector('text[y="146"]')!.parentElement!;
+      expect(firstRow().getAttribute("transform")).toBe("translate(76 0)");
       await hint(one!, copy.rover.whole);
       await hint("0", copy.rover.erased);
+      expect(firstRow().getAttribute("transform")).toBe("translate(76 0)");
       await hint(ten!, copy.rover.fill);
+      await movie.run(1);
+      expect(firstRow().getAttribute("transform")).toBe("translate(0 0)");
+      expect(firstRow().textContent).toBe(one! + (locale === "id" ? "," : ".") + ten! + "?");
       await hint(ten!, copy.rover.repeated);
       await hint(String(second % 10), copy.rover.copied);
       await movie.press("0");

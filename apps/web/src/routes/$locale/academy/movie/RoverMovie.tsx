@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText } from "./props";
 import { AliActor, GROUND, PALETTES, sceneClock, SpaceStage } from "./stage";
-import { easeInOut, type MovieCue } from "./timeline";
+import { easeInOut, ramp, type MovieCue } from "./timeline";
 import { Cave, GOLD, INK } from "./twinCrystalsArt";
 
 // Work in hundredths of a kilometre. Each column adds without carrying.
@@ -47,9 +47,9 @@ function roverMovie(out: Route, home: Route): LessonMovie {
       id: "Kita cek, yuk! Rover menyejajarkan angka terakhir. Persepuluhan jadi terhitung sebagai perseratusan.",
     } },
     { id: "align", say: {
-      en: "Slide the digits left to line up the decimal points. Now whole kilometres sit above whole kilometres.",
-      id: "Geser angkanya ke kiri sampai kedua koma sejajar. Sekarang satuan tepat di atas satuan.",
-    }, sfx: [{ at: 0.2, kind: "zip" }] },
+      en: "How can we line up the decimal points so whole kilometres sit above whole kilometres?",
+      id: "Bagaimana caranya agar kedua koma sejajar dan satuan tepat di atas satuan?",
+    } },
     { id: "build", turn: true, say: {
       en: `Build ${en(out.first)}. Which digit belongs in the tenths place?`,
       id: `Susun ${id(out.first)}. Angka mana yang mengisi kolom persepuluhan?`,
@@ -118,7 +118,8 @@ function RoverScene(props: MovieSceneProps & { cues: MovieCue[]; out: Route; hom
   const one = String(trip.first)[0]!;
   const ten = String(trip.first)[1]!;
   const last = digits(trip.second)[2]!;
-  const [placed, setPlaced] = useState(false);
+  const [placedAt, setPlacedAt] = useState<number | null>(null);
+  const placed = placedAt !== null;
   const building = turn === "build";
   const chart = returning ? reached("check") : reached("mistake");
   const lit = motion("light", 1);
@@ -130,8 +131,8 @@ function RoverScene(props: MovieSceneProps & { cues: MovieCue[]; out: Route; hom
 
   function choose(value: string) {
     if (building && !placed && value === ten) {
-      setPlaced(true);
-      sfx("pop");
+      setPlacedAt(wall);
+      sfx("zip");
       const prompt = t("movie.rover.fill");
       react(prompt, prompt);
       return;
@@ -147,7 +148,12 @@ function RoverScene(props: MovieSceneProps & { cues: MovieCue[]; out: Route; hom
     else react(value === one ? t("movie.rover.whole") : t("movie.rover.erased"));
   }
 
-  const offset = returning ? 0 : 76 * (1 - motion("align", 1.5));
+  // Keep the rover’s mistake visible until the learner corrects it. A seek
+  // before this turn must ignore any placement from a previous attempt.
+  const alignment = returning || reached("zero") ? 1
+    : !building || placedAt === null ? 0
+    : calm ? 1 : easeInOut(ramp(wall - placedAt, 0, 0.55));
+  const offset = 76 * (1 - alignment);
   const showSum = returning ? reached("check") : reached("ones");
   const columnCues = ["ones", "tenths", "hundredths"];
   const labels = [t("movie.rover.ones"), t("movie.rover.tenths"), t("movie.rover.hundredths")];
@@ -187,12 +193,11 @@ function RoverScene(props: MovieSceneProps & { cues: MovieCue[]; out: Route; hom
             })}
             <g transform={`translate(${offset} 0)`}>
               <BigText x={-76} y={146} size={32}>{one}</BigText>
-              <BigText x={0} y={146} size={32}>{building && !placed ? "?" : ten}</BigText>
-              {(returning || reached("zero") || (building && placed)) &&
+              <BigText x={-38} y={146} size={34} color={GOLD}>{id ? "," : "."}</BigText>
+              <BigText x={0} y={146} size={32}>{ten}</BigText>
+              {alignment === 1 &&
                 <BigText x={76} y={146} size={32}>{building ? "?" : "0"}</BigText>}
             </g>
-            {offset === 76 && <BigText x={-76} y={146} size={32} color="#fda4af">0</BigText>}
-            <BigText x={-38} y={146} size={34} color={GOLD}>{id ? "," : "."}</BigText>
             <BigText x={-38} y={187} size={34} color={GOLD}>{id ? "," : "."}</BigText>
             {showSum && <BigText x={-38} y={239} size={34} color={GOLD}>{id ? "," : "."}</BigText>}
             <BigText x={-110} y={187} size={22}>+</BigText>
