@@ -417,7 +417,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const clockX = X(DIAL_X);
 
   // English names the hour that has passed, Indonesian the one that comes: 6:30 is "half past 6" and "setengah 7".
-  const halfText = (hour: number) => t("movie.dockClock.halfPast", { named: i18n.language === "id" ? nextHour(hour) : hour });
+  const halfText = (hour: number) => t("movie.dockClock.halfPast", { named: i18n.language?.startsWith("id") ? nextHour(hour) : hour });
   const timeText = (value: Time) => (value.half ? halfText(value.hour) : t("movie.dockClock.oclock", { hour: value.hour }));
   const equal = (value: Time) => `${timeText(value)} = ${clockText(value)}`;
   const shortText = (place: number) => {
