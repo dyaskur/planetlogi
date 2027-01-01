@@ -94,6 +94,9 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      deploy_url: ${{ steps.deploy.outputs.url }}
+      alias_url: https://${{ steps.target.outputs.branch }}.${{ vars.CF_PUBLIC_PAGES_PROJECT }}.pages.dev
     steps:
       - name: Check public portal provisioning
         id: check
@@ -228,6 +231,9 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      deploy_url: ${{ steps.deploy.outputs.url }}
+      alias_url: https://${{ steps.target.outputs.branch }}.${{ vars.CF_STUDENT_PAGES_PROJECT }}.pages.dev
     steps:
       - name: Check student portal provisioning
         id: check
@@ -329,10 +335,12 @@ jobs:
           CF_PROJECT: ${{ vars.CF_STUDENT_PAGES_PROJECT }}
           CF_BRANCH: ${{ steps.target.outputs.branch }}
         run: |
+          set -euo pipefail
           pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/student \
             --project-name="$CF_PROJECT" \
             --branch="$CF_BRANCH" \
-            --commit-hash="${{ github.sha }}"
+            --commit-hash="${{ github.sha }}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          echo "url=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1)" >> "$GITHUB_OUTPUT"
 
   deploy-portal-parent:
     name: Deploy Parent Portal
@@ -346,6 +354,9 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      deploy_url: ${{ steps.deploy.outputs.url }}
+      alias_url: https://${{ steps.target.outputs.branch }}.${{ vars.CF_PARENT_PAGES_PROJECT }}.pages.dev
     steps:
       - name: Check parent portal provisioning
         id: check
@@ -447,10 +458,12 @@ jobs:
           CF_PROJECT: ${{ vars.CF_PARENT_PAGES_PROJECT }}
           CF_BRANCH: ${{ steps.target.outputs.branch }}
         run: |
+          set -euo pipefail
           pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/parent \
             --project-name="$CF_PROJECT" \
             --branch="$CF_BRANCH" \
-            --commit-hash="${{ github.sha }}"
+            --commit-hash="${{ github.sha }}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          echo "url=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1)" >> "$GITHUB_OUTPUT"
 
   deploy-portal-teacher:
     name: Deploy Teacher Portal
@@ -464,6 +477,9 @@ jobs:
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      deploy_url: ${{ steps.deploy.outputs.url }}
+      alias_url: https://${{ steps.target.outputs.branch }}.${{ vars.CF_TEACHER_PAGES_PROJECT }}.pages.dev
     steps:
       - name: Check teacher portal provisioning
         id: check
@@ -565,7 +581,82 @@ jobs:
           CF_PROJECT: ${{ vars.CF_TEACHER_PAGES_PROJECT }}
           CF_BRANCH: ${{ steps.target.outputs.branch }}
         run: |
+          set -euo pipefail
           pnpm dlx wrangler@3.90.0 pages deploy apps/web/dist-portals/teacher \
             --project-name="$CF_PROJECT" \
             --branch="$CF_BRANCH" \
-            --commit-hash="${{ github.sha }}"
+            --commit-hash="${{ github.sha }}" 2>&1 | tee "$RUNNER_TEMP/deploy.log"
+          echo "url=$(grep -Eo 'https://[a-zA-Z0-9.-]+\.pages\.dev' "$RUNNER_TEMP/deploy.log" | head -n 1)" >> "$GITHUB_OUTPUT"
+
+  pr-preview-comment:
+    name: Post PR Preview URLs
+    needs:
+      - deploy-portal-public
+      - deploy-portal-student
+      - deploy-portal-parent
+      - deploy-portal-teacher
+    if: >-
+      always() &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (needs.deploy-portal-public.outputs.deploy_url != '' ||
+       needs.deploy-portal-student.outputs.deploy_url != '' ||
+       needs.deploy-portal-parent.outputs.deploy_url != '' ||
+       needs.deploy-portal-teacher.outputs.deploy_url != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Upsert combined portal PR preview URL comment
+        uses: actions/github-script@v7
+        env:
+          PUBLIC_ALIAS: ${{ needs.deploy-portal-public.outputs.alias_url }}
+          PUBLIC_DEPLOY: ${{ needs.deploy-portal-public.outputs.deploy_url }}
+          STUDENT_ALIAS: ${{ needs.deploy-portal-student.outputs.alias_url }}
+          STUDENT_DEPLOY: ${{ needs.deploy-portal-student.outputs.deploy_url }}
+          PARENT_ALIAS: ${{ needs.deploy-portal-parent.outputs.alias_url }}
+          PARENT_DEPLOY: ${{ needs.deploy-portal-parent.outputs.deploy_url }}
+          TEACHER_ALIAS: ${{ needs.deploy-portal-teacher.outputs.alias_url }}
+          TEACHER_DEPLOY: ${{ needs.deploy-portal-teacher.outputs.deploy_url }}
+        with:
+          script: |
+            const marker = "<!-- planetlogi-cf-portals-pages-preview -->";
+            const shortSha = context.sha.slice(0, 7);
+            const entries = [
+              ["Public", process.env.PUBLIC_ALIAS, process.env.PUBLIC_DEPLOY],
+              ["Student", process.env.STUDENT_ALIAS, process.env.STUDENT_DEPLOY],
+              ["Parent", process.env.PARENT_ALIAS, process.env.PARENT_DEPLOY],
+              ["Teacher", process.env.TEACHER_ALIAS, process.env.TEACHER_DEPLOY],
+            ].filter(([, , deploy]) => deploy);
+            const lines = entries.map(
+              ([name, alias, deploy]) =>
+                `| ${name} | ${alias ? `[Preview](${alias})` : "-"} | [Deployment](${deploy}) |`
+            );
+            const body = [
+              marker,
+              "### Web Portals Cloudflare Pages Preview",
+              "",
+              "| Portal | Preview | Deployment |",
+              "| --- | --- | --- |",
+              ...lines,
+              "",
+              `- **Commit:** \`${shortSha}\``,
+              `- **Note:** \`X-Robots-Tag: noindex, nofollow\` is applied and preview \`/api/*\` requests use each portal's \`*_PREVIEW_API_UPSTREAM_ORIGIN\` (may point at production when no staging API exists).`,
+            ].join("\n");
+            const { owner, repo } = context.repo;
+            const issueNumber = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              owner,
+              repo,
+              issue_number: issueNumber,
+              per_page: 100,
+            });
+            const existing = comments.find(
+              (c) => c.user?.login === "github-actions[bot]" && c.body?.includes(marker)
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number: issueNumber, body });
+            }
