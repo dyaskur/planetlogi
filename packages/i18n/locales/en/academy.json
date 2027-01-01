@@ -747,6 +747,14 @@
       "map": "Rina still needs to pay for her map. Subtract the price.",
       "prize": "You missed Rina's prize. Add it before you take any away."
     },
+    "fruitBaskets": {
+      "pack": "Fill a basket",
+      "send": "Send",
+      "single": "That's one basket. Add the same amount for every other basket.",
+      "adding": "Don't count the baskets as apples. Add the apples in each basket.",
+      "empty": "An empty basket! Fill it before sending the order.",
+      "ready": "All baskets have equal shares. Send the order now."
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",

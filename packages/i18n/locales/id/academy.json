@@ -747,6 +747,14 @@
       "map": "Rina masih harus membayar peta. Kurangi dengan harga peta.",
       "prize": "Hadiah Rina belum dihitung. Tambahkan dulu sebelum mengurangi."
     },
+    "fruitBaskets": {
+      "pack": "Isi keranjang",
+      "send": "Kirim",
+      "single": "Itu isi satu keranjang. Tambahkan sebanyak itu lagi untuk tiap keranjang lain.",
+      "adding": "Keranjang bukan apel. Jumlahkan apel di tiap keranjang.",
+      "empty": "Masih ada keranjang kosong! Isi dulu sebelum dikirim.",
+      "ready": "Semua keranjang sudah terisi sama banyak. Kirim sekarang."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
