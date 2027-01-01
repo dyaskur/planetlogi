@@ -1,0 +1,22 @@
+.github/workflows/deploy-admin.yml
+  h_cd75ea2bdd5ed4 247
+docs/08-technical-architecture-and-database.md
+  h_cd75ea2bdd5ed4 275
+docs/admin-deployment-runbook.md
+  h_cd75ea2bdd5ed4 37-38,42,53
+docs/architecture-map.md
+  h_cd75ea2bdd5ed4 28
+docs/parent-portal-pilot-runbook.md
+  h_cd75ea2bdd5ed4 53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "130f8a7b353e4d9fcb8088d138f55b07f664b426",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
