@@ -157,7 +157,7 @@ describe("resolveLessonAvailability", () => {
     expect(walkthroughRes.hasAnyRealVideo).toBe(false);
 
     const exampleRes = resolveLessonAvailability({
-      lesson: { code: "g1-wn-l4" },
+      lesson: { code: "g6-ch-l6" },
       locale: "id",
     });
     expect(exampleRes.storySlot).toBe("hidden");
@@ -169,13 +169,13 @@ describe("resolveLessonAvailability", () => {
   it("supports partial locale coverage independently for EN and ID", () => {
     const enRes = resolveLessonAvailability({
       lesson: {
-        code: "g1-wn-l4",
+        code: "g6-ch-l6",
         storyVideoUrl: "https://cdn.example.com/en-story.mp4",
       },
       locale: "en",
     });
     const idRes = resolveLessonAvailability({
-      lesson: { code: "g1-wn-l4" },
+      lesson: { code: "g6-ch-l6" },
       locale: "id",
     });
 
@@ -188,7 +188,7 @@ describe("resolveLessonAvailability", () => {
   it("replaces failed concept video with failure banner + fallback experience", () => {
     const res = resolveLessonAvailability({
       lesson: {
-        code: "g1-wn-l4",
+        code: "g6-ch-l6",
         conceptVideoUrl: "https://cdn.example.com/broken.mp4",
       },
       locale: "en",

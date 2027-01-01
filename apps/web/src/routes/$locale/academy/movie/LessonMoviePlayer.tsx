@@ -3,6 +3,7 @@ import { BAR_MODEL_MOVIE } from "./BarModelMovie";
 import { CLOCK_MOVIE } from "./ClockMovie";
 import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
+import { CRYSTAL_CART_MOVIE } from "./CrystalCartMovie";
 import { FOGGY_STARS_MOVIE } from "./FoggyStarsMovie";
 import { HIDDEN_STARS_MOVIE } from "./HiddenStarsMovie";
 import type { MovieLesson } from "./lessonMovies";
@@ -34,6 +35,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-sp-l3": FOGGY_STARS_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
+  "g1-wn-l4": CRYSTAL_CART_MOVIE,
   "g2-bm-l1": BAR_MODEL_MOVIE,
   "g2-tm-l1": CLOCK_MOVIE,
   "g3-ap-l1": PANEL_MOVIE,
