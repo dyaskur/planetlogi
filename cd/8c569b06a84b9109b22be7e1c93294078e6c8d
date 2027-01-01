@@ -16,6 +16,7 @@ apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
   s_9b76b39ec9578e::t_709bd1c8f01c4c 1,50
   s_9b76b39ec9578e::t_673693a3db4bfe 2,51
   s_9b76b39ec9578e::t_821086927dd80b 3,52
+  s_59d2d26174a43d::t_7abc2028e903eb 5,54
 apps/web/src/routes/$locale/academy/movie/campMovieChecks.ts
   s_9b76b39ec9578e::t_14f69fabdd0c91 1-54
 packages/i18n/locales/en/academy.json
@@ -23,15 +24,18 @@ packages/i18n/locales/en/academy.json
   s_9b76b39ec9578e::t_65c324ea35fd4f 705-707
   s_9b76b39ec9578e::t_b2a32ff311e7ad 717-725
   s_9b76b39ec9578e::t_ee5711804ababf 726-733
+  s_59d2d26174a43d::t_7abc2028e903eb 743-751
 packages/i18n/locales/id/academy.json
   s_9b76b39ec9578e::t_ec3c826f6acf82 708-716
   s_9b76b39ec9578e::t_65c324ea35fd4f 705-707
   s_9b76b39ec9578e::t_c944774975887f 717-725
   s_9b76b39ec9578e::t_c88bc9a699a0f2 726-733
+  s_59d2d26174a43d::t_7abc2028e903eb 743-751
 scripts/ci/movie-shots.mjs
   s_9b76b39ec9578e::t_9b1c70eae49a8f 31,434-441
   s_9b76b39ec9578e::t_2a0f062d886a36 32
   s_9b76b39ec9578e::t_8f9647bc9e2740 33
+  s_59d2d26174a43d::t_7abc2028e903eb 35
 apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.test.tsx
   s_9b76b39ec9578e::t_b6a845cb38f777 3,5-6,15-30
   s_9b76b39ec9578e::t_8494c3cca31a02 31
@@ -43,6 +47,14 @@ apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
   s_9b76b39ec9578e::t_b463837220813f 1-12
 apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
   s_9b76b39ec9578e::t_da135e46010a8a 1-122
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.test.tsx
+  s_59d2d26174a43d::t_7abc2028e903eb 1-12
+docs/02-features-student-portal.md
+  s_59d2d26174a43d::t_7abc2028e903eb 197
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.tsx
+  s_59d2d26174a43d::t_7abc2028e903eb 1-126
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_59d2d26174a43d::t_7abc2028e903eb 1
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -50,6 +62,14 @@ apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
   "base_commit_sha": "cd8c569b06a84b9109b22be7e1c93294078e6c8d",
   "prompts": {},
   "sessions": {
+    "s_59d2d26174a43d": {
+      "agent_id": {
+        "tool": "opencode",
+        "id": "ses_d2cba94ecffeLBg4r8OGs4nv0t",
+        "model": "deepseek/deepseek-v4.1-flash"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    },
     "s_9b76b39ec9578e": {
       "agent_id": {
         "tool": "codex",
