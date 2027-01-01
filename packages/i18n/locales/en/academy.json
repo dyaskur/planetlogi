@@ -626,6 +626,49 @@
         "otherHour": "The short hand isn't on {{hour}}. Look again: where does it point?"
       }
     },
+    "toySatellites": {
+      "guess": {
+        "more": "More",
+        "same": "The same",
+        "fewer": "Fewer"
+      },
+      "guessHint": {
+        "same": "Look at the gaps! When the blocks close up, where does that empty space go?",
+        "fewer": "Pushed together, the blocks don't reach the end of Zip anymore. What does that empty space need?"
+      },
+      "slideLeft": "Slide the block left",
+      "slideRight": "Slide the block right",
+      "put": "Put it here!",
+      "done": "All measured!",
+      "soFar": "Blocks so far: {{count}}.",
+      "fits": "It fits! Blocks so far: {{count}}.",
+      "next": {
+        "touches": "The next block touches.",
+        "gap": "The next block leaves a gap.",
+        "onTop": "The next block is over another one."
+      },
+      "lay": {
+        "start": "Start right at the end of Zap! Slide the block left to the green line.",
+        "gap": "Oops, a gap! Slide the block left until it touches the last one.",
+        "onTop": "Blocks can't sit on top of each other. Slide it right until it only touches!",
+        "past": "Zap ends here! One more block would stick out.",
+        "none": "Zap has no blocks yet. Put the first one right at the end!",
+        "short": "Zap is longer than that! Keep going until you reach the other end."
+      },
+      "longer": {
+        "longOne": "{{value}} is how long the long one is. Count only the part that sticks out!",
+        "shortOne": "{{value}} is how long the short one is. Those blocks match. How many don't?",
+        "together": "{{value}} is both lengths together. We want to know how many more blocks the long one has!",
+        "count": "Look where the short one ends. Count only the blocks after that line!"
+      },
+      "rules": {
+        "size": "Same size",
+        "end": "Start at the end",
+        "gaps": "No gaps"
+      },
+      "rulerTitle": "Same size, no gaps!",
+      "cm": "centimetres"
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",

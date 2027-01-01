@@ -13,6 +13,7 @@ export const MOVIE_VIEWPORTS = {
 
 const LESSONS = {
   "g1-mm-l1": { grade: 1, title: "Membaca Jam (Tepat & Setengah)", drag: tapHandStillOnThree },
+  "g1-mm-l2": { grade: 1, title: "Mengukur Panjang dengan Satuan", drag: tapFewerBlocks },
   "g1-n10-l1": { grade: 1, title: "Menghitung Benda Kosmik sampai 10", drag: tapStarWithOneDot },
   "g1-n10-l2": { grade: 1, title: "Mengenal Bilangan Nol", drag: tapRackWithOnePod },
   "g1-n10-l3": { grade: 1, title: "1 Lebihnya dan 1 Kurangnya", drag: tapWrongStepChoice },
@@ -341,6 +342,14 @@ async function tapHandStillOnThree(page) {
     .locator('dialog button[aria-disabled="true"][aria-label="Tepat di angka 3"]')
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping the hand still on 3 did not mark it tried"));
+}
+
+async function tapFewerBlocks(page) {
+  await page.getByRole("button", { name: "Lebih sedikit", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: "Lebih sedikit" })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping Lebih sedikit did not mark it tried"));
 }
 
 async function tapRackWithOnePod(page) {
