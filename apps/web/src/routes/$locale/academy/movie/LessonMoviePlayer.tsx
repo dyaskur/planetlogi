@@ -3,6 +3,7 @@ import { BAR_MODEL_MOVIE } from "./BarModelMovie";
 import { CLOCK_MOVIE } from "./ClockMovie";
 import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
+import { DOCK_CLOCK_MOVIE } from "./DockClockMovie";
 import { HIDDEN_STARS_MOVIE } from "./HiddenStarsMovie";
 import type { MovieLesson } from "./lessonMovies";
 import { MoviePlayer, type LessonMovie } from "./MoviePlayer";
@@ -19,6 +20,7 @@ import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 import { ZERO_PODS_MOVIE } from "./ZeroPodsMovie";
 
 const MOVIES: Record<MovieLesson, LessonMovie> = {
+  "g1-mm-l1": DOCK_CLOCK_MOVIE,
   "g1-n10-l1": STAR_COUNT_MOVIE,
   "g1-n10-l2": ZERO_PODS_MOVIE,
   "g1-n10-l3": STEPPING_STONES_MOVIE,
