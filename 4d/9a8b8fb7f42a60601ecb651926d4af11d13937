@@ -1,0 +1,25 @@
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.test.tsx
+  s_9b76b39ec9578e::t_c7f7a12306f436 3,5,21-49
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.tsx
+  s_9b76b39ec9578e::t_5a31856689d6b4 1-2,5-15,121-136
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_18517ec8035bc5 523-524
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_5afb6ca82a34d4 523-524
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d9a8b8fb7f42a60601ecb651926d4af11d13937",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
