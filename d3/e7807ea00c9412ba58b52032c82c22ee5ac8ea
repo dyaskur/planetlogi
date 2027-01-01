@@ -1,0 +1,21 @@
+apps/web/src/portals/shared/PortalShell.tsx
+  s_5c17c5e1dc66ca::t_0dad86939f0d0b 11-13,118-155,164,176,181,183,202-214,246-247
+tests/e2e/portal-entries.spec.ts
+  s_5c17c5e1dc66ca::t_0c72470f1c7829 332-341
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d3e7807ea00c9412ba58b52032c82c22ee5ac8ea",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
