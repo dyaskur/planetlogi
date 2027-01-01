@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Delete, DoorOpen } from "lucide-react";
@@ -390,14 +390,42 @@ function JumpControls({ end, lanes }: { end: number; lanes: { gem: Gem; name: st
   );
 }
 
+/**
+ * Ignores an Enter key that is still held down, until it is pressed again. The right answer takes the number keys away,
+ * and without this the held key would go on to press the button that has the focus, such as pause.
+ */
+function ignoreHeldEnter() {
+  const stop = () => {
+    document.removeEventListener("keydown", onDown, true);
+    document.removeEventListener("keyup", onUp, true);
+  };
+  const onDown = (event: KeyboardEvent) => {
+    if (event.key !== "Enter") return;
+    if (event.repeat) event.preventDefault();
+    else stop();
+  };
+  const onUp = (event: KeyboardEvent) => {
+    if (event.key === "Enter") stop();
+  };
+  document.addEventListener("keydown", onDown, true);
+  document.addEventListener("keyup", onUp, true);
+}
+
 function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (next: string) => void; onOpen: () => void }) {
   const { t } = useTranslation("academy");
   const box = useRef<HTMLDivElement>(null);
-  const latest = useRef({ typed, onType });
+  const latest = useRef({ typed, onType, onOpen });
   useEffect(() => {
-    latest.current = { typed, onType };
+    latest.current = { typed, onType, onOpen };
   });
-  // The number keys of a real keyboard work too, wherever the focus is inside the open movie.
+  /** Where the focus was when the learner last typed with the number keys or a tap. Empty once the focus moves. */
+  const typedAt = useRef<Element | null>(null);
+  const tap = (event: MouseEvent, next: string) => {
+    // A click made with the keyboard has no detail. Enter must keep pressing that button.
+    typedAt.current = event.detail > 0 ? document.activeElement : null;
+    onType(next);
+  };
+  // The number keys, Backspace and Enter of a real keyboard work too, wherever the focus is inside the open movie.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -405,18 +433,38 @@ function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (nex
       if (!box.current || box.current.closest(".hidden")) return;
       if (event.target instanceof Element && event.target.closest("input:not([type=range]), textarea, select, [contenteditable]")) return;
       const now = latest.current;
+      if (event.key === "Enter") {
+        // After typing, Enter opens the door, even when the focus is still on the play button or on a tapped number.
+        // Once the learner moves to another button, Enter presses that button as usual.
+        const focus = document.activeElement;
+        if (focus !== typedAt.current && focus?.closest("button, a, [role=button], [role=slider]")) return;
+        event.preventDefault();
+        if (event.repeat) return;
+        ignoreHeldEnter();
+        now.onOpen();
+        return;
+      }
       if (/^\d$/.test(event.key)) now.onType(now.typed + event.key);
       else if (event.key === "Backspace") now.onType(now.typed.slice(0, -1));
+      else return;
+      typedAt.current = document.activeElement;
+    };
+    const onFocus = (event: FocusEvent) => {
+      if (event.target !== typedAt.current) typedAt.current = null;
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
   }, []);
   return (
     <div ref={box} className="mx-auto max-w-xl px-3 pb-3 short:pb-2">
       <div className="grid grid-cols-6 gap-1.5 short-wide:gap-1">
         {["1", "2", "3", "4", "5", "delete", "6", "7", "8", "9", "0", "open"].map((key) =>
           key === "delete" ? (
-            <button key={key} type="button" className={KEY} aria-label={t("movie.twins.delete")} onClick={() => onType(typed.slice(0, -1))}>
+            <button key={key} type="button" className={KEY} aria-label={t("movie.twins.delete")} onClick={(event) => tap(event, typed.slice(0, -1))}>
               <Delete className="h-6 w-6" aria-hidden="true" />
             </button>
           ) : key === "open" ? (
@@ -424,7 +472,7 @@ function KeypadControls({ typed, onType, onOpen }: { typed: string; onType: (nex
               <DoorOpen className="h-7 w-7" aria-hidden="true" />
             </button>
           ) : (
-            <button key={key} type="button" className={KEY} onClick={() => onType(typed + key)}>
+            <button key={key} type="button" className={KEY} onClick={(event) => tap(event, typed + key)}>
               {key}
             </button>
           )
