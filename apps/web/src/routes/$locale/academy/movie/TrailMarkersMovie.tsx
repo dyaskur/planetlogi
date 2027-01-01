@@ -7,7 +7,7 @@ import { FOCUS } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti, HintHand, SceneButton } from "./props";
-import { cameraAt, flight, LiftoffSmoke, PALETTES, PuzzledMarks, Rocket, sceneClock, SpaceStage, type CameraShot } from "./stage";
+import { flight, LiftoffSmoke, PALETTES, PuzzledMarks, Rocket, sceneClock, SpaceStage } from "./stage";
 import { backOut, clamp01, easeInOut, type MovieCue } from "./timeline";
 import {
   gateX,
@@ -81,7 +81,7 @@ const buildCues = ({ anchor, firstPlace, alone }: Numbers, again: boolean): Movi
       say: again
         ? {
             en: "Hi again, it's Ali! Another gust just blew two markers off the Star Trail!",
-            id: "Halo lagi, ini Ali! Angin kencang meniup dua penanda di Jalur Bintang lagi!",
+            id: "Halo lagi, ini Ali! Angin kencang kembali meniup dua penanda di Jalur Bintang!",
           }
         : {
             en: "Hi, it's Ali! I'm following the Star Trail on Terra Pebble to my rocket.",
@@ -102,7 +102,7 @@ const buildCues = ({ anchor, firstPlace, alone }: Numbers, again: boolean): Movi
       id: "stuck",
       say: {
         en: "I can't walk on until both markers are back in the right holes!",
-        id: "Aku belum bisa lanjut sebelum kedua penanda kembali ke lubang yang tepat!",
+        id: "Aku belum bisa lanjut kalau kedua penanda belum kembali ke lubang yang tepat!",
       },
       min: 4.6,
       sfx: [{ at: 0.2, kind: "oops" }],
@@ -166,7 +166,7 @@ const buildCues = ({ anchor, firstPlace, alone }: Numbers, again: boolean): Movi
       turn: true,
       say: {
         en: `Let's put them in the right holes! I'm holding marker ${word("en", firstMarker)}. Which hole does it belong in?`,
-        id: `Ayo pasang di lubang yang tepat! Aku memegang penanda ${word("id", firstMarker)}. Lubang mana yang cocok?`,
+        id: `Ayo pasang penandanya ke lubang yang tepat! Aku memegang penanda ${word("id", firstMarker)}. Lubang mana yang cocok?`,
       },
       sfx: [{ at: 0.15, kind: "pop" }],
     },
@@ -321,11 +321,11 @@ function ChoiceButtons({ options, wrong, onPick }: { options: readonly number[];
 function HoleControls({ anchor, onChoose }: { anchor: number; onChoose: (side: Side) => void }) {
   const { t } = useTranslation("academy");
   return (
-    <div className="mx-auto grid max-w-lg grid-cols-2 gap-2.5 px-3 pb-3 short:pb-2">
+    <div className="mx-auto grid max-w-lg grid-cols-2 gap-2.5 px-3 pb-3 short:pb-2 short-wide:gap-1.5">
       <button
         type="button"
         onClick={() => onChoose("before")}
-        className={`inline-flex min-h-14 min-w-12 items-center justify-center gap-1.5 rounded-2xl bg-[#FB923C] px-2.5 text-base font-extrabold text-[#0B1026] hover:bg-[#FDBA74] sm:text-lg short:min-h-12 ${FOCUS}`}
+        className={`inline-flex min-h-14 min-w-12 items-center justify-center gap-1.5 rounded-2xl bg-[#FB923C] px-2.5 text-base font-extrabold text-[#0B1026] hover:bg-[#FDBA74] sm:text-lg short:min-h-12 short-wide:px-2 short-wide:text-sm ${FOCUS}`}
       >
         <ArrowLeft className="h-5 w-5 shrink-0 stroke-[3]" aria-hidden="true" />
         {t("movie.trailMarkers.beforeButton", { anchor })}
@@ -333,7 +333,7 @@ function HoleControls({ anchor, onChoose }: { anchor: number; onChoose: (side: S
       <button
         type="button"
         onClick={() => onChoose("after")}
-        className={`inline-flex min-h-14 min-w-12 items-center justify-center gap-1.5 rounded-2xl bg-[#34D399] px-2.5 text-base font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] sm:text-lg short:min-h-12 ${FOCUS}`}
+        className={`inline-flex min-h-14 min-w-12 items-center justify-center gap-1.5 rounded-2xl bg-[#34D399] px-2.5 text-base font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] sm:text-lg short:min-h-12 short-wide:px-2 short-wide:text-sm ${FOCUS}`}
       >
         {t("movie.trailMarkers.afterButton", { anchor })}
         <ArrowRight className="h-5 w-5 shrink-0 stroke-[3]" aria-hidden="true" />
@@ -372,10 +372,6 @@ function Scene({
   const pop = (k: number) => (calm ? 1 : backOut(k));
   const show = (k: number) => (calm ? 1 : k);
 
-  const camera = cameraAt({ at, calm }, cues, {
-    hello: [1, 200, 220],
-  } satisfies Record<string, CameraShot>);
-
   const mine = <T extends { run?: number }>(state: T, id: string, none: T) => (state.run === runs[id] ? state : none);
   const predict = mine(predictState, "predictBefore", NO_TRIES);
   const placed = mine(placeState, "placeMarkers", NO_PLACE);
@@ -397,9 +393,7 @@ function Scene({
     const hint =
       value === afterVal
         ? t("movie.trailMarkers.predictSwapped", { value, anchor })
-        : value === anchor - 2
-          ? t("movie.trailMarkers.predictTwoBack", { value, anchor })
-          : t("movie.trailMarkers.lookBackHint", { anchor });
+        : t("movie.trailMarkers.predictTwoBack", { value, anchor });
     miss("predictBefore", predict, setPredictState, value, hint);
   };
 
@@ -483,8 +477,9 @@ function Scene({
   // First trail: before/after markers never show numerals before the learner solves predictBefore & places them.
   const blowProgress = now === "gust" ? since("gust", 0.65, 1.5) : 0;
   const beforeBlown = !past("gust") || (!calm && now === "gust" && blowProgress === 0);
-  const trailBeforeFilled = placed.beforePlaced || past("trailFixed");
-  const trailAfterFilled = placed.afterPlaced || past("trailFixed");
+  const inPlaceOrAfter = past("placeMarkers");
+  const trailBeforeFilled = (inPlaceOrAfter && placed.beforePlaced) || past("trailFixed");
+  const trailAfterFilled = (inPlaceOrAfter && placed.afterPlaced) || past("trailFixed");
   const gateAfterFilled = past("gotAloneAfter");
   const gateBeforeFilled = past("gotAloneBefore");
 
@@ -494,12 +489,13 @@ function Scene({
       ? Math.sin((wall - placed.wrongAt) * 42) * 7 * (1 - (wall - placed.wrongAt) / 0.45)
       : 0;
 
-  // Smooth flight animation when a marker lands in its hole during placeMarkers
+  // Smooth flight animation when a marker lands in its hole (also completes after the second placement solves)
   const heldOrigin = { x: 200, y: 164 };
-  const beforeFlight = placed.beforePlaced ? (calm ? 1 : clamp01((wall - placed.placedAt.before) / 0.4)) : 0;
-  const afterFlight = placed.afterPlaced ? (calm ? 1 : clamp01((wall - placed.placedAt.after) / 0.4)) : 0;
-  const beforeFlying = turn === "placeMarkers" && placed.beforePlaced && beforeFlight < 1;
-  const afterFlying = turn === "placeMarkers" && placed.afterPlaced && afterFlight < 1;
+  const beforeFlight = inPlaceOrAfter && placed.beforePlaced ? (calm ? 1 : clamp01((wall - placed.placedAt.before) / 0.4)) : 0;
+  const afterFlight = inPlaceOrAfter && placed.afterPlaced ? (calm ? 1 : clamp01((wall - placed.placedAt.after) / 0.4)) : 0;
+  const beforeFlying = inPlaceOrAfter && !onGate && placed.beforePlaced && beforeFlight < 1;
+  const afterFlying = inPlaceOrAfter && !onGate && placed.afterPlaced && afterFlight < 1;
+  const anyFlying = beforeFlying || afterFlying;
 
   // Ali pose & celebration
   const walkIn = calm ? 1 : easeInOut(since("hello", 0, 0.9));
@@ -512,7 +508,7 @@ function Scene({
 
   const showWarmup = now === "modelIntro" || now === "modelBack" || now === "modelAhead" || now === "recap";
   const warmupPhase = now === "modelIntro" ? "base" : now === "modelBack" ? "before" : "both";
-  const showTrailArcs = !onGate && (past("trailFixed") || placed.beforePlaced || placed.afterPlaced);
+  const showTrailArcs = !onGate && (past("trailFixed") || (inPlaceOrAfter && (placed.beforePlaced || placed.afterPlaced)));
   const showGateArcs = onGate && (gateAfterFilled || gateBeforeFilled);
 
   const rocketX = X(354);
@@ -523,10 +519,10 @@ function Scene({
   const afterHoleTarget = { x: trailX(1), y: TRAIL_Y - 26 };
 
   return (
-    <SpaceStage view={view} wall={calm ? 0 : wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 344, y: 48, scale: 0.68 }}>
+    <SpaceStage view={view} wall={calm ? 0 : wall} camera={[1, 200, 220]} palette={PALETTES.violet} X={X} planet={{ x: 344, y: 48, scale: 0.68 }}>
       {/* Rocket waiting ahead on Terra Pebble */}
       <g transform={`translate(${rocketX} ${onGate ? 278 : 264}) scale(${rocketScale})`} opacity={onGate ? 0.96 : 0.76}>
-        <Rocket flame={now === "bye" ? 0.75 : 0} wall={calm ? 0 : wall} screen={gateBeforeFilled ? "GO!" : "?"} />
+        <Rocket flame={now === "bye" ? 0.75 : 0} wall={calm ? 0 : wall} screen={gateBeforeFilled ? t("movie.trailMarkers.rocketGo") : "?"} />
       </g>
 
       {/* Star Trail number line */}
@@ -541,26 +537,19 @@ function Scene({
 
           {/* Left hole / before marker (anchor - 1) */}
           <g transform={`translate(${trailX(-1)} ${TRAIL_Y})`}>
-            {turn === "placeMarkers" ? (
+            {turn === "placeMarkers" && !placed.beforePlaced ? (
               <SceneButton label={t("movie.trailMarkers.beforeHole", { anchor })} onPress={() => handlePlace("before")}>
                 <rect x="-38" y="-68" width="76" height="98" fill="transparent" />
-                <MarkerPost
-                  value={before}
-                  filled={trailBeforeFilled && !beforeFlying}
-                  side="before"
-                  highlight={!trailBeforeFilled || placed.beforePlaced}
-                  scale={placed.beforePlaced ? 1 : pop(since("trailFixed", 0, 0.35))}
-                  testId="marker-before"
-                />
+                <MarkerPost value={before} filled={false} side="before" highlight={true} testId="marker-before" />
               </SceneButton>
             ) : (
               <MarkerPost
                 value={before}
-                filled={trailBeforeFilled}
+                filled={trailBeforeFilled && !beforeFlying}
                 standingBlank={beforeBlown}
                 side="before"
-                highlight={past("trailFixed")}
-                scale={past("trailFixed") ? pop(since("trailFixed", 0, 0.35)) : 1}
+                highlight={trailBeforeFilled}
+                scale={placed.beforePlaced ? 1 : past("trailFixed") ? pop(since("trailFixed", 0, 0.35)) : 1}
                 testId="marker-before"
               />
             )}
@@ -573,26 +562,19 @@ function Scene({
 
           {/* Right hole / after marker (anchor + 1) */}
           <g transform={`translate(${trailX(1)} ${TRAIL_Y})`}>
-            {turn === "placeMarkers" ? (
+            {turn === "placeMarkers" && !placed.afterPlaced ? (
               <SceneButton label={t("movie.trailMarkers.afterHole", { anchor })} onPress={() => handlePlace("after")}>
                 <rect x="-38" y="-68" width="76" height="98" fill="transparent" />
-                <MarkerPost
-                  value={afterVal}
-                  filled={trailAfterFilled && !afterFlying}
-                  side="after"
-                  highlight={!trailAfterFilled || placed.afterPlaced}
-                  scale={placed.afterPlaced ? 1 : pop(since("trailFixed", 0, 0.35))}
-                  testId="marker-after"
-                />
+                <MarkerPost value={afterVal} filled={false} side="after" highlight={true} testId="marker-after" />
               </SceneButton>
             ) : (
               <MarkerPost
                 value={afterVal}
-                filled={trailAfterFilled}
+                filled={trailAfterFilled && !afterFlying}
                 standingBlank={beforeBlown}
                 side="after"
-                highlight={past("trailFixed")}
-                scale={past("trailFixed") ? pop(since("trailFixed", 0, 0.35)) : 1}
+                highlight={trailAfterFilled}
+                scale={placed.afterPlaced ? 1 : past("trailFixed") ? pop(since("trailFixed", 0, 0.35)) : 1}
                 testId="marker-after"
               />
             )}
@@ -639,17 +621,23 @@ function Scene({
 
           {turn === "placeMarkers" ? (
             <g>
-              {/* Currently held marker waiting to be placed */}
-              <LooseMarker
-                value={currentMarker}
-                x={heldOrigin.x + wrongShake}
-                y={heldOrigin.y + heldBob}
-                active={true}
-                badge={t("movie.trailMarkers.holding", { value: currentMarker })}
-                testId="held-marker"
-              />
+              {/* Currently held marker waiting to be placed (waits until any in-flight marker lands so numerals never overlap) */}
+              {!anyFlying ? (
+                <LooseMarker
+                  value={currentMarker}
+                  x={heldOrigin.x + wrongShake}
+                  y={heldOrigin.y + heldBob}
+                  active={true}
+                  badge={t("movie.trailMarkers.holding", { value: currentMarker })}
+                  testId="held-marker"
+                />
+              ) : null}
               {/* Second fallen marker waiting its turn on the right */}
-              {bothWaiting ? <LooseMarker value={waitingMarker} x={286} y={176} rotate={7} scale={0.78} testId="waiting-marker" /> : null}
+              {bothWaiting ? (
+                <LooseMarker value={waitingMarker} x={286} y={176} rotate={7} scale={0.78} testId="waiting-marker" />
+              ) : anyFlying ? (
+                <LooseMarker value={currentMarker} x={286} y={176} rotate={7} scale={0.78} testId="waiting-marker" />
+              ) : null}
             </g>
           ) : null}
 

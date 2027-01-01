@@ -127,6 +127,7 @@ describe.each(LOCALES)("trail markers movie (%s)", (locale) => {
       const secondVal = firstPlace === "before" ? after : before;
       const firstBtn = say(locale, firstPlace === "before" ? "beforeButton" : "afterButton", { anchor });
       const wrongFirstBtn = say(locale, firstPlace === "before" ? "afterButton" : "beforeButton", { anchor });
+      const firstHole = say(locale, firstPlace === "before" ? "beforeHole" : "afterHole", { anchor });
       const secondHole = say(locale, firstPlace === "before" ? "afterHole" : "beforeHole", { anchor });
 
       // Wrong side for first marker (swapping before & after)
@@ -135,10 +136,15 @@ describe.each(LOCALES)("trail markers movie (%s)", (locale) => {
         say(locale, firstPlace === "before" ? "placeBeforeWrong" : "placeAfterWrong", { marker: firstVal, anchor })
       );
 
-      // Place first marker using portal button
+      // Place first marker using portal button; while flying, held-marker waits to avoid overlap, and filled hole is no longer an interactive empty-hole button
       await movie.press(firstBtn);
       expect(movie.subtitle()).toBe(say(locale, "nextMarker", { placed: firstVal, next: secondVal, anchor }));
       expect(isTurn(locale)).toBe(true);
+      expect(movie.find(firstHole)).toBeUndefined();
+      expect(movie.find(secondHole)).toBeDefined();
+      expect(stage().querySelector("[data-testid=held-marker]")).toBeNull();
+      await movie.run(0.5);
+      expect(stage().querySelector("[data-testid=held-marker]")!.textContent).toContain(String(secondVal));
 
       // Wrong side for second marker (swapping before & after)
       await movie.press(firstBtn);
@@ -182,6 +188,7 @@ describe.each(LOCALES)("trail markers movie (%s)", (locale) => {
 
       // Finish movie
       await movie.run(100);
+      expect(stage().textContent).toContain(say(locale, "rocketGo"));
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
       expect(movie.find(text(locale, "replay"))).toBeTruthy();
     }
@@ -211,7 +218,21 @@ describe.each(LOCALES)("trail markers movie (%s)", (locale) => {
     await movie.run(0.5);
     expect(movie.find("15")!.getAttribute("aria-disabled")).toBe("false");
 
-    // Advance to placeMarkers, place 13, then seek back to placeMarkers — hole resets to empty
+    // Advance to placeMarkers, place 13, then seek back to predictBefore — retained placement must not spoil the hole!
+    await movie.press("13");
+    await movie.run(20);
+    expect(isTurn(locale)).toBe(true);
+    await movie.press(say(locale, "beforeButton", { anchor: 14 }));
+    await movie.run(0.6);
+    expect(stage().querySelector("[data-testid=marker-before]")!.textContent).toContain("13");
+
+    await seekTo(cueStart(locale, "predictBefore"));
+    await movie.run(0.5);
+    expect(isTurn(locale)).toBe(true);
+    expect(stage().querySelector("[data-testid=marker-before] [data-testid=empty-hole]")).toBeTruthy();
+    expect(stageShows(13)).toBe(false);
+
+    // Re-solve predictBefore, re-enter placeMarkers, place 13, then seek back to placeMarkers — hole resets to empty
     await movie.press("13");
     await movie.run(20);
     expect(isTurn(locale)).toBe(true);
