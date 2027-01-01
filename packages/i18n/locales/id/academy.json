@@ -313,6 +313,26 @@
       "onlyRinaFinal": "25 itu baru bagian yang sama dengan Rina. Jangan lupa tambah potongan emas 8!",
       "recap": "Samakan + Lebih = Tambah"
     },
+    "starCount": {
+      "star": "Bintang tanpa angka",
+      "starNumber": "Bintang nomor {{value}}",
+      "starOneDot": "Bintang dengan satu titik",
+      "starTwoDots": "Bintang dengan dua titik",
+      "orb": "Bola energi",
+      "orbTick": "Bola energi bertanda centang",
+      "orbNumber": "Bola energi nomor {{value}}",
+      "done": "Sudah semua!",
+      "oneDot": "Bintang ini punya satu titik, jadi kuhitung satu kali. Cari bintang yang punya dua titik!",
+      "again": "Bintang ini sudah kamu hitung. Cari yang belum ada angkanya!",
+      "orbAgain": "Bola ini sudah kamu sentuh. Cari yang belum dicentang!",
+      "start": "Sentuh satu bintang untuk mulai. Lalu sentuh yang lain, satu per satu!",
+      "skipped": "Tunggu, ada bintang yang belum diberi angka. Cari dan sentuh juga!",
+      "looksMore": "Kelihatannya lebih banyak karena letaknya berjauhan. Sentuh setiap bintang satu kali untuk memeriksa!",
+      "looksLess": "Apa ada bintang yang terbang pergi? Cari di semua tempat! Sentuh setiap bintang satu kali untuk memeriksa.",
+      "tooMany": "Itu terlalu banyak. Apa ada bola yang terhitung dua kali? Sentuh setiap bola satu kali sampai tercentang!",
+      "tooFew": "Itu terlalu sedikit. Apa ada bola yang terlewat? Sentuh setiap bola satu kali sampai tercentang!",
+      "together": "Ayo pakai angka! Sentuh setiap bola satu kali. Angka terakhir adalah jawabannya."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
