@@ -30,6 +30,7 @@ const LESSONS = {
   "g1-sp-l5": { grade: 1, title: "Keluarga Fakta: Penjumlahan dan Pengurangan", drag: tapWrongStationTicket },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
+  "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
   "g1-wn-l5": { grade: 1, title: "Menjumlahkan Tiga Bilangan", drag: tapWrongGemPair },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
@@ -408,6 +409,14 @@ async function tapWrongShownPart(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: /^5$/ })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 5 did not mark it tried"));
+}
+
+async function tapWrongBeforeChoice(page) {
+  await page.getByRole("button", { name: "15", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^15$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 15 did not mark it tried"));
 }
 
 async function tapWrongGemPair(page) {
