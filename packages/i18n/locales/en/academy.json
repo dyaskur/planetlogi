@@ -751,6 +751,75 @@
       "aloneBeforeSame": "{{anchor}} is already standing there! Look ONE step back for the number just BEFORE {{anchor}}.",
       "aloneBeforeTooFar": "{{value}} is two steps back from {{anchor}}! Look just ONE step back for the number just BEFORE {{anchor}}."
     },
+    "graphBoard": {
+      "row": "Row {{row}}. Stars: {{stars}}. Empty spaces: {{empty}}."
+    },
+    "campChart": {
+      "one": "Row 1",
+      "two": "Row 2",
+      "gaps": "Ignore the gaps. Match each star with one below it.",
+      "start": "Fill the empty rings in row one first.",
+      "full": "Row one is full. Find the empty rings below.",
+      "top": "That's the top row. Count on from there for the bottom row.",
+      "bottom": "That's the bottom row. Add the stars above it too."
+
+    },
+    "shellTrade": {
+      "win": "Collect prize",
+      "pay": "Buy hat",
+      "payToo": "That's before buying the hat. Take away its price too.",
+      "winFirst": "The prize comes first. Add those shells before paying.",
+      "once": "You already took the prize. Pay the seller now.",
+      "map": "Rina still needs to pay for her map. Subtract the price.",
+      "prize": "You missed Rina's prize. Add it before you take any away."
+    },
+    "fruitBaskets": {
+      "pack": "Fill a basket",
+      "send": "Send",
+      "single": "That's one basket. Add the same amount for every other basket.",
+      "adding": "Don't count the baskets as apples. Add the apples in each basket.",
+      "empty": "An empty basket! Fill it before sending the order.",
+      "ready": "All baskets have equal shares. Send the order now."
+    },
+    "stickerPairs": {
+      "pair": "Match a pair",
+      "extra": "Count extra",
+      "sum": "Adding counts both tables. Find just the stars without partners.",
+      "pairs": "Those stars have partners. Count the ones left over.",
+      "whole": "That counts the whole row. Leave out the matched stars.",
+      "partners": "There are still partners below. Match them first.",
+      "none": "No partners left below. Count one extra star at a time."
+    },
+    "starTrails": {
+      "one": "Row 1",
+      "two": "Row 2",
+      "three": "Row 3",
+      "size": "A big star still counts as one. Count the little ones too.",
+      "more": "Another trail has more. Count each row from the left.",
+      "reverse": "That was the most. Now look for the smallest count.",
+      "less": "One trail has even fewer stars. Count each star once."
+    },
+    "crewStickers": {
+      "copy": "Copy row 1",
+      "add": "Add one",
+      "only": "That's just the extra part. Include the starting row too.",
+      "base": "That's the team's count. Count on for the extras.",
+      "first": "Give Budi as many as the team before adding extras.",
+      "once": "You already copied the team. Now add just the extras.",
+      "budi": "2 · Budi",
+      "rina": "2 · Rina"
+    },
+    "rainTallies": {
+      "upright": "Four upright tally marks.",
+      "crossed": "One bundle of five. Loose marks: {{loose}}.",
+      "bundle": "Place five",
+      "single": "Add one",
+      "slash": "The slanting line is the fifth mark. Include it in your count.",
+      "loose": "You counted the loose marks. Add the whole bundle too.",
+      "twice": "The slanting line is already in the five. Count it only once.",
+      "first": "Start with the crossed bundle before the loose marks.",
+      "once": "The bundle is on the chart. Now use the loose marks."
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",

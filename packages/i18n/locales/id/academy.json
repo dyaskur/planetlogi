@@ -751,6 +751,75 @@
       "aloneBeforeSame": "{{anchor}} sudah berdiri di situ! Mundur SATU langkah untuk bilangan tepat SEBELUM {{anchor}}.",
       "aloneBeforeTooFar": "{{value}} itu dua langkah mundur dari {{anchor}}! Mundur SATU langkah saja untuk bilangan tepat SEBELUM {{anchor}}."
     },
+    "graphBoard": {
+      "row": "Baris {{row}}. Bintang: {{stars}}. Tempat kosong: {{empty}}."
+    },
+    "campChart": {
+      "one": "Baris 1",
+      "two": "Baris 2",
+      "gaps": "Abaikan jaraknya. Pasangkan tiap bintang dengan satu bintang di bawah.",
+      "start": "Isi dulu lingkaran kosong di baris satu.",
+      "full": "Baris satu sudah penuh. Cari lingkaran kosong di bawah.",
+      "top": "Itu baru baris atas. Lanjutkan menghitung di baris bawah.",
+      "bottom": "Itu baru baris bawah. Tambahkan juga bintang di atasnya."
+
+    },
+    "shellTrade": {
+      "win": "Ambil hadiah",
+      "pay": "Beli topi",
+      "payToo": "Itu jumlah sebelum membeli topi. Kurangi juga dengan harga topinya.",
+      "winFirst": "Ambil hadiah dulu. Tambahkan kerangnya sebelum membayar.",
+      "once": "Hadiahnya sudah diambil. Sekarang bayar penjualnya.",
+      "map": "Rina masih harus membayar peta. Kurangi dengan harga peta.",
+      "prize": "Hadiah Rina belum dihitung. Tambahkan dulu sebelum mengurangi."
+    },
+    "fruitBaskets": {
+      "pack": "Isi keranjang",
+      "send": "Kirim",
+      "single": "Itu isi satu keranjang. Tambahkan sebanyak itu lagi untuk tiap keranjang lain.",
+      "adding": "Keranjang bukan apel. Jumlahkan apel di tiap keranjang.",
+      "empty": "Masih ada keranjang kosong! Isi dulu sebelum dikirim.",
+      "ready": "Semua keranjang sudah terisi sama banyak. Kirim sekarang."
+    },
+    "stickerPairs": {
+      "pair": "Pasangkan",
+      "extra": "Hitung sisa",
+      "sum": "Kalau dijumlahkan, semua ikut terhitung. Cari yang tanpa pasangan saja.",
+      "pairs": "Bintang itu punya pasangan. Hitung yang tersisa.",
+      "whole": "Itu seluruh baris. Sisihkan bintang yang berpasangan.",
+      "partners": "Masih ada pasangan di bawah. Pasangkan dulu.",
+      "none": "Pasangan di bawah sudah habis. Hitung sisanya satu per satu."
+    },
+    "starTrails": {
+      "one": "Baris 1",
+      "two": "Baris 2",
+      "three": "Baris 3",
+      "size": "Bintang besar tetap dihitung satu. Hitung juga bintang kecil.",
+      "more": "Ada jalur lain yang lebih banyak. Hitung tiap baris dari kiri.",
+      "reverse": "Itu yang terbanyak. Sekarang cari jumlah terkecil.",
+      "less": "Ada jalur dengan bintang lebih sedikit lagi. Hitung tiap bintang sekali."
+    },
+    "crewStickers": {
+      "copy": "Salin baris 1",
+      "add": "Tambah satu",
+      "only": "Itu baru tambahannya. Hitung juga baris awal.",
+      "base": "Itu jumlah milik tim. Lanjutkan menghitung tambahannya.",
+      "first": "Samakan dulu jumlah stiker Budi dengan milik tim sebelum menambah.",
+      "once": "Baris tim sudah disalin. Sekarang masukkan tambahannya saja.",
+      "budi": "2 · Budi",
+      "rina": "2 · Rina"
+    },
+    "rainTallies": {
+      "upright": "Empat garis turus tegak.",
+      "crossed": "Satu kelompok lima. Garis lepas: {{loose}}.",
+      "bundle": "Pasang lima",
+      "single": "Tambah satu",
+      "slash": "Garis miring adalah turus kelima. Ikut hitung garis itu.",
+      "loose": "Kamu baru menghitung garis lepas. Tambahkan kelompok lima juga.",
+      "twice": "Garis miring sudah termasuk dalam lima. Hitung sekali saja.",
+      "first": "Mulai dengan kelompok lima sebelum menghitung garis lepas.",
+      "once": "Kelompok lima sudah terpasang. Sekarang gunakan garis lepas."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
