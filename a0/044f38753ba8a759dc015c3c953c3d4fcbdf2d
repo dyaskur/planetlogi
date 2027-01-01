@@ -1,0 +1,23 @@
+apps/web/src/routes/$locale/academy/movie/GraphBoard.tsx
+  s_9b76b39ec9578e::t_08a0e9c1424c3a 4,29,41
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.test.tsx
+  s_9b76b39ec9578e::t_8987bdd42c01e6 1-22
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.tsx
+  s_9b76b39ec9578e::t_8d31a26db1d6c1 1-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a0044f38753ba8a759dc015c3c953c3d4fcbdf2d",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
