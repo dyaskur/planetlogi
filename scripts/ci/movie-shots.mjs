@@ -38,6 +38,7 @@ const LESSONS = {
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
+  "g1-wn-l5": { grade: 1, title: "Menjumlahkan Tiga Bilangan", drag: tapWrongGemPair },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
@@ -423,6 +424,14 @@ async function tapWrongBeforeChoice(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: /^15$/ })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 15 did not mark it tried"));
+}
+
+async function tapWrongGemPair(page) {
+  await page.getByRole("button", { name: "Peti 6 + Peti 7", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="Peti 6 + Peti 7"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping Peti 6 + Peti 7 did not mark it tried"));
 }
 
 async function tapTrianglePatch(page) {
