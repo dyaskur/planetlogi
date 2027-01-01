@@ -1,0 +1,37 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_c463bc073fc837 26,50
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.test.tsx
+  s_01b0b07f165dee::t_31ae9277bd19b7 1-283
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.tsx
+  s_01b0b07f165dee::t_abc354697a4188 1-771
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_1342a9851c2b51 1
+apps/web/src/routes/$locale/academy/movie/trailMarkersArt.tsx
+  s_01b0b07f165dee::t_6b520e76d05095 1-396
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_92355e42e2e9f0 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_792a9e9508e1d0 731-753
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_6958e92a8417e0 731-753
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_75228ff22c4d2d 33,414-421
+tests/e2e/academy-worked-examples.spec.ts
+  s_01b0b07f165dee::t_6d74c4d9a11587 107,110-113,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "71bd5303b4c2ff42b80469705d9e2629f31f8bed",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
