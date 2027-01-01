@@ -1,0 +1,74 @@
+apps/web/src/routes/$locale/academy/movie/CampMovie.tsx
+  s_9b76b39ec9578e::t_acf76ffcce4c5f 1-14,16-27,29-44,46-52,54-59,61-75,77,79-86,88,90,93-102,104-108,110-117
+  s_9b76b39ec9578e::t_7d22ca6cb1161f 15,28,45,53,60,76,78,87,89,91-92,103,109
+apps/web/src/routes/$locale/academy/movie/GraphBoard.tsx
+  s_9b76b39ec9578e::t_acf76ffcce4c5f 1,3-4,6-8,10-24,27-30,32,40-44,46-47,49,51,54,56,58,60-65
+  s_9b76b39ec9578e::t_37fa15f8bd020b 9,26,33,45,50,52-53,55,57,59
+  s_9b76b39ec9578e::t_08a0e9c1424c3a 5,31,48
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.test.tsx
+  s_9b76b39ec9578e::t_d0cae23517ce00 1-2,4,6-13
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.tsx
+  s_9b76b39ec9578e::t_8aab5352c17e5f 1-111
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_9b76b39ec9578e::t_709bd1c8f01c4c 1,28
+  s_9b76b39ec9578e::t_673693a3db4bfe 2,29
+  s_9b76b39ec9578e::t_821086927dd80b 3,30
+  s_9b76b39ec9578e::t_7fc2e4063b8182 5,32
+  s_9b76b39ec9578e::t_ac0d62763419ca 6,33
+  s_9b76b39ec9578e::t_adb0284bcbb7bc 7,34
+apps/web/src/routes/$locale/academy/movie/campMovieChecks.ts
+  s_9b76b39ec9578e::t_14f69fabdd0c91 1-54
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_3792e9d3d8f377 379-387
+  s_9b76b39ec9578e::t_b2a32ff311e7ad 388-396
+  s_9b76b39ec9578e::t_ee5711804ababf 397-404
+  s_9b76b39ec9578e::t_dbe46e15a049b5 414-422
+  s_9b76b39ec9578e::t_3ca0ae90d1b74f 423-432
+  s_9b76b39ec9578e::t_bf3b10946833b6 433-441
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_ec3c826f6acf82 379-387
+  s_9b76b39ec9578e::t_c944774975887f 388-396
+  s_9b76b39ec9578e::t_c88bc9a699a0f2 397-404
+  s_9b76b39ec9578e::t_8d2985c23ce830 414-422
+  s_9b76b39ec9578e::t_460cee1914e78c 423-432
+  s_9b76b39ec9578e::t_791b77f4d5a291 433-441
+scripts/ci/movie-shots.mjs
+  s_9b76b39ec9578e::t_9b1c70eae49a8f 19,360-367
+  s_9b76b39ec9578e::t_2a0f062d886a36 20
+  s_9b76b39ec9578e::t_8f9647bc9e2740 21
+  s_9b76b39ec9578e::t_847d7dc14cd14b 23
+  s_9b76b39ec9578e::t_bacfaaf11aeb7a 24
+  s_9b76b39ec9578e::t_e5a73afca709ec 25
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
+  s_9b76b39ec9578e::t_b463837220813f 1-12
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
+  s_9b76b39ec9578e::t_da135e46010a8a 1-122
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.test.tsx
+  s_9b76b39ec9578e::t_8987bdd42c01e6 1-22
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.tsx
+  s_9b76b39ec9578e::t_8d31a26db1d6c1 1-124
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.tsx
+  s_9b76b39ec9578e::t_476829a1716d49 1-104
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.test.tsx
+  s_9b76b39ec9578e::t_bf23059a317914 1-12
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.tsx
+  s_9b76b39ec9578e::t_05006c16fa7098 1-129
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.test.tsx
+  s_9b76b39ec9578e::t_0ff25a782e927e 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "338e651810c443fe457fe62e2b43477077145bd5",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
