@@ -1,0 +1,41 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_5c17c5e1dc66ca::t_ba03441403dfb9 13,17
+apps/web/src/routes/$locale/academy/movie/StarCountMovie.tsx
+  s_5c17c5e1dc66ca::t_3afc6e0281f712 7,9
+apps/web/src/routes/$locale/academy/movie/ZeroPodsMovie.test.tsx
+  s_5c17c5e1dc66ca::t_df1f1e1ec9f739 1-271
+apps/web/src/routes/$locale/academy/movie/ZeroPodsMovie.tsx
+  s_5c17c5e1dc66ca::t_6a327e4de10087 1-498
+apps/web/src/routes/$locale/academy/movie/answerButtons.tsx
+  s_5c17c5e1dc66ca::t_a69beb58635edf 1-23
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_5c17c5e1dc66ca::t_0d09997bf4e331 1
+apps/web/src/routes/$locale/academy/movie/numberWords.ts
+  s_5c17c5e1dc66ca::t_52e8d76626943b 1-13
+apps/web/src/routes/$locale/academy/movie/zeroPodsArt.tsx
+  s_5c17c5e1dc66ca::t_5e266ebedce4b6 1-151
+docs/02-features-student-portal.md
+  s_5c17c5e1dc66ca::t_e2bd759cf56bf8 197
+packages/i18n/locales/en/academy.json
+  s_5c17c5e1dc66ca::t_ce1799d491974e 316-334
+packages/i18n/locales/id/academy.json
+  s_5c17c5e1dc66ca::t_43ccb1dedd4410 316-334
+scripts/ci/movie-shots.mjs
+  s_5c17c5e1dc66ca::t_73e5749b4f1681 16,327-334
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16ba6f8053759259802ba85b603ea61389c0c10e",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
