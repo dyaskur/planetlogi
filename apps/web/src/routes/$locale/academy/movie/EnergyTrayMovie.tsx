@@ -114,7 +114,7 @@ const buildCues = (
     id: "arrive",
     say: {
       en: `Look! ${Word("en", a)} slots are full, and ${word("en", b)} more cells just rolled in. How many altogether?`,
-      id: `Lihat! ${Word("id", a)} slot sudah penuh, dan ${word("id", b)} sel lagi baru datang. Berapa semuanya?`,
+      id: `Lihat! ${Word("id", a)} slot sudah penuh, dan ${word("id", b)} sel baru saja datang. Berapa semuanya?`,
     },
     min: 5.6,
     sfx: [{ at: 0.3, kind: "whoosh" }, { at: 1.4, kind: "pop", step: 2 }],
@@ -155,7 +155,7 @@ const buildCues = (
     id: "goodPredict",
     say: {
       en: `Nice guess — ${word("en", need)}! Now let's move cells in to split ${word("en", b)} and check.`,
-      id: `Tebakan jitu — ${word("id", need)}! Ayo pindahkan selnya untuk memecah ${word("id", b)} dan membuktikan.`,
+      id: `Tebakan jitu — ${word("id", need)}! Ayo pindahkan selnya untuk memecah ${word("id", b)} dan membuktikannya.`,
     },
     min: 4.8,
     sfx: [{ at: 0.05, kind: "tada" }],
@@ -233,8 +233,8 @@ const buildCues = (
   {
     id: "real",
     say: {
-      en: "Try it with a ten-egg carton at home! Eight eggs inside plus five more: two fill the carton to ten, and three stay out — thirteen!",
-      id: "Coba pakai kotak telur isi sepuluh di rumah! Delapan telur ditambah lima lagi: dua memenuhi kotak jadi sepuluh, tiga di luar — tiga belas!",
+      en: `Try it with a ten-egg carton at home! ${Word("en", aloneA)} eggs inside plus ${word("en", aloneB)} more: ${word("en", aloneNeed)} ${aloneNeed === 1 ? "fills" : "fill"} the carton to ten, and ${word("en", aloneLeft)} stay out — ${word("en", aloneTotal)}!`,
+      id: `Coba pakai kotak telur isi sepuluh di rumah! ${Word("id", aloneA)} telur ditambah ${word("id", aloneB)} lagi: ${word("id", aloneNeed)} memenuhi kotak jadi sepuluh, ${word("id", aloneLeft)} di luar — ${word("id", aloneTotal)}!`,
     },
     min: 6.8,
     sfx: [{ at: 0.3, kind: "pop" }, { at: 2.6, kind: "pop", step: 3 }],
@@ -346,7 +346,7 @@ function Scene({
 
   // --- Challenge 1: predict how many cells from b fill the tray to 10 ---------
   const pickPredict = (value: number) => {
-    if (turn !== "predict") return;
+    if (turn !== "predict" || predictTries.wrong.includes(value)) return;
     if (value === need) {
       solve();
       return;
@@ -354,9 +354,7 @@ function Scene({
     const hint =
       value === b
         ? t("movie.energyTray.allCellsOverflow", { a, b })
-        : value === a
-          ? t("movie.energyTray.recountTrayMistake", { a })
-          : t("movie.energyTray.fillSlotsHint", { a });
+        : t("movie.energyTray.recountTrayMistake", { a });
     miss("predict", predictTries, setPredictState, value, hint, value === b);
   };
 
@@ -372,7 +370,7 @@ function Scene({
 
   // --- Challenge 3: find 10 + left without counting from 1 --------------------
   const pickSum = (value: number) => {
-    if (turn !== "findSum") return;
+    if (turn !== "findSum" || sumTries.wrong.includes(value)) return;
     if (value === total) {
       solve();
       return;
@@ -380,15 +378,13 @@ function Scene({
     const hint =
       value === 10 + b
         ? t("movie.energyTray.forgotToSplit", { value, b, need, left })
-        : value === total - 1 || value === total + 1
-          ? t("movie.energyTray.countFromOneSlip", { left })
-          : t("movie.energyTray.addTenAndLeftHint", { left });
+        : t("movie.energyTray.countFromOneSlip", { left });
     miss("findSum", sumTries, setSumState, value, hint);
   };
 
   // --- Challenge 4: independent make-10 addition ------------------------------
   const pickAlone = (value: number) => {
-    if (turn !== "alone") return;
+    if (turn !== "alone" || aloneTries.wrong.includes(value)) return;
     if (value === aloneTotal) {
       solve();
       return;
@@ -396,9 +392,7 @@ function Scene({
     const hint =
       value === 10 + aloneB
         ? t("movie.energyTray.aloneForgotSplit", { value, a: aloneA, b: aloneB })
-        : value === aloneTotal - 1 || value === aloneTotal + 1
-          ? t("movie.energyTray.aloneCountSlip", { a: aloneA })
-          : t("movie.energyTray.aloneMakeTenHint", { a: aloneA });
+        : t("movie.energyTray.aloneCountSlip", { a: aloneA });
     miss("alone", aloneTries, setAloneState, value, hint);
   };
 
@@ -406,9 +400,9 @@ function Scene({
   const onReal = now === "real";
   const onSecond = after("aloneIntro") && !after("recap");
 
-  const trayHave = onReal ? 8 : onSecond ? aloneA : a;
+  const trayHave = onReal || onSecond ? aloneA : a;
   const trayAdded = onReal
-    ? 2
+    ? aloneNeed
     : onSecond
       ? after("gotAlone")
         ? calm
@@ -422,7 +416,7 @@ function Scene({
           : 0;
 
   const outsideCount = onReal
-    ? 3
+    ? aloneLeft
     : onSecond
       ? aloneB - trayAdded
       : after("arrive")
@@ -487,10 +481,12 @@ function Scene({
       ? total
       : "?";
 
+  const idleWall = calm ? 0 : wall;
+
   return (
     <SpaceStage
       view={view}
-      wall={wall}
+      wall={idleWall}
       camera={camera}
       palette={PALETTES.violet}
       X={X}
@@ -501,7 +497,7 @@ function Scene({
 
       {/* Ali standing on the left */}
       <g transform={`translate(${X(64)}, ${334 - celebrate}) scale(0.92)`}>
-        <Ali pose={pose} wall={wall} talking={talking} calm={calm} />
+        <Ali pose={pose} wall={idleWall} talking={talking} calm={calm} />
         {puzzledAt >= 0 && !calm && <PuzzledMarks e={puzzledAt} wall={wall} />}
         {now === "idea" && !calm && <IdeaBulb e={at("idea")} wall={wall} />}
       </g>
@@ -526,7 +522,7 @@ function Scene({
           <BigText x={centerX} y={boardY + 26} size={14.5} color="#FDE68A">
             {t("movie.energyTray.recapTitle")}
           </BigText>
-          <text x={centerX} y={boardY + 54} textAnchor="middle" fontSize="10.8" fontWeight="800" fill="#86EFAC">
+          <text x={centerX} y={boardY + 54} textAnchor="middle" fontSize="12.5" fontWeight="800" fill="#86EFAC">
             {t("movie.energyTray.recapRule")}
           </text>
           <text x={centerX} y={boardY + 80} textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#E0E7FF">
@@ -544,10 +540,10 @@ function Scene({
             {t("movie.energyTray.realTitle")}
           </BigText>
           <text x={centerX} y={boardY + 62} textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#E0E7FF">
-            {t("movie.energyTray.realLine1")}
+            {t("movie.energyTray.realLine1", { a: aloneA, b: aloneB })}
           </text>
           <text x={centerX} y={boardY + 90} textAnchor="middle" fontSize="13" fontWeight="800" fill="#86EFAC">
-            {t("movie.energyTray.realLine2")}
+            {t("movie.energyTray.realLine2", { need: aloneNeed, left: aloneLeft, total: aloneTotal })}
           </text>
         </SkyBoard>
       )}
@@ -655,7 +651,7 @@ const makeMovie = (numbers: Numbers, again: boolean): LessonMovie => {
   return {
     cues: version.cues,
     Scene: (props) => <Scene {...props} version={version} />,
-    poster: { cue: "gotSum", at: 1.5 },
+    poster: { cue: "idea", at: 1.2 },
   };
 };
 

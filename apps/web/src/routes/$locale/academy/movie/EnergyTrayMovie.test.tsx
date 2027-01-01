@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
 import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { resources, type Locale } from "@planetlogi/i18n";
+import { createInstance } from "i18next";
+import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENERGY_NUMBERS, ENERGY_TRAY_MOVIE } from "./EnergyTrayMovie";
 import { TRAY_Y } from "./energyTrayArt";
+import LessonMoviePlayer from "./LessonMoviePlayer";
 import { startMovie } from "./movieTestKit";
 import { buildTimeline } from "./timeline";
 
@@ -11,9 +15,10 @@ const VERSIONS = [ENERGY_TRAY_MOVIE, ...ENERGY_TRAY_MOVIE.replays!];
 const LOCALES = ["en", "id"] as const;
 const PLAYS = LOCALES.flatMap((locale) => ENERGY_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
 
-let movie: Awaited<ReturnType<typeof startMovie>>;
+let movie: Awaited<ReturnType<typeof startMovie>> | undefined;
 afterEach(async () => {
   await movie?.stop();
+  movie = undefined;
 });
 
 const text = (locale: Locale, key: string, vars?: Record<string, string | number>) => {
@@ -25,15 +30,15 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
   return out;
 };
 const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `energyTray.${key}`, vars);
-const isTurn = (locale: Locale) => movie.container.textContent!.includes(text(locale, "yourTurn"));
-const stage = () => movie.container.querySelector("svg[role=group]")!;
+const isTurn = (locale: Locale) => movie!.container.textContent!.includes(text(locale, "yourTurn"));
+const stage = () => movie!.container.querySelector("svg[role=group]")!;
 const hasOverflow = () => Boolean(stage().querySelector("[data-testid=overflow-stars]"));
 const addedStarCount = () => stage().querySelectorAll("[data-testid^=star-added-]").length;
 const outsideCellCount = () => stage().querySelectorAll("[data-testid^=outside-cell-]").length;
 const splitCardText = () => stage().textContent!;
 
 const seekTo = async (seconds: number) => {
-  const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
+  const bar = movie!.container.querySelector<HTMLInputElement>("input[type=range]")!;
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(bar, String(seconds));
     bar.dispatchEvent(new Event("input", { bubbles: true }));
@@ -103,13 +108,41 @@ describe("energy tray numbers", () => {
 });
 
 describe.each(LOCALES)("energy tray movie (%s)", (locale) => {
-  it("plays every set with wrong answers, hints, hands-on cell moves, no spoilers, and clean replay", async () => {
+  it("renders the poster frame without spoiling any first-play answer", async () => {
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({ resources, lng: locale, ns: ["academy"], defaultNS: "academy", interpolation: { escapeValue: false } });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <LessonMoviePlayer lessonCode="g1-wn-l7" locale={locale} title="Movie" />
+          </I18nextProvider>
+        );
+      });
+      const svg = container.querySelector("svg[role=group]")!;
+      expect(svg.textContent).toContain("8 + ? = 10");
+      expect(svg.textContent).not.toContain("= 13");
+      expect(svg.textContent).not.toContain("8 + 2");
+      expect(svg.textContent).not.toContain("10 + 3");
+      expect(svg.querySelectorAll("[data-testid^=star-added-]").length).toBe(0);
+      expect(svg.querySelectorAll("[data-testid^=outside-cell-]").length).toBe(5);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+
+  it("plays every set with wrong answers, hints, hands-on cell moves, set-matched real scene, and clean replay", async () => {
     const onFinish = vi.fn();
     movie = await startMovie("g1-wn-l7", locale, onFinish);
     for (const [i, { a, b, need, left, total, aloneA, aloneB, aloneNeed, aloneLeft, aloneTotal }] of [
       ...ENERGY_NUMBERS,
       ENERGY_NUMBERS[0]!,
     ].entries()) {
+      const version = i % ENERGY_NUMBERS.length;
       if (i > 0) await movie.press(text(locale, "replay"));
 
       // Challenge 1: predict how many cells fill the tray to 10 (no answer revealed beforehand)
@@ -180,27 +213,41 @@ describe.each(LOCALES)("energy tray movie (%s)", (locale) => {
       await movie.press(String(aloneTotal - 1));
       expect(movie.subtitle()).toBe(say(locale, "aloneCountSlip", { a: aloneA }));
 
-      // Solve Challenge 4 and finish
+      // Solve Challenge 4 and verify the real-life egg-carton cue uses this set's numbers
       await movie.press(String(aloneTotal));
       await movie.run(1.5);
       expect(addedStarCount()).toBe(aloneNeed);
       expect(outsideCellCount()).toBe(aloneLeft);
+
+      await seekTo(cueStart(locale, "real", version) + 0.5);
+      await movie.run(0.2);
+      expect(addedStarCount()).toBe(aloneNeed);
+      expect(outsideCellCount()).toBe(aloneLeft);
+      expect(splitCardText()).toContain(say(locale, "realLine1", { a: aloneA, b: aloneB }));
+      expect(splitCardText()).toContain(say(locale, "realLine2", { need: aloneNeed, left: aloneLeft, total: aloneTotal }));
+
       await movie.run(120);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     }
 
     await movie.press(text(locale, "practice"));
     await vi.waitFor(async () => {
-      await movie.run(0.1);
+      await movie!.run(0.1);
       expect(onFinish).toHaveBeenCalledOnce();
     });
   }, 60_000);
 
-  it("supports keyboard dock activation, pause preservation, seek reset, and real-life egg carton visual", async () => {
+  it("ignores repeat taps on tried wrong choices, supports keyboard dock, pause preservation, and seek reset", async () => {
     movie = await startMovie("g1-wn-l7", locale);
     await movie.run(60);
+
+    // Repeat tap on already-tried wrong choice in Challenge 1 is a no-op
     await movie.press("5");
     expect(movie.find("5")!.getAttribute("aria-disabled")).toBe("true");
+    await movie.press("8");
+    expect(movie.subtitle()).toBe(say(locale, "recountTrayMistake", { a: 8 }));
+    await movie.press("5");
+    expect(movie.subtitle()).toBe(say(locale, "recountTrayMistake", { a: 8 }));
 
     // Seek back to predict resets tried choices cleanly
     await seekTo(cueStart(locale, "predict"));
@@ -222,20 +269,30 @@ describe.each(LOCALES)("energy tray movie (%s)", (locale) => {
     expect(addedStarCount()).toBe(1);
     expect(outsideCellCount()).toBe(4);
 
-    // Finish remaining challenges and verify real-life 10-egg carton scene (8+2=10, 3 out)
+    // Finish move and verify repeat tap no-op in Challenge 3 (findSum)
     await movie.keys(say(locale, "moveCellAria"), " ");
     await movie.run(60);
-    await movie.press("13");
-    await movie.run(60);
+    await movie.press("15");
     await movie.press("12");
-    await movie.run(0.5);
-    await seekTo(cueStart(locale, "real") + 0.5);
-    await movie.run(0.2);
-    expect(addedStarCount()).toBe(2);
-    expect(outsideCellCount()).toBe(3);
+    expect(movie.subtitle()).toBe(say(locale, "countFromOneSlip", { left: 3 }));
+    await movie.press("15");
+    expect(movie.subtitle()).toBe(say(locale, "countFromOneSlip", { left: 3 }));
+    await movie.press("13");
+
+    // Verify repeat tap no-op in Challenge 4 (alone)
+    await movie.run(60);
+    await movie.press("15");
+    await movie.press("11");
+    expect(movie.subtitle()).toBe(say(locale, "aloneCountSlip", { a: 7 }));
+    await movie.press("15");
+    expect(movie.subtitle()).toBe(say(locale, "aloneCountSlip", { a: 7 }));
+    await movie.press("12");
+    await movie.run(1.5);
+    expect(addedStarCount()).toBe(3);
+    expect(outsideCellCount()).toBe(2);
   });
 
-  it("supports reduced motion cleanly with instant reveals and static overlays", async () => {
+  it("supports reduced motion cleanly with frozen ambient scene, instant reveals, and static overlays", async () => {
     const previous = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation(
       (query: string) =>
@@ -252,7 +309,13 @@ describe.each(LOCALES)("energy tray movie (%s)", (locale) => {
     );
     try {
       movie = await startMovie("g1-wn-l7", locale);
-      await movie.run(cueStart(locale, "dontCount") + 0.2);
+      // Ambient SpaceStage (twinkling stars, planet drift) and Ali stay completely still across frames
+      await movie.run(0.5);
+      const snapshotA = stage().innerHTML;
+      await movie.run(0.6);
+      expect(stage().innerHTML).toBe(snapshotA);
+
+      await movie.run(cueStart(locale, "dontCount") - 0.8);
       expect(stage().querySelector("[data-testid=slow-count-overlay]")).toBeTruthy();
 
       await movie.run(60);

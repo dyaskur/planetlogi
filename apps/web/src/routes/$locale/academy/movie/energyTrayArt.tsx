@@ -77,6 +77,8 @@ export function OutsideCellDock({
   if (interactive && count > 0 && onMoveCell && moveLabel) {
     return (
       <SceneButton label={moveLabel} onPress={onMoveCell}>
+        {/* Expanded transparent hit area (>= 82 SVG units tall -> >= 55 CSS px even at 640x300 landscape) */}
+        <rect x={left - 4} y={y - 14} width={w + 8} height={h + 24} rx="16" fill="transparent" />
         {content}
       </SceneButton>
     );
