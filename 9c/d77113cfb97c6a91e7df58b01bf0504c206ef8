@@ -1,0 +1,21 @@
+apps/web/src/routes/$locale/academy/movie/StarCountMovie.test.tsx
+  s_5c17c5e1dc66ca::t_51c4aea9b0f1e6 83-84,86-88
+apps/web/src/routes/$locale/academy/movie/starCountArt.tsx
+  s_5c17c5e1dc66ca::t_1ce09bfbe69648 6-7,12,14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9cd77113cfb97c6a91e7df58b01bf0504c206ef8",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
