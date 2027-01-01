@@ -1,0 +1,43 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_2dd91cdfc4eaf9 20,27,51-52
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.test.tsx
+  s_01b0b07f165dee::t_34fc358d6673f3 1-354
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.tsx
+  s_01b0b07f165dee::t_2c579e363b3330 1-691
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.test.tsx
+  s_01b0b07f165dee::t_9c018c78014eef 1-283
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.tsx
+  s_01b0b07f165dee::t_e5e4636469c1f6 1-771
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_794404f93c7140 1
+apps/web/src/routes/$locale/academy/movie/solarPanelsArt.tsx
+  s_01b0b07f165dee::t_07fc3c4298752a 1-578
+apps/web/src/routes/$locale/academy/movie/trailMarkersArt.tsx
+  s_01b0b07f165dee::t_d53ce7a135144c 1-396
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_7bd6fc0374593f 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_058313cb015a92 470-507,743-765
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_203bc49be71679 470-507,743-765
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_5f7c7e2bdbcbd4 33,35,415-430
+tests/e2e/academy-worked-examples.spec.ts
+  s_01b0b07f165dee::t_025ca7b902ee88 107,110-113,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "157102fc06999d32c90783651ec3cf888268bfcc",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
