@@ -89,9 +89,9 @@ async function mockBaseApi(page: Page, locale: "en" | "id") {
     return route.fulfill({ status: 500, json: { message: "unexpected mutation" } });
   });
 
-  await page.route("**/api/v1/academy/lessons/g1-mm-l2**", (route) =>
+  await page.route("**/api/v1/academy/lessons/g6-ch-l6**", (route) =>
     route.fulfill({
-      json: makeLesson("g1-mm-l2", 1, "measure-length-compare", locale === "id" ? "Mengukur Panjang dengan Satuan" : "Measuring Length in Units"),
+      json: makeLesson("g6-ch-l6", 6, "geo-composite-circles", locale === "id" ? "Bangun Gabungan Lingkaran" : "Composite Circle Figures"),
     })
   );
   await page.route("**/api/v1/academy/lessons/g6-ch-l5**", (route) =>
@@ -129,8 +129,8 @@ for (const locale of ["en", "id"] as const) {
       await page.setViewportSize({ width, height: 900 });
       const tracker = await mockBaseApi(page, locale);
 
-      // G1 no-media lesson -> read-only worked example, no blank video frame
-      await page.goto(`/${locale}/academy?grade=1&lesson=g1-mm-l2`);
+      // No-media lesson without a movie -> read-only worked example, no blank video frame
+      await page.goto(`/${locale}/academy?grade=6&lesson=g6-ch-l6`);
       const examplePlayer = page.getByTestId("worked-example-player");
       await expect(examplePlayer).toBeVisible();
       await expect(examplePlayer).toHaveAttribute("data-source", "mathengine");
