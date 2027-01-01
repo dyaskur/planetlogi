@@ -764,6 +764,15 @@
       "partners": "There are still partners below. Match them first.",
       "none": "No partners left below. Count one extra star at a time."
     },
+    "starTrails": {
+      "one": "Row 1",
+      "two": "Row 2",
+      "three": "Row 3",
+      "size": "A big star still counts as one. Count the little ones too.",
+      "more": "Another trail has more. Count each row from the left.",
+      "reverse": "That was the most. Now look for the smallest count.",
+      "less": "One trail has even fewer stars. Count each star once."
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",
