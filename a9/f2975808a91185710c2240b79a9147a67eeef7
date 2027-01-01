@@ -1,0 +1,77 @@
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.test.tsx
+  s_01b0b07f165dee::t_62a94b7c27642c 1-60
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.tsx
+  s_01b0b07f165dee::t_a1fc218e85711b 1-111
+apps/web/src/routes/$locale/academy/movie/CampMovie.tsx
+  s_01b0b07f165dee::t_859e863cdb7a38 1-117
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.test.tsx
+  s_01b0b07f165dee::t_af64506803a29b 1-12
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.tsx
+  s_01b0b07f165dee::t_f7ebd2513c334f 1-104
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
+  s_01b0b07f165dee::t_8d3234ebfbacbb 1-12
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
+  s_01b0b07f165dee::t_017f1a2876eb1b 1-122
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.test.tsx
+  s_01b0b07f165dee::t_890c6e56262ef3 1-307
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.tsx
+  s_01b0b07f165dee::t_9fc8dcf0e3fe29 1-717
+apps/web/src/routes/$locale/academy/movie/GraphBoard.tsx
+  s_01b0b07f165dee::t_7d8c193e4456fe 1-65
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_f5c9a46570a244 1-7,16,34,55-61,64-65
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.test.tsx
+  s_01b0b07f165dee::t_f60719a7a6965b 1-49
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.tsx
+  s_01b0b07f165dee::t_d2f25c1bad0bb2 1-144
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.test.tsx
+  s_01b0b07f165dee::t_7d6080de24f496 1-63
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.tsx
+  s_01b0b07f165dee::t_a51e559b1c6b63 1-114
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.test.tsx
+  s_01b0b07f165dee::t_d89099398ba0a9 1-12
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.tsx
+  s_01b0b07f165dee::t_a842b1f700784c 1-126
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.test.tsx
+  s_01b0b07f165dee::t_5afff091bda42a 1-22
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.tsx
+  s_01b0b07f165dee::t_8d7f1134225743 1-124
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.test.tsx
+  s_01b0b07f165dee::t_ef7285fe8a1dd5 1-283
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.tsx
+  s_01b0b07f165dee::t_8fef2d656bf591 1-771
+apps/web/src/routes/$locale/academy/movie/campMovieChecks.ts
+  s_01b0b07f165dee::t_96b2169d666b82 1-54
+apps/web/src/routes/$locale/academy/movie/gemCratesArt.tsx
+  s_01b0b07f165dee::t_04ff5ae941f576 1-384
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_c43a454b15eabd 1
+apps/web/src/routes/$locale/academy/movie/trailMarkersArt.tsx
+  s_01b0b07f165dee::t_939c034a012784 1-396
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_b657a1807b1541 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_ba9c75a6c3a635 470-494,731-860
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_955d0f2765af26 470-494,731-860
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_5d885f8835a124 31-37,40-41,422-437,463-470
+tests/e2e/academy-worked-examples.spec.ts
+  s_01b0b07f165dee::t_e96e478d95b0fd 107,110-113,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a9f2975808a91185710c2240b79a9147a67eeef7",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
