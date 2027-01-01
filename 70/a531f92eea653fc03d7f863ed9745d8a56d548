@@ -1,0 +1,20 @@
+apps/admin/functions/_lib/proxy.test.ts
+  h_cd75ea2bdd5ed4 133-135
+apps/web/scripts/portal-edge-worker.test.mjs
+  h_cd75ea2bdd5ed4 30,109
+scripts/ci/validate-admin-deploy.test.mjs
+  h_cd75ea2bdd5ed4 93
+scripts/ci/validate-portal-deploy.test.mjs
+  h_cd75ea2bdd5ed4 66-74,97-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70a531f92eea653fc03d7f863ed9745d8a56d548",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
