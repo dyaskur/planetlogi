@@ -858,6 +858,18 @@
       "realLine1": "32 + 26 → (3+2) puluhan, (2+6) satuan",
       "realLine2": "5 puluhan + 8 satuan = 58 krayon!"
     },
+    "rover": {
+      "ones": "Satuan",
+      "tenths": "Persepuluhan",
+      "hundredths": "Perseratusan",
+      "shifted": "Rover menyejajarkan angka terakhir. Coba sejajarkan tanda komanya.",
+      "skipped": "Itu baru jarak kedua. Tambahkan juga jarak pertama.",
+      "whole": "Angka itu menunjukkan satuan. Lihat angka tepat setelah koma.",
+      "erased": "Kalau diisi nol, persepuluhannya hilang. Baca lagi jarak pertama.",
+      "repeated": "Angka itu sudah di kolom persepuluhan. Kolom perseratusan masih kosong.",
+      "copied": "Itu angka dari jarak kedua. Jarak pertama tidak punya tambahan perseratusan.",
+      "fill": "Angka berapa yang mengisi kolom perseratusan?"
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
