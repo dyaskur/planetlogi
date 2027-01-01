@@ -725,6 +725,19 @@
       "aloneBeforeSame": "{{anchor}} sudah berdiri di situ! Mundur SATU langkah untuk bilangan tepat SEBELUM {{anchor}}.",
       "aloneBeforeTooFar": "{{value}} itu dua langkah mundur dari {{anchor}}! Mundur SATU langkah saja untuk bilangan tepat SEBELUM {{anchor}}."
     },
+    "graphBoard": {
+      "row": "Baris {{row}}. Bintang: {{stars}}. Tempat kosong: {{empty}}."
+    },
+    "campChart": {
+      "one": "Baris 1",
+      "two": "Baris 2",
+      "gaps": "Abaikan jaraknya. Pasangkan tiap bintang dengan satu bintang di bawah.",
+      "start": "Isi dulu lingkaran kosong di baris satu.",
+      "full": "Baris satu sudah penuh. Cari lingkaran kosong di bawah.",
+      "top": "Itu baru baris atas. Lanjutkan menghitung di baris bawah.",
+      "bottom": "Itu baru baris bawah. Tambahkan juga bintang di atasnya."
+
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",

@@ -28,6 +28,7 @@ const LESSONS = {
   "g1-sp-l3": { grade: 1, title: "Bilangan yang Hilang (Penjumlahan)", drag: tapWrongFogPredict },
   "g1-sp-l4": { grade: 1, title: "Mengurangi sampai 10", drag: tapWrongCampPredict },
   "g1-sp-l5": { grade: 1, title: "Keluarga Fakta: Penjumlahan dan Pengurangan", drag: tapWrongStationTicket },
+  "g1-tg-l1": { grade: 1, title: "Membaca Grafik Gambar Bintang", drag: tryPrediction(1) },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
@@ -433,6 +434,14 @@ async function tapWrongBarChoice(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: "Lebih pendek" })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping Lebih pendek did not mark it tried"));
+}
+
+function tryPrediction(value) {
+  return async (page) => {
+    const button = page.getByRole("button", { name: String(value), exact: true });
+    await button.tap();
+    check((await button.getAttribute("aria-disabled")) === "true", "prediction did not give feedback");
+  };
 }
 
 async function tapWrongFlashTime(page) {

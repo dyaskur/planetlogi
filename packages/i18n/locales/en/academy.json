@@ -725,6 +725,19 @@
       "aloneBeforeSame": "{{anchor}} is already standing there! Look ONE step back for the number just BEFORE {{anchor}}.",
       "aloneBeforeTooFar": "{{value}} is two steps back from {{anchor}}! Look just ONE step back for the number just BEFORE {{anchor}}."
     },
+    "graphBoard": {
+      "row": "Row {{row}}. Stars: {{stars}}. Empty spaces: {{empty}}."
+    },
+    "campChart": {
+      "one": "Row 1",
+      "two": "Row 2",
+      "gaps": "Ignore the gaps. Match each star with one below it.",
+      "start": "Fill the empty rings in row one first.",
+      "full": "Row one is full. Find the empty rings below.",
+      "top": "That's the top row. Count on from there for the bottom row.",
+      "bottom": "That's the bottom row. Add the stars above it too."
+
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",
