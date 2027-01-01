@@ -8,6 +8,9 @@ import { setAppLocale } from "../../i18n/init";
 import { useAuthStore } from "../../store/authStore";
 import { ThemeSwitcher } from "../../components/theme/ThemeSwitcher";
 
+/** The most menu links that fit in one row with the portal name and the buttons. */
+const MAX_INLINE_LINKS = 5;
+
 export interface PortalNavItem {
   key: string;
   label: string;
@@ -112,6 +115,44 @@ export function PortalShell({
     }
   }
 
+  // A long menu gets its own row on wide screens. Next to it, the portal name and the buttons would not fit.
+  const navBelow = navItems.length + externalLinks.length > MAX_INLINE_LINKS;
+  const desktopNav = (
+    <nav
+      aria-label={t("common:nav.primaryNav")}
+      className={`hidden items-center gap-1 lg:flex ${navBelow ? "mx-auto max-w-6xl flex-wrap px-4 pb-2" : ""}`}
+    >
+      {navItems.map((item) => {
+        const resolved = item.to.replace("$locale", locale);
+        const active = pathname === resolved;
+        return (
+          <Link
+            key={item.key}
+            to={item.to as "/$locale/landing"}
+            params={{ locale }}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${focusRing} ${
+              active
+                ? "bg-[#6366F1]/40 text-white"
+                : "text-slate-200 hover:bg-white/10"
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+      {externalLinks.map((ext) => (
+        <a
+          key={ext.key}
+          href={ext.href}
+          className={`flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
+        >
+          {ext.label}
+        </a>
+      ))}
+    </nav>
+  );
+
   return (
     <div className="min-h-screen planetlogi-galaxy-bg text-slate-100 flex flex-col">
       <header className="sticky top-0 z-40 border-b border-indigo-400/20 bg-[#131B3A]/95 backdrop-blur">
@@ -120,7 +161,7 @@ export function PortalShell({
             <Link
               to={homeTo}
               params={{ locale }}
-              className={`flex min-h-11 min-w-0 shrink items-center gap-2 rounded-xl px-1.5 text-base font-extrabold tracking-tight text-white hover:bg-white/5 ${focusRing}`}
+              className={`flex min-h-11 min-w-0 shrink items-center gap-1.5 rounded-xl px-1 text-sm font-extrabold sm:gap-2 sm:px-1.5 sm:text-base tracking-tight text-white hover:bg-white/5 ${focusRing}`}
             >
               <span
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl planetlogi-keep-white"
@@ -132,46 +173,14 @@ export function PortalShell({
               </span>
               <span className="truncate">{brandTitle}</span>
             </Link>
-            <span className="hidden rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-cyan-200 sm:inline-block">
+            <span className="hidden rounded-full border border-cyan-400/30 bg-cyan-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-cyan-200 lg:inline-block">
               {badgeLabel}
             </span>
           </div>
 
-          <nav
-            aria-label={t("common:nav.primaryNav")}
-            className="hidden items-center gap-1 lg:flex"
-          >
-            {navItems.map((item) => {
-              const resolved = item.to.replace("$locale", locale);
-              const active = pathname === resolved;
-              return (
-                <Link
-                  key={item.key}
-                  to={item.to as "/$locale/landing"}
-                  params={{ locale }}
-                  aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold transition ${focusRing} ${
-                    active
-                      ? "bg-[#6366F1]/40 text-white"
-                      : "text-slate-200 hover:bg-white/10"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-            {externalLinks.map((ext) => (
-              <a
-                key={ext.key}
-                href={ext.href}
-                className={`flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-emerald-200 hover:bg-white/10 ${focusRing}`}
-              >
-                {ext.label}
-              </a>
-            ))}
-          </nav>
+          {navBelow ? null : desktopNav}
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <ThemeSwitcher variant="popover" />
             <button
               type="button"
@@ -190,16 +199,19 @@ export function PortalShell({
 
             {showAuthControls ? (
               user ? (
-                <GalaxyButton
-                  type="button"
-                  variant="secondary"
-                  size="md"
-                  disabled={loggingOut}
-                  onClick={() => void handleLogout()}
-                  className="hidden sm:inline-flex min-h-11"
-                >
-                  {loggingOut ? t("auth:loggingOut") : t("portals:portalShell.signOut")}
-                </GalaxyButton>
+                // The button's own display style beats "hidden", so the wrapper hides it. Phones have it in the menu.
+                <span className="hidden sm:inline-flex">
+                  <GalaxyButton
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    disabled={loggingOut}
+                    onClick={() => void handleLogout()}
+                    className="min-h-11"
+                  >
+                    {loggingOut ? t("auth:loggingOut") : t("portals:portalShell.signOut")}
+                  </GalaxyButton>
+                </span>
               ) : hydrated || hydrationError ? (
                 <Link
                   to="/$locale/login"
@@ -230,6 +242,8 @@ export function PortalShell({
             </button>
           </div>
         </div>
+
+        {navBelow ? desktopNav : null}
 
         {menuOpen ? (
           <div className="border-t border-indigo-400/20 bg-[#131B3A] px-3 py-3 lg:hidden">
