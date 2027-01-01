@@ -30,6 +30,7 @@ const LESSONS = {
   "g1-sp-l5": { grade: 1, title: "Keluarga Fakta: Penjumlahan dan Pengurangan", drag: tapWrongStationTicket },
   "g1-tg-l1": { grade: 1, title: "Membaca Grafik Gambar Bintang", drag: tryPrediction(1) },
   "g1-tg-l2": { grade: 1, title: "Menukar Token (Peragakan Langkah)", drag: tryPrediction(13) },
+  "g1-tg-l3": { grade: 1, title: "Kelompok Sama & Penjumlahan Berulang", drag: tryPrediction(7) },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
