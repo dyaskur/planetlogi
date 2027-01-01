@@ -64,8 +64,8 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     id: "hello",
     say: again
       ? {
-          en: "Hi again, it's Ali! More new cadets just arrived at Terra Pebble base camp!",
-          id: "Halo lagi, ini Ali! Lebih banyak kadet baru datang ke kamp dasar Planet Kerikil!",
+          en: "Hi again, it's Ali! Another group of cadets just arrived at Terra Pebble base camp!",
+          id: "Halo lagi, ini Ali! Rombongan kadet baru baru saja tiba di kamp dasar Planet Kerikil!",
         }
       : {
           en: "Hi, it's Ali! Welcome to base camp on Terra Pebble, where our first rocket is getting ready.",
@@ -106,7 +106,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     turn: true,
     say: {
       en: `Before we peel any stickers, make your best guess! If I start with ${n.start} and give away ${n.give}, how many stay?`,
-      id: `Sebelum kita kupas stikernya, coba tebak dulu! Dari ${n.start} stiker diberikan ${n.give}, berapa yang tersisa?`,
+      id: `Sebelum kita kupas stikernya, coba tebak dulu! Jika aku punya ${n.start} stiker lalu memberikan ${n.give}, berapa yang tersisa?`,
     },
     min: 6.0,
     sfx: [{ at: 0.2, kind: "idea" }],
@@ -178,7 +178,7 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     id: "real",
     say: {
       en: "Taking away helps every day — when you share blocks, eat grapes from a bowl, or hand out stickers, count what stays, not what went away!",
-      id: "Mengurangi berguna setiap hari — saat berbagi balok, makan buah dari mangkuk, atau membagi stiker, hitung yang tersisa, bukan yang diberikan!",
+      id: "Pengurangan berguna setiap hari — saat berbagi balok, makan buah dari mangkuk, atau membagi stiker, hitung yang tersisa, bukan yang diberikan!",
     },
     min: 8.6,
   },
@@ -235,11 +235,12 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
   const camera = cameraAt({ at, calm }, cues, CAMERA);
 
   const stickersUnit = (count: number) => t("movie.campStickers.stickersUnit", { count });
+  const moreStickers = (count: number) => t("movie.campStickers.moreStickers", { count });
 
   const predictWrong = predictState.run === runs.predict ? predictState.wrong : [];
   const soloWrong = soloState.run === runs.solo ? soloState.wrong : [];
 
-  const activePeeled = peelState.run === runs.peelStickers ? peelState.peeled : 0;
+  const activePeeled = at("peelStickers") >= 0 && at("peeled") < 0 && peelState.run === runs.peelStickers ? peelState.peeled : 0;
   const isSecondSheet = at("secondSheet") >= 0;
   const isSummary = at("rule") >= 0;
 
@@ -301,7 +302,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
       react(t("movie.campStickers.nonePeeled", { give: numbers.give }));
     } else if (activePeeled < numbers.give) {
       const more = numbers.give - activePeeled;
-      react(t("movie.campStickers.peelMore", { have: stickersUnit(activePeeled), more: stickersUnit(more), need: numbers.give }));
+      react(t("movie.campStickers.peelMore", { have: stickersUnit(activePeeled), more: moreStickers(more), need: numbers.give }));
     } else {
       const extra = activePeeled - numbers.give;
       react(t("movie.campStickers.peelTooMany", { have: stickersUnit(activePeeled), extra: stickersUnit(extra), need: numbers.give }));
@@ -362,9 +363,9 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
         <StickerSummaryCard
           x={X(258)}
           y={124}
-          title={t(now === "real" ? "movie.campStickers.realTitle" : "movie.campStickers.ruleTitle")}
-          line1={t(now === "real" ? "movie.campStickers.realLine1" : "movie.campStickers.ruleLine1")}
-          line2={t(now === "real" ? "movie.campStickers.realLine2" : "movie.campStickers.ruleLine2")}
+          title={t(at("real") >= 0 ? "movie.campStickers.realTitle" : "movie.campStickers.ruleTitle")}
+          line1={t(at("real") >= 0 ? "movie.campStickers.realLine1" : "movie.campStickers.ruleLine1")}
+          line2={t(at("real") >= 0 ? "movie.campStickers.realLine2" : "movie.campStickers.ruleLine2")}
         />
       )}
 

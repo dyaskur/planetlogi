@@ -38,7 +38,7 @@ function StickerGlyph({
 export function CampBench({ x, y }: { x: number; y: number }) {
   return (
     <g transform={`translate(${x} ${y})`}>
-      <ellipse cx="0" cy="24" rx="146" ry="14" fill="#0B1026" opacity="0.42" />
+      <ellipse cx="0" cy="24" rx="136" ry="14" fill="#0B1026" opacity="0.42" />
       <rect x="-136" y="-4" width="272" height="16" rx="8" fill="#312E81" stroke="#818CF8" strokeWidth="2.5" />
       <rect x="-112" y="12" width="14" height="16" rx="4" fill="#1E1B4B" />
       <rect x="98" y="12" width="14" height="16" rx="4" fill="#1E1B4B" />
@@ -111,24 +111,24 @@ export function StickerCampTray({
             })}
           </g>
 
-          {/* Right box: Cadets' Box (what was GIVEN AWAY) */}
+          {/* Right box: Cadets' Box (what was GIVEN AWAY, 5x2 grid fits up to 10) */}
           <rect x="18" y="-128" width="106" height="90" rx="10" fill="#164E63" stroke="#38BDF8" strokeWidth="2.2" strokeDasharray="4 2" />
           <text x="71" y="-110" textAnchor="middle" fontSize="12" fontWeight="800" fill="#7DD3FC">
             {cadetsBoxLabel} ({peeled})
           </text>
           <g transform="translate(71 -82)">
             {Array.from({ length: peeled }, (_, i) => {
-              const col = i % 4;
-              const row = Math.floor(i / 4);
+              const col = i % 5;
+              const row = Math.floor(i / 5);
               return (
                 <g key={i} data-testid={`cadet-sticker-${i}`}>
-                  <StickerGlyph x={(col - 1.5) * 22} y={row * 24} r={8.5} tint="#38BDF8" />
+                  <StickerGlyph x={(col - 2) * 19} y={row * 28} r={7.8} tint="#38BDF8" />
                 </g>
               );
             })}
           </g>
 
-          {/* Bottom count-back trail */}
+          {/* Bottom count-back trail: always shows accurate landing value down to 0 */}
           {showTrail && (
             <g transform="translate(0 -18)" data-testid="count-back-trail">
               <rect x="-120" y="-12" width="240" height="24" rx="10" fill="#0F172A" stroke="#6366F1" strokeWidth="1.5" />
@@ -137,8 +137,10 @@ export function StickerCampTray({
                   {start} → ?
                 </text>
               ) : (
-                <text x="0" y="4.5" textAnchor="middle" fontSize="12.5" fontWeight="900" fill="#FDE68A">
-                  {Array.from({ length: Math.min(peeled, 7) + 1 }, (_, i) => start - i).join(" → ")}
+                <text x="0" y="4.5" textAnchor="middle" fontSize="12" fontWeight="900" fill="#FDE68A">
+                  {peeled <= 6
+                    ? Array.from({ length: peeled + 1 }, (_, i) => start - i).join(" → ")
+                    : `${start} → ${start - 1} → … → ${leftCount + 1} → ${leftCount}`}
                 </text>
               )}
             </g>

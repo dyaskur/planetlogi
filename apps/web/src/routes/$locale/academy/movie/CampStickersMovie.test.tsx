@@ -29,6 +29,7 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
 };
 const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `campStickers.${key}`, vars);
 const stickersUnit = (locale: Locale, count: number) => say(locale, count === 1 ? "stickersUnit_one" : "stickersUnit", { count });
+const moreStickers = (locale: Locale, count: number) => say(locale, count === 1 ? "moreStickers_one" : "moreStickers", { count });
 const isTurn = (locale: Locale) => movie!.container.textContent!.includes(text(locale, "yourTurn"));
 const stage = () => movie!.container.querySelector("svg[role=group]")!;
 const hasCover = () => Boolean(stage().querySelector("[data-testid=tray-cover]"));
@@ -148,13 +149,16 @@ describe.each(LOCALES)("camp stickers movie (%s)", (locale) => {
       await movie.press(say(locale, "putBackOne"));
       expect(movie.subtitle()).toBe(say(locale, "nonePeeled", { give: numbers.give }));
 
-      // Peel 1 sticker -> peelMore hint with singular "1 sticker"
+      // Peel 1 sticker -> peelMore hint with grammatical English/Indonesian wording
       await movie.press(say(locale, "peelOne"));
       expect(statusText()).toBe(say(locale, "peelStatus", { given: 1, left: numbers.start - 1 }));
       await movie.press(say(locale, "check"));
       expect(movie.subtitle()).toBe(
-        say(locale, "peelMore", { have: stickersUnit(locale, 1), more: stickersUnit(locale, numbers.give - 1), need: numbers.give })
+        say(locale, "peelMore", { have: stickersUnit(locale, 1), more: moreStickers(locale, numbers.give - 1), need: numbers.give })
       );
+      if (locale === "en") {
+        expect(movie.subtitle()).not.toMatch(/stickers? more/);
+      }
 
       // Peel too many (give + 1) -> peelTooMany hint, then put back 1 -> solve
       for (let p = 1; p < numbers.give + 1; p++) await movie.press(say(locale, "peelOne"));
@@ -225,6 +229,20 @@ describe.each(LOCALES)("camp stickers movie (%s)", (locale) => {
 
       await movie.press("5");
       await movie.run(60);
+      // Peeling all 9 stickers shows accurate trail down to 0 and triggers noneLeft on 10th press
+      for (let p = 0; p < 9; p++) await movie.press(say(locale, "peelOne"));
+      expect(statusText()).toBe(say(locale, "peelStatus", { given: 9, left: 0 }));
+      expect(stage().querySelector("[data-testid=count-back-trail]")!.textContent).toContain("→ 0");
+      await movie.press(say(locale, "peelOne"));
+      expect(movie.subtitle()).toBe(say(locale, "noneLeft", { give: 4 }));
+
+      // Seeking back from peelStickers to predict keeps tray covered and leaks nothing
+      await seekTo(cueStart(locale, "predict"));
+      await movie.run(0.5);
+      expect(hasCover()).toBe(true);
+      await movie.press("5");
+      await movie.run(60);
+
       await movie.press(say(locale, "peelOne"));
       await movie.press(say(locale, "reset"));
       expect(statusText()).toBe(say(locale, "peelStatus", { given: 0, left: 9 }));
