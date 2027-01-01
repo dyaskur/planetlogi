@@ -707,6 +707,39 @@
       "rulerTitle": "Same size, no gaps!",
       "cm": "centimetres"
     },
+    "orbitCafe": {
+      "name": "Orbit Cafe",
+      "credits": "credits",
+      "price": "{{count}} credits",
+      "same": "The same",
+      "pile": "{{count}} × {{value}}-coin",
+      "coinLeft": "{{value}}-coin, {{count}} left",
+      "guess": {
+        "moreCoins": "That side has more coins. But read the numbers: how much are they worth together?",
+        "bigNumber": "That coin has a big number. But add up the other side too: how much is it worth?",
+        "notSame": "Read the numbers! Add up each side. Which side is worth more?"
+      },
+      "pay": {
+        "biggest": "You can pay in any order. But counting on is easier if the biggest number goes first!",
+        "first": "One coin is in! How many credits is that?",
+        "countOn": "We have {{total}}. This coin is worth {{value}} more. How many credits now?",
+        "asOne": "That counts the coin as 1. Read its number: it is worth {{value}}!",
+        "otherCoin": "That adds {{added}}. But the number on this coin is {{value}}!",
+        "next": "{{total}}! Which coin is next?"
+      },
+      "alone": {
+        "howMany": "{{value}} is how many coins there are. How much are they worth together?",
+        "tooLittle": "That's too little. Did you miss a coin? Start with the 10s, then count on!",
+        "tooMuch": "That's too much. Did you count a coin twice? Start with the 10s, then count on!"
+      },
+      "rules": {
+        "read": "Read the number",
+        "biggest": "Biggest first",
+        "countOn": "Count on"
+      },
+      "thousand": "1,000",
+      "rupiah": "{{value}} rupiah"
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",
