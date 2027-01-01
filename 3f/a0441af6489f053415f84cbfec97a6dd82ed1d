@@ -1,0 +1,26 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  h_cd75ea2bdd5ed4 24,46
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.test.tsx
+  h_cd75ea2bdd5ed4 1-262
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.tsx
+  h_cd75ea2bdd5ed4 1-783
+apps/web/src/routes/$locale/academy/movie/trailMarkersArt.tsx
+  h_cd75ea2bdd5ed4 1-396
+packages/i18n/locales/en/academy.json
+  h_cd75ea2bdd5ed4 672-694
+packages/i18n/locales/id/academy.json
+  h_cd75ea2bdd5ed4 672-694
+scripts/ci/movie-shots.mjs
+  h_cd75ea2bdd5ed4 32,404-411
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3fa0441af6489f053415f84cbfec97a6dd82ed1d",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
