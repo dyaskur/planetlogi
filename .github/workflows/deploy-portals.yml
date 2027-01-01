@@ -328,6 +328,7 @@ jobs:
             apps/web/portal-artifacts/student-rollback.json
           retention-days: 30
       - name: Deploy student portal
+        id: deploy
         if: steps.check.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -451,6 +452,7 @@ jobs:
             apps/web/portal-artifacts/parent-rollback.json
           retention-days: 30
       - name: Deploy parent portal
+        id: deploy
         if: steps.check.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -574,6 +576,7 @@ jobs:
             apps/web/portal-artifacts/teacher-rollback.json
           retention-days: 30
       - name: Deploy teacher portal
+        id: deploy
         if: steps.check.outputs.configured == 'true'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
