@@ -755,6 +755,15 @@
       "empty": "An empty basket! Fill it before sending the order.",
       "ready": "All baskets have equal shares. Send the order now."
     },
+    "stickerPairs": {
+      "pair": "Match a pair",
+      "extra": "Count extra",
+      "sum": "Adding counts both tables. Find just the stars without partners.",
+      "pairs": "Those stars have partners. Count the ones left over.",
+      "whole": "That counts the whole row. Leave out the matched stars.",
+      "partners": "There are still partners below. Match them first.",
+      "none": "No partners left below. Count one extra star at a time."
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",
