@@ -12,6 +12,7 @@ export const MOVIE_VIEWPORTS = {
 };
 
 const LESSONS = {
+  "g1-n10-l1": { grade: 1, title: "Menghitung Benda Kosmik sampai 10", drag: tapDoubleCount },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
@@ -312,6 +313,11 @@ async function dragRocks(page, touch) {
   await release();
   const count = await page.locator('dialog [role="status"]').first().textContent({ timeout: 2_000 });
   check(count !== "0/10", "a swipe over the rocks picked none");
+}
+
+async function tapDoubleCount(page) {
+  await page.getByRole("button", { name: "8", exact: true }).tap();
+  await page.locator('dialog button[aria-disabled="true"]', { hasText: "8" }).waitFor({ timeout: 2_000 });
 }
 
 async function tapWrongBarChoice(page) {

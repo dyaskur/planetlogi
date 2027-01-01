@@ -313,6 +313,14 @@
       "onlyRinaFinal": "25 is only the part that matches Rina. Don't forget to add Budi's golden 8!",
       "recap": "Match + Extra = Add"
     },
+    "launchpad": {
+      "star": "Star {{letter}}",
+      "marked": "Star {{letter}}, counted as {{number}}",
+      "duplicate": "That star has a number. Find one without a number.",
+      "bow": "Did I visit the star with the bow twice? Start there and go around once.",
+      "skip": "Did you miss a star? Check both rows, all the way to the ends.",
+      "twice": "You may have counted one twice. Go across each row just once."
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",

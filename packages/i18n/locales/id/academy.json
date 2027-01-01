@@ -313,6 +313,14 @@
       "onlyRinaFinal": "25 itu baru bagian yang sama dengan Rina. Jangan lupa tambah potongan emas 8!",
       "recap": "Samakan + Lebih = Tambah"
     },
+    "launchpad": {
+      "star": "Bintang {{letter}}",
+      "marked": "Bintang {{letter}}, sudah dihitung sebagai nomor {{number}}",
+      "duplicate": "Bintang itu sudah ada angkanya. Cari yang belum ada angkanya.",
+      "bow": "Apa bintang berpita kuhitung dua kali? Mulai dari situ, lalu hitung satu per satu.",
+      "skip": "Ada yang terlewat? Periksa kedua baris sampai ke ujung.",
+      "twice": "Mungkin ada yang dihitung dua kali. Hitung tiap baris sekali saja."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
