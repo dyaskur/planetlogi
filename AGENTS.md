@@ -104,7 +104,7 @@ Before marking a PR ready for review / merge, confirm:
   - Example: `feat(daily-orbit): [ISSUE-212] implement Astro Buddy save state`
 - **Small, Frequent Merges**: Merge completed atomic tasks into `main` promptly so downstream dependent tasks unblock quickly.
 - **Review Before Merge**: every PR follows this process, including when the user asks for autonomous work:
-  1. After opening the PR, check the remaining Antigravity quota with `agy usage --json`. With more than 50% left, start a review subthread with Antigravity `gemini-4-neon` (provider instance `antigravity`). With 50% or less, or if the quota cannot be read, ask the user before starting it. Use Codex `gpt-6.3-astra` for reviews only when the user asks.
+  1. After opening the PR, start a review subthread with Opencode `deepseek-4.1-flash` effort max
   2. Wait for CodeRabbit and the other reviewers. CodeRabbit reviews once per PR. If it is rate-limited, comment `@coderabbitai review` when the limit ends.
   3. Check each finding, fix the real ones, and have the subthread reviewer review the changes again. Repeat until no blockers remain.
   4. Merge only after at least 2 completed reviews. A rate-limited, skipped or neutral check does not count.
