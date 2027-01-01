@@ -1,4 +1,4 @@
-export const MOVIE_LESSONS = ["g1-mm-l2", "g1-n10-l1", "g1-n10-l2", "g1-n10-l3", "g1-n10-l4", "g1-n10-l5", "g1-n10-l6", "g1-n10-l7", "g1-sh-l1", "g1-sp-l1", "g1-sp-l2", "g1-wn-l1", "g1-wn-l2", "g2-bm-l1", "g2-tm-l1", "g3-ap-l1", "g3-md-l1", "g4-fm-l1"] as const;
+export const MOVIE_LESSONS = ["g1-mm-l2", "g1-n10-l1", "g1-n10-l2", "g1-n10-l3", "g1-n10-l4", "g1-n10-l5", "g1-n10-l6", "g1-n10-l7", "g1-sh-l1", "g1-sp-l1", "g1-sp-l2", "g1-sp-l3", "g1-wn-l1", "g1-wn-l2", "g2-bm-l1", "g2-tm-l1", "g3-ap-l1", "g3-md-l1", "g4-fm-l1"] as const;
 export type MovieLesson = (typeof MOVIE_LESSONS)[number];
 
 export const isMovieLesson = (code: string): code is MovieLesson =>
