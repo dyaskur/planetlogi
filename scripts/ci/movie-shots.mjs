@@ -39,6 +39,7 @@ const LESSONS = {
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
   "g1-wn-l5": { grade: 1, title: "Menjumlahkan Tiga Bilangan", drag: tapWrongGemPair },
+  "g1-wn-l6": { grade: 1, title: "Penjumlahan sampai 100", drag: tapWrongSolarChoice },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
@@ -433,6 +434,14 @@ async function tapWrongGemPair(page) {
     .locator('dialog button[aria-disabled="true"][aria-label="Peti 6 + Peti 7"]')
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping Peti 6 + Peti 7 did not mark it tried"));
+}
+
+async function tapWrongSolarChoice(page) {
+  await page.getByRole("button", { name: "86", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^86$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 86 did not mark it tried"));
 }
 
 async function tapTrianglePatch(page) {

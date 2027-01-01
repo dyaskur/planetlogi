@@ -25,6 +25,7 @@ import { PANEL_MOVIE } from "./PanelMovie";
 import { ROCKET_LIFT_MOVIE } from "./RocketLiftMovie";
 import { ROCKET_PARADE_MOVIE } from "./RocketParadeMovie";
 import { ROVER_HATCH_MOVIE } from "./RoverHatchMovie";
+import { SOLAR_PANELS_MOVIE } from "./SolarPanelsMovie";
 import { STAR_COUNT_MOVIE } from "./StarCountMovie";
 import { STAR_ROCK_MOVIE } from "./StarRockMovie";
 import { STAR_TRAY_MOVIE } from "./StarTrayMovie";
@@ -61,8 +62,9 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-tg-l7": RAIN_TALLIES_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
-  "g1-wn-l5": GEM_CRATES_MOVIE,
   "g1-wn-l3": TRAIL_MARKERS_MOVIE,
+  "g1-wn-l5": GEM_CRATES_MOVIE,
+  "g1-wn-l6": SOLAR_PANELS_MOVIE,
   "g2-bm-l1": BAR_MODEL_MOVIE,
   "g2-tm-l1": CLOCK_MOVIE,
   "g3-ap-l1": PANEL_MOVIE,
