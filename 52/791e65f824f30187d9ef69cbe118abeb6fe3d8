@@ -1,0 +1,27 @@
+apps/web/src/routes/$locale/academy/movie/StarCountMovie.test.tsx
+  s_5c17c5e1dc66ca::t_acbabc17df3f6d 112-113,204-205,211-273
+apps/web/src/routes/$locale/academy/movie/StarCountMovie.tsx
+  s_5c17c5e1dc66ca::t_fe6fc467f3a0fb 218,221,261,327-328,331-334,385,387-390,409,416-417,432,457,483,496
+apps/web/src/routes/$locale/academy/movie/starCountArt.tsx
+  s_5c17c5e1dc66ca::t_d4f6f1bb967a8b 31
+packages/i18n/locales/en/academy.json
+  s_5c17c5e1dc66ca::t_90a05f1165d08c 327-329
+packages/i18n/locales/id/academy.json
+  s_5c17c5e1dc66ca::t_6e3dd5b1e38938 327-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "52791e65f824f30187d9ef69cbe118abeb6fe3d8",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
