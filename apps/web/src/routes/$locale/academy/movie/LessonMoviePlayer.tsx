@@ -1,4 +1,5 @@
 import { CAMP_CHART_MOVIE } from "./CampChartMovie";
+import { SHELL_TRADE_MOVIE } from "./ShellTradeMovie";
 import type { ComponentProps } from "react";
 import { BAR_MODEL_MOVIE } from "./BarModelMovie";
 import { CAMP_STICKERS_MOVIE } from "./CampStickersMovie";
@@ -45,6 +46,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-sp-l4": CAMP_STICKERS_MOVIE,
   "g1-sp-l5": NUMBER_STATION_MOVIE,
   "g1-tg-l1": CAMP_CHART_MOVIE,
+  "g1-tg-l2": SHELL_TRADE_MOVIE,
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
   "g1-wn-l3": TRAIL_MARKERS_MOVIE,

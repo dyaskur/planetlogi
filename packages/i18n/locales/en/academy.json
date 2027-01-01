@@ -738,6 +738,15 @@
       "bottom": "That's the bottom row. Add the stars above it too."
 
     },
+    "shellTrade": {
+      "win": "Collect prize",
+      "pay": "Buy hat",
+      "payToo": "That's before buying the hat. Take away its price too.",
+      "winFirst": "The prize comes first. Add those shells before paying.",
+      "once": "You already took the prize. Pay the seller now.",
+      "map": "Rina still needs to pay for her map. Subtract the price.",
+      "prize": "You missed Rina's prize. Add it before you take any away."
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",

@@ -738,6 +738,15 @@
       "bottom": "Itu baru baris bawah. Tambahkan juga bintang di atasnya."
 
     },
+    "shellTrade": {
+      "win": "Ambil hadiah",
+      "pay": "Beli topi",
+      "payToo": "Itu jumlah sebelum membeli topi. Kurangi juga dengan harga topinya.",
+      "winFirst": "Ambil hadiah dulu. Tambahkan kerangnya sebelum membayar.",
+      "once": "Hadiahnya sudah diambil. Sekarang bayar penjualnya.",
+      "map": "Rina masih harus membayar peta. Kurangi dengan harga peta.",
+      "prize": "Hadiah Rina belum dihitung. Tambahkan dulu sebelum mengurangi."
+    },
     "twins": {
       "red": "Merah",
       "blue": "Biru",
