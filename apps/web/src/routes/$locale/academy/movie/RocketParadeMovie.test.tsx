@@ -163,13 +163,9 @@ describe.each(LOCALES)("rocket parade movie (%s)", (locale) => {
     expect(hasFlag(1)).toBe(false);
   });
 
-  it("supports direct SVG rocket tap in challenges 1 and 2 with directional hints", async () => {
+  it("gives directional hints in challenge 2 and plants the trophy ribbon on solve", async () => {
     movie = await startMovie("g1-n10-l4", locale);
-    await toFlagFirst();
-
-    // Tap the 4th rocket directly on stage
-    await movie.press(say(locale, "rocketLabel", { ordinal: ordinalBadge(locale, 4) }));
-    await movie.run(60);
+    await toFindSecond(locale, 4);
     expect(isTurn(locale)).toBe(true);
 
     // Too early (8th)
@@ -184,8 +180,8 @@ describe.each(LOCALES)("rocket parade movie (%s)", (locale) => {
       say(locale, "tooLate", { picked: ordinalBadge(locale, 10), target: ordinalBadge(locale, 9) })
     );
 
-    // Tap the 9th rocket directly on stage
-    await movie.press(say(locale, "rocketLabel", { ordinal: ordinalBadge(locale, 9) }));
+    // Solve with 9th
+    await movie.press(ordinalBadge(locale, 9));
     await movie.run(1);
     expect(hasRibbon(9)).toBe(true);
   });

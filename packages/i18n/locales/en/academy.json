@@ -340,7 +340,6 @@
       "lineSummary": "{{front}} in front • {{behind}} behind",
       "podium": "Race Podium",
       "line": "In a Line",
-      "rocketLabel": "{{ordinal}} rocket",
       "groupMistake": "That puts flags on {{count}} rockets! {{ordinal}} means just ONE rocket in spot {{count}}.",
       "wrongSpot": "That is the {{picked}} rocket! Count from the front to find the {{target}} rocket.",
       "tooEarly": "That is the {{picked}} rocket — keep counting farther down to reach the {{target}}!",

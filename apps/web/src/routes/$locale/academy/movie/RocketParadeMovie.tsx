@@ -108,7 +108,7 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "oopsFour",
       say: {
         en: `Wait — if I put flags on ${word("en", firstTarget)} rockets, that is a group of ${word("en", firstTarget)}! ${OrdinalWord("en", firstTarget)} means just ONE rocket at spot ${word("en", firstTarget)}.`,
-        id: `Tunggu — kalau aku pasang bendera di ${word("id", firstTarget)} roket, itu jumlah ${word("id", firstTarget)} roket! ${OrdinalWord("id", firstTarget)} artinya hanya SATU roket di urutan ${word("id", firstTarget)}.`,
+        id: `Tunggu — kalau aku pasang bendera di ${word("id", firstTarget)} roket, itu jumlah ${word("id", firstTarget)} roket! ${OrdinalWord("id", firstTarget)} artinya hanya SATU roket di urutan ${ordinalWord("id", firstTarget)}.`,
       },
       min: 6.4,
       sfx: [{ at: 0.4, kind: "oops" }, { at: 3.4, kind: "idea" }],
@@ -194,7 +194,7 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "recap",
       say: {
         en: `Remember: ${word("en", firstTarget)} means a group of ${word("en", firstTarget)}, while ${ordinalWord("en", firstTarget)} means ONE object in spot ${word("en", firstTarget)} from the front!`,
-        id: `Ingat ya: ${word("id", firstTarget)} artinya jumlah ${word("id", firstTarget)} benda, sedangkan ${ordinalWord("id", firstTarget)} artinya SATU benda di posisi ${word("id", firstTarget)} dari depan!`,
+        id: `Ingat ya: ${word("id", firstTarget)} artinya jumlah ${word("id", firstTarget)} benda, sedangkan ${ordinalWord("id", firstTarget)} artinya SATU benda di posisi ${ordinalWord("id", firstTarget)} dari depan!`,
       },
       min: 5.6,
       sfx: [{ at: 0.3, kind: "idea" }],
@@ -498,7 +498,7 @@ function Scene({
         const isMystery = pos === mysteryTarget;
 
         const highlighted =
-          (now === "count" && pos === countStep) ||
+          (now === "count" && (calm || pos === countStep)) ||
           (oopsOnlyOne && isFirst) ||
           (turn === "flagFirst" && firstTries.tappedPos === pos) ||
           (turn === "findSecond" && secondTries.tappedPos === pos) ||
@@ -509,16 +509,10 @@ function Scene({
         const ribbon = secondRibbonDone && isSecond;
         const mystery = mysteryVisible && isMystery;
 
-        // Sequential liftoff in `bye`
+        // Sequential liftoff in `bye` (jumps straight to launched state in reduced-motion mode)
         const liftProgress = launching && !calm ? clamp01((launchTime - 0.6 - idx * 0.14) / 1.4) : 0;
-        const lift = liftProgress * liftProgress * 360;
+        const lift = launching && calm ? (launchTime >= 0.8 ? 420 : 0) : liftProgress * liftProgress * 360;
         const bob = calm || launching ? 0 : Math.sin(wall * 3 + idx * 0.7) * 1.5;
-
-        const interactive = turn === "flagFirst" || turn === "findSecond";
-        const onPress = interactive
-          ? () => (turn === "flagFirst" ? pickFirstKey(`ord-${pos}`) : pickSecondPos(pos))
-          : undefined;
-        const label = interactive ? t("movie.rocketParade.rocketLabel", { ordinal: badge }) : undefined;
 
         return (
           <TinyRocket
@@ -535,8 +529,6 @@ function Scene({
             mystery={mystery}
             lift={lift}
             bob={bob}
-            label={label}
-            onPress={onPress}
           />
         );
       })}

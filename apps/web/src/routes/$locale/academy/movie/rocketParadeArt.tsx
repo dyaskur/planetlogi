@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { MovieView } from "./MoviePlayer";
-import { BigText, SceneButton } from "./props";
-import { GROUND } from "./stage";
+import { BigText } from "./props";
 
 /** Y baseline where the 10 tiny rockets sit on the parade runway. */
 export const PARADE_Y = 326;
@@ -62,7 +61,7 @@ export function ParadeTrack({
   );
 }
 
-/** One tiny parade rocket with an optional flag, ribbon, mystery star, badge, and optional interactive hitbox. */
+/** One tiny parade rocket with an optional flag, ribbon, mystery star, and ordinal badge. */
 export function TinyRocket({
   pos,
   x,
@@ -76,8 +75,6 @@ export function TinyRocket({
   mystery = false,
   lift = 0,
   bob = 0,
-  label,
-  onPress,
 }: {
   pos: number;
   x: number;
@@ -91,13 +88,11 @@ export function TinyRocket({
   mystery?: boolean;
   lift?: number;
   bob?: number;
-  label?: string;
-  onPress?: () => void;
 }) {
   const [body, nose, stripe] = ROCKET_COLORS[(pos - 1) % ROCKET_COLORS.length]!;
   const ry = y - lift + bob;
 
-  const content = (
+  return (
     <g data-testid={`rocket-${pos}`}>
       {/* Ground shadow */}
       <ellipse cx={x} cy={y + 8} rx={Math.max(4, 12 - lift * 0.08)} ry={4} fill="#0F172A" opacity={Math.max(0.15, 0.5 - lift * 0.004)} />
@@ -193,14 +188,6 @@ export function TinyRocket({
         </text>
       </g>
     </g>
-  );
-
-  if (!onPress || !label) return content;
-  return (
-    <SceneButton label={label} onPress={onPress}>
-      <rect x={x - 16} y={y - 54} width={32} height={96} rx={10} fill="transparent" />
-      {content}
-    </SceneButton>
   );
 }
 
@@ -365,6 +352,3 @@ export function RealOrdinalsBoard({
     </SkyBoard>
   );
 }
-
-/** Ground horizon helper re-exported for consistent positioning. */
-export const PARADE_GROUND = GROUND;
