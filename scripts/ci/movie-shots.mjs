@@ -24,6 +24,7 @@ const LESSONS = {
   "g1-sp-l2": { grade: 1, title: "Pengurangan sampai 100", drag: tapWrongBiscuitPredict },
   "g1-sp-l3": { grade: 1, title: "Bilangan yang Hilang (Penjumlahan)", drag: tapWrongFogPredict },
   "g1-sp-l4": { grade: 1, title: "Mengurangi sampai 10", drag: tapWrongCampPredict },
+  "g1-sp-l5": { grade: 1, title: "Keluarga Fakta: Penjumlahan dan Pengurangan", drag: tapWrongStationTicket },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
@@ -458,4 +459,12 @@ async function tapWrongCampPredict(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: /^4$/ })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 4 did not mark it tried"));
+}
+
+async function tapWrongStationTicket(page) {
+  await page.getByRole("button", { name: "3 − 8 = 5", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: "3 − 8 = 5" })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 3 − 8 = 5 did not mark it tried"));
 }
