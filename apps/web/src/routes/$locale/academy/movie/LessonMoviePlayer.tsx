@@ -30,6 +30,7 @@ import { PANEL_MOVIE } from "./PanelMovie";
 import { ROCKET_LIFT_MOVIE } from "./RocketLiftMovie";
 import { ROVER_HATCH_MOVIE } from "./RoverHatchMovie";
 import { ROVER_MOVIE } from "./RoverMovie";
+import { SHUTTLE_QUEUE_MOVIE } from "./ShuttleQueueMovie";
 import { SOLAR_PANELS_MOVIE } from "./SolarPanelsMovie";
 import { STAR_ROCK_MOVIE } from "./StarRockMovie";
 import { STATION_SHUTTERS_MOVIE } from "./StationShuttersMovie";
@@ -53,6 +54,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-n10-l7": FIREFLIES_MOVIE,
   "g1-sh-l1": ROVER_HATCH_MOVIE,
   "g1-sh-l2": STATION_SHUTTERS_MOVIE,
+  "g1-sh-l3": SHUTTLE_QUEUE_MOVIE,
   "g1-sp-l1": STICKER_MOVIE,
   "g1-sp-l2": MOON_BISCUITS_MOVIE,
   "g1-sp-l3": FOGGY_STARS_MOVIE,
