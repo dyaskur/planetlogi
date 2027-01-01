@@ -39,7 +39,7 @@ Configure strictly separate values inside **Cloudflare Pages → `planetlogi-adm
 | `ADMIN_EXPECTED_ORIGIN` | `https://admin.planetlogi.yaskur.net` | `https://admin.planetlogi.yaskur.net` |
 | `ADMIN_DEPLOY_ENV` | `production` | `preview` |
 
-The Pages Function **fails closed (`503`)** on previews if `ADMIN_API_UPSTREAM_ORIGIN` or `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` is missing or malformed. An origin equal to production is permitted, so previews pointing at `https://api.yaskur.net` forward `/api/*` requests (including cookie-authenticated mutations) to the live production API.
+The Pages Function **fails closed (`503`)** on previews if `ADMIN_API_UPSTREAM_ORIGIN` or `ADMIN_PREVIEW_API_UPSTREAM_ORIGIN` is missing or malformed. An origin equal to production is permitted for frontend-only previews: unauthenticated reads/login reach `https://api.yaskur.net`, while cookie-authenticated mutations and `POST /api/v1/auth/refresh` are rejected with `403` by the Go API's `csrfOriginMiddleware` unless the API allows the preview origin suffix (staging-only per section 2.4–2.5).
 
 ### 2.3 GitHub Actions repository variables & secrets
 Existing secrets reused by [.github/workflows/deploy-admin.yml](../.github/workflows/deploy-admin.yml):
