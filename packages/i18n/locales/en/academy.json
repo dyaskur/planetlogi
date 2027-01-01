@@ -491,8 +491,7 @@
       "addedProgress": "Now {{total}} — {{left}} left in the crate still to add!",
       "stillInThirdCrate": "You have {{total}} so far, and {{left}} gems are still in the crate to add! Tap Add 1 gem for the rest.",
       "forgotThirdAlone": "Careful — 10 is only {{a}} plus {{b}}! Don't forget the crate still to add with {{extra}} gems!",
-      "forgotOtherCrate": "{{value}} is only {{a}} plus {{b}}! You still need the crate with {{missed}} gems.",
-      "groupFirstHint": "Join {{a}} and {{b}} to make 10 first, then add the remaining crate with {{extra}} gems!"
+      "forgotOtherCrate": "{{value}} is only {{a}} plus {{b}}! You still need the crate with {{missed}} gems."
     },
     "starTray": {
       "addStar": "Add 1 star",

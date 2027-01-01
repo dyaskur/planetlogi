@@ -162,6 +162,8 @@ describe.each(LOCALES)("gem crates movie (%s)", (locale) => {
       const extra = first.crates[first.third];
       expect(movie.container.querySelector("[role=status]")!.textContent).toBe(say(locale, "packStatus", { added: 0, total: 10 }));
 
+      expect(stage().textContent).toContain(say(locale, "thirdCrate"));
+
       // Tapping Check total at 0 catches the listed mistake ("forgetting the third crate")
       await movie.press(say(locale, "scanDone"));
       expect(movie.subtitle()).toBe(say(locale, "forgotThirdHandsOn", { extra }));
@@ -180,6 +182,7 @@ describe.each(LOCALES)("gem crates movie (%s)", (locale) => {
       }
       await movie.run(1);
       expect(stage().querySelectorAll("[data-testid^=ones-cube-]").length).toBe(extra);
+      expect(stage().textContent).not.toContain(say(locale, "thirdCrate"));
       expect(stageHasNumber(first.total)).toBe(true);
 
       // Challenge 3: independent three-crate shipment (no ten-block or answer shown beforehand)
@@ -221,8 +224,10 @@ describe.each(LOCALES)("gem crates movie (%s)", (locale) => {
       await movie.run(1);
       expect(hasTenBlock()).toBe(true);
       expect(stage().querySelectorAll("[data-testid^=ones-cube-]").length).toBe(sExtra);
+      expect(stage().textContent).not.toContain(say(locale, "thirdCrate"));
 
-      // Finish recap, anyPair, real, and bye
+      await seekTo(cueStart(locale, "anyPair", i % CRATE_NUMBERS.length) + 1);
+      expect(stage().textContent).toContain("8 + 8 + 3  →  16 + 3 = 19");
       await movie.run(120);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     }

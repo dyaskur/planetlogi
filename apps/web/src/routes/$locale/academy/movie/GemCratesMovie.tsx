@@ -450,7 +450,7 @@ function Scene({
     if (value === 10) {
       hint = t("movie.gemCrates.forgotThirdAlone", { a: sp1, b: sp2, extra: sExtra });
       warnCrate = second.third;
-    } else if (value === twoCrateDistractor.sum) {
+    } else {
       hint = t("movie.gemCrates.forgotOtherCrate", {
         value,
         a: second.crates[twoCrateDistractor.pair[0]],
@@ -458,9 +458,6 @@ function Scene({
         missed: second.crates[twoCrateDistractor.missed],
       });
       warnCrate = twoCrateDistractor.missed;
-    } else {
-      hint = t("movie.gemCrates.groupFirstHint", { a: sp1, b: sp2, extra: sExtra });
-      warnCrate = second.third;
     }
     react(hint);
     setAloneState({
@@ -580,7 +577,7 @@ function Scene({
             {t("movie.gemCrates.anyPairLine")}
           </text>
           <text x={boardX + 122} y={boardY + 88} textAnchor="middle" fontSize="14.5" fontWeight="800" fill="#86EFAC">
-            {"7 + 7 + 4  →  14 + 4 = 18"}
+            {"8 + 8 + 3  →  16 + 3 = 19"}
           </text>
         </SkyBoard>
       )}
@@ -601,7 +598,7 @@ function Scene({
 
       {/* Three Gem Crates on the cargo bench */}
       {([0, 1, 2] as const).map((idx) => {
-        const demoCrates = now === "anyPair" ? ([7, 7, 4] as const) : now === "real" ? ([6, 5, 4] as const) : null;
+        const demoCrates = now === "anyPair" ? ([8, 8, 3] as const) : now === "real" ? ([6, 5, 4] as const) : null;
         const count = demoCrates ? demoCrates[idx] : shipment.crates[idx];
         const isPair = demoCrates ? false : makeTenSet.has(idx);
         const isThird = demoCrates ? false : idx === shipment.third;
@@ -622,7 +619,7 @@ function Scene({
           highlight = pack.warned ? "warn" : "active";
         } else if (turn === "alone" && aloneTries.warnCrate === idx) {
           highlight = "warn";
-        } else if ((now === "joinTen" || now === "gotAlone") && isThird) {
+        } else if (now === "joinTen" && isThird) {
           highlight = "next";
         }
 
@@ -631,7 +628,7 @@ function Scene({
             ? undefined
             : packed
               ? t("movie.gemCrates.packedBadge")
-              : showDock && isThird
+              : showDock && isThird && remaining > 0
                 ? t("movie.gemCrates.thirdCrate")
                 : undefined;
 
