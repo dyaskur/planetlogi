@@ -22,6 +22,7 @@ const LESSONS = {
   "g1-sh-l1": { grade: 1, title: "Mengenal Sisi Bangun Datar", drag: tapTrianglePatch },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-sp-l2": { grade: 1, title: "Pengurangan sampai 100", drag: tapWrongBiscuitPredict },
+  "g1-sp-l3": { grade: 1, title: "Bilangan yang Hilang (Penjumlahan)", drag: tapWrongFogPredict },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
@@ -440,4 +441,12 @@ async function tapWrongBiscuitPredict(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: /^16$/ })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 16 did not mark it tried"));
+}
+
+async function tapWrongFogPredict(page) {
+  await page.getByRole("button", { name: "24", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^24$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 24 did not mark it tried"));
 }
