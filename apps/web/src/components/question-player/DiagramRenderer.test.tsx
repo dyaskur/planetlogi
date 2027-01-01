@@ -4,13 +4,13 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { resources } from "@planetlogi/i18n";
 import { createInstance } from "i18next";
-import { I18nextProvider, initReactI18next } from "react-i18next";
+import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DiagramRenderer } from "./DiagramRenderer";
 
 async function makePlayerI18n(locale: "en" | "id") {
   const i18n = createInstance();
-  await i18n.use(initReactI18next).init({
+  await i18n.init({
     resources,
     lng: locale,
     fallbackLng: "en",
@@ -83,6 +83,94 @@ describe("DiagramRenderer", () => {
 
   afterEach(() => {
     container.remove();
+  });
+
+  it.each([
+    { first: 2 / 5, labels: ["6 u", "9 u"], answer: "150" },
+    { first: 2 / 5, labels: ["2 u", "36"], answer: "60" },
+    { first: 3 / 7, labels: ["3 u", "32"], answer: "56" },
+  ])("draws the full unknown total for $labels", ({ first, labels, answer }) => {
+    const root = createRoot(container);
+    const bars = [
+      { label: "A", value: labels[0], relativeWidth: first },
+      { label: "B", value: labels[1], relativeWidth: 1 - first },
+      { label: "Total", value: "?", whole: true },
+    ];
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "bar_model", params: { bars } }} />);
+    });
+    const model = container.querySelector('[role="img"]')!;
+    const widths = Array.from(model.querySelectorAll<HTMLElement>("[style]"), el => parseFloat(el.style.width));
+    expect(widths).toHaveLength(3);
+    expect(widths[2]).toBe(100);
+    expect(widths[0]! + widths[1]!).toBeCloseTo(widths[2]!);
+    expect(widths[0]! / widths[2]!).toBeCloseTo(first);
+    expect(model.textContent).toContain("?");
+    expect(model.textContent).not.toContain(answer);
+    expect(model.getAttribute("aria-label")).not.toContain(answer);
+    act(() => root.unmount());
+  });
+
+  it.each([
+    { total: 185, given: 96, hidden: 89 },
+    { total: 80, given: null, hidden: 40 },
+  ])("fills a printed total of $total without announcing unknowns", ({ total, given, hidden }) => {
+    const root = createRoot(container);
+    const bars = [
+      given === null ? { label: "2A", value: "?", remainingShare: true }
+        : { label: "Alya", value: String(given), relativeWidth: given / total },
+      { label: "B", value: "?", remainingShare: true },
+      { label: "Total", value: String(total), whole: true },
+    ];
+    act(() => {
+      root.render(<DiagramRenderer diagram={{ type: "bar_model", params: { bars } }} />);
+    });
+    const model = container.querySelector('[role="img"]')!;
+    const widths = Array.from(model.querySelectorAll<HTMLElement>("[style]"), el => parseFloat(el.style.width));
+    expect(widths).toHaveLength(3);
+    expect(widths[0]! + widths[1]!).toBeCloseTo(widths[2]!);
+    expect(widths[1]! * total / 100).toBeCloseTo(hidden);
+    expect(model.getAttribute("aria-label")).not.toContain(String(hidden));
+    expect(model.textContent).not.toContain(String(hidden));
+    act(() => root.unmount());
+  });
+
+  it.each(["en", "id"] as const)("describes two equal wholes without ranking them in %s", async (locale) => {
+    const i18n = await makePlayerI18n(locale);
+    const root = createRoot(container);
+    act(() => {
+      root.render(
+        <I18nextProvider i18n={i18n}>
+          <DiagramRenderer diagram={{ type: "fraction_compare", params: { fractions: [[2, 5], [3, 8]] } }} />
+        </I18nextProvider>
+      );
+    });
+    const image = container.querySelector('[role="img"]')!;
+    expect(image.querySelectorAll("rect")).toHaveLength(13);
+    expect(image.getAttribute("aria-label")).toBe(locale === "en"
+      ? "Fraction bar: 2 of 5 equal parts are shaded. Fraction bar: 3 of 8 equal parts are shaded"
+      : "Batang pecahan: 2 dari 5 bagian sama besar diarsir. Batang pecahan: 3 dari 8 bagian sama besar diarsir");
+    act(() => root.unmount());
+  });
+
+  it.each(["en", "id"] as const)("lets students count individual objects in %s", async (locale) => {
+    const i18n = await makePlayerI18n(locale);
+    const root = createRoot(container);
+    for (const params of [{ objects: ["star", "star", "star"] }, { icon: "star", count: 3 }]) {
+      act(() => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <DiagramRenderer diagram={{ type: "object_count", params }} />
+          </I18nextProvider>
+        );
+      });
+      const group = container.querySelector('[role="group"]')!;
+      expect(group.getAttribute("aria-label")).toBe(locale === "en" ? "Objects to count" : "Benda untuk dihitung");
+      const items = group.querySelectorAll('[role="img"]');
+      expect(items).toHaveLength(3);
+      items.forEach(item => expect(item.getAttribute("aria-label")).toBe(locale === "en" ? "Cosmic object" : "Benda kosmik"));
+    }
+    act(() => root.unmount());
   });
 
   function renderNumberLine(end?: string | number) {
@@ -267,7 +355,7 @@ describe("DiagramRenderer", () => {
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "object_count", params: { icon: "star", count: 7 } }} />);
     });
-    expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toContain("7 objects");
+    expect(container.querySelectorAll('[role="group"] [role="img"]')).toHaveLength(7);
 
     act(() => {
       root.render(
@@ -305,7 +393,8 @@ describe("DiagramRenderer", () => {
     });
     const modelLabel = container.querySelector('[role="img"]')?.getAttribute("aria-label") ?? "";
     expect(modelLabel).toContain("Rina: 29, 4 units long");
-    expect(modelLabel).toContain("Budi: ?, 6 units long");
+    expect(modelLabel).toContain("Budi: ?");
+    expect(modelLabel).not.toContain("6 units");
 
     act(() => {
       root.render(<DiagramRenderer diagram={{ type: "shape_figure", params: { shape: "hexagon" } }} />);

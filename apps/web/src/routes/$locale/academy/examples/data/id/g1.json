@@ -116,8 +116,12 @@
       "diagram": {
         "type": "object_count",
         "params": {
-          "count": 4,
-          "icon": "gem"
+          "objects": [
+            "gem",
+            "gem",
+            "gem",
+            "gem"
+          ]
         }
       },
       "steps": [
@@ -596,7 +600,6 @@
       "diagram": {
         "type": "object_count",
         "params": {
-          "count": 20,
           "groups": 5,
           "icon": "gem",
           "perGroup": 4
@@ -858,7 +861,14 @@
       ],
       "steps": [
         {
-          "text": "68 = 6 puluhan dan 8 satuan (60 + 8)."
+          "text": "68 = 6 puluhan dan 8 satuan (60 + 8).",
+          "diagram": {
+            "type": "place_value_blocks",
+            "params": {
+              "ones": 8,
+              "tens": 6
+            }
+          }
         }
       ],
       "answer": "Puluhan: 6 • Satuan: 8",

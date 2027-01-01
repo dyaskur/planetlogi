@@ -172,7 +172,7 @@ func buildBaseTemplates() []TemplateMeta {
 					Solution: WorkedSolution{
 						CorrectAnswers: map[string]string{"tens": fmt.Sprintf("%d", tens), "ones": fmt.Sprintf("%d", ones)},
 						Steps: []SolutionStep{
-							{Text: func() string {
+							{Diagram: &DiagramSpec{Type: "place_value_blocks", Params: map[string]any{"tens": tens, "ones": ones}}, Text: func() string {
 								tensWord := "tens"
 								if tens == 1 {
 									tensWord = "ten"
@@ -271,7 +271,7 @@ func buildBaseTemplates() []TemplateMeta {
 				questionDiag := &DiagramSpec{Type: "bar_model", Params: map[string]any{
 					"bars": []map[string]any{
 						{"label": "Rina", "units": base, "value": fmt.Sprintf("%d", base)},
-						{"label": "Budi", "units": ans, "value": "?"},
+						{"label": "Budi", "parts": []int{base, more}, "value": "?"},
 					},
 				}}
 				solutionDiag := &DiagramSpec{Type: "bar_model", Params: map[string]any{
@@ -387,6 +387,7 @@ func buildBaseTemplates() []TemplateMeta {
 						CorrectAnswers: map[string]string{"choice": correctKey},
 						Steps: []SolutionStep{
 							{Text: step, Diagram: diag},
+							{Text: hint, Diagram: &DiagramSpec{Type: "fraction_compare", Params: map[string]any{"fractions": [][2]int{{1, dMid}, {1, dSmall}, {1, dLarge}}}}},
 						},
 					},
 					GradingStrategy: "mcq",

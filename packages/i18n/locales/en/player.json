@@ -78,10 +78,25 @@
     "codeLabel": "Question code (sent with your report)"
   },
   "diagram": {
+    "edges": {
+      "top": "top",
+      "top_side": "top side",
+      "left_step": "left step",
+      "right_step": "right step",
+      "base_height": "base height",
+      "bottom": "bottom",
+      "left": "left",
+      "inner": "inner",
+      "step": "step",
+      "right": "right"
+    },
+    "blocks": "Base-ten blocks: {{tens}} rods of ten and {{ones}} single cubes",
+    "barLabel": "{{label}}: {{value}}",
     "numberLine": "Number line from {{start}} jumping {{jump}} to {{end}}",
     "fractionBar": "Fraction bar: {{num}} of {{den}} equal parts are shaded",
     "rectangle": "Rectangle {{length}} {{unit}} by {{width}} {{unit}}",
-    "objectCount": "{{count}} objects to count",
+    "objectCount": "Objects to count",
+    "singleObject": "Cosmic object",
     "objectGroups": "{{groups}} equal groups with {{perGroup}} objects in each group",
     "clock": "Analog clock face: {{shortHand}}; {{longHand}}",
     "clockShortExact": "short hand points exactly at {{hour}}",

@@ -212,6 +212,50 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   const { t } = useTranslation("player");
   if (!diagram) return null;
 
+  if (diagram.type === "fraction_compare") {
+    const rows = diagram.params.fractions;
+    if (!Array.isArray(rows) || rows.length < 2 || rows.length > 3 ||
+        !rows.every(row => Array.isArray(row) && row.length === 2 &&
+          row.every(Number.isInteger) && row[1] >= 1 && row[1] <= 24 &&
+          row[0] >= 0 && row[0] <= row[1])) return null;
+    const description = rows.map(([num, den]) => t("diagram.fractionBar", { num, den })).join(". ");
+    return (
+      <svg role="img" aria-label={description} viewBox={`0 0 320 ${rows.length * 44}`} className="w-full max-w-md">
+        {rows.map(([num, den], index) => (
+          <g key={index}>
+            <text x="28" y={28 + 44 * index} textAnchor="middle" fontSize="16" fill="#312e81">{num}/{den}</text>
+            {Array.from({ length: den }, (_, j) => (
+              <rect key={j} x={60 + j * 252 / den} y={7 + 44 * index} width={252 / den} height="30"
+                stroke="#312e81" fill={j < num ? "#818cf8" : "#f8fafc"} />
+            ))}
+          </g>
+        ))}
+      </svg>
+    );
+  }
+
+  if (diagram.type === "place_value_blocks") {
+    const tens = Number(diagram.params.tens);
+    const ones = Number(diagram.params.ones);
+    if (![tens, ones].every(n => Number.isInteger(n) && n >= 0 && n <= 9)) return null;
+    return (
+      <svg role="img" aria-label={t("diagram.blocks", { tens, ones })}
+        viewBox="0 0 300 176" className="w-full max-w-md">
+        {Array.from({ length: tens }, (_, i) => (
+          <g key={i} transform={`translate(${10 + i * 22} 8)`}>
+            {Array.from({ length: 10 }, (_, j) => (
+              <rect key={j} y={16 * j} width="16" height="16" fill="#a5b4fc" stroke="#3730a3" />
+            ))}
+          </g>
+        ))}
+        {Array.from({ length: ones }, (_, i) => (
+          <rect key={i} x={222 + i % 3 * 24} y={8 + Math.floor(i / 3) * 24}
+            width="16" height="16" fill="#fde68a" stroke="#92400e" />
+        ))}
+      </svg>
+    );
+  }
+
   if (diagram.type === "number_line") {
     const start = Number(diagram.params.start ?? 0);
     const jump = Number(diagram.params.jump ?? 0);
@@ -256,12 +300,20 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
   }
 
   if (diagram.type === "bar_model") {
-    const bars = (diagram.params.bars as Array<{ label: string; units: number; value: string }>) ?? [];
-    const maxUnits = Math.max(1, ...bars.map((b) => b.units));
-    // Screen-reader label carries the same data as the picture: each bar's
-    // label, printed value ("?" stays "?") and length in units.
+    const bars = (diagram.params.bars as Array<{ label: string; units?: number; value: string; parts?: number[]; relativeWidth?: number; whole?: boolean; remainingShare?: boolean }>) ?? [];
+    const shares = bars.filter(bar => bar.remainingShare).length;
+    const used = bars.reduce((sum, bar) => sum + (bar.relativeWidth ?? 0), 0);
+    const remaining = shares ? Math.max(0, 1 - used) / shares : 0;
+    const width = (bar: typeof bars[number]) => {
+      if (bar.whole) return 1;
+      if (bar.remainingShare) return remaining;
+      return bar.relativeWidth ?? bar.parts?.reduce((sum, part) => sum + part, 0) ?? bar.units ?? 0;
+    };
+    const maxUnits = Math.max(1, ...bars.map(width));
+    // An unknown bar's length must not be read out as the answer.
     const barSummary = bars
       .map((bar) =>
+        bar.value === "?" || bar.units === undefined ? t("diagram.barLabel", { label: bar.label, value: bar.value, defaultValue: `${bar.label}: ${bar.value}` }) :
         t("diagram.barModelBar", {
           label: bar.label,
           value: bar.value,
@@ -287,7 +339,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
             <div className="min-w-0 flex-1">
               <div
                 className="flex h-8 min-w-6 items-center justify-center whitespace-nowrap rounded-lg border-2 border-indigo-500 bg-indigo-100 text-xs font-extrabold text-indigo-900"
-                style={{ width: `${(bar.units / maxUnits) * 100}%` }}
+                style={{ width: `${(width(bar) / maxUnits) * 100}%` }}
               >
                 {bar.value}
               </div>
@@ -382,18 +434,19 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
         </div>
       );
     }
+    const objects = Array.isArray(diagram.params.objects)
+      ? diagram.params.objects.slice(0, 40)
+      : Array.from({ length: count }, () => iconKey);
     return (
       <div
         className="flex w-full max-w-md flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3"
-        role="img"
-        aria-label={t("diagram.objectCount", {
-          count,
-          defaultValue: `${count} objects to count`,
-        })}
+        role="group"
+        aria-label={t("diagram.objectCount")}
       >
-        {Array.from({ length: count }).map((_, i) => (
-          <span key={i} className="text-2xl leading-none text-amber-500" aria-hidden="true">
-            {glyph}
+        {objects.map((icon, i) => (
+          <span key={i} className="text-2xl leading-none text-amber-500" role="img"
+            aria-label={t("diagram.singleObject")}>
+            {ICON_GLYPHS[String(icon)] ?? "★"}
           </span>
         ))}
       </div>
@@ -1041,12 +1094,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
       const points = `${ox},${yBase} ${x1},${yBase} ${x1},${yTop} ${x2},${yTop} ${x2},${yBase} ${x3},${yBase} ${x3},${oy} ${ox},${oy}`;
 
       const sides = [
-        hasVal(p.topW) ? `top ${fmtEdge(p.topW)}` : "",
-        hasVal(p.topH) ? `top side ${fmtEdge(p.topH)}` : "",
-        hasVal(p.leftStep) ? `left step ${fmtEdge(p.leftStep)}` : "",
-        hasVal(p.rightStep) ? `right step ${fmtEdge(p.rightStep)}` : "",
-        hasVal(p.baseH) ? `base height ${fmtEdge(p.baseH)}` : "",
-        hasVal(p.bottomW) ? `bottom ${fmtEdge(p.bottomW)}` : "",
+        hasVal(p.topW) ? `${t("diagram.edges.top")} ${fmtEdge(p.topW)}` : "",
+        hasVal(p.topH) ? `${t("diagram.edges.top_side")} ${fmtEdge(p.topH)}` : "",
+        hasVal(p.leftStep) ? `${t("diagram.edges.left_step")} ${fmtEdge(p.leftStep)}` : "",
+        hasVal(p.rightStep) ? `${t("diagram.edges.right_step")} ${fmtEdge(p.rightStep)}` : "",
+        hasVal(p.baseH) ? `${t("diagram.edges.base_height")} ${fmtEdge(p.baseH)}` : "",
+        hasVal(p.bottomW) ? `${t("diagram.edges.bottom")} ${fmtEdge(p.bottomW)}` : "",
       ]
         .filter(Boolean)
         .join(", ");
@@ -1074,7 +1127,7 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
             </text>
           ) : null}
           {hasVal(p.leftStep) ? (
-            <text x={(ox + x1) / 2} y={yBase - 7} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
+            <text x={(ox + x1) / 2} y={yBase + 17} textAnchor="middle" fontSize="12" fontWeight="800" fill="#0F172A">
               {fmtEdge(p.leftStep)}
             </text>
           ) : null}
@@ -1111,12 +1164,12 @@ export function DiagramRenderer({ diagram }: { diagram?: DiagramSpec }) {
     const points = `${ox},${yTop} ${xMid},${yTop} ${xMid},${yStep} ${xRight},${yStep} ${xRight},${oy} ${ox},${oy}`;
 
     const sides = [
-      hasVal(p.leftH) ? `left ${fmtEdge(p.leftH)}` : "",
-      hasVal(p.topW) ? `top ${fmtEdge(p.topW)}` : "",
-      hasVal(p.innerH) ? `inner ${fmtEdge(p.innerH)}` : "",
-      hasVal(p.stepW) ? `step ${fmtEdge(p.stepW)}` : "",
-      hasVal(p.rightH) ? `right ${fmtEdge(p.rightH)}` : "",
-      hasVal(p.bottomW) ? `bottom ${fmtEdge(p.bottomW)}` : "",
+      hasVal(p.leftH) ? `${t("diagram.edges.left")} ${fmtEdge(p.leftH)}` : "",
+      hasVal(p.topW) ? `${t("diagram.edges.top")} ${fmtEdge(p.topW)}` : "",
+      hasVal(p.innerH) ? `${t("diagram.edges.inner")} ${fmtEdge(p.innerH)}` : "",
+      hasVal(p.stepW) ? `${t("diagram.edges.step")} ${fmtEdge(p.stepW)}` : "",
+      hasVal(p.rightH) ? `${t("diagram.edges.right")} ${fmtEdge(p.rightH)}` : "",
+      hasVal(p.bottomW) ? `${t("diagram.edges.bottom")} ${fmtEdge(p.bottomW)}` : "",
     ]
       .filter(Boolean)
       .join(", ");

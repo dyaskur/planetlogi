@@ -176,7 +176,7 @@ func grade2ExpandedTemplates() []TemplateMeta {
 						"bars": []map[string]any{
 							{"label": LocaleText{EN: "Part A", ID: "Bagian A"}.For(locale), "units": partA, "value": fmt.Sprintf("%d", partA)},
 							{"label": LocaleText{EN: "Part B", ID: "Bagian B"}.For(locale), "units": partB, "value": fmt.Sprintf("%d", partB)},
-							{"label": LocaleText{EN: "Total", ID: "Total"}.For(locale), "units": total, "value": "?"},
+							{"label": LocaleText{EN: "Total", ID: "Total"}.For(locale), "parts": []int{partA, partB}, "value": "?"},
 						},
 					},
 				}

@@ -4,6 +4,9 @@ package practicebank
 import (
 	"context"
 	"fmt"
+	"maps"
+	"math"
+	"strconv"
 	"strings"
 
 	"github.com/dyaskur/planetlogi/apps/api/internal/mathengine"
@@ -121,6 +124,149 @@ func Pick(items []Item, code string, seed int64, used map[string]bool) *Item {
 	return nil
 }
 
+// These published diagrams mix given quantities and solved intermediates.
+// The same "?" notation also represents explicitly given ratios in other
+// lessons, so use authored question proportions for the ambiguous models.
+// Values are drawing units in source row order, never used for grading.
+var questionBarProportions = map[string][]float64{
+	"PL-CUR-G2-065": {2, 3},    // Kai has more stickers.
+	"PL-CUR-G2-070": {2, 1, 3}, // More red fish than white fish.
+	"PL-CUR-G3-049": {3, 2},
+	"PL-CUR-G3-053": {3, 2},
+	"PL-CUR-G3-055": {3, 2},
+	"PL-CUR-G4-242": {4, 6, 1},     // Plans for four and six stickers per student.
+	"PL-CUR-G6-026": {1, 2, 3},     // The pencil case costs more than the folder.
+	"PL-CUR-G6-029": {4, 7, 8, 19}, // 6C raised twice as much as 6B.
+}
+
+// A whole spans its parts even when its value is unknown. Only send the
+// given proportions. For a printed total the renderer splits the remaining
+// space equally, while unequal unknowns need authored proportions.
+func partitionWhole(bars []map[string]any) bool {
+	isMissing := func(b map[string]any) bool {
+		// A fraction printed as the label is a given share.
+		label, _ := b["label"].(string)
+		return b["value"] == "?" && !strings.Contains(label, "/")
+	}
+	var whole, sum, missing float64
+	var hiddenTotal bool
+	for _, b := range bars {
+		n := b["units"].(float64)
+		if b["label"] == "Total" {
+			if whole != 0 {
+				return false
+			}
+			whole = n
+			hiddenTotal = b["value"] == "?"
+			continue
+		}
+		sum += n
+		if isMissing(b) {
+			if missing != 0 && missing != n {
+				return false
+			}
+			missing = n
+		}
+	}
+	// Handle either a missing total or missing parts, never both.
+	hasMissingParts := missing > 0
+	if whole == 0 || math.Abs(whole-sum) > 1e-9*whole || hiddenTotal == hasMissingParts {
+		return false
+	}
+	for _, b := range bars {
+		n := b["units"].(float64)
+		delete(b, "units")
+		switch {
+		case b["label"] == "Total":
+			b["whole"] = true
+		case isMissing(b):
+			b["remainingShare"] = true
+		default:
+			b["relativeWidth"] = n / whole
+		}
+	}
+	return true
+}
+
+// Published bar models can store the answer as the width of a "?" bar.
+// Replace that length before scaling, or even the given bars can reveal it.
+func (i *Item) questionDiagram() *mathengine.DiagramSpec {
+	d := i.Media.Diagram
+	if d == nil || d.Type != "bar_model" {
+		return d
+	}
+	rows, ok := d.Params["bars"].([]any)
+	if !ok || len(rows) == 0 {
+		return nil
+	}
+	bars := make([]map[string]any, len(rows))
+	proportions := questionBarProportions[i.Code]
+	if proportions != nil && len(proportions) != len(rows) {
+		return nil
+	}
+	target, _ := strconv.ParseFloat(i.Rule.Answer, 64)
+	var lower, upper float64
+	for j, r := range rows {
+		b, ok := r.(map[string]any)
+		if !ok {
+			return nil
+		}
+		n, ok := b["units"].(float64)
+		if !ok || n <= 0 {
+			return nil
+		}
+		if n < target {
+			lower = max(lower, n)
+		}
+		if n > target && (upper == 0 || n < upper) {
+			upper = n
+		}
+		bars[j] = maps.Clone(b)
+	}
+	if proportions == nil && partitionWhole(bars) {
+		return &mathengine.DiagramSpec{Type: d.Type, Params: map[string]any{"bars": bars}}
+	}
+	// Keep the ordering and the ratios of given bars. Equal unknowns
+	// receive the same illustrative length, independent of their exact value.
+	var longest float64
+	for j, b := range bars {
+		n := b["units"].(float64)
+		if proportions != nil {
+			n = proportions[j]
+			b["units"] = n
+		} else if b["value"] == "?" && n == target {
+			switch {
+			case upper == 0 && lower == 0:
+				n = 1
+			case upper == 0:
+				n = lower * 1.4
+			case lower == 0:
+				n = upper * 0.75
+			default:
+				n = (lower + upper) / 2
+			}
+			// A schematic multiplier can accidentally reconstruct the hidden
+			// amount. Move toward the farther boundary while retaining order.
+			if math.Abs(n-target) < 0.05*target {
+				if upper == 0 {
+					n = lower * 1.8
+				} else if upper-target > target-lower {
+					n = upper*0.9 + lower*0.1
+				} else {
+					n = lower*0.9 + upper*0.1
+				}
+			}
+			b["units"] = n
+		}
+		longest = max(longest, n)
+	}
+	for _, b := range bars {
+		b["relativeWidth"] = b["units"].(float64) / longest
+		delete(b, "units")
+	}
+	return &mathengine.DiagramSpec{Type: d.Type, Params: map[string]any{"bars": bars}}
+}
+
 func (i *Item) Problem(code string, version int, seed int64, locale string) (mathengine.GeneratedProblem, bool) {
 	if i == nil {
 		return mathengine.GenerateByCodeVersion(code, version, seed, locale)
@@ -129,7 +275,7 @@ func (i *Item) Problem(code string, version int, seed int64, locale string) (mat
 		ID: i.Code, TemplateCode: i.Code, Seed: seed,
 		Grade: i.Grade, SkillCode: i.Skill, Difficulty: i.Difficulty,
 		Locale: locale, InputType: i.Input, HeuristicCode: i.Heuristic,
-		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: i.Media.Diagram,
+		Stem: i.Text.Stem.For(locale), Hints: []string{}, Diagram: i.questionDiagram(),
 	}
 	for _, m := range mathengine.Registry() {
 		if m.Code == code || (code == i.Code && m.SkillCode == i.Skill) {
@@ -169,7 +315,11 @@ func (i *Item) Problem(code string, version int, seed int64, locale string) (mat
 			q.Options = append(q.Options, mathengine.MCQOption{Key: o.ID, Label: o.Label.For(locale)})
 		}
 	}
-	return mathengine.GeneratedProblem{Question: q, GradingStrategy: strategy, Solution: mathengine.WorkedSolution{CorrectAnswers: answers, Steps: []mathengine.SolutionStep{{Text: i.Text.SolutionText.For(locale)}}}}, true
+	step := mathengine.SolutionStep{Text: i.Text.SolutionText.For(locale)}
+	if i.Media.Diagram != nil && i.Media.Diagram.Type == "bar_model" {
+		step.Diagram = i.Media.Diagram
+	}
+	return mathengine.GeneratedProblem{Question: q, GradingStrategy: strategy, Solution: mathengine.WorkedSolution{CorrectAnswers: answers, Steps: []mathengine.SolutionStep{step}}}, true
 }
 
 var partNames = map[string]mathengine.LocaleText{
