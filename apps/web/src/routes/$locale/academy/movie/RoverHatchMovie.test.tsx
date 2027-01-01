@@ -4,7 +4,7 @@ import { resources, type Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startMovie } from "./movieTestKit";
 import { HATCH_NUMBERS, ROVER_HATCH_MOVIE } from "./RoverHatchMovie";
-import { polygonSegments, regularPolygon } from "./shapesArt";
+import { edgeHitPolygon, polygonSegments, regularPolygon } from "./shapesArt";
 import { buildTimeline } from "./timeline";
 
 const VERSIONS = [ROVER_HATCH_MOVIE, ...ROVER_HATCH_MOVIE.replays!];
@@ -20,6 +20,7 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
 };
 const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `roverHatch.${key}`, vars);
 const shapeName = (locale: Locale, sides: number) => say(locale, `shapes.${sides}`);
+const shapeWord = (locale: Locale, sides: number) => say(locale, `shapeWords.${sides}`);
 const patchLabel = (locale: Locale, sides: number) => say(locale, "patchButton", { shape: shapeName(locale, sides) });
 const isTurn = (locale: Locale) => movie.container.textContent!.includes(text(locale, "yourTurn"));
 const stage = () => movie.container.querySelector("svg[role=group]")!;
@@ -58,18 +59,24 @@ describe("rover hatch numbers & geometry", () => {
     expect(choices).toContain(second);
     // Counting the starting side twice (second + 1) is always a selectable distractor.
     expect(choices).toContain(second + 1);
-    // Every polygon's vertices and outward badges stay inside the 400x440 stage when centered at (265, 240).
+    // Every polygon's badges/flags stay inside 400x440 when centered at (265, 254), and hit areas clear 48px on a 360px phone.
     for (const sides of [first, second]) {
-      const verts = regularPolygon(sides, 52);
+      const verts = regularPolygon(sides, 60);
       const segs = polygonSegments(verts);
       expect(segs).toHaveLength(sides);
       for (const seg of segs) {
-        const bx = 265 + seg.mid.x + seg.out.x * 37;
-        const by = 240 + seg.mid.y + seg.out.y * 37;
+        const bx = 265 + seg.mid.x + seg.out.x * 34;
+        const by = 254 + seg.mid.y + seg.out.y * 34;
         expect(bx).toBeGreaterThanOrEqual(0);
         expect(bx).toBeLessThanOrEqual(400);
         expect(by).toBeGreaterThanOrEqual(0);
         expect(by).toBeLessThanOrEqual(440);
+        const hit = edgeHitPolygon(seg, sides);
+        const outerWidth = Math.hypot(hit[1]!.x - hit[0]!.x, hit[1]!.y - hit[0]!.y);
+        const thickness =
+          Math.abs((hit[0]!.x - hit[3]!.x) * seg.out.x + (hit[0]!.y - hit[3]!.y) * seg.out.y);
+        expect((outerWidth * 360) / 400).toBeGreaterThanOrEqual(48);
+        expect((thickness * 360) / 400).toBeGreaterThanOrEqual(48);
       }
     }
   });
@@ -121,20 +128,40 @@ describe.each(LOCALES)("rover hatch movie (%s)", (locale) => {
     });
   }, 60_000);
 
-  it("gives specific hints for wrong patch guesses and marks them tried", async () => {
+  it("gives specific hints for wrong patch guesses (too few & too many) and ignores repeat presses", async () => {
     movie = await startMovie("g1-sh-l1", locale);
     await toGuess();
     expect(hatchCount()).toBe("?");
     await movie.press(patchLabel(locale, 3));
-    expect(movie.subtitle()).toBe(say(locale, "guessTooFew", { shape: shapeName(locale, 3), count: 3 }));
+    const triHint = say(locale, "guessTooFew", { shape: shapeWord(locale, 3), count: 3 });
+    expect(movie.subtitle()).toBe(triHint);
+    if (locale === "en") expect(movie.subtitle()).toContain("A triangle has");
     expect(movie.find(patchLabel(locale, 3))!.getAttribute("aria-disabled")).toBe("true");
+
     await movie.press(patchLabel(locale, 4));
-    expect(movie.subtitle()).toBe(say(locale, "guessTooFew", { shape: shapeName(locale, 4), count: 4 }));
-    expect(isTurn(locale)).toBe(true);
+    const sqHint = say(locale, "guessTooFew", { shape: shapeWord(locale, 4), count: 4 });
+    expect(movie.subtitle()).toBe(sqHint);
+    // Pressing an already-tried aria-disabled patch is a no-op.
+    await movie.press(patchLabel(locale, 3));
+    expect(movie.subtitle()).toBe(sqHint);
+
+    // Finish play 0 and test guessTooMany on replay 1 (first = 4, pressing 6 = hexagon).
     await movie.press(patchLabel(locale, 6));
+    await movie.run(60);
+    for (let i = 0; i < 6; i++) await movie.press(say(locale, "sideUncountedLabel"));
+    await movie.press(say(locale, "fitPatch"));
+    await movie.run(60);
+    await movie.press("4");
+    await movie.run(120);
+
+    await movie.press(text(locale, "replay"));
+    await toGuess();
+    await movie.press(patchLabel(locale, 6));
+    expect(movie.subtitle()).toBe(say(locale, "guessTooMany", { shape: shapeWord(locale, 6), count: 6 }));
+    await movie.press(patchLabel(locale, 4));
     await movie.run(0.3);
     expect(isTurn(locale)).toBe(false);
-  });
+  }, 30_000);
 
   it("catches counting the starting side twice and premature fit during tracing", async () => {
     movie = await startMovie("g1-sh-l1", locale);
@@ -172,9 +199,13 @@ describe.each(LOCALES)("rover hatch movie (%s)", (locale) => {
     expect(hatchCount()).toBe("6");
     expect(movie.subtitle()).toBe(say(locale, "allSidesCounted", { count: 6 }));
 
-    // Even after all 6 are counted, tapping side 1 again reminds not to count it twice
+    // Tapping side 1 after all 6 are counted reminds not to count it twice
     await movie.press(say(locale, "sideStartLabel"));
     expect(movie.subtitle()).toBe(say(locale, "startSideTwiceDone"));
+
+    // Tapping side 2 after all 6 are counted directs to Fit the patch (not "find an uncounted side")
+    await movie.press(say(locale, "sideNumberedLabel", { num: 2 }));
+    expect(movie.subtitle()).toBe(say(locale, "allSidesCounted", { count: 6 }));
 
     // Fit patch solves challenge 2
     await movie.press(say(locale, "fitPatch"));
@@ -182,8 +213,9 @@ describe.each(LOCALES)("rover hatch movie (%s)", (locale) => {
     expect(isTurn(locale)).toBe(false);
   });
 
-  it("catches counting the start side twice and gives specific hints on the second window", async () => {
+  it("catches counting the start side twice and tests all alone hint branches across replay sets", async () => {
     movie = await startMovie("g1-sh-l1", locale);
+    // Play 0: first=6, second=4
     await toAlone(locale, 6);
     expect(windowCount()).toBe("?");
 
@@ -195,40 +227,75 @@ describe.each(LOCALES)("rover hatch movie (%s)", (locale) => {
     await movie.press(say(locale, "sideUncountedLabel"));
     await movie.press(say(locale, "sideMarkedLabel"));
     expect(movie.subtitle()).toBe(say(locale, "aloneAlreadyMarked"));
+    // Mark remaining 2 sides, then tap a marked side -> directs to choose the number
+    await movie.press(say(locale, "sideUncountedLabel"));
+    await movie.press(say(locale, "sideUncountedLabel"));
+    await movie.press(say(locale, "sideMarkedLabel"));
+    expect(movie.subtitle()).toBe(say(locale, "aloneAllMarked"));
 
-    // Wrong answer: second + 1 (5 for square) -> counted starting side twice
+    // Wrong answers on play 0: 5 (counted twice), 6 (first hatch), 3 (too few)
     await movie.press("5");
     expect(movie.subtitle()).toBe(say(locale, "aloneCountedTwice", { value: 5 }));
-    expect(windowCount()).toBe("?");
-
-    // Wrong answer: first hatch (6) -> reminds that was the first hatch
     await movie.press("6");
     expect(movie.subtitle()).toBe(say(locale, "aloneFirstHatch", { value: 6 }));
-
-    // Wrong answer: too few (3)
     await movie.press("3");
-    expect(movie.subtitle()).toBe(say(locale, "aloneTooFew", { value: 3 }));
-
-    // Right answer (4)
+    const fewHint = say(locale, "aloneTooFew", { value: 3 });
+    expect(movie.subtitle()).toBe(fewHint);
+    // Repeat press on already-tried aria-disabled number is ignored
+    await movie.press("5");
+    expect(movie.subtitle()).toBe(fewHint);
     await movie.press("4");
+    await movie.run(120);
+
+    // Replay 1: first=4, second=5 -> 6 is counted twice, 4 is first hatch
+    await movie.press(text(locale, "replay"));
+    await toAlone(locale, 4);
+    await movie.press("6");
+    expect(movie.subtitle()).toBe(say(locale, "aloneCountedTwice", { value: 6 }));
+    await movie.press("4");
+    expect(movie.subtitle()).toBe(say(locale, "aloneFirstHatch", { value: 4 }));
+    await movie.press("5");
+    await movie.run(120);
+
+    // Replay 2: first=5, second=3 -> 4 is counted twice, 5 is first hatch, 6 is too many
+    await movie.press(text(locale, "replay"));
+    await toAlone(locale, 5);
+    await movie.press("4");
+    expect(movie.subtitle()).toBe(say(locale, "aloneCountedTwice", { value: 4 }));
+    await movie.press("5");
+    expect(movie.subtitle()).toBe(say(locale, "aloneFirstHatch", { value: 5 }));
+    await movie.press("6");
+    expect(movie.subtitle()).toBe(say(locale, "aloneTooMany", { value: 6 }));
+    await movie.press("3");
     await movie.run(0.5);
     expect(isTurn(locale)).toBe(false);
-    expect(windowCount()).toBe("4");
-  });
+    expect(windowCount()).toBe("3");
+  }, 60_000);
 
-  it("starts a challenge clean after seeking back and preserves state across pause/play", async () => {
+  it("keeps solved marks visible when solved while paused, and resets cleanly on seek", async () => {
     movie = await startMovie("g1-sh-l1", locale);
     await toTrace(locale, 6);
-    await movie.press(say(locale, "sideUncountedLabel"));
+    for (let i = 0; i < 6; i++) await movie.press(say(locale, "sideUncountedLabel"));
     await movie.press(text(locale, "pause"));
-    await movie.press(text(locale, "play"));
-    expect(hatchCount()).toBe("1");
+    await movie.press(say(locale, "fitPatch"));
+    // Even while paused right after solving, marks and count stay visible (no reset to "?" / 0).
+    expect(hatchCount()).toBe("6");
+    expect(sideMarks()).toBe(6);
 
-    // Seek back to trace -> resets cleanly via runs.trace
+    // Seek back to trace -> resets cleanly via runs.trace (and resumes playback)
     await seekTo(cueStart(locale, "wind"));
     await seekTo(cueStart(locale, "trace"));
     expect(hatchCount()).toBe("?");
     expect(sideMarks()).toBe(0);
+
+    // Test solving `alone` while paused
+    for (let i = 0; i < 6; i++) await movie.press(say(locale, "sideUncountedLabel"));
+    await movie.press(say(locale, "fitPatch"));
+    await movie.run(60);
+    await movie.press(text(locale, "pause"));
+    await movie.press("4");
+    expect(windowCount()).toBe("4");
+    expect(sideMarks()).toBe(4);
   });
 
   it("changes the picture only in single steps when motion is reduced", async () => {

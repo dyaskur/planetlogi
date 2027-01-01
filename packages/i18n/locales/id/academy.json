@@ -371,6 +371,12 @@
         "5": "Segi lima",
         "6": "Segi enam"
       },
+      "shapeWords": {
+        "3": "Segitiga",
+        "4": "Persegi",
+        "5": "Segi lima",
+        "6": "Segi enam"
+      },
       "patchButton": "Penutup {{shape}}",
       "fitPatch": "Pasang penutup!",
       "sideUncountedLabel": "Sisi lurus belum dihitung",
@@ -391,13 +397,13 @@
       "aloneAllMarked": "Semua sisi lurus sudah ditandai! Sekarang pilih jumlah sisi lurusnya.",
       "aloneStartTwice": "Hati-hati! Itu sisi awal yang ada benderanya. Jangan dihitung dua kali!",
       "aloneAlreadyMarked": "Sisi lurus ini sudah kamu tandai! Hitung setiap sisi satu kali saja.",
-      "aloneCountedTwice": "{{value}} kelebihan satu! Apa kamu menghitung sisi awal dua kali? Berhenti sebelum bendera.",
-      "aloneFirstHatch": "{{value}} itu lubang yang pertama! Hitung sisi lurus pada jendela baru ini.",
+      "aloneCountedTwice": "{{value}} satu terlalu banyak! Apa kamu menghitung sisi awal dua kali? Hitung setiap sisi lurus satu kali saja.",
+      "aloneFirstHatch": "Lubang pertama tadi punya {{value}} sisi! Hitung sisi lurus pada jendela baru ini.",
       "aloneTooFew": "{{value}} terlalu sedikit! Telusuri sekelilingnya agar tidak ada sisi lurus yang terlewat.",
       "aloneTooMany": "{{value}} terlalu banyak! Hitung sisi lurus di tepinya saja, satu per satu.",
       "recapRule": "Tandai awal, hitung sekali!",
       "recapSub": "Berhenti sebelum bendera",
-      "zeroStraightSides": "0 sisi lurus",
+      "zeroStraightSides": "sisi lurus",
       "realSign": "3 sisi",
       "realBook": "4 sisi",
       "realWheel": "0 sisi lurus"

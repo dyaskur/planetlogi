@@ -51,6 +51,27 @@ export function polygonSegments(vertices: readonly Point[]): Segment[] {
 export const polygonPoints = (vertices: readonly Point[]) =>
   vertices.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
 
+/**
+ * Non-overlapping trapezoidal hit area for one polygon edge.
+ * Total radial thickness is 54 SVG units (~50.6 CSS px on a 375px phone, ~48.6 CSS px on 360px),
+ * while tapering inward along the corner angle bisectors so adjacent edges never overlap at vertices.
+ */
+export function edgeHitPolygon(seg: Segment, sides: number, innerDepth = 18, outerDepth = 36): Point[] {
+  const dx = seg.to.x - seg.from.x;
+  const dy = seg.to.y - seg.from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const halfInterior = ((sides - 2) * Math.PI) / (2 * sides);
+  const innerInset = Math.min(len * 0.42, innerDepth / Math.tan(halfInterior));
+  return [
+    { x: seg.from.x + seg.out.x * outerDepth, y: seg.from.y + seg.out.y * outerDepth },
+    { x: seg.to.x + seg.out.x * outerDepth, y: seg.to.y + seg.out.y * outerDepth },
+    { x: seg.to.x - ux * innerInset - seg.out.x * innerDepth, y: seg.to.y - uy * innerInset - seg.out.y * innerDepth },
+    { x: seg.from.x + ux * innerInset - seg.out.x * innerDepth, y: seg.from.y + uy * innerInset - seg.out.y * innerDepth },
+  ];
+}
+
 /** Reusable 2D shape glyph (polygon or circle) for icons, patches, and lesson diagrams. */
 export function ShapeGlyph({
   sides,
@@ -118,7 +139,7 @@ export function StartFlag({ x, y, scale = 1 }: { x: number; y: number; scale?: n
  */
 export function TraceablePolygon({
   sides,
-  radius = 62,
+  radius = 60,
   fill = "#0B1026",
   markedOrder,
   startEdgeIndex,
@@ -153,7 +174,7 @@ export function TraceablePolygon({
         const orderPos = markedOrder.indexOf(seg.index);
         const counted = orderPos >= 0;
         const isStart = flagEdge === seg.index;
-        const badgeDist = 20;
+        const badgeDist = 19;
         const bx = seg.mid.x + seg.out.x * badgeDist;
         const by = seg.mid.y + seg.out.y * badgeDist;
 
@@ -171,18 +192,18 @@ export function TraceablePolygon({
             />
             {counted ? (
               <g data-testid="side-mark" transform={`translate(${bx.toFixed(1)} ${by.toFixed(1)})`}>
-                <circle r="13" fill={isStart ? "#F97316" : "#10B981"} stroke="#FFFFFF" strokeWidth="2.2" />
+                <circle r="13" fill={isStart ? "#FB923C" : "#34D399"} stroke="#0B1026" strokeWidth="2.4" />
                 {showNumbers ? (
-                  <text y="5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#FFFFFF">
+                  <text y="5.5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0B1026">
                     {orderPos + 1}
                   </text>
                 ) : (
-                  <path d="M-5 0.5 L-1.5 4 L5.5 -4" fill="none" stroke="#FFFFFF" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M-5 0.5 L-1.5 4 L5.5 -4" fill="none" stroke="#0B1026" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
                 )}
               </g>
             ) : null}
             {isStart ? (
-              <StartFlag x={seg.mid.x + seg.out.x * (counted ? 37 : 22)} y={seg.mid.y + seg.out.y * (counted ? 37 : 22)} />
+              <StartFlag x={seg.mid.x + seg.out.x * (counted ? 34 : 21)} y={seg.mid.y + seg.out.y * (counted ? 34 : 21)} />
             ) : null}
           </g>
         );
@@ -190,7 +211,7 @@ export function TraceablePolygon({
         if (!interactive || !onPressEdge || !edgeLabel) {
           return <g key={seg.index}>{edgeArt}</g>;
         }
-        const segLen = Math.hypot(seg.to.x - seg.from.x, seg.to.y - seg.from.y);
+        const hitPts = edgeHitPolygon(seg, sides);
         return (
           <SceneButton
             key={seg.index}
@@ -198,16 +219,8 @@ export function TraceablePolygon({
             label={edgeLabel(seg.index, orderPos + 1)}
             onPress={() => onPressEdge(seg.index)}
           >
-            {/* Filled transparent hit rect so horizontal/vertical edges keep a non-zero SVG bounding box and >= 48px touch target. */}
-            <rect
-              x={(-segLen / 2).toFixed(1)}
-              y="-17"
-              width={segLen.toFixed(1)}
-              height="34"
-              rx="12"
-              fill="transparent"
-              transform={`translate(${seg.mid.x.toFixed(1)} ${seg.mid.y.toFixed(1)}) rotate(${seg.angleDeg.toFixed(1)})`}
-            />
+            {/* Non-overlapping trapezoidal hit area: 54 SVG units thick (~50.6 CSS px at 375px width). */}
+            <polygon points={polygonPoints(hitPts)} fill="transparent" />
             {edgeArt}
           </SceneButton>
         );
@@ -242,33 +255,33 @@ export function RoverHull({
   return (
     <g transform={`translate(${x} ${y})`}>
       {/* Shadow */}
-      <ellipse cx="0" cy="116" rx="112" ry="14" fill="#0B1026" opacity="0.35" />
+      <ellipse cx="0" cy="112" rx="114" ry="13" fill="#0B1026" opacity="0.35" />
       {/* Wheels */}
-      <g transform="translate(-72 104)">
-        <circle r="24" fill="#1E293B" stroke="#94A3B8" strokeWidth="4" />
-        <circle r="9" fill="#FBBF24" />
+      <g transform="translate(-72 100)">
+        <circle r="22" fill="#1E293B" stroke="#94A3B8" strokeWidth="4" />
+        <circle r="8" fill="#FBBF24" />
       </g>
-      <g transform="translate(72 104)">
-        <circle r="24" fill="#1E293B" stroke="#94A3B8" strokeWidth="4" />
-        <circle r="9" fill="#FBBF24" />
+      <g transform="translate(72 100)">
+        <circle r="22" fill="#1E293B" stroke="#94A3B8" strokeWidth="4" />
+        <circle r="8" fill="#FBBF24" />
       </g>
       {/* Main rover cabin */}
-      <rect x="-106" y="-92" width="212" height="190" rx="28" fill="#E2E8F0" stroke="#475569" strokeWidth="4" />
+      <rect x="-108" y="-88" width="216" height="184" rx="26" fill="#E2E8F0" stroke="#475569" strokeWidth="4" />
       {/* Top stripe & antenna */}
-      <path d="M-106 -52 H106" stroke="#38BDF8" strokeWidth="10" />
-      <line x1="68" y1="-92" x2="68" y2="-122" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" />
-      <circle cx="68" cy="-126" r="7" fill={sealed ? "#34D399" : "#F97316"} stroke="#FFFFFF" strokeWidth="2" />
+      <path d="M-108 -54 H108" stroke="#38BDF8" strokeWidth="9" />
+      <line x1="68" y1="-88" x2="68" y2="-112" stroke="#94A3B8" strokeWidth="4" strokeLinecap="round" />
+      <circle cx="68" cy="-116" r="6.5" fill={sealed ? "#34D399" : "#F97316"} stroke="#FFFFFF" strokeWidth="2" />
       {/* Corner rivets */}
       {[
-        [-88, -74],
-        [88, -74],
-        [-88, 78],
-        [88, 78],
+        [-90, -72],
+        [90, -72],
+        [-90, 78],
+        [90, 78],
       ].map(([rx, ry], i) => (
-        <circle key={i} cx={rx} cy={ry} r="4.5" fill="#94A3B8" />
+        <circle key={i} cx={rx} cy={ry} r="4" fill="#94A3B8" />
       ))}
       {/* Hatch frame */}
-      <rect x="-82" y="-36" width="164" height="122" rx="18" fill="#CBD5E1" stroke="#64748B" strokeWidth="3" />
+      <rect x="-86" y="-42" width="172" height="128" rx="18" fill="#CBD5E1" stroke="#64748B" strokeWidth="3" />
       {/* Wind streaks blowing into the open hatch (behind side badges/flags) */}
       {wind > 0.02 ? (
         <g opacity={wind} pointerEvents="none">
@@ -277,7 +290,7 @@ export function RoverHull({
             return (
               <path
                 key={i}
-                d={`M${90 - shift} ${25 + wy} Q${62 - shift} ${18 + wy} ${34 - shift} ${25 + wy}`}
+                d={`M${90 - shift} ${22 + wy} Q${62 - shift} ${15 + wy} ${34 - shift} ${22 + wy}`}
                 fill="none"
                 stroke="#BAE6FD"
                 strokeWidth="3.5"
@@ -288,7 +301,7 @@ export function RoverHull({
         </g>
       ) : null}
       {/* Hatch content (hole / traceable polygon / fitted patch) */}
-      <g transform="translate(0 25)">{children}</g>
+      <g transform="translate(0 22)">{children}</g>
     </g>
   );
 }
@@ -306,32 +319,32 @@ export function RealLifeShapes({
   return (
     <g>
       {/* Triangle traffic sign: 3 sides */}
-      <g transform="translate(-102 0)">
-        <ShapeGlyph sides={3} radius={26} fill="#FDE68A" stroke="#DC2626" strokeWidth={4} />
-        <text y="7" textAnchor="middle" fontSize="18" fontWeight="800" fill="#0B1026">
+      <g transform="translate(-106 -6)">
+        <ShapeGlyph sides={3} radius={21} fill="#FDE68A" stroke="#DC2626" strokeWidth={3.5} />
+        <text y="6" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0B1026">
           3
         </text>
-        <text y="42" textAnchor="middle" fontSize="13" fontWeight="700" fill="#E2E8F0">
+        <text y="34" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#E2E8F0">
           {signLabel}
         </text>
       </g>
       {/* Book cover (square/rectangle): 4 sides */}
-      <g transform="translate(0 0)">
-        <rect x="-24" y="-20" width="48" height="40" rx="2" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="3.5" />
-        <text y="6" textAnchor="middle" fontSize="18" fontWeight="800" fill="#0B1026">
+      <g transform="translate(0 -6)">
+        <rect x="-20" y="-17" width="40" height="34" rx="2" fill="#38BDF8" stroke="#FFFFFF" strokeWidth="3" />
+        <text y="5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0B1026">
           4
         </text>
-        <text y="42" textAnchor="middle" fontSize="13" fontWeight="700" fill="#E2E8F0">
+        <text y="34" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#E2E8F0">
           {bookLabel}
         </text>
       </g>
       {/* Round wheel (circle): 0 straight sides */}
-      <g transform="translate(102 0)">
-        <ShapeGlyph sides={0} radius={24} fill="#A78BFA" stroke="#FFFFFF" strokeWidth={3.5} />
-        <text y="6" textAnchor="middle" fontSize="18" fontWeight="800" fill="#0B1026">
+      <g transform="translate(106 -6)">
+        <ShapeGlyph sides={0} radius={20} fill="#A78BFA" stroke="#FFFFFF" strokeWidth={3} />
+        <text y="5" textAnchor="middle" fontSize="15" fontWeight="800" fill="#0B1026">
           0
         </text>
-        <text y="42" textAnchor="middle" fontSize="13" fontWeight="700" fill="#E2E8F0">
+        <text y="34" textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#E2E8F0">
           {wheelLabel}
         </text>
       </g>

@@ -83,7 +83,7 @@ const buildCues = ({ first, second }: Numbers, again: boolean): MovieCue[] => [
     id: "straight",
     say: {
       en: "A straight side goes straight from one corner to the next. If we match the sides, the patch will fit!",
-      id: "Sisi lurus berjalan lurus dari satu pojok ke pojok berikutnya. Kalau jumlah sisinya cocok, penutupnya pasti pas!",
+      id: "Sisi lurus membentang lurus dari satu titik sudut ke titik sudut berikutnya. Kalau jumlah sisinya cocok, penutupnya pasti pas!",
     },
     min: 5.2,
     sfx: [{ at: 0.3, kind: "idea" }],
@@ -118,8 +118,8 @@ const buildCues = ({ first, second }: Numbers, again: boolean): MovieCue[] => [
     id: "trace",
     turn: true,
     say: {
-      en: "Tap each straight side one by one. Watch the flag so you don't count side one twice, then fit the patch!",
-      id: "Ketuk setiap sisi lurus satu per satu. Perhatikan benderanya agar sisi satu tidak dihitung dua kali, lalu pasang penutupnya!",
+      en: "Tap a straight side to place your start flag, then tap each straight side once. Don't count side one twice, then fit the patch!",
+      id: "Ketuk satu sisi lurus untuk memasang bendera awal, lalu ketuk setiap sisi lurus satu kali. Jangan hitung sisi satu dua kali, lalu pasang penutupnya!",
     },
   },
   {
@@ -138,7 +138,7 @@ const buildCues = ({ first, second }: Numbers, again: boolean): MovieCue[] => [
     id: "whyFlag",
     say: {
       en: `Stopping before the flag kept us from counting side one twice. That gave us the exact count: ${word("en", first)}!`,
-      id: `Berhenti sebelum bendera membuat kita tidak menghitung sisi satu dua kali. Jumlah sisinya tepat: ${word("id", first)}!`,
+      id: `Karena berhenti sebelum bendera, kita tidak menghitung sisi satu dua kali. Jumlah sisinya tepat: ${word("id", first)}!`,
     },
     min: 5.2,
     sfx: [{ at: 0.3, kind: "idea" }],
@@ -193,8 +193,8 @@ const buildCues = ({ first, second }: Numbers, again: boolean): MovieCue[] => [
   {
     id: "real",
     say: {
-      en: "You see shapes everywhere: a triangle road sign has three sides, a book cover has four, and a wheel has zero straight sides!",
-      id: "Bangun datar ada di mana-mana: rambu segitiga punya tiga sisi, sampul buku punya empat, dan roda punya nol sisi lurus!",
+      en: "You see shapes everywhere: a triangle road sign has three sides, a book cover has four sides, and a wheel has zero straight sides!",
+      id: "Bangun datar ada di mana-mana: rambu segitiga punya tiga sisi, sampul buku punya empat sisi, dan roda punya nol sisi lurus!",
     },
     min: 6.2,
     sfx: [
@@ -353,17 +353,17 @@ function Scene({
 
   // --- Challenge 1: predict which patch fits the hole -------------------------
   const answerGuess = (sides: ShapeSides) => {
-    if (turn !== "guess") return;
+    if (turn !== "guess" || guess.wrong.includes(sides)) return;
     if (sides === first) {
       solve();
       return;
     }
     sfx("oops");
     const key = sides < first ? "movie.roverHatch.guessTooFew" : "movie.roverHatch.guessTooMany";
-    react(t(key, { shape: t(`movie.roverHatch.shapes.${sides}`), count: sides }));
+    react(t(key, { shape: t(`movie.roverHatch.shapeWords.${sides}`), count: sides }));
     setGuessing({
       run: runs.guess,
-      wrong: guess.wrong.includes(sides) ? guess.wrong : [...guess.wrong, sides],
+      wrong: [...guess.wrong, sides],
     });
   };
 
@@ -382,7 +382,11 @@ function Scene({
     }
     if (pos > 0) {
       sfx("oops");
-      react(t("movie.roverHatch.sideAlreadyCounted", { num: pos + 1 }));
+      react(
+        trace.order.length === first
+          ? t("movie.roverHatch.allSidesCounted", { count: first })
+          : t("movie.roverHatch.sideAlreadyCounted", { num: pos + 1 })
+      );
       return;
     }
     const order = [...trace.order, edgeIndex];
@@ -417,11 +421,13 @@ function Scene({
     if (turn !== "alone") return;
     if (marks.order.includes(edgeIndex)) {
       sfx("oops");
-      react(
-        marks.order[0] === edgeIndex
-          ? t("movie.roverHatch.aloneStartTwice")
-          : t("movie.roverHatch.aloneAlreadyMarked")
-      );
+      if (marks.order[0] === edgeIndex) {
+        react(t("movie.roverHatch.aloneStartTwice"));
+      } else if (marks.order.length === second) {
+        react(t("movie.roverHatch.aloneAllMarked"));
+      } else {
+        react(t("movie.roverHatch.aloneAlreadyMarked"));
+      }
       return;
     }
     const order = [...marks.order, edgeIndex];
@@ -435,7 +441,7 @@ function Scene({
   };
 
   const answerAlone = (value: number) => {
-    if (turn !== "alone") return;
+    if (turn !== "alone" || own.wrong.includes(value)) return;
     if (value === second) {
       solve();
       return;
@@ -454,13 +460,13 @@ function Scene({
     react(hint);
     setAloneTries({
       run: runs.alone,
-      wrong: own.wrong.includes(value) ? own.wrong : [...own.wrong, value],
+      wrong: [...own.wrong, value],
     });
   };
 
   // --- Scene choreography -----------------------------------------------------
   const roverX = X(265);
-  const roverY = 215;
+  const roverY = 232;
   const swap = calm ? (after("window") ? 1 : 0) : easeInOut(since("window", 0.1, 1.1));
   const showBoard = now === "recap" || now === "circle" || now === "real";
   const patch1Fly = after("sealed") ? (calm ? 1 : easeInOut(since("sealed", 0.15, 0.85))) : 0;
@@ -470,34 +476,41 @@ function Scene({
   const wind1 = after("wind") && !sealed1 && swap < 0.5 ? show(since("wind", 0.1, 0.4)) * (1 - patch1Fly) : 0;
   const wind2 = after("window") && !sealed2 && swap > 0.5 ? show(since("window", 0.5, 0.4)) * (1 - patch2Fly) : 0;
 
-  // Before trace, show a preview flag on side 0 during `flag` cue so Ali demonstrates marking side 1.
-  const firstOrder = after("sealed")
-    ? Array.from({ length: first }, (_, i) => i)
+  // Keep completed marks visible immediately after solve() even when paused (no 1-frame reset).
+  const traceDone = after("sealed") || (after("trace") && turn !== "trace");
+  const aloneDone = after("aloneSolved") || (after("alone") && turn !== "alone");
+
+  const firstOrder = traceDone
+    ? trace.order.length === first
+      ? trace.order
+      : Array.from({ length: first }, (_, i) => i)
     : turn === "trace"
       ? trace.order
       : after("flag") && !after("trace")
         ? [0]
         : [];
 
-  const secondOrder = after("aloneSolved")
-    ? Array.from({ length: second }, (_, i) => i)
+  const secondOrder = aloneDone
+    ? marks.order.length === second
+      ? marks.order
+      : Array.from({ length: second }, (_, i) => i)
     : turn === "alone"
       ? marks.order
       : [];
 
   const jump = Math.min(12, hop("sealed", 3) + hop("aloneSolved", 3) + hop("bye", 2));
-  const patch1Pos = flight(patch1Fly, { x: roverX - 10, y: 84 }, { x: roverX, y: roverY + 25 }, 26);
-  const patch2Pos = flight(patch2Fly, { x: roverX - 10, y: 84 }, { x: roverX, y: roverY + 25 }, 26);
+  const patch1Pos = flight(patch1Fly, { x: roverX - 10, y: 74 }, { x: roverX, y: roverY + 22 }, 26);
+  const patch2Pos = flight(patch2Fly, { x: roverX - 10, y: 74 }, { x: roverX, y: roverY + 22 }, 26);
 
   return (
-    <SpaceStage view={view} wall={calm ? 0 : wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 200, y: 48, scale: 0.78 }}>
+    <SpaceStage view={view} wall={calm ? 0 : wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 64, y: 42, scale: 0.7 }}>
       {/* Rover panel 1: first hatch */}
       {swap < 1 ? (
         <g transform={`translate(${-swap * view.w * 1.2} 0)`}>
           <RoverHull x={roverX} y={roverY} wind={wind1} wall={calm ? 0 : wall} calm={calm} sealed={sealed1}>
             <TraceablePolygon
               sides={first}
-              radius={52}
+              radius={60}
               fill={sealed1 ? PATCH_COLORS[first] : "#0B1026"}
               markedOrder={firstOrder}
               startEdgeIndex={firstOrder[0]}
@@ -521,7 +534,7 @@ function Scene({
                   fill={sealed1 ? "#0B1026" : "#FDE68A"}
                   pointerEvents="none"
                 >
-                  {after("sealed") ? String(first) : turn === "trace" && trace.order.length > 0 ? String(trace.order.length) : "?"}
+                  {traceDone ? String(first) : turn === "trace" && trace.order.length > 0 ? String(trace.order.length) : "?"}
                 </text>
               }
             />
@@ -529,7 +542,7 @@ function Scene({
 
           {/* Patch tray shown during `patches`, `straight`, `flag`, and `guess` */}
           {after("patches") && !after("trace") && show(since("patches", 0, 0.4)) > 0 ? (
-            <g transform={`translate(${roverX} 74)`} opacity={show(since("patches", 0, 0.4))}>
+            <g transform={`translate(${roverX} 68)`} opacity={show(since("patches", 0, 0.4))}>
               <rect x="-106" y="-32" width="212" height="64" rx="16" fill="#1E1B4B" fillOpacity="0.88" stroke="#818CF8" strokeWidth="2.5" />
               {patches.map((sides, i) => {
                 const k = pop(since("patches", 0.4 + i * 0.4, 0.35));
@@ -545,13 +558,13 @@ function Scene({
           {/* Flying patch snapping into the first hatch */}
           {after("sealed") && !sealed1 ? (
             <g transform={`translate(${patch1Pos.x} ${patch1Pos.y}) scale(${0.5 + 0.5 * patch1Fly})`}>
-              <ShapeGlyph sides={first} radius={52} fill={PATCH_COLORS[first]} stroke="#FFFFFF" strokeWidth={3} />
+              <ShapeGlyph sides={first} radius={60} fill={PATCH_COLORS[first]} stroke="#FFFFFF" strokeWidth={3} />
             </g>
           ) : null}
 
           {/* Hint hand on first side if child has not started tracing */}
           {turn === "trace" && trace.order.length === 0 && at("trace") > 1.5 ? (
-            <HintHand x={roverX + 34} y={roverY - 22} press={calm ? 0 : Math.abs(Math.sin(wall * 3))} />
+            <HintHand x={roverX + 38} y={roverY - 26} press={calm ? 0 : Math.abs(Math.sin(wall * 3))} />
           ) : null}
         </g>
       ) : null}
@@ -562,11 +575,11 @@ function Scene({
           <RoverHull x={roverX} y={roverY} wind={wind2} wall={calm ? 0 : wall} calm={calm} sealed={sealed2}>
             <TraceablePolygon
               sides={second}
-              radius={52}
+              radius={60}
               fill={sealed2 ? PATCH_COLORS[second] : "#0B1026"}
               markedOrder={secondOrder}
               startEdgeIndex={secondOrder[0]}
-              showNumbers={after("aloneSolved")}
+              showNumbers={aloneDone}
               interactive={turn === "alone"}
               edgeLabel={(_edgeIdx, countPos) =>
                 countPos === 1
@@ -586,7 +599,7 @@ function Scene({
                   fill={sealed2 ? "#0B1026" : "#FDE68A"}
                   pointerEvents="none"
                 >
-                  {after("aloneSolved") ? String(second) : "?"}
+                  {aloneDone ? String(second) : "?"}
                 </text>
               }
             />
@@ -595,7 +608,7 @@ function Scene({
           {/* Flying patch snapping into the second window */}
           {after("aloneSolved") && !sealed2 ? (
             <g transform={`translate(${patch2Pos.x} ${patch2Pos.y}) scale(${0.5 + 0.5 * patch2Fly})`}>
-              <ShapeGlyph sides={second} radius={52} fill={PATCH_COLORS[second]} stroke="#FFFFFF" strokeWidth={3} />
+              <ShapeGlyph sides={second} radius={60} fill={PATCH_COLORS[second]} stroke="#FFFFFF" strokeWidth={3} />
             </g>
           ) : null}
         </g>
@@ -605,39 +618,39 @@ function Scene({
         {now === "guess" || now === "alone" ? <PuzzledMarks e={calm ? 9 : at(now)} wall={calm ? 0 : wall} /> : null}
       </AliActor>
 
-      {/* Teaching / Recap / Real-life board at top */}
+      {/* Teaching / Recap / Real-life board at top, well clear of Ali (y≈136) and rover antenna (y=116) */}
       {showBoard ? (
-        <g transform="translate(200 102)" opacity={show(since(now, 0, 0.3))}>
-          <rect x="-166" y="-54" width="332" height="108" rx="20" fill="#0B1026" fillOpacity="0.92" stroke="#818CF8" strokeWidth="3" />
+        <g transform="translate(200 58)" opacity={show(since(now, 0, 0.3))}>
+          <rect x="-174" y="-43" width="348" height="86" rx="18" fill="#0B1026" fillOpacity="0.94" stroke="#818CF8" strokeWidth="3" />
           {now === "recap" ? (
             <g>
-              <g transform="translate(-88 -6)">
-                <ShapeGlyph sides={6} radius={26} fill="#34D399" stroke="#FFFFFF" strokeWidth={3} corners />
-                <StartFlag x={26} y={-24} scale={0.95} />
+              <g transform="translate(-126 0)">
+                <ShapeGlyph sides={6} radius={20} fill="#34D399" stroke="#FFFFFF" strokeWidth={2.5} corners />
+                <StartFlag x={20} y={-18} scale={0.85} />
               </g>
-              <text x="36" y="-6" textAnchor="middle" fontSize="19" fontWeight="800" fill="#FDE68A">
+              <text x="-76" y="-6" textAnchor="start" fontSize="16" fontWeight="800" fill="#FDE68A">
                 {t("movie.roverHatch.recapRule")}
               </text>
-              <text x="36" y="20" textAnchor="middle" fontSize="15" fontWeight="700" fill="#E2E8F0">
+              <text x="-76" y="18" textAnchor="start" fontSize="14" fontWeight="700" fill="#E2E8F0">
                 {t("movie.roverHatch.recapSub")}
               </text>
             </g>
           ) : null}
           {now === "circle" ? (
             <g>
-              <g transform="translate(-78 -2)">
-                <ShapeGlyph sides={0} radius={28} fill="#A78BFA" stroke="#FFFFFF" strokeWidth={3.5} />
+              <g transform="translate(-92 0)">
+                <ShapeGlyph sides={0} radius={23} fill="#A78BFA" stroke="#FFFFFF" strokeWidth={3} />
               </g>
-              <BigText x={32} y={-6} size={38} color="#FBBF24">
+              <BigText x={-26} y={2} size={34} color="#FBBF24">
                 0
               </BigText>
-              <text x="32" y="28" textAnchor="middle" fontSize="15" fontWeight="800" fill="#E2E8F0">
+              <text x="4" y="6" textAnchor="start" fontSize="16" fontWeight="800" fill="#E2E8F0">
                 {t("movie.roverHatch.zeroStraightSides")}
               </text>
             </g>
           ) : null}
           {now === "real" ? (
-            <g transform="translate(0 -6)">
+            <g transform="translate(0 2)">
               <RealLifeShapes
                 signLabel={t("movie.roverHatch.realSign")}
                 bookLabel={t("movie.roverHatch.realBook")}
