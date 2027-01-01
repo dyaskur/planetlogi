@@ -777,7 +777,7 @@
       "swappedGreatestForSmallest": "Whoa, {{picked}} is far to the right on the track! We want the SMALLEST number — look to the left.",
       "teenOnesTrapSmallest": "Careful! {{picked}} ends in {{ones}}, which looks small, but {{picked}} has 1 ten and sits past 10. Look for a number before 10!",
       "swappedSmallestForGreatest": "We just saw {{picked}} is the SMALLEST — before 10! Now we want the GREATEST, past 10 and farthest right.",
-      "aloneNotGreatestTeen": "{{picked}} has 1 ten and {{ones}} ones. Look for a teen number with even more ones!"
+      "aloneNotGreatestTeen": "{{picked}} is 1 ten and {{ones}} more. Look for a teen number with even more ones!"
     }
   },
   "exploration": {
