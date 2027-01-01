@@ -1,0 +1,23 @@
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.test.tsx
+  s_9b76b39ec9578e::t_b6a845cb38f777 3,5-6,15-30
+  s_9b76b39ec9578e::t_8494c3cca31a02 31
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.tsx
+  s_9b76b39ec9578e::t_b6a845cb38f777 85
+  s_9b76b39ec9578e::t_28f960d5123bfb 76-77,81
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "be8f6754bc0dabe59c42b0cc251101d7433affd4",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
