@@ -28,7 +28,7 @@ export function LaunchPad({ X }: { X: (x: number) => number }) {
 /** A ring and a number, for something that is counted. */
 function Counted({ number }: { number: number }) {
   return (
-    <g>
+    <g data-testid="number">
       <circle r="27" fill="none" stroke="#FFFFFF" strokeWidth="3" />
       <text y="9" textAnchor="middle" fontSize={number > 9 ? 23 : 26} fontWeight="800" fill={INK}>
         {number}

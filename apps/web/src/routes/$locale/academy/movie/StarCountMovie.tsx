@@ -215,9 +215,10 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       },
       sfx: [{ at: 4, kind: "pop" }, { at: 4.5, kind: "pop", step: 2 }, { at: 5, kind: "pop", step: 4 }],
     },
+    { id: "ready", say: { en: "The rocket is ready!", id: "Roketnya siap!" }, sfx: [{ at: 0.1, kind: "idea" }] },
     {
       id: "launch",
-      say: { en: "The rocket is ready! Three, two, one, lift-off!", id: "Roketnya siap! Tiga, dua, satu, meluncur!" },
+      say: { en: "Three, two, one, lift-off!", id: "Tiga, dua, satu, meluncur!" },
       words: [
         { at: 0.1, say: { en: "Three!", id: "Tiga!" } },
         { at: 1.2, say: { en: "Two!", id: "Dua!" } },
@@ -257,6 +258,7 @@ const POSES: Record<string, AliPose> = {
   name: { right: 140, look: { x: 0.8, y: -1 } },
   recap: { right: 140, look: { x: 0.8, y: -1 } },
   real: { right: 140, look: { x: 0.8, y: -1 } },
+  ready: { right: 120, look: { x: 1, y: -0.2 } },
   launch: { left: 150, right: 150, mood: "wow", look: { x: 1, y: -0.6 } },
 };
 
@@ -322,11 +324,14 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     react(t("movie.starCount.oneDot"));
   };
 
-  /** Touches one thing. Each gets one number, and a second touch only gets a hint. */
-  const touch = (tries: Tries, set: (next: Tries) => void, i: number, numbered: boolean) => {
+  /** Touches one of `total` things. Each gets one number, and a second touch only gets a hint. */
+  const touch = (tries: Tries, set: (next: Tries) => void, i: number, total: number, numbered: boolean) => {
     if (tries.marks.includes(i)) {
       sfx("oops");
-      react(t(numbered ? "movie.starCount.again" : "movie.starCount.orbAgain"));
+      const all = tries.marks.length === total;
+      if (turn === "count") react(t(all ? "movie.starCount.allPress" : "movie.starCount.again"));
+      else if (all) react(t("movie.starCount.allChoose"));
+      else react(t(turn === "still" ? "movie.starCount.again" : numbered ? "movie.starCount.orbNumberAgain" : "movie.starCount.orbAgain"));
       return;
     }
     const marks = [...tries.marks, i];
@@ -377,10 +382,12 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const touches = aliTouches(numbers);
   const touched = Math.min(touches.length, Math.floor((at("aliCount") - TOUCH_FROM) / TOUCH_STEP + 1.0001));
   const dotsOn = (i: number) => (after("how") || touched < 1 ? 0 : touches.slice(0, touched).filter((star) => star === i).length);
+  // Numbers belong to their own challenge and its result. Going back to an earlier part must not show them.
   const numberOn = (i: number) => {
-    if (after("wind")) return now === "still" ? recount.marks.indexOf(i) + 1 : now === "same" ? i + 1 : 0;
-    const order = count.marks.length === stars || turn === "count" ? count.marks.indexOf(i) + 1 : 0;
-    return now === "total" ? order || i + 1 : order;
+    if (now === "count") return count.marks.indexOf(i) + 1;
+    if (now === "total") return count.marks.length === stars ? count.marks.indexOf(i) + 1 : i + 1;
+    if (now === "still") return recount.marks.indexOf(i) + 1;
+    return now === "same" ? i + 1 : 0;
   };
   const rocket = { x: X(312), y: GROUND + 6 };
   const hatch = { x: rocket.x, y: rocket.y - 70 };
@@ -399,14 +406,15 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const checked = Math.floor((at("check") - CHECK_FROM) / CHECK_STEP + 1.0001);
   const orbMark = (i: number) => {
     if (after("check")) return i < checked ? i + 1 : 0;
-    const order = own.marks.indexOf(i) + 1;
+    const order = now === "alone" ? own.marks.indexOf(i) + 1 : 0;
     return order === 0 ? 0 : numbered ? order : ("tick" as const);
   };
 
   // --- Ali's finger ---------------------------------------------------------
   const finger = () => {
     const e = (at("aliCount") - TOUCH_FROM) / TOUCH_STEP;
-    const to = Math.min(touches.length - 1, Math.max(0, Math.ceil(e - 0.0001)));
+    // With reduced motion the finger does not travel, so it stays on the star that is counted.
+    const to = Math.min(touches.length - 1, Math.max(0, calm ? touched - 1 : Math.ceil(e - 0.0001)));
     const k = calm ? 1 : easeInOut(ramp(e - (to - 1), 0.35, 0.65));
     const a = place(MUDDLE[touches[Math.max(0, to - 1)]!]!);
     const b = place(MUDDLE[touches[to]!]!);
@@ -421,7 +429,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const jump = Math.min(12, hop("total", 3) + hop("same", 3) + hop("bye", 2));
   // The screen never shows a number that the learner still has to find.
   const screen = after("check") ? "OK!" : ["total", "same", "load"].includes(now) ? String(stars) : after("aliCount") && !after("found") && touched > 0 ? `${touched}?` : "?";
-  const board = after("launch") ? 1 - since("launch", 0, 0.3) : since("name", 0.1, 0.5);
+  const board = after("ready") ? 1 - since("ready", 0, 0.3) : since("name", 0.1, 0.5);
   const fingerAt = finger();
 
   return (
@@ -446,7 +454,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
         const dots = dotsOn(i);
         const spot = k > 0 ? flight(k, { x, y }, hatch, 30) : { x, y };
         const art = <Star tone={i} dots={dots} number={number} picked={now === "found" && i === twice} />;
-        const press = turn === "find" ? () => find(i) : turn === "count" ? () => touch(count, setCounting, i, true) : turn === "still" ? () => touch(recount, setMoved, i, true) : null;
+        const press = turn === "find" ? () => find(i) : turn === "count" ? () => touch(count, setCounting, i, stars, true) : turn === "still" ? () => touch(recount, setMoved, i, stars, true) : null;
         const label = turn === "find" ? t(dots === 2 ? "movie.starCount.starTwoDots" : "movie.starCount.starOneDot") : number ? t("movie.starCount.starNumber", { value: number }) : t("movie.starCount.star");
         return (
           <g key={i} transform={`translate(${spot.x} ${spot.y}) scale(${1 - 0.5 * k})`}>
@@ -472,7 +480,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
             return (
               <g key={i} transform={`translate(${spot.x} ${spot.y}) scale(${1 - 0.5 * k})`}>
                 {turn === "alone" ? (
-                  <SceneButton label={mark === 0 ? t("movie.starCount.orb") : mark === "tick" ? t("movie.starCount.orbTick") : t("movie.starCount.orbNumber", { value: mark })} onPress={() => touch(own, setAlone, i, numbered)}>
+                  <SceneButton label={mark === 0 ? t("movie.starCount.orb") : mark === "tick" ? t("movie.starCount.orbTick") : t("movie.starCount.orbNumber", { value: mark })} onPress={() => touch(own, setAlone, i, orbs, numbered)}>
                     <circle r={MARK_R} fill="transparent" />
                     <Orb mark={mark} />
                   </SceneButton>
@@ -485,7 +493,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
         : null}
 
       {now === "aliCount" ? (
-        <g>
+        <g data-testid="finger">
           {touched > 0 ? (
             <BigText x={fingerAt.x} y={fingerAt.y - 44} size={36} color="#FBBF24">
               {touched}

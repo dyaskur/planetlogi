@@ -109,9 +109,8 @@ describe.each(PLAYS)("star count lines ($locale, version $version)", ({ locale, 
     const line = (id: string) => cues.find((cue) => cue.id === id)!;
     for (const [id, part] of Object.entries(SPOKEN[version]![locale])) expect(line(id).say[locale]).toContain(part);
     for (const id of ["aliCount", "check", "launch"]) {
-      const spoken = line(id).words!.map((w) => w.say[locale].toLowerCase().replace(/[!]/g, "")).join(" ");
-      const shown = line(id).say[locale].toLowerCase().replace(/[!,]/g, "");
-      expect(shown.endsWith(spoken)).toBe(true);
+      const plain = (line: string) => line.toLowerCase().replace(/[!,]/g, "");
+      expect(plain(line(id).words!.map((w) => w.say[locale]).join(" "))).toBe(plain(line(id).say[locale]));
     }
   });
 });
@@ -202,9 +201,74 @@ describe.each(LOCALES)("star count movie (%s)", (locale) => {
     expect(movie.subtitle()).toBe(say(locale, "together"));
     for (let i = 0; i < 9; i++) await movie.press(say(locale, "orb"));
     expect(named(say(locale, "orbNumber", 9))).toHaveLength(1);
+    await movie.press(say(locale, "orbNumber", 9));
+    expect(movie.subtitle()).toBe(say(locale, "allChoose"));
     await movie.press("9");
     await movie.run(0.3);
     expect(isTurn(locale)).toBe(false);
+  });
+
+  it("fits the hint for a second touch to what is touched", async () => {
+    movie = await startMovie("g1-n10-l1", locale);
+    await toCount(locale);
+    await countStars(locale, 7);
+    await movie.press(say(locale, "starNumber", 1));
+    expect(movie.subtitle()).toBe(say(locale, "allPress"));
+    await movie.press(say(locale, "done"));
+    await movie.run(60);
+    await countStars(locale, 2);
+    await movie.press(say(locale, "starNumber", 1));
+    expect(movie.subtitle()).toBe(say(locale, "again"));
+    await countStars(locale, 5);
+    await movie.press(say(locale, "starNumber", 1));
+    expect(movie.subtitle()).toBe(say(locale, "allChoose"));
+    await movie.press("7");
+    await movie.run(60);
+    await movie.press("1");
+    await movie.press("2");
+    await movie.press(say(locale, "orb"));
+    await movie.press(say(locale, "orbNumber", 1));
+    expect(movie.subtitle()).toBe(say(locale, "orbNumberAgain"));
+  });
+
+  it("shows no numbers from a finished count after going back", async () => {
+    movie = await startMovie("g1-n10-l1", locale);
+    await toStill(locale, 7);
+    const numbers = () => [...stage().querySelectorAll("[data-testid=number]")].length;
+    for (const id of ["aliCount", "doubt", "how"]) {
+      await seekTo(cueStart(locale, id) + 0.1);
+      expect(numbers()).toBe(0);
+    }
+    await seekTo(cueStart(locale, "count"));
+    expect(numbers()).toBe(0);
+    await countStars(locale, 7);
+    expect(numbers()).toBe(7);
+    await movie.press(say(locale, "done"));
+    await movie.run(60);
+    await movie.press("7");
+    await movie.run(60);
+    await movie.press("1");
+    await movie.press("2");
+    for (let i = 0; i < 9; i++) await movie.press(say(locale, "orb"));
+    expect(numbers()).toBe(9);
+    await movie.press("9");
+    await movie.run(1);
+    await seekTo(cueStart(locale, "orbs") + 3);
+    expect(numbers()).toBe(0);
+    await seekTo(cueStart(locale, "wind") + 3);
+    expect(numbers()).toBe(0);
+  });
+
+  it("keeps Ali's finger on the star that is counted, also with reduced motion", async () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    movie = await startMovie("g1-n10-l1", locale);
+    const touches = aliTouches(STAR_NUMBERS[0]!);
+    for (const [i, star] of touches.entries()) {
+      await seekTo(cueStart(locale, "aliCount") + 0.6 + i * 0.95 + 0.2);
+      const [x, y] = MUDDLE[star]!;
+      expect(stage().querySelector("[data-testid=finger] g")!.getAttribute("transform")).toBe(`translate(${x} ${y + 4})`);
+      expect(stage().querySelector("[data-testid=finger] text")!.textContent).toBe(String(i + 1));
+    }
   });
 
   it("says too few when the first answer for the orbs is too small", async () => {
