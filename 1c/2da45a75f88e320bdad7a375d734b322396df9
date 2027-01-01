@@ -1,0 +1,29 @@
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_9b76b39ec9578e::t_673693a3db4bfe 2,22
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_9b76b39ec9578e::t_e80ea88c5201e2 1
+docs/02-features-student-portal.md
+  s_9b76b39ec9578e::t_76569559e95a5a 197
+packages/i18n/locales/en/academy.json
+  s_9b76b39ec9578e::t_b2a32ff311e7ad 367-375
+packages/i18n/locales/id/academy.json
+  s_9b76b39ec9578e::t_c944774975887f 367-375
+scripts/ci/movie-shots.mjs
+  s_9b76b39ec9578e::t_2a0f062d886a36 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c2da45a75f88e320bdad7a375d734b322396df9",
+  "prompts": {},
+  "sessions": {
+    "s_9b76b39ec9578e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2d189-1044-72a1-a075-1e7c1f780a3e",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
