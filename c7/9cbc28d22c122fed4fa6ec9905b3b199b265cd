@@ -1,0 +1,14 @@
+tests/e2e/portal-entries.spec.ts
+  h_cd75ea2bdd5ed4 850,858
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c79cbc28d22c122fed4fa6ec9905b3b199b265cd",
+  "prompts": {},
+  "humans": {
+    "h_cd75ea2bdd5ed4": {
+      "author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
