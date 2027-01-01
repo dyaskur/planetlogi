@@ -1,0 +1,63 @@
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.test.tsx
+  s_01b0b07f165dee::t_b0dbdeb556bc25 1-60
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.tsx
+  s_01b0b07f165dee::t_2c647b48d2c1d2 1-111
+apps/web/src/routes/$locale/academy/movie/CampMovie.tsx
+  s_01b0b07f165dee::t_342a41c25fd7ea 1-117
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.test.tsx
+  s_01b0b07f165dee::t_0c41eb2c2af16d 1-12
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.tsx
+  s_01b0b07f165dee::t_3ce166fd7430a8 1-104
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
+  s_01b0b07f165dee::t_fd3a12f37c88e0 1-12
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
+  s_01b0b07f165dee::t_09bbd55e1060c5 1-122
+apps/web/src/routes/$locale/academy/movie/GraphBoard.tsx
+  s_01b0b07f165dee::t_b22c2f850a33e9 1-65
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_e12113e927a929 1-7,54-60
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.test.tsx
+  s_01b0b07f165dee::t_1aa0f427ec8b6a 1-49
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.tsx
+  s_01b0b07f165dee::t_5cf14d4a6a44ff 1-144
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.test.tsx
+  s_01b0b07f165dee::t_ed7cd52d35ffd3 1-63
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.tsx
+  s_01b0b07f165dee::t_a0ac26f1c532d8 1-114
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.test.tsx
+  s_01b0b07f165dee::t_6e861712c64c44 1-12
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.tsx
+  s_01b0b07f165dee::t_0dfc91a496bb0c 1-126
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.test.tsx
+  s_01b0b07f165dee::t_210be5b2d4889d 1-22
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.tsx
+  s_01b0b07f165dee::t_7c0d0509b12cd4 1-124
+apps/web/src/routes/$locale/academy/movie/campMovieChecks.ts
+  s_01b0b07f165dee::t_474fc7aaa54046 1-54
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_b4fbd484c8c776 1
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_0233836e7c28db 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_8b658ff9071275 754-822
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_d93eb88bf3f31c 754-822
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_e7fd37facb55b6 31-37,454-461
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "08cb7d42ea603d331933949ce08b36cdef3c00c8",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
