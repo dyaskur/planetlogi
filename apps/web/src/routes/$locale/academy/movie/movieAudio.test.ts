@@ -22,7 +22,7 @@ class FakeNode {
     return this === target || [...this.outs].some((out) => out.reaches(target));
   }
 }
-const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
 let sources: FakeNode[] = [];
 let speakers: FakeNode;
 
