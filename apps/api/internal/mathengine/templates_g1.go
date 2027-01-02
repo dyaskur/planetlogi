@@ -75,8 +75,8 @@ func grade1ExpandedTemplates() []TemplateMeta {
 				count := 3 + rng.Intn(8)
 				icon := iconKinds[rng.Intn(len(iconKinds))]
 				stem := LocaleText{
-					EN: "Count the cosmic objects shown below. How many objects are there?",
-					ID: "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+					EN: "Count the objects shown below. How many objects are there?",
+					ID: "Hitung benda di bawah ini. Ada berapa benda semuanya?",
 				}.For(locale)
 				objects := make([]string, count)
 				for i := range objects {

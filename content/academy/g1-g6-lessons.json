@@ -2564,8 +2564,8 @@
           "templateCode": "g1_count_objects_10",
           "skillCode": "num-count-objects-10",
           "translations": {
-            "en": "Counting Cosmic Objects to 10",
-            "id": "Menghitung Benda Kosmik sampai 10"
+            "en": "Counting Objects to 10",
+            "id": "Menghitung Benda sampai 10"
           },
           "storyVideo": {
             "en": "Birds in the Big Tree",

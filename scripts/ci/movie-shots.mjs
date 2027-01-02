@@ -15,7 +15,7 @@ const LESSONS = {
   "g1-mm-l1": { grade: 1, title: "Membaca Jam (Tepat & Setengah)", drag: tapHandStillOnThree },
   "g1-mm-l2": { grade: 1, title: "Mengukur Panjang dengan Satuan", drag: tapFewerBlocks },
   "g1-mm-l3": { grade: 1, title: "Menghitung Total Koin", drag: tapPileWithMoreCoins },
-  "g1-n10-l1": { grade: 1, title: "Menghitung Benda Kosmik sampai 10", drag: tapBirdWithOneSeed },
+  "g1-n10-l1": { grade: 1, title: "Menghitung Benda sampai 10", drag: tapBirdWithOneSeed },
   "g1-n10-l2": { grade: 1, title: "Mengenal Bilangan Nol", drag: tapRackWithOnePod },
   "g1-n10-l3": { grade: 1, title: "1 Lebihnya dan 1 Kurangnya", drag: tapWrongStepChoice },
   "g1-n10-l4": { grade: 1, title: "Urutan Posisi (ke-1 sampai ke-10)", drag: tapWrongParadeChoice },

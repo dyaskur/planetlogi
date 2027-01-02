@@ -104,11 +104,11 @@
       "lessonCode": "g1-n10-l1",
       "grade": 1,
       "skillCode": "num-count-objects-10",
-      "title": "Menghitung Benda Kosmik sampai 10",
+      "title": "Menghitung Benda sampai 10",
       "conceptTitle": "Menghitung Satu per Satu sampai 10",
       "source": "mathengine",
       "seed": 862563,
-      "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+      "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
       "conceptSummary": "Tunjuk dan hitung satu per satu dari kiri ke kanan.",
       "hints": [
         "Tunjuk dan hitung satu per satu dari kiri ke kanan."
@@ -130,7 +130,7 @@
         }
       ],
       "answer": "4 benda",
-      "recap": "Sekarang coba soal serupa untuk Menghitung Benda Kosmik sampai 10 di Latihan Terbimbing."
+      "recap": "Sekarang coba soal serupa untuk Menghitung Benda sampai 10 di Latihan Terbimbing."
     },
     "g1-n10-l2": {
       "lessonCode": "g1-n10-l2",
