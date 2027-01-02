@@ -13,6 +13,7 @@ import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
 import { CRYSTAL_CART_MOVIE } from "./CrystalCartMovie";
 import { DOCK_CLOCK_MOVIE } from "./DockClockMovie";
+import { ENERGY_TRAY_MOVIE } from "./EnergyTrayMovie";
 import { FESTIVAL_CROWN_MOVIE } from "./FestivalCrownMovie";
 import { FOGGY_STARS_MOVIE } from "./FoggyStarsMovie";
 import { GEM_CRATES_MOVIE } from "./GemCratesMovie";
@@ -68,12 +69,13 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-wn-l4": CRYSTAL_CART_MOVIE,
   "g1-wn-l5": GEM_CRATES_MOVIE,
   "g1-wn-l6": SOLAR_PANELS_MOVIE,
+  "g1-wn-l7": ENERGY_TRAY_MOVIE,
   "g2-bm-l1": BAR_MODEL_MOVIE,
   "g2-tm-l1": CLOCK_MOVIE,
   "g3-ap-l1": PANEL_MOVIE,
   "g3-md-l1": CRYSTAL_CARGO_MOVIE,
-  "g4-fm-l1": TWIN_CRYSTALS_MOVIE,
   "g4-dec-l1": ROVER_MOVIE,
+  "g4-fm-l1": TWIN_CRYSTALS_MOVIE,
   "g5-rv-l1": FESTIVAL_CROWN_MOVIE,
 };
 

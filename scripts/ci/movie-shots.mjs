@@ -41,12 +41,13 @@ const LESSONS = {
   "g1-wn-l4": { grade: 1, title: "Terbesar & Terkecil sampai 20", drag: tapWrongCrystalChoice },
   "g1-wn-l5": { grade: 1, title: "Menjumlahkan Tiga Bilangan", drag: tapWrongGemPair },
   "g1-wn-l6": { grade: 1, title: "Penjumlahan sampai 100", drag: tapWrongSolarChoice },
+  "g1-wn-l7": { grade: 1, title: "Strategi Membuat 10", drag: tapWrongShownPart },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
   "g3-md-l1": { grade: 3, title: "Mengemas Kristal Bintang dengan Sisa", drag: packCrystalBox },
-  "g4-fm-l1": { grade: 4, title: "Menyelaraskan Mercusuar Antariksa dengan KPK", drag: tapWrongFlashTime },
   "g4-dec-l1": { grade: 4, title: "Menjumlahkan Persepuluhan & Perseratusan", drag: tapWrongDistance },
+  "g4-fm-l1": { grade: 4, title: "Menyelaraskan Mercusuar Antariksa dengan KPK", drag: tapWrongFlashTime },
   "g5-rv-l1": { grade: 5, title: "Menyelesaikan Soal Rasio dengan Unit", drag: tapHalfOfGems, then: shareGems },
 };
 
