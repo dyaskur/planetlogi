@@ -121,8 +121,13 @@ export function Dot({ mark, r = 12 }: { mark: Mark; r?: number }) {
 
 const ROW = { width: 292, middle: -18, gap: 31 };
 
+const dotGap = (total: number) => Math.min(ROW.gap, ROW.width / total);
+
 /** Places of `total` dots on the board, from the end of the queue (left) to the bus (right). */
-export const dotX = (i: number, total: number) => ROW.middle + (i - (total - 1) / 2) * Math.min(ROW.gap, ROW.width / total);
+export const dotX = (i: number, total: number) => ROW.middle + (i - (total - 1) / 2) * dotGap(total);
+
+/** A fuller drawing gets smaller dots, so neighbours never touch. */
+export const dotRadius = (total: number) => Math.min(12, dotGap(total) / 2 - 1.5);
 
 /**
  * The drawing of a queue: everyone behind, the one in between and everyone in front, in the same order as on the
@@ -141,7 +146,7 @@ export function QueueDrawing({ behind, me, front, labels, counted = 0, goal }: {
       <g transform="translate(160 18)">{goal}</g>
       {marks.map((mark, i) => (
         <g key={i} transform={`translate(${dotX(i, total)} 0)`}>
-          <Dot mark={mark} />
+          <Dot mark={mark} r={dotRadius(total)} />
           {i < counted ? (
             <text data-testid="dot-number" y="-22" textAnchor="middle" fontSize="18" fontWeight="800" fill="#FFFFFF">
               {i + 1}

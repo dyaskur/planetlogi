@@ -689,6 +689,10 @@
         "me": "Draw {{name}}",
         "front": "Draw one person in front"
       },
+      "board": {
+        "with": "On the board: {{behind}} behind, {{name}}, and {{front}} in front.",
+        "without": "On the board: {{behind}} behind and {{front}} in front."
+      },
       "undo": "Undo",
       "check": "Check",
       "guess": {

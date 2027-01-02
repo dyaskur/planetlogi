@@ -689,6 +689,10 @@
         "me": "Gambar {{name}}",
         "front": "Gambar satu orang di depan"
       },
+      "board": {
+        "with": "Di papan: {{behind}} di belakang, {{name}}, dan {{front}} di depan.",
+        "without": "Di papan: {{behind}} di belakang dan {{front}} di depan."
+      },
       "undo": "Hapus",
       "check": "Periksa",
       "guess": {

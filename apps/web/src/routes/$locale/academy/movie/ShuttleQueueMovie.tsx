@@ -63,7 +63,7 @@ const buildCues = ({ first, second }: Numbers, again: boolean): MovieCue[] => {
       id: "hello",
       say: again
         ? { en: "Hi again, it's Ali! I'm back in the queue for the shuttle bus.", id: "Halo lagi, ini Ali! Aku mengantre bus ulang-alik lagi." }
-        : { en: "Hi, it's Ali! I'm in the queue for the shuttle bus to the launch pad.", id: "Halo, ini Ali! Aku sedang mengantre bus ulang-alik ke landasan roket." },
+        : { en: "Hi, it's Ali! I'm in the queue, waiting patiently for the shuttle bus to the launch pad.", id: "Halo, ini Ali! Aku mengantre dengan sabar, menunggu giliran naik bus ulang-alik ke landasan roket." },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {
@@ -488,6 +488,11 @@ function Scene({
       {turn && controls
         ? createPortal(
             <div className="mx-auto flex max-w-xl flex-col gap-2 px-3 pb-3 short:gap-1.5 short:pb-2">
+              {turn === "draw" || turn === "alone" ? (
+                <p className="sr-only" role="status">
+                  {text(page.marks.includes("me") ? "board.with" : "board.without", { behind: countOf(page.marks, "behind"), name: who, front: countOf(page.marks, "front") })}
+                </p>
+              ) : null}
               {turn === "guess" ? <TotalButtons options={guesses} wrong={guess.wrong} onAnswer={answerGuess} /> : null}
               {turn === "draw" || turn === "alone" ? (
                 <div className={`grid gap-2 ${turn === "draw" ? "grid-cols-3" : "grid-cols-[1fr_1fr_1fr_3.25rem]"}`}>

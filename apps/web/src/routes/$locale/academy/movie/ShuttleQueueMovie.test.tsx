@@ -3,7 +3,7 @@ import { act } from "react";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startMovie } from "./movieTestKit";
-import { dotX, type Mark } from "./queueArt";
+import { dotRadius, dotX, type Mark } from "./queueArt";
 import { drawingHint, inQueue, QUEUE_NUMBERS, SHUTTLE_QUEUE_MOVIE, totalHint } from "./ShuttleQueueMovie";
 import { buildTimeline } from "./timeline";
 
@@ -90,7 +90,7 @@ describe("queue numbers", () => {
       const places = Array.from({ length: total }, (_, i) => dotX(i, total));
       expect(Math.min(...places)).toBeGreaterThan(-174);
       expect(Math.max(...places)).toBeLessThan(135);
-      for (let i = 1; i < total; i++) expect(places[i]! - places[i - 1]!).toBeGreaterThan(22);
+      for (let i = 1; i < total; i++) expect(places[i]! - places[i - 1]!).toBeGreaterThanOrEqual(2 * dotRadius(total) + 2); // 2 for the outline
     }
   });
 
@@ -202,6 +202,26 @@ describe.each(LOCALES)("shuttle queue movie (%s)", (locale) => {
     await movie.press(check);
     await movie.run(0.3);
     expect(isTurn(locale)).toBe(false);
+  });
+
+  it("tells a screen reader what is on the board, without the answer", async () => {
+    movie = await startMovie("g1-sh-l3", locale);
+    const status = () => movie.container.querySelector("[role=status].sr-only")?.textContent;
+    await toDraw();
+    expect(status()).toBe(say(locale, "board.without", { behind: 0, front: 0 }));
+    await draw(locale, "front", 2);
+    await draw(locale, "me");
+    expect(status()).toBe(say(locale, "board.with", { behind: 0, name: "Ali", front: 2 }));
+    await movie.press(say(locale, "undo"));
+    expect(status()).toBe(say(locale, "board.without", { behind: 0, front: 2 }));
+    await draw(locale, "front", 2);
+    await draw(locale, "me");
+    await draw(locale, "behind", 2);
+    await movie.press(say(locale, "check"));
+    await movie.run(80);
+    await draw(locale, "behind", 1, "Rina");
+    await draw(locale, "me", 1, "Rina");
+    expect(status()).toBe(say(locale, "board.with", { behind: 1, name: "Rina", front: 0 }));
   });
 
   it("stops at six dots on a side", async () => {
