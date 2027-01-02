@@ -7,6 +7,7 @@ import { ApiError, type StoryChapterViewer, type PlanetWorld } from "@planetlogi
 import { GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { endSpeechTurn, takeSpeechTurn } from "../../../components/speechTurn";
 import {
+  cancelWebSpeechIfActive,
   isNeuralTtsReady,
   playAudioUrl,
   prefetchTts,
@@ -36,9 +37,7 @@ export function PlanetStoriesPage({ locale }: { locale: Locale }) {
   const stopNarration = useCallback(() => {
     speechGenRef.current += 1;
     stopSharedAudio();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    cancelWebSpeechIfActive();
   }, []);
 
   const readPage = useCallback(
