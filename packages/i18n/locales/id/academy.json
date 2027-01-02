@@ -613,6 +613,74 @@
       "realBook": "4 sisi",
       "realWheel": "0 sisi lurus"
     },
+    "stationShutters": {
+      "names": {
+        "circle": "Lingkaran",
+        "triangle": "Segitiga",
+        "square": "Persegi",
+        "rectangle": "Persegi panjang",
+        "diamond": "Wajik"
+      },
+      "inLine": {
+        "triangle": "segitiga",
+        "square": "persegi",
+        "rectangle": "persegi panjang",
+        "diamond": "wajik"
+      },
+      "guess": {
+        "diamond": "Terlihat seperti wajik karena dipasang terputar. Miringkan kepalamu: penutup mana yang sisi dan sudutnya seperti ini?",
+        "longShort": "Persegi panjang tadi punya dua sisi panjang dan dua sisi pendek. Apakah sisi jendela ini seperti itu?",
+        "equal": "Keempat sisi persegi sama panjang. Apakah sisi jendela ini seperti itu?",
+        "fourSides": "Bentuk {{shape}} punya empat sisi lurus. Hitung sisi jendela ini!"
+      },
+      "turnLeft": "Putar ke kiri",
+      "turnRight": "Putar ke kanan",
+      "close": "Tutup!",
+      "next": "Jendela berikutnya",
+      "notTurned": "Penutupnya belum terputar seperti jendelanya. Pakai tombol panah untuk memutarnya!",
+      "notYet": "Belum pas! Masih ada sudut yang keluar. Putar terus sampai semua sisinya pas.",
+      "closed": {
+        "square": "Pas! Persegi yang miring tetap persegi.",
+        "triangle": "Pas! Segitiga yang diputar tetap segitiga.",
+        "rectangle": "Pas! Persegi panjang yang diputar tetap persegi panjang."
+      },
+      "nextLine": "Sekarang penutup {{shape}}. Putar sampai pas dengan jendelanya!",
+      "check": "Periksa",
+      "windowLabel": "Jendela {{number}}: {{look}}",
+      "look": {
+        "circle": "bulat, tanpa sisi lurus",
+        "triangle": "3 sisi lurus",
+        "sail": "3 sisi lurus, tinggi dan ramping",
+        "square": "4 sisi sama panjang, 4 sudut siku-siku",
+        "rectangle": "2 sisi panjang dan 2 sisi pendek, 4 sudut siku-siku",
+        "plank": "2 sisi sangat panjang dan 2 sisi pendek, 4 sudut siku-siku",
+        "rhombus": "4 sisi sama panjang, sudutnya runcing",
+        "trapezoid": "4 sisi lurus, sempit di atas",
+        "parallelogram": "4 sisi lurus, bentuknya condong",
+        "curvy": "3 sisi lengkung"
+      },
+      "alone": {
+        "none": "Ketuk jendelanya dulu. Cari semua {{shape}}!",
+        "missing": "Pilihanmu sudah benar, tetapi masih ada {{shape}} lain. Mungkin posisinya terputar!",
+        "curvy": "Lihat jendela bertanda tanya. Sisinya melengkung. Sisi {{shape}} itu lurus.",
+        "round": "Lihat jendela bertanda tanya. Bentuknya bulat dan tidak punya sisi lurus.",
+        "threeSides": "Lihat jendela bertanda tanya. Sisi lurusnya hanya tiga.",
+        "fourSides": "Lihat jendela bertanda tanya. Hitung sisinya: ada empat, bukan tiga.",
+        "longShort": "Lihat jendela bertanda tanya. Dua sisinya panjang dan dua lagi pendek. Sisi persegi semuanya sama panjang.",
+        "squashed": "Lihat jendela bertanda tanya. Bentuknya gepeng, jadi sudutnya bukan siku-siku.",
+        "leaning": "Lihat jendela bertanda tanya. Sisinya condong, jadi sudutnya bukan siku-siku."
+      },
+      "rules": {
+        "sides": "Hitung sisinya",
+        "corners": "Lihat sudutnya",
+        "name": "Diputar? Nama tetap sama!"
+      },
+      "real": {
+        "tile": "Ubin",
+        "door": "Pintu",
+        "plate": "Piring"
+      }
+    },
     "birdCount": {
       "bird": "Burung tanpa angka",
       "birdNumber": "Burung nomor {{value}}",
@@ -786,7 +854,6 @@
       "full": "Baris satu sudah penuh. Cari lingkaran kosong di bawah.",
       "top": "Itu baru baris atas. Lanjutkan menghitung di baris bawah.",
       "bottom": "Itu baru baris bawah. Tambahkan juga bintang di atasnya."
-
     },
     "shellTrade": {
       "earn": "Ambil upah",
