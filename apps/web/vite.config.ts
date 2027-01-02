@@ -43,6 +43,7 @@ function createPwaPlugin(config: PortalBuildConfig) {
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
+        globIgnores: ["**/recordings.*.js"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/api\//, /^\/audio\//, /^\/(?:en|id)(?:\/landing)?(?:\.html)?\/?$/],
       },
@@ -86,7 +87,7 @@ function createPwaPlugin(config: PortalBuildConfig) {
       cacheId: config.cacheId,
       cleanupOutdatedCaches: true,
       globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
-      globIgnores: ["icons/planetlogi-icon.svg", "icons/apple-touch-icon.png", "_worker.js"],
+      globIgnores: ["icons/planetlogi-icon.svg", "icons/apple-touch-icon.png", "_worker.js", "**/recordings.*.js"],
       navigateFallback: "/index.html",
       navigateFallbackDenylist: [/^\/api\//, /^\/audio\//],
     },

@@ -97,13 +97,26 @@ function CampScene({ model, ns, ...props }: MovieSceneProps & { model: Model; ns
   );
 }
 
+export type CampMovieMeta = {
+  ns: string;
+  models: readonly Model[];
+};
+
+const CAMP_META = new WeakMap<LessonMovie, CampMovieMeta>();
+
+export function getCampMovieMeta(movie: LessonMovie): CampMovieMeta | undefined {
+  return CAMP_META.get(movie);
+}
+
 export function campMovie(ns: string, first: Model, ...others: Model[]): LessonMovie {
   const version = (model: Model): LessonMovie => ({
     cues: model.cues,
     poster: { cue: "model", at: 3 },
     Scene: (props) => <CampScene key={`${props.turn}-${props.runs[props.turn ?? ""]}`} {...props} ns={ns} model={model} />,
   });
-  return { ...version(first), replays: others.map(version) };
+  const movie: LessonMovie = { ...version(first), replays: others.map(version) };
+  CAMP_META.set(movie, { ns, models: [first, ...others] });
+  return movie;
 }
 
 export function Readout({ children }: { children: ReactNode }) {

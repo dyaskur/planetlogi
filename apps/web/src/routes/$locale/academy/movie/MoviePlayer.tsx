@@ -102,21 +102,27 @@ export function MoviePlayer({
   movie,
   locale,
   title,
+  recordings,
   onFinish,
 }: {
   movie: LessonMovie;
   locale: Locale;
   title: string;
+  /** Optional lazily loaded recording map (exact narration text -> audio URL) for this movie and locale. */
+  recordings?: Readonly<Record<string, string>>;
   /** Takes the learner on to the exercises. */
   onFinish?: () => void;
 }) {
   const { t } = useTranslation("academy");
   const versions = useMemo(() => [movie, ...(movie.replays ?? [])], [movie]);
   const timelines = useMemo(() => versions.map((v) => buildTimeline(v.cues, locale)), [versions, locale]);
-  // Versions share most lines, so they share recordings. The movie itself wins when both recorded the same line.
-  const [audio] = useState(
-    () => new MovieAudio(Object.assign({}, ...versions.map((v) => v.recordings?.[locale]).reverse()))
+  // Versions share most lines, so they share recordings. The movie itself wins when both recorded the same line,
+  // and lazily loaded external recordings layer on top for newly recorded lessons.
+  const mergedRecordings = useMemo<Readonly<Record<string, string>>>(
+    () => Object.assign({}, ...versions.map((v) => v.recordings?.[locale]).reverse(), recordings),
+    [versions, locale, recordings]
   );
+  const [audio] = useState(() => new MovieAudio(mergedRecordings));
   const engine = useRef<Engine | null>(null);
   const [frame, setFrame] = useState(() => ({ ...newEngine(), speaking: false }));
   const [muted, setMuted] = useState(false);
@@ -148,6 +154,21 @@ export function MoviePlayer({
     observer.observe(stage);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    audio.setRecordings(mergedRecordings);
+    // Warm the opening recorded clips once available (never fires neural TTS before Play is tapped).
+    const firstCues = timelines[0]?.cues.slice(0, 3) ?? [];
+    const lines: string[] = [];
+    for (const c of firstCues) {
+      if (c.words) {
+        for (const w of c.words) lines.push(pickText(w.say, locale));
+      } else {
+        lines.push(pickText(c.say, locale));
+      }
+    }
+    audio.prefetch(lines, locale, { recordedOnly: true });
+  }, [audio, locale, mergedRecordings, timelines]);
 
   useEffect(() => {
     void warmTtsCapability();
