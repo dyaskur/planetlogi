@@ -78,6 +78,7 @@ it("shows the shells, sum, boxes, hat and map that each line talks about", async
     ["solved", 9, "6 + 5 − 2 = 9", undefined, undefined, "bought", []],
   ] as const;
   const play = { predict: ["10"], build: ["Take my pay", "Buy hat"], alone: ["9"] } as Record<string, string[]>;
+  expect(cues.map((cue) => cue.id)).toEqual(expect.arrayContaining(scenes.map(([id]) => id)));
   let clock = 0;
   const goTo = async (time: number) => {
     await movie.run(time - clock);
@@ -103,7 +104,7 @@ it("shows the shells, sum, boxes, hat and map that each line talks about", async
 });
 
 it("keeps every story line, replay line, label and hint focused on earning by helping", () => {
-  const forbidden = /\b(win|won|prize|game|ring toss|luck|menang|hadiah|permainan|lempar|beruntung)/i;
+  const forbidden = /\b(win|won|prize|game|ring toss|luck)|menang|hadiah|permainan|lempar|beruntung/i;
   const versions = [SHELL_TRADE_MOVIE, ...(SHELL_TRADE_MOVIE.replays ?? [])];
 
   for (const version of versions) {
