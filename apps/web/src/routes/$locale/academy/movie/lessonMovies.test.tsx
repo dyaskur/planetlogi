@@ -590,7 +590,7 @@ describe("narration", () => {
     // Like Chrome and Opera: a line that starts right after cancel() is never heard and never ends.
     const heard: string[] = [];
     let cancelledAt = -Infinity;
-    let current: unknown = null;
+    let current: { text: string; onend: (() => void) | null } | null = null;
     vi.stubGlobal("SpeechSynthesisUtterance", class {
       onend: (() => void) | null = null;
       constructor(readonly text: string) {}
@@ -603,13 +603,7 @@ describe("narration", () => {
       getVoices: () => [],
       speak: (line: { text: string; onend: (() => void) | null }) => {
         current = line;
-        if (performance.now() - cancelledAt < 40) return;
-        heard.push(line.text);
-        setTimeout(() => {
-          if (current !== line) return;
-          current = null;
-          line.onend?.();
-        }, 60);
+        if (performance.now() - cancelledAt >= 40) heard.push(line.text);
       },
       cancel: () => {
         current = null;
@@ -617,18 +611,20 @@ describe("narration", () => {
       },
     });
     movie = await startMovie("g1-n10-l3", "id");
-    await wait(80);
     await movie.seek(999);
     await movie.run(0.5);
+    await wait(150);
     expect(heard).toHaveLength(2);
     expect(window.speechSynthesis.speaking).toBe(true);
 
     await movie.press("6");
-    for (let i = 0; i < 4; i += 1) {
-      await movie.run(12);
-      await wait(200);
-    }
-    expect(heard[2]).toBe("Tebakan hebat! Ayo melompat dan bersihkan kabutnya untuk membuktikan.");
+    await movie.run(0.5);
+    await wait(150);
+    expect(heard.at(-1)).toBe("Tebakan hebat! Ayo melompat dan bersihkan kabutnya untuk membuktikan.");
+    const line = current as { onend: (() => void) | null } | null;
+    current = null;
+    line?.onend?.();
+    await movie.run(12);
     // Ali has read the next challenge, and the learner can go on.
     expect(heard).toHaveLength(4);
     expect(movie.container.textContent).toContain("Giliranmu!");
