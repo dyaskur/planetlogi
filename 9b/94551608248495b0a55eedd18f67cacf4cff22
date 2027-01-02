@@ -1,0 +1,37 @@
+apps/api/internal/modules/supernova/persistence_and_puzzle_test.go
+  s_5c17c5e1dc66ca::t_98d3de163a9d57 462-490
+apps/api/internal/modules/supernova/service.go
+  s_5c17c5e1dc66ca::t_0333ce36b51256 757-767,770,781-784,787-788,790-791,793-794,816-818,824-829
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_5c17c5e1dc66ca::t_4d9db0b0be0a65 28,74
+apps/web/src/routes/$locale/academy/movie/RoverMovie.test.tsx
+  s_5c17c5e1dc66ca::t_f01b769468e37b 1-74
+apps/web/src/routes/$locale/academy/movie/RoverMovie.tsx
+  s_5c17c5e1dc66ca::t_b2ffdaab59cd4f 1-230
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_5c17c5e1dc66ca::t_e5aaa082e6af1a 1
+docs/02-features-student-portal.md
+  s_5c17c5e1dc66ca::t_55cef2af3b5137 197
+packages/i18n/locales/en/academy.json
+  s_5c17c5e1dc66ca::t_8ec89f941dcd5a 861-872
+packages/i18n/locales/id/academy.json
+  s_5c17c5e1dc66ca::t_52141fde1e88bf 861-872
+scripts/ci/movie-shots.mjs
+  s_5c17c5e1dc66ca::t_9fb51baf42cc25 48,563-567
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9b94551608248495b0a55eedd18f67cacf4cff22",
+  "prompts": {},
+  "sessions": {
+    "s_5c17c5e1dc66ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5432925-1c3c-42b8-8530-69fbbaf2e040",
+        "model": "unknown"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
