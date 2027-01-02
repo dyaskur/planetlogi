@@ -62,8 +62,8 @@ const buildCues = ({ first, second }: Numbers, again: boolean): MovieCue[] => {
     {
       id: "hello",
       say: again
-        ? { en: "Hi again, it's Ali! I'm back in the queue for the shuttle bus.", id: "Halo lagi, ini Ali! Aku mengantre bus ulang-alik lagi." }
-        : { en: "Hi, it's Ali! I'm in the queue, waiting patiently for the shuttle bus to the launch pad.", id: "Halo, ini Ali! Aku mengantre dengan sabar, menunggu giliran naik bus ulang-alik ke landasan roket." },
+        ? { en: "Hi again, it's Ali! I'm back in the queue for the shuttle bus.", id: "Assalamualaikum, ini Ali lagi! Aku mengantre bus ulang-alik lagi." }
+        : { en: "Hi, it's Ali! I'm in the queue, waiting patiently for the shuttle bus to the launch pad.", id: "Assalamualaikum, ini Ali! Aku mengantre dengan sabar, menunggu giliran naik bus ulang-alik ke landasan roket." },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {
