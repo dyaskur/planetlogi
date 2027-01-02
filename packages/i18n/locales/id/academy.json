@@ -788,13 +788,13 @@
 
     },
     "shellTrade": {
-      "win": "Ambil hadiah",
+      "earn": "Ambil upah",
       "pay": "Beli topi",
       "payToo": "Itu jumlah sebelum membeli topi. Kurangi juga dengan harga topinya.",
-      "winFirst": "Ambil hadiah dulu. Tambahkan kerangnya sebelum membayar.",
-      "once": "Hadiahnya sudah diambil. Sekarang bayar penjualnya.",
+      "earnFirst": "Aku dapat upah dulu. Tambahkan kerangnya sebelum membayar.",
+      "once": "Upahnya sudah diambil. Sekarang bayar penjualnya.",
       "map": "Rina masih harus membayar peta. Kurangi dengan harga peta.",
-      "prize": "Hadiah Rina belum dihitung. Tambahkan dulu sebelum mengurangi."
+      "rinaEarned": "Upah Rina belum dihitung. Tambahkan dulu sebelum mengurangi."
     },
     "fruitBaskets": {
       "pack": "Isi keranjang",
