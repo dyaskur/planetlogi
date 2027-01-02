@@ -858,6 +858,18 @@
       "realLine1": "32 + 26 → (3+2) tens, (2+6) ones",
       "realLine2": "5 tens + 8 ones = 58 crayons!"
     },
+    "rover": {
+      "ones": "Ones",
+      "tenths": "Tenths",
+      "hundredths": "Hundredths",
+      "shifted": "The log lined up the last digits. Line up the decimal points instead.",
+      "skipped": "That only counts the second trip. Add the first trip too.",
+      "whole": "That digit counts whole kilometres. Look just after the decimal point.",
+      "erased": "A zero there would erase the tenths. Read the first distance again.",
+      "repeated": "That digit is already in the tenths column. We need an empty hundredths place.",
+      "copied": "That copies the second distance. The first has no extra hundredths.",
+      "fill": "Which digit fills the hundredths place?"
+    },
     "twins": {
       "red": "Red",
       "blue": "Blue",
