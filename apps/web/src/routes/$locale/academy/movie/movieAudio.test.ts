@@ -90,6 +90,15 @@ describe("MovieAudio", () => {
     audio.dispose();
   });
 
+  it("starts no nature sound, and does not fail, in a browser without audio", () => {
+    vi.stubGlobal("AudioContext", undefined);
+    const audio = new MovieAudio();
+    audio.unlock();
+    expect(() => audio.startAmbience("river")()).not.toThrow();
+    expect(sources).toHaveLength(0);
+    audio.dispose();
+  });
+
   it("resumes a suspended or interrupted AudioContext on subsequent unlock calls", () => {
     const resume = vi.fn(async () => {});
     const node = () => new FakeNode();

@@ -617,7 +617,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
           <Plane>
             {aboard ? (
               <g transform="translate(43 -5) scale(.27)">
-                <Ali pose={{ mood: "wow" }} wall={wall} talking={talking} calm={calm} />
+                <Ali pose={{ mood: "wow" }} wall={wall} talking={talking} calm={calm} outdoor />
               </g>
             ) : null}
           </Plane>
@@ -626,7 +626,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
 
       {aboard ? null : (
         <g transform={`translate(${walk * (parkedX - X(72))} ${walk * (PLANE_Y - GROUND - 10)})`}>
-          <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump}>
+          <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump} outdoor>
             {now === "stopped" && at("stopped") > 2.2 ? <PuzzledMarks e={at("stopped") - 2.2} wall={calm ? 0 : wall} /> : null}
           </AliActor>
         </g>

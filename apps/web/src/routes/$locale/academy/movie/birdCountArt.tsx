@@ -33,8 +33,9 @@ export const CROWD: readonly Point[] = [on(2, 226), on(1, 296), on(3, 298), on(0
 export const SPREAD: readonly Point[] = [[52, 394], on(0, 160), on(1, 364), [300, 396], [186, 396], on(3, 366), [128, 334], on(2, 190)];
 export const BERRY_PLACES: readonly Point[] = [[60, 330], [126, 348], [192, 324], [262, 348], [330, 345], [92, 407], [160, 407], [228, 407], [296, 407], [366, 407]];
 
-/** Where the birds rest in the leaves, and the middle of the tray that hangs under a branch. */
-export const NEST = { x: 262, y: 62 };
+/** Where bird `i` rests in the leaves. */
+export const leafSpot = (i: number, X: (x: number) => number) => ({ x: X(TRUNK_X) - 78 + (i % 4) * 52, y: i < 4 ? 82 : 42 });
+/** The middle of the tray that hangs under a branch. */
 export const TRAY = { x: 332, y: 292 };
 
 /** The big tree with its four branches. `resting` birds look out of the leaves. */
@@ -55,10 +56,10 @@ export function BirdTree({ X, resting, wall }: { X: (x: number) => number; resti
       ))}
       <g transform={`translate(${sway} 0)`}>
         {[[-96, 66, 46], [96, 62, 48], [-54, 28, 52], [50, 24, 54], [0, 74, 54], [0, 4, 50]].map(([dx, y, r], i) => (
-          <circle key={dx! + y!} cx={X(TRUNK_X) + dx!} cy={y} r={r} fill={i % 2 ? "#3F9A4F" : "#358545"} />
+          <circle key={i} cx={X(TRUNK_X) + dx!} cy={y} r={r} fill={i % 2 ? "#3F9A4F" : "#358545"} />
         ))}
         {resting.map((tone) => (
-          <g key={tone} transform={`translate(${X(TRUNK_X) - 78 + (tone % 4) * 52} ${tone < 4 ? 82 : 42}) scale(.62)`}>
+          <g key={tone} transform={`translate(${leafSpot(tone, X).x} ${leafSpot(tone, X).y}) scale(.6)`}>
             <Bird tone={tone} seeds={0} number={0} />
             <ellipse cx="0" cy="24" rx="30" ry="13" fill="#4CAF5E" />
           </g>
@@ -89,21 +90,27 @@ const FEATHERS = [["#FBBF24", "#D97706"], ["#7DD3FC", "#0284C7"], ["#FDA4AF", "#
 
 /**
  * One bird, with its middle on (0, 0). Like Ali, it shows no face. `seeds` are what Ali put down while counting, and
- * `flap` opens the wings, from 0 to 1.
+ * `flap` opens the wings, from 0 to 1. A bird can `carry` a berry in its beak. On the branch the berry lies at its feet:
+ * `meal` is how much of it is left, and `peck` bends the bird down to it, both from 0 to 1.
  */
-export function Bird({ tone, seeds, number, picked = false, flap = 0, berry = false }: { tone: number; seeds: number; number: number; picked?: boolean; flap?: number; berry?: boolean }) {
+export function Bird({ tone, seeds, number, picked = false, flap = 0, carry = false, meal = 0, peck = 0 }: { tone: number; seeds: number; number: number; picked?: boolean; flap?: number; carry?: boolean; meal?: number; peck?: number }) {
   const [light, dark] = FEATHERS[tone % FEATHERS.length]!;
+  // In front of the first two birds the branch goes down, and in front of the next two it goes up. Then it starts over.
+  const slope = tone % 4 < 2 ? 6 : -6;
   return (
     <g>
       {picked ? <circle r="31" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeDasharray="8 5" /> : null}
       {/* Every second bird looks the other way. */}
       <g transform={tone % 2 ? "scale(-1 1)" : undefined}>
         <path d="M-5 15 V25 M5 15 V25" stroke="#9A3412" strokeWidth="3" strokeLinecap="round" />
-        <path d="M-15 -2 L-33 -10 L-30 5 Z" fill={dark} stroke={dark} strokeWidth="2" strokeLinejoin="round" />
-        <path d="M22 -14 L33 -9 L22 -5 Z" fill="#F97316" stroke="#C2410C" strokeWidth="1.5" strokeLinejoin="round" />
-        {berry ? <circle cx="34" cy="-8" r="6" fill="#FB7185" stroke="#FFE4E6" strokeWidth="1.5" /> : null}
-        <path d="M-22 2 C-22 -12 -2 -12 4 -16 C6 -27 24 -26 24 -11 C25 8 14 19 -1 19 C-14 19 -22 13 -22 2 Z" fill={light} stroke={dark} strokeWidth="2" />
-        <path d="M-14 -3 C-6 -8 6 -5 7 4 C0 12 -12 10 -14 -3 Z" fill={dark} opacity="0.55" transform={`rotate(${flap * -75} 4 0)`} />
+        {meal > 0 ? <circle data-testid="meal" cx="33" cy={23 + slope - 4 * meal} r={2 + 5 * meal} fill="#FB7185" stroke="#FFE4E6" strokeWidth="1.5" /> : null}
+        <g transform={peck > 0 ? `translate(${-7 * peck} ${2 * peck}) rotate(${(36 + slope * 1.3) * peck} 0 15)` : undefined}>
+          <path d="M-15 -2 L-33 -10 L-30 5 Z" fill={dark} stroke={dark} strokeWidth="2" strokeLinejoin="round" />
+          {carry ? <circle data-testid="carried" cx="33" cy="-7" r="7" fill="#FB7185" stroke="#FFE4E6" strokeWidth="1.5" /> : null}
+          <path d="M22 -14 L33 -9 L22 -5 Z" fill="#F97316" stroke="#C2410C" strokeWidth="1.5" strokeLinejoin="round" />
+          <path d="M-22 2 C-22 -12 -2 -12 4 -16 C6 -27 24 -26 24 -11 C25 8 14 19 -1 19 C-14 19 -22 13 -22 2 Z" fill={light} stroke={dark} strokeWidth="2" />
+          <path d="M-14 -3 C-6 -8 6 -5 7 4 C0 12 -12 10 -14 -3 Z" fill={dark} opacity="0.55" transform={`rotate(${flap * -75} 4 0)`} />
+        </g>
       </g>
       {/* The seeds lie at the feet. On the body they would look like eyes. */}
       {(seeds === 2 ? [-9, 9] : seeds === 1 ? [0] : []).map((x) => (

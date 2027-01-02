@@ -1203,7 +1203,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_count_objects_10",
 			skillCode:    "num-count-objects-10",
 			title:        mathengine.LocaleText{EN: "Counting Cosmic Objects to 10", ID: "Menghitung Benda Kosmik sampai 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Birds in the Forest Tree", ID: "Burung di Pohon Hutan"},
+			storyVideo:   mathengine.LocaleText{EN: "Birds in the Big Tree", ID: "Burung di Pohon Besar"},
 			conceptVideo: mathengine.LocaleText{EN: "One-to-One Counting up to 10", ID: "Menghitung Satu per Satu sampai 10"},
 			selfCheck: []selfCheckDef{
 				{key: "count_obj_10", text: mathengine.LocaleText{EN: "I can count up to 10 objects without skipping any.", ID: "Saya bisa menghitung sampai 10 benda tanpa terlewat."}},

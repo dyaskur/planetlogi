@@ -607,6 +607,16 @@ describe("nature sounds", () => {
       await movie.press(on);
       expect(playing).toBe(1);
     }
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+    hidden.mockRestore();
+    expect(playing).toBe(0);
+    await movie.press("Play");
+    expect(playing).toBe(1);
+
+    // The movie waits for the learner at the first challenge, and the birds go on singing.
+    await movie.run(60);
+    expect(playing).toBe(1);
     await movie.stop();
     expect(playing).toBe(0);
 

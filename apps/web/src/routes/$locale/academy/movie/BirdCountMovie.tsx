@@ -8,7 +8,7 @@ import { FOCUS, NumberButtons } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { listed, Word, word } from "./numberWords";
 import { BigText, Confetti, HintHand, SceneButton } from "./props";
-import { Apple, Berry, BERRY_PLACES, Bird, BirdTree, CountBoard, CROWD, FoodTray, MARK_R, NEST, SPREAD, TRAY, type Point } from "./birdCountArt";
+import { Apple, Berry, BERRY_PLACES, Bird, BirdTree, CountBoard, CROWD, FoodTray, leafSpot, MARK_R, SPREAD, TRAY, type Point } from "./birdCountArt";
 import { DaySky, FarTrees } from "./outdoorArt";
 import { AliActor, cameraAt, Countdown, flight, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
 import { backOut, easeInOut, lerp, ramp, type MovieCue } from "./timeline";
@@ -44,8 +44,13 @@ const TOUCH_STEP = 0.95;
 /** The count that checks the berries. */
 const CHECK_FROM = 1.5;
 const CHECK_STEP = 0.8;
-/** When Ali calls the birds to the food. */
+/** When Ali calls the birds to the food, and the time between two birds. */
 const CALL = 3.5;
+const NEXT_BIRD = 0.25;
+/** Each bird flies to the tray, brings one berry back to its branch and eats it there in a few bites. */
+const FLY = 0.8;
+const BITE = 0.55;
+const BITES = 4;
 
 const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
   const { birds, berries } = numbers;
@@ -96,7 +101,7 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       id: "seeds",
       say: {
         en: "I gave a bird one seed each time I counted it. Look closely!",
-        id: "Setiap kali menghitung, aku memberi burung itu satu biji. Lihat baik-baik!",
+        id: "Setiap kali aku menghitung seekor burung, aku memberinya satu biji. Lihat baik-baik!",
       },
       sfx: [{ at: 0.3, kind: "idea" }],
     },
@@ -155,7 +160,7 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
     },
     {
       id: "rest",
-      say: { en: "Now the birds want to rest. Up they go, into the leaves!", id: "Sekarang burungnya mau istirahat. Mereka naik ke balik daun!" },
+      say: { en: "Now the birds want to rest. Up they go, into the leaves!", id: "Sekarang burungnya mau istirahat. Mereka terbang ke balik daun!" },
       min: 5,
       sfx: [{ at: 0.4, kind: "whoosh" }],
     },
@@ -219,7 +224,7 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
         { at: 2.3, say: { en: "One!", id: "Satu!" } },
         { at: CALL, say: { en: "Come and eat!", id: "Ayo makan!" } },
       ],
-      min: CALL + 3.2,
+      min: CALL + 2 * FLY + (birds - 1) * NEXT_BIRD + BITES * BITE + 0.5,
       sfx: [{ at: 0.1, kind: "pop" }, { at: 1.2, kind: "pop" }, { at: 2.3, kind: "pop" }, { at: CALL, kind: "whoosh" }],
     },
     {
@@ -253,7 +258,7 @@ const POSES: Record<string, AliPose> = {
   recap: { right: 140, look: { x: 0.8, y: -1 } },
   real: { right: 140, look: { x: 0.8, y: -1 } },
   ready: { right: 120, look: { x: 1, y: -0.2 } },
-  launch: { left: 150, right: 150, mood: "wow", look: { x: 1, y: -0.6 } },
+  eat: { left: 150, right: 150, mood: "wow", look: { x: 1, y: -0.6 } },
 };
 
 /** The birds or berries touched so far, in order, and the answers that were wrong. `run` ties it to one visit of a challenge. */
@@ -359,7 +364,6 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     if (now === "still") return recount.marks.indexOf(i) + 1;
     return now === "same" ? i + 1 : 0;
   };
-  const nest = { x: X(NEST.x), y: NEST.y };
   const tray = { x: X(TRAY.x), y: TRAY.y };
   const blow = calm ? (since("wind", 0.5, 0.01) >= 1 ? 1 : 0) : easeInOut(since("wind", 0.5, 2));
   const birdAt = (i: number) => {
@@ -393,8 +397,11 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k) - Math.sin(k * Math.PI) * 14 };
   };
 
-  /** The birds come back out of the leaves for the food, to the places where they first sat. */
-  const backIn = (i: number) => arriving(since("eat", CALL + i * 0.18, 0.9));
+  /** The birds come out of the leaves for the food. Then each one takes a berry to the place where it first sat. */
+  const fetchIn = (i: number) => arriving(since("eat", CALL + i * NEXT_BIRD, FLY));
+  const backIn = (i: number) => arriving(since("eat", CALL + i * NEXT_BIRD + FLY, FLY));
+  /** Bites taken so far, from 0 to all of them. */
+  const bites = (i: number) => since("eat", CALL + i * NEXT_BIRD + 2 * FLY, BITES * BITE) * BITES;
   const jump = Math.min(12, hop("total", 3) + hop("same", 3) + hop("bye", 2));
   // The screen never shows a number that the learner still has to find.
   const screen = after("check") ? "OK!" : ["total", "same", "rest"].includes(now) ? String(birds) : after("aliCount") && !after("found") && touched > 0 ? `${touched}?` : "?";
@@ -407,25 +414,30 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   return (
     <SpaceStage view={view} wall={calm ? 0 : wall} camera={camera} palette={PALETTES.day} X={X} sky={<DaySky view={view} wall={calm ? 0 : wall} sun={130} />}>
       <FarTrees />
-      <BirdTree X={X} wall={calm ? 0 : wall} resting={upTo(birds).filter((i) => birdIn(i) >= 1 && backIn(i) <= 0)} />
+      <BirdTree X={X} wall={calm ? 0 : wall} resting={upTo(birds).filter((i) => birdIn(i) >= 1 && fetchIn(i) <= 0)} />
       <g transform={`translate(${tray.x} ${tray.y})`}>
-        <FoodTray berries={upTo(berries).filter((i) => berryIn(i) >= 1 && (i >= birds || backIn(i) < 1)).length} text={screen} />
+        <FoodTray berries={upTo(berries).filter((i) => berryIn(i) >= 1).length - upTo(birds).filter((i) => fetchIn(i) >= 1).length} text={screen} />
       </g>
-      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump}>
+      <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump} outdoor>
         {now === "doubt" ? <PuzzledMarks e={calm ? 9 : at("doubt")} wall={calm ? 0 : wall} /> : null}
       </AliActor>
 
       {upTo(birds).map((i) => {
         const { x, y, shown } = birdAt(i);
         const k = birdIn(i);
+        const nest = leafSpot(i, X);
+        const fetch = fetchIn(i);
         const back = backIn(i);
-        if (!shown || (k >= 1 && back <= 0)) return null;
+        if (!shown || (k >= 1 && fetch <= 0)) return null;
         const number = numberOn(i);
         const seeds = seedsOn(i);
-        const spot = back > 0 ? flight(back, nest, place(CROWD[i]!), 20) : k > 0 ? flight(k, { x, y }, nest, 20) : { x, y };
-        const size = back > 0 ? 0.6 + 0.4 * back : 1 - 0.4 * k;
-        const flying = !calm && ((blow > 0 && blow < 1) || (k > 0 && k < 1) || (back > 0 && back < 1) || (after("land") && since("land", 0.3 + (i % 3) * 0.12, 0.75) < 1));
-        const art = <Bird tone={i} seeds={seeds} number={number} picked={now === "found" && i === twice} flap={flying ? Math.abs(Math.sin(wall * 16 + i)) : 0} berry={back >= 1} />;
+        // Every second bird looks the other way, so it comes from the other side to have its beak over the tray.
+        const atFood = { x: tray.x + (i % 2 ? 30 : -30), y: tray.y - 8 };
+        const eaten = bites(i);
+        const spot = fetch >= 1 ? flight(back, atFood, place(CROWD[i]!), 20) : fetch > 0 ? flight(fetch, nest, atFood, 20) : k > 0 ? flight(k, { x, y }, nest, 20) : { x, y };
+        const size = fetch > 0 ? 0.6 + 0.4 * fetch : 1 - 0.4 * k;
+        const flying = !calm && ((blow > 0 && blow < 1) || (k > 0 && k < 1) || (fetch > 0 && back < 1) || (after("land") && since("land", 0.3 + (i % 3) * 0.12, 0.75) < 1));
+        const art = <Bird tone={i} seeds={seeds} number={number} picked={now === "found" && i === twice} flap={flying ? Math.abs(Math.sin(wall * 16 + i)) : 0} carry={fetch >= 1 && back < 1} meal={back >= 1 ? 1 - Math.floor(eaten + 0.5) / BITES : 0} peck={calm || eaten >= BITES ? 0 : Math.sin((eaten % 1) * Math.PI)} />;
         const press = turn === "find" ? () => find(i) : turn === "count" ? () => touch(count, setCounting, i, birds, true) : turn === "still" ? () => touch(recount, setMoved, i, birds, true) : null;
         const label = turn === "find" ? t(seeds === 2 ? "movie.birdCount.birdTwoSeeds" : "movie.birdCount.birdOneSeed") : number ? t("movie.birdCount.birdNumber", { value: number }) : t("movie.birdCount.bird");
         return (

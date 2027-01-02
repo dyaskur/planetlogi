@@ -271,6 +271,26 @@ describe.each(LOCALES)("bird count movie (%s)", (locale) => {
     expect(numbers()).toBe(0);
   });
 
+  it("lets every bird carry one berry from the tray to its branch and eat all of it", async () => {
+    movie = await startMovie("g1-n10-l1", locale);
+    await toAlone(locale, 4);
+    await movie.press("6");
+    await movie.run(1);
+    const count = (kind: string) => stage().querySelectorAll(`[data-testid=${kind}]`).length;
+    const call = cueStart(locale, "eat") + 3.5;
+    const seen = { carried: 0, meal: 0 };
+    for (let e = 0; e < 3.3; e += 0.3) {
+      await seekTo(call + e);
+      expect(count("tray-berry") + count("carried") + count("meal")).toBe(6);
+      seen.carried = Math.max(seen.carried, count("carried"));
+      seen.meal = Math.max(seen.meal, count("meal"));
+    }
+    expect(seen.carried).toBeGreaterThan(1);
+    expect(seen.meal).toBe(4);
+    await seekTo(cueStart(locale, "bye") + 0.5);
+    expect([count("bird"), count("tray-berry"), count("carried"), count("meal")]).toEqual([4, 2, 0, 0]);
+  });
+
   it("puts birds and berries on board without flying when motion is reduced", async () => {
     vi.stubGlobal("matchMedia", () => ({ matches: true }));
     movie = await startMovie("g1-n10-l1", locale);

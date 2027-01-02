@@ -547,7 +547,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
 
       {/* Ali standing on the stepping stones */}
       <g data-testid="ali-on-stone" transform={`translate(${aliX} ${aliY}) scale(0.74)`}>
-        <Ali pose={waving} wall={calm ? 0 : wall} talking={talking} calm={calm} />
+        <Ali pose={waving} wall={calm ? 0 : wall} talking={talking} calm={calm} outdoor />
         {now === "guess" || now === "aloneLess" || now === "aloneMore" ? <PuzzledMarks e={calm ? 9 : at(now)} wall={calm ? 0 : wall} /> : null}
       </g>
 

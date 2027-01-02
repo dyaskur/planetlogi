@@ -156,6 +156,7 @@ export function AliActor({
   now,
   X,
   jump = 0,
+  outdoor,
   children,
 }: Pick<MovieSceneProps, "at" | "wall" | "calm" | "talking"> & {
   cues: MovieCue[];
@@ -163,6 +164,7 @@ export function AliActor({
   now: string;
   X: (x: number) => number;
   jump?: number;
+  outdoor?: boolean;
   children?: ReactNode;
 }) {
   const enter = calm ? 1 : easeOut(ramp(at(cues[0]!.id), 0, 1.1));
@@ -171,7 +173,7 @@ export function AliActor({
   const step = enter < 1 ? Math.abs(Math.sin(enter * Math.PI * 3)) * 20 : 0;
   return (
     <g transform={`translate(${X(ALI_X) - (1 - enter) * 190} ${GROUND + 10 - jump - step})`}>
-      <Ali pose={waving ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose} wall={wall} talking={talking} calm={calm} />
+      <Ali pose={waving ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose} wall={wall} talking={talking} calm={calm} outdoor={outdoor} />
       {children}
     </g>
   );

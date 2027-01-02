@@ -3,6 +3,7 @@ import { ambienceSamples } from "./ambience";
 
 it.each(["birds", "river", "airport"] as const)("makes a quiet %s loop without a click", (kind) => {
   const loop = ambienceSamples(kind);
+  expect(ambienceSamples(kind)).toBe(loop);
   const loudest = loop.reduce((most, v) => Math.max(most, Math.abs(v)), 0);
   const average = Math.sqrt(loop.reduce((sum, v) => sum + v * v, 0) / loop.length);
   // The quietest sound effect peaks at 0.08, and the narration is much louder than that.

@@ -8,8 +8,12 @@ const SECONDS = 12;
 /** The end fades into the start, so the loop has no click. */
 const FADE = 0.6;
 
-/** One loop of a place, from -1 to 1. It is made here, so there is no audio file to load. */
-export function ambienceSamples(kind: Ambience): Float32Array<ArrayBuffer> {
+const made: Partial<Record<Ambience, Float32Array<ArrayBuffer>>> = {};
+/** One loop of a place, from -1 to 1. It is made once, because that takes a moment on a slow phone. */
+export const ambienceSamples = (kind: Ambience) => (made[kind] ??= makeSamples(kind));
+
+/** Makes the sound here, so there is no audio file to load. */
+function makeSamples(kind: Ambience): Float32Array<ArrayBuffer> {
   const length = SECONDS * AMBIENCE_RATE;
   const fade = FADE * AMBIENCE_RATE;
   const raw = new Float32Array(length + fade);
