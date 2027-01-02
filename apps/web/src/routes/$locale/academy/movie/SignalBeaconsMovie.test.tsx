@@ -211,10 +211,10 @@ describe.each(LOCALES)("signal beacons movie (%s)", (locale) => {
       movie = await startMovie("g1-sh-l4", locale);
       const look = () => new Set(stage().innerHTML.match(/ [\w-]+="[^"]*\d[^"]*"/g));
       const passing: string[] = [];
-      const watch = async () => {
+      const watch = async (stop = () => isTurn(locale), steps = 900) => {
         let before = look();
         let fresh: string[] = [];
-        for (let i = 0; i < 900 && !isTurn(locale); i++) {
+        for (let i = 0; i < steps && !stop(); i++) {
           await movie.run(0.1);
           const now = look();
           passing.push(...fresh.filter((value) => !now.has(value)).map((value) => `${movie.subtitle()}:${value}`));
@@ -227,6 +227,9 @@ describe.each(LOCALES)("signal beacons movie (%s)", (locale) => {
       await watch();
       await jumpOf(locale, 3);
       await watch();
+      // A wrong code draws its jumps while the turn stays open.
+      await movie.press("14");
+      await watch(() => false, 40);
       await movie.press("13");
       await watch();
       expect(passing).toEqual([]);
