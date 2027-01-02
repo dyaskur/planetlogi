@@ -31,7 +31,7 @@ cd apps/api && go test -race -count=1 ./cmd/curricula-audit/...
 ### `-root` Flag Semantics (Important)
 
 The CLI auto-detects the repository root when invoked from the repo root, `apps/api/`, or `apps/api/cmd/curricula-audit/`. When `-root /path/to/checkout` is passed explicitly:
-- Manifest JSONs (`content/curricula/g1-g6-curricula.json`, `content/academy/g1-g6-lessons.json`, `apps/api/internal/modules/academy/media.json`), TypeScript teaching files (`lessonMovies.ts`, `conceptWalkthroughs.ts`), and narration MP3 folders are read from `-root`.
+- Manifest JSONs (`content/curricula/g1-g6-curricula.json`, `content/academy/g1-g6-lessons.json`, `apps/api/internal/modules/academy/media.json`), movie entry paths (`movie/lessons/*/index.ts`), walkthroughs (`conceptWalkthroughs.ts`), and narration MP3 folders are read from `-root`.
 - Compiled Go catalogs (`mathengine.Registry()`, `training.NewService(nil)`, and `academy.NewService(nil)`) are **always** loaded from the Go module checkout running `go run`.
 - If `-root` differs from the detected module checkout, the CLI prints a warning to `stderr` so two revisions are never silently mixed. Run the command from inside the target checkout to audit both sides of the same revision.
 
