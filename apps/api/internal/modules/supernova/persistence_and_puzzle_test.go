@@ -459,3 +459,32 @@ func TestSightResumesLegacyLayout(t *testing.T) {
 		t.Fatal("resuming a saved session changed its scene or progress")
 	}
 }
+
+func TestSightExhaustionPreservesChallengeAttempt(t *testing.T) {
+	for _, persistent := range []bool{false, true} {
+		t.Run(fmt.Sprintf("persistent=%t", persistent), func(t *testing.T) {
+			svc := NewService(nil)
+			if persistent {
+				svc = NewServiceWithStore(newMemoryStateStore(), economy.NewMemoryLedger())
+			}
+			svc.SetClockForTest(func() time.Time { return time.Date(2026, 12, 1, 4, 0, 0, 0, time.UTC) })
+			start := func() (SuperSightSession, error) {
+				return svc.StartSuperSight(t.Context(), "pilot", "Asia/Jakarta", "en", false)
+			}
+			catalog := sightCatalog
+			t.Cleanup(func() { sightCatalog = catalog })
+			sightCatalog = nil
+			if _, err := start(); err == nil {
+				t.Fatal("empty catalog should reject challenge")
+			}
+			sightCatalog = catalog
+			session, err := start()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := "ss-" + svc.weekKey("Asia/Jakarta") + "-a1"; session.PuzzleID != want {
+				t.Fatalf("got %s after generation failure, want %s", session.PuzzleID, want)
+			}
+		})
+	}
+}
