@@ -47,7 +47,7 @@ function PriceTag({ x, y, price, tieTo }: { x: number; y: number; price: number;
 }
 
 /** Small four-point sparkle for an empty stand after an item is bought or tidied. */
-function Sparkle({ x, y, scale = 1 }: { x: number; y: number; scale?: number }) {
+function Sparkle({ x, y, scale }: { x: number; y: number; scale: number }) {
   return (
     <path
       d="M0 -10 Q1.5 -1.5 10 0 Q1.5 1.5 0 10 Q-1.5 1.5 -10 0 Q-1.5 -1.5 0 -10 Z"

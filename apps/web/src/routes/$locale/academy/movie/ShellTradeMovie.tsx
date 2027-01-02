@@ -77,7 +77,9 @@ function story(a: number, b: number, c: number, x: number, y: number, z: number)
     actions: ["earn", "pay"],
     moves: ["earn", "pay"],
     mistake: (step) => (step === 0 ? "earnFirst" : "once"),
-    draw: ({ step, after, now, progress }) => {
+    draw: ({ step: played, after, now, progress }) => {
+      // In `earned` Ali looks back at the moment just before paying.
+      const step = now === "earned" ? 1 : played;
       const nextStall = after("new");
       const boxPhase = now === "help" ? "moving" : after("help") ? "moved" : "waiting";
       const hatBought = step >= 2;
