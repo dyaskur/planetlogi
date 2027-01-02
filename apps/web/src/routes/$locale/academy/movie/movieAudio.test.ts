@@ -300,4 +300,26 @@ describe("MovieAudio", () => {
     ]);
     audio.dispose();
   });
+
+  it("prefetches recorded clip URLs once even when neural TTS is unavailable", () => {
+    const fetched: Array<{ url: string; mode?: RequestMode }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        fetched.push({ url, mode: init?.mode });
+        return new Response(null, { status: 200 });
+      })
+    );
+
+    const audio = new MovieAudio({
+      "Satu!": "https://cdn.example.com/movies/v1/id/satu-0123456789ab.mp3",
+      "Dua!": "https://cdn.example.com/movies/v1/id/dua-0123456789ab.mp3",
+    });
+    audio.prefetch(["Satu!", "Dua!", "Satu!"], "id");
+    expect(fetched).toEqual([
+      { url: "https://cdn.example.com/movies/v1/id/satu-0123456789ab.mp3", mode: "no-cors" },
+      { url: "https://cdn.example.com/movies/v1/id/dua-0123456789ab.mp3", mode: "no-cors" },
+    ]);
+    audio.dispose();
+  });
 });

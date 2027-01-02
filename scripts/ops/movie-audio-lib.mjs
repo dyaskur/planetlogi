@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -170,7 +170,43 @@ export function signAwsV4Request({
   };
 }
 
-/** Uploads one file to R2 without overwriting existing objects (HEAD check first). */
+function encodeObjectKey(objectKey) {
+  return String(objectKey)
+    .replace(/^\/+/, "")
+    .split("/")
+    .map((seg) => encodeURIComponent(seg))
+    .join("/");
+}
+
+/** Checks whether an object key already exists in R2 (HEAD request). */
+export async function checkObjectExistsInR2({
+  objectKey,
+  env = process.env,
+  fetchImpl = fetch,
+}) {
+  const cfg = checkR2Config(env);
+  if (!cfg.ok) {
+    throw new Error(
+      `Missing Cloudflare R2 environment variables: ${cfg.missing.join(", ")}`
+    );
+  }
+  const accessKeyId = String(env.R2_ACCESS_KEY_ID).trim();
+  const secretAccessKey = String(env.R2_SECRET_ACCESS_KEY).trim();
+  const encodedKey = encodeObjectKey(objectKey);
+  const objectUrl = `${cfg.endpoint}/${encodeURIComponent(cfg.bucket)}/${encodedKey}`;
+  const headHeaders = signAwsV4Request({
+    method: "HEAD",
+    url: objectUrl,
+    accessKeyId,
+    secretAccessKey,
+  });
+  const headRes = await fetchImpl(objectUrl, { method: "HEAD", headers: headHeaders });
+  if (headRes.ok) return true;
+  if (headRes.status === 404) return false;
+  throw new Error(`R2 HEAD ${objectKey} failed with HTTP ${headRes.status}`);
+}
+
+/** Uploads one file to R2 without overwriting existing objects (HEAD + conditional If-None-Match PUT). */
 export async function uploadFileToR2IfAbsent({
   localPath,
   objectKey,
@@ -185,7 +221,8 @@ export async function uploadFileToR2IfAbsent({
   }
   const accessKeyId = String(env.R2_ACCESS_KEY_ID).trim();
   const secretAccessKey = String(env.R2_SECRET_ACCESS_KEY).trim();
-  const objectUrl = `${cfg.endpoint}/${encodeURIComponent(cfg.bucket)}/${objectKey}`;
+  const encodedKey = encodeObjectKey(objectKey);
+  const objectUrl = `${cfg.endpoint}/${encodeURIComponent(cfg.bucket)}/${encodedKey}`;
 
   // Never overwrite existing clips in R2: check HEAD first.
   const headHeaders = signAwsV4Request({
@@ -196,7 +233,7 @@ export async function uploadFileToR2IfAbsent({
   });
   const headRes = await fetchImpl(objectUrl, { method: "HEAD", headers: headHeaders });
   if (headRes.ok) {
-    return { status: "exists", objectKey, publicUrl: `${cfg.publicUrl}/${objectKey}` };
+    return { status: "exists", objectKey, publicUrl: `${cfg.publicUrl}/${encodedKey}` };
   }
   if (headRes.status !== 404) {
     throw new Error(`R2 HEAD ${objectKey} failed with HTTP ${headRes.status}`);
@@ -210,6 +247,7 @@ export async function uploadFileToR2IfAbsent({
     headers: {
       "content-type": "audio/mpeg",
       "cache-control": "public, max-age=31536000, immutable",
+      "if-none-match": "*",
     },
     payloadHash,
     accessKeyId,
@@ -220,11 +258,14 @@ export async function uploadFileToR2IfAbsent({
     headers: putHeaders,
     body,
   });
+  if (putRes.status === 412) {
+    return { status: "exists", objectKey, publicUrl: `${cfg.publicUrl}/${encodedKey}` };
+  }
   if (!putRes.ok) {
     const detail = (await putRes.text()).slice(0, 200);
     throw new Error(`R2 PUT ${objectKey} failed with HTTP ${putRes.status}: ${detail}`);
   }
-  return { status: "uploaded", objectKey, publicUrl: `${cfg.publicUrl}/${objectKey}` };
+  return { status: "uploaded", objectKey, publicUrl: `${cfg.publicUrl}/${encodedKey}` };
 }
 
 /** Evaluates clip metrics against PlanetLogi quality thresholds (pure, unit-testable). */
@@ -293,19 +334,34 @@ export function inspectAudioFile(filePath, { spokenText = "", baselineLufs = ROC
   const durationSec = Number(probe.format?.duration ?? 0);
   const bitRateKbps = Math.round(Number(probe.format?.bit_rate ?? 0) / 1000);
 
-  const stderr = execFileSync(
-    "sh",
+  const ff = spawnSync(
+    "ffmpeg",
     [
-      "-c",
-      'ffmpeg -i "$1" -af "ebur128=framelog=quiet,silencedetect=noise=-32dB:d=0.06" -f null - 2>&1 || true',
-      "_",
+      "-i",
       filePath,
+      "-af",
+      "ebur128=framelog=quiet,silencedetect=noise=-32dB:d=0.06",
+      "-f",
+      "null",
+      "-",
     ],
-    { encoding: "utf8" }
+    { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] }
   );
+  if (ff.error) {
+    throw new Error(`ffmpeg analysis failed for ${filePath}: ${ff.error.message}`);
+  }
+  if (ff.status !== 0) {
+    throw new Error(
+      `ffmpeg exited with status ${ff.status} for ${filePath}: ${String(ff.stderr ?? "").slice(-300)}`
+    );
+  }
+  const stderr = String(ff.stderr ?? "");
 
   const lufsMatches = [...stderr.matchAll(/I:\s*(-?\d+(?:\.\d+)?)\s*LUFS/g)];
-  const lufs = lufsMatches.length > 0 ? Number(lufsMatches.at(-1)[1]) : NaN;
+  if (lufsMatches.length === 0) {
+    throw new Error(`ffmpeg did not report integrated LUFS loudness for ${filePath}`);
+  }
+  const lufs = Number(lufsMatches.at(-1)[1]);
 
   let maxSilenceSec = 0;
   let activeEndSec = durationSec;

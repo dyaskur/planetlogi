@@ -25,6 +25,7 @@ export class MovieAudio {
   private clipCancel: (() => void) | null = null;
   private fetchGen = 0;
   private fetchActive = false;
+  private readonly prefetchedUrls = new Set<string>();
   private readonly giveUpTurn = () => this.onTurnTaken();
   private onTurnTaken = () => this.hush();
   muted = false;
@@ -35,6 +36,11 @@ export class MovieAudio {
   /** Updates the active recording map (for example after lazy-loading a movie's locale manifest). */
   setRecordings(recordings: Readonly<Record<string, string>>) {
     this.recordings = recordings;
+    // Cancel any pending neural TTS fetch so newly loaded recordings take priority.
+    if (this.fetchActive) {
+      this.fetchGen += 1;
+      this.fetchActive = false;
+    }
   }
 
   /** Call from a tap or key press, because browsers block audio until then. */
@@ -85,12 +91,23 @@ export class MovieAudio {
     this.onTurnTaken = react;
   }
 
-  /** Prefetches upcoming narration lines from neural TTS so playback starts without gaps. */
+  /** Prefetches upcoming recorded clips (into browser cache) and neural TTS lines so playback starts without gaps. */
   prefetch(texts: readonly string[], locale: Locale) {
-    if (!isNeuralTtsReady()) return;
     for (const text of texts) {
-      if (!text || this.recordings[text]) continue;
-      void prefetchTts(text, locale);
+      if (!text) continue;
+      const recordedUrl = this.recordings[text];
+      if (recordedUrl) {
+        if (typeof fetch === "function" && !this.prefetchedUrls.has(recordedUrl)) {
+          this.prefetchedUrls.add(recordedUrl);
+          void fetch(recordedUrl, { mode: "no-cors" }).catch(() => {
+            this.prefetchedUrls.delete(recordedUrl);
+          });
+        }
+        continue;
+      }
+      if (isNeuralTtsReady()) {
+        void prefetchTts(text, locale);
+      }
     }
   }
 

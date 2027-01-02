@@ -15,9 +15,31 @@ const rocketLiftFiles = import.meta.glob<string>(
   { query: "?url", eager: true, import: "default" }
 );
 
+const EXPECTED_COMMITTED_MANIFESTS = [
+  "./lessons/g1-mm-l1/recordings.id.json",
+  "./lessons/g1-mm-l2/recordings.id.json",
+  "./lessons/g1-mm-l3/recordings.id.json",
+  "./lessons/g1-n10-l1/recordings.id.json",
+  "./lessons/g1-n10-l2/recordings.id.json",
+  "./lessons/g1-n10-l3/recordings.id.json",
+  "./lessons/g1-n10-l6/recordings.id.json",
+] as const;
+
+function slugifySpoken(spoken: string, maxLen = 28): string {
+  const ascii = spoken
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, maxLen)
+    .replace(/-+$/g, "");
+  return ascii || "clip";
+}
+
 /**
  * Verifies a committed lesson recording manifest against collected lines.
- * Fails when a movie line changes without a new recording or when an old clip becomes unused.
+ * Fails when a movie line or verbalization changes without a new recording or when an old clip becomes unused.
  */
 export function validateRecordingManifest(
   code: MovieLesson,
@@ -25,16 +47,23 @@ export function validateRecordingManifest(
   manifest: MovieRecordingManifest
 ): { missing: string[]; unused: string[]; badPaths: string[] } {
   const collection = collectMovieLines(code, locale);
-  const expectedTexts = new Set(collection.lines.map((l) => l.text));
+  const expectedByText = new Map(collection.lines.map((l) => [l.text, l]));
   const clipEntries = Object.entries(manifest.clips);
   const manifestTexts = new Set(clipEntries.map(([text]) => text));
 
-  const missing = [...expectedTexts].filter((t) => !manifestTexts.has(t));
-  const unused = [...manifestTexts].filter((t) => !expectedTexts.has(t));
-  const keyRe = new RegExp(`^movies/v1/${locale}/[a-z0-9-]+-[0-9a-f]{12}\\.mp3$`);
-  const badPaths = clipEntries
-    .filter(([, clipPath]) => !keyRe.test(clipPath))
-    .map(([text, clipPath]) => `${text} -> ${clipPath}`);
+  const missing = [...expectedByText.keys()].filter((t) => !manifestTexts.has(t));
+  const unused = [...manifestTexts].filter((t) => !expectedByText.has(t));
+  const badPaths: string[] = [];
+  for (const [text, clipPath] of clipEntries) {
+    const line = expectedByText.get(text);
+    const expectedPrefix = line
+      ? `movies/v1/${locale}/${slugifySpoken(line.spoken)}-`
+      : `movies/v1/${locale}/`;
+    const keyRe = new RegExp(`^movies/v1/${locale}/[a-z0-9-]+-[0-9a-f]{12}\\.mp3$`);
+    if (!keyRe.test(clipPath) || (line && !clipPath.startsWith(expectedPrefix))) {
+      badPaths.push(`${text} -> ${clipPath}`);
+    }
+  }
 
   return { missing, unused, badPaths };
 }
@@ -85,6 +114,19 @@ describe("movie narration collector", () => {
 
       const unreferenced = [...diskByLocale[locale]].filter((f) => !referencedFiles.has(f));
       expect(unreferenced, `unused rocket lift clips on disk (${locale})`).toEqual([]);
+
+      // Verify every RocketLift story cue & counting word has a clip.
+      const col = collectMovieLines("g1-wn-l1", locale);
+      const missingStory = col.lines
+        .filter((l) => (l.sources.includes("cue") || l.sources.includes("word")) && !map[l.text])
+        .map((l) => l.text);
+      expect(missingStory, `missing rocket lift story clips (${locale})`).toEqual([]);
+    }
+  });
+
+  it("includes every expected committed manifest so deleted manifests cannot slip through", () => {
+    for (const expectedPath of EXPECTED_COMMITTED_MANIFESTS) {
+      expect(committedManifests[expectedPath], `missing manifest ${expectedPath}`).toBeDefined();
     }
   });
 
@@ -92,7 +134,7 @@ describe("movie narration collector", () => {
     const col = collectMovieLines("g1-n10-l6", "id");
     const validClips: Record<string, string> = {};
     for (const line of col.lines) {
-      validClips[line.text] = "movies/v1/id/sample-clip-0123456789ab.mp3";
+      validClips[line.text] = `movies/v1/id/${slugifySpoken(line.spoken)}-0123456789ab.mp3`;
     }
     const validManifest: MovieRecordingManifest = {
       version: 1,
@@ -119,6 +161,14 @@ describe("movie narration collector", () => {
     });
     expect(result.missing).toEqual([firstKey]);
     expect(result.unused).toEqual([`${firstKey} (edited)`]);
+
+    // Simulate verbalization drift (slug mismatch on an existing screen line)
+    const driftedClips = { ...validClips, [firstKey]: "movies/v1/id/wrong-slug-0123456789ab.mp3" };
+    const driftResult = validateRecordingManifest("g1-n10-l6", "id", {
+      ...validManifest,
+      clips: driftedClips,
+    });
+    expect(driftResult.badPaths).toHaveLength(1);
   });
 
   // Automatically verifies every finished movie+locale manifest committed under lessons/<code>/

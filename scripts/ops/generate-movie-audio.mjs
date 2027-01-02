@@ -9,16 +9,16 @@
  *
  * Usage:
  *   # Safe dry run across all 40 movies (zero API calls, zero cost):
- *   node --env-file=/Users/yaskur/Projects/go/planetlogi/.env scripts/ops/generate-movie-audio.mjs --dry-run
+ *   node --env-file=/path/to/.env scripts/ops/generate-movie-audio.mjs --dry-run
  *
  *   # Dry run for a single lesson and locale:
- *   node --env-file=/Users/yaskur/Projects/go/planetlogi/.env scripts/ops/generate-movie-audio.mjs --dry-run --lessons=g1-n10-l6 --locales=id
+ *   node --env-file=/path/to/.env scripts/ops/generate-movie-audio.mjs --dry-run --lessons=g1-n10-l6 --locales=id
  *
  *   # Generate clips (requires explicit --generate and --lessons):
- *   node --env-file=/Users/yaskur/Projects/go/planetlogi/.env scripts/ops/generate-movie-audio.mjs --generate --lessons=g1-n10-l6 --locales=id --format=mp3_44100_64 --preview-html=/tmp/pilot-g1-n10-l6-id.html
+ *   node --env-file=/path/to/.env scripts/ops/generate-movie-audio.mjs --generate --lessons=g1-n10-l6 --locales=id --format=mp3_44100_64 --preview-html=/tmp/pilot-g1-n10-l6-id.html
  *
  *   # Upload cached clips to Cloudflare R2 (HEAD-first, never overwrites/deletes) and emit manifests:
- *   node --env-file=/Users/yaskur/Projects/go/planetlogi/.env scripts/ops/generate-movie-audio.mjs --upload-r2 --lessons=g1-n10-l6 --locales=id
+ *   node --env-file=/path/to/.env scripts/ops/generate-movie-audio.mjs --upload-r2 --lessons=g1-n10-l6 --locales=id
  */
 
 import fs from "node:fs";
@@ -27,6 +27,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   buildReviewHtml,
+  checkObjectExistsInR2,
   checkR2Config,
   checkWordGapOverflow,
   clipObjectKey,
@@ -81,11 +82,19 @@ function parseArgs(argv) {
         .map((s) => s.trim())
         .filter(Boolean);
     } else if (arg.startsWith("--locales=")) {
-      flags.locales = arg
+      const rawLocales = arg
         .slice("--locales=".length)
         .split(",")
         .map((s) => s.trim())
-        .filter((l) => l === "id" || l === "en");
+        .filter(Boolean);
+      if (rawLocales.length === 0) {
+        throw new Error("--locales must specify at least one locale (id or en).");
+      }
+      const invalid = rawLocales.filter((l) => l !== "id" && l !== "en");
+      if (invalid.length > 0) {
+        throw new Error(`Invalid locale(s) in --locales: ${invalid.join(", ")}. Allowed: id, en.`);
+      }
+      flags.locales = [...new Set(rawLocales)];
     } else if (arg.startsWith("--format=")) {
       flags.format = arg.slice("--format=".length).trim();
     } else if (arg.startsWith("--cache-dir=")) {
@@ -284,7 +293,17 @@ async function main() {
       "Missing ELEVENLABS_API_KEY or ELEVENLABS_VOICE_ID. Load them with `node --env-file=<path> ...`."
     );
   }
-  // For dry-run without .env, fall back to a deterministic placeholder voice token for hashing.
+  if ((flags.uploadR2 || flags.emitManifest) && !voiceId) {
+    throw new Error(
+      "Missing ELEVENLABS_VOICE_ID. Refusing to upload clips or emit manifests with a placeholder voice ID."
+    );
+  }
+  if ((flags.generate || flags.uploadR2 || flags.emitManifest) && (!flags.lessons || flags.lessons.length === 0)) {
+    throw new Error(
+      "--generate, --upload-r2, and --emit-manifest require explicit --lessons=<code1,code2,...>."
+    );
+  }
+  // Only pure --dry-run (or local --check-audio/--preview-html without .env) may fall back to a placeholder voice token.
   const effectiveVoiceId = voiceId || "dry-run-placeholder-voice";
   const configHash = computeConfigHash({
     voiceId: effectiveVoiceId,
@@ -346,6 +365,19 @@ async function main() {
           const repoClip = path.join(WEB_ROOT, "public", rocketMap[line.text].replace(/^\/+/, ""));
           if (fs.existsSync(repoClip) && fs.statSync(repoClip).size > 512) {
             existingCount += 1;
+            const legacyKey = `legacy:${col.locale}:${rocketMap[line.text]}`;
+            if (!uniqueByKey.has(legacyKey)) {
+              uniqueByKey.set(legacyKey, {
+                locale: col.locale,
+                spoken: line.spoken,
+                objectKey: legacyKey,
+                localPath: repoClip,
+                existsOnDisk: true,
+                inManifest: true,
+                isLegacy: true,
+                lessons: new Set([col.code]),
+              });
+            }
             continue;
           }
         }
@@ -393,10 +425,10 @@ async function main() {
       });
     }
 
-    // Aggregate deduplicated totals per locale
+    // Aggregate deduplicated totals per locale (non-legacy clips only)
     const summaryByLocale = {};
     for (const locale of flags.locales) {
-      const tasks = [...uniqueByKey.values()].filter((t) => t.locale === locale);
+      const tasks = [...uniqueByKey.values()].filter((t) => !t.isLegacy && t.locale === locale);
       const missingTasks = tasks.filter((t) => !t.existsOnDisk && !t.inManifest);
       const existingTasks = tasks.filter((t) => t.existsOnDisk || t.inManifest);
       const totalUniqueChars = tasks.reduce((s, t) => s + t.spoken.length, 0);
@@ -478,12 +510,11 @@ async function main() {
       return;
     }
 
-    // Paid synthesis (explicit --generate required)
+    // Paid synthesis (explicit --generate required); uses same selection rule as dry-run.
     if (flags.generate) {
-      if (!flags.lessons || flags.lessons.length === 0) {
-        throw new Error("--generate requires explicit --lessons=<code1,code2,...> to prevent accidental full runs.");
-      }
-      const tasks = [...uniqueByKey.values()].filter((t) => !t.existsOnDisk);
+      const tasks = [...uniqueByKey.values()].filter(
+        (t) => !t.isLegacy && !t.existsOnDisk && !t.inManifest
+      );
       console.log(
         `Generating ${tasks.length} missing unique clips (${uniqueByKey.size} total unique) model=${modelId} format=${flags.format} configHash=${configHash}`
       );
@@ -531,6 +562,7 @@ async function main() {
     }
 
     // Upload to Cloudflare R2 if requested
+    const confirmedInR2 = new Set();
     if (flags.uploadR2) {
       const r2 = checkR2Config(process.env);
       if (!r2.ok) {
@@ -538,7 +570,9 @@ async function main() {
           `Missing Cloudflare R2 environment variables in .env: ${r2.missing.join(", ")}`
         );
       }
-      const uploadTasks = [...uniqueByKey.values()].filter((t) => fs.existsSync(t.localPath));
+      const uploadTasks = [...uniqueByKey.values()].filter(
+        (t) => !t.isLegacy && fs.existsSync(t.localPath)
+      );
       let uploaded = 0;
       let existed = 0;
       await runPool(
@@ -549,6 +583,7 @@ async function main() {
             objectKey: task.objectKey,
             env: process.env,
           });
+          confirmedInR2.add(task.objectKey);
           if (res.status === "uploaded") uploaded += 1;
           else existed += 1;
           console.log(`[R2 ${num}/${total}] ${res.status} ${task.objectKey}`);
@@ -558,7 +593,7 @@ async function main() {
       console.log(`R2 upload complete: uploaded=${uploaded} alreadyExisted=${existed}`);
     }
 
-    // Emit per-(lesson, locale) manifests when uploading to R2 or when --emit-manifest is passed
+    // Emit per-(lesson, locale) manifests only after every referenced clip is verified in R2
     if (flags.uploadR2 || flags.emitManifest) {
       const r2 = checkR2Config(process.env);
       const baseUrl = flags.baseUrl ?? r2.publicUrl;
@@ -567,6 +602,43 @@ async function main() {
           "Cannot emit manifests without a public base URL (set R2_PUBLIC_URL or pass --base-url)."
         );
       }
+      const unconfirmedKeys = new Set();
+      for (const col of collections) {
+        if (col.code === "g1-wn-l1") continue;
+        for (const line of col.lines) {
+          const key = clipObjectKey({
+            locale: col.locale,
+            voiceId: effectiveVoiceId,
+            modelId,
+            format: flags.format,
+            spoken: line.spoken,
+          });
+          if (!confirmedInR2.has(key)) unconfirmedKeys.add(key);
+        }
+      }
+      if (unconfirmedKeys.size > 0) {
+        if (!r2.ok) {
+          throw new Error(
+            `Cannot emit manifests: ${unconfirmedKeys.size} clip(s) are unconfirmed in R2 and R2 config is missing (${r2.missing.join(", ")}).`
+          );
+        }
+        const missingRemote = [];
+        await runPool(
+          [...unconfirmedKeys],
+          async (objectKey) => {
+            const exists = await checkObjectExistsInR2({ objectKey, env: process.env });
+            if (exists) confirmedInR2.add(objectKey);
+            else missingRemote.push(objectKey);
+          },
+          CONCURRENCY
+        );
+        if (missingRemote.length > 0) {
+          throw new Error(
+            `Refusing to emit manifests: ${missingRemote.length} clip(s) do not exist in R2 (first: ${missingRemote[0]}). Generate and upload them first.`
+          );
+        }
+      }
+
       for (const col of collections) {
         if (col.code === "g1-wn-l1") continue; // Rocket lift clips stay in repo.
         const clips = {};
@@ -608,15 +680,21 @@ async function main() {
         }
       }
       for (const col of collections) {
+        const rocketMap = col.code === "g1-wn-l1" ? ROCKET_LIFT_RECORDINGS[col.locale] ?? {} : null;
         for (const wg of col.wordGaps) {
           if (wg.gapSec === null) continue;
-          const objectKey = clipObjectKey({
-            locale: col.locale,
-            voiceId: effectiveVoiceId,
-            modelId,
-            format: flags.format,
-            spoken: wg.spoken,
-          });
+          const legacyKey =
+            rocketMap && rocketMap[wg.text] ? `legacy:${col.locale}:${rocketMap[wg.text]}` : null;
+          const objectKey =
+            legacyKey && inspectionByKey.has(legacyKey)
+              ? legacyKey
+              : clipObjectKey({
+                  locale: col.locale,
+                  voiceId: effectiveVoiceId,
+                  modelId,
+                  format: flags.format,
+                  spoken: wg.spoken,
+                });
           const info = inspectionByKey.get(objectKey);
           if (!info) continue;
           const err = checkWordGapOverflow({
@@ -659,15 +737,21 @@ async function main() {
       const col = collections[0];
       const htmlDir = path.dirname(flags.previewHtml);
       fs.mkdirSync(htmlDir, { recursive: true });
+      const rocketMap = col.code === "g1-wn-l1" ? ROCKET_LIFT_RECORDINGS[col.locale] ?? {} : null;
       const entries = col.lines.map((line) => {
-        const objectKey = clipObjectKey({
-          locale: col.locale,
-          voiceId: effectiveVoiceId,
-          modelId,
-          format: flags.format,
-          spoken: line.spoken,
-        });
-        const localPath = path.join(flags.cacheDir, objectKey);
+        const legacyRel = rocketMap?.[line.text];
+        const legacyPath = legacyRel ? path.join(WEB_ROOT, "public", legacyRel.replace(/^\/+/, "")) : null;
+        const useLegacy = Boolean(legacyPath && fs.existsSync(legacyPath));
+        const objectKey = useLegacy
+          ? `legacy:${col.locale}:${legacyRel}`
+          : clipObjectKey({
+              locale: col.locale,
+              voiceId: effectiveVoiceId,
+              modelId,
+              format: flags.format,
+              spoken: line.spoken,
+            });
+        const localPath = useLegacy ? legacyPath : path.join(flags.cacheDir, objectKey);
         const info = inspectionByKey.get(objectKey);
         const relHref = path.relative(htmlDir, localPath).split(path.sep).join("/");
         return {

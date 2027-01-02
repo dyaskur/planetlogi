@@ -157,7 +157,18 @@ export function MoviePlayer({
 
   useEffect(() => {
     audio.setRecordings(mergedRecordings);
-  }, [audio, mergedRecordings]);
+    // Warm the opening clips once the lazy manifest arrives (even before Play is tapped).
+    const firstCues = timelines[0]?.cues.slice(0, 3) ?? [];
+    const lines: string[] = [];
+    for (const c of firstCues) {
+      if (c.words) {
+        for (const w of c.words) lines.push(pickText(w.say, locale));
+      } else {
+        lines.push(pickText(c.say, locale));
+      }
+    }
+    audio.prefetch(lines, locale);
+  }, [audio, locale, mergedRecordings, timelines]);
 
   useEffect(() => {
     void warmTtsCapability();

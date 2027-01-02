@@ -141,6 +141,19 @@ describe("movie-audio-lib", () => {
         "public, max-age=31536000, immutable"
       );
       assert.equal(callsUpload[1].headers["content-type"], "audio/mpeg");
+      assert.equal(callsUpload[1].headers["if-none-match"], "*");
+
+      // Concurrent race: HEAD returns 404, conditional PUT returns 412 -> treated as existing (never overwrites)
+      const resRace = await uploadFileToR2IfAbsent({
+        localPath: clipPath,
+        objectKey: "movies/v1/id/clip with space-0123456789ab.mp3",
+        env,
+        fetchImpl: async (url, init) => {
+          assert.ok(url.includes("clip%20with%20space-0123456789ab.mp3"));
+          return new Response(null, { status: init.method === "HEAD" ? 404 : 412 });
+        },
+      });
+      assert.equal(resRace.status, "exists");
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
