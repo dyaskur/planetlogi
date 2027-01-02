@@ -10805,8 +10805,8 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three children play in pairs. Every two children play together once. How many times do they play altogether?",
-        "id": "Tiga anak bermain berpasangan. Setiap dua anak bermain bersama satu kali. Berapa kali mereka bermain semuanya?"
+        "en": "Three children play in pairs. Every two children play one game together. How many games are there altogether?",
+        "id": "Tiga anak bermain berpasangan. Setiap dua anak memainkan satu permainan bersama. Ada berapa permainan semuanya?"
       },
       "answer": "3",
       "hint": {
@@ -10814,8 +10814,8 @@
         "id": "Peragakan dengan dua teman, lalu hitung."
       },
       "solutionText": {
-        "en": "Call the children A, B, and C. The pairs are A and B, A and C, B and C. So they play 3 times.",
-        "id": "Beri nama anak A, B, dan C. Pasangannya A dan B, A dan C, B dan C. Jadi, mereka bermain 3 kali."
+        "en": "Call the children A, B, and C. The pairs are A and B, A and C, B and C. So there are 3 games.",
+        "id": "Beri nama anak A, B, dan C. Pasangannya A dan B, A dan C, B dan C. Jadi, ada 3 permainan."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
@@ -28140,7 +28140,7 @@
       "inputType": "single_numeric",
       "stem": {
         "en": "Laras writes 9 lines on each of 6 pages. How many lines does she write in all?",
-        "id": "Laras menulis di 6 halaman, 9 baris tiap halaman. Berapa baris yang ia tulis seluruhnya?"
+        "id": "Laras menulis di 6 halaman. Ia menulis 9 baris di setiap halaman. Berapa baris yang ia tulis seluruhnya?"
       },
       "answer": "54",
       "hint": {
@@ -48661,8 +48661,8 @@
       "difficulty": 3,
       "inputType": "mcq",
       "stem": {
-        "en": "Bag 1 and Bag 2 each hold six number cards, numbered 1 to 6. You take one card from each bag. In how many different ways can the two numbers add up to 7?",
-        "id": "Tas 1 dan Tas 2 masing-masing berisi enam kartu angka, bernomor 1 sampai 6. Kamu mengambil satu kartu dari setiap tas. Ada berapa cara berbeda agar jumlah kedua angka itu 7?"
+        "en": "Bag 1 and Bag 2 each hold six number cards, numbered 1 to 6. You take one card from each bag. It matters which bag each number comes from. In how many different ways can the two numbers add up to 7?",
+        "id": "Tas 1 dan Tas 2 masing-masing berisi enam kartu angka, bernomor 1 sampai 6. Kamu mengambil satu kartu dari setiap tas. Perhatikan juga dari tas mana setiap angka berasal. Ada berapa cara berbeda agar jumlah kedua angka itu 7?"
       },
       "options": [
         {
@@ -61540,8 +61540,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "At the end of a workshop, 6 children say goodbye. Every pair says goodbye once. How many times does the teacher see a pair say goodbye?",
-        "id": "Saat lokakarya berakhir, 6 anak saling berpamitan. Setiap pasangan berpamitan satu kali. Berapa kali guru melihat satu pasangan berpamitan?"
+        "en": "At the end of a workshop, 6 children say goodbye. Every pair says goodbye once. How many pairs of children say goodbye?",
+        "id": "Saat lokakarya berakhir, 6 anak saling berpamitan. Setiap pasangan berpamitan satu kali. Ada berapa pasangan anak yang berpamitan?"
       },
       "answer": "15",
       "hint": {
@@ -64634,8 +64634,8 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A school library has 400 books. After families donate books, the number of books grows by 4%. How many books does the library have now?",
-        "id": "Perpustakaan sekolah memiliki 400 buku. Setelah para keluarga menyumbangkan buku, jumlah buku bertambah 4%. Berapa jumlah buku di perpustakaan sekarang?"
+        "en": "A school library has 400 books. After parents donate books, the number of books grows by 4%. How many books does the library have now?",
+        "id": "Perpustakaan sekolah memiliki 400 buku. Setelah orang tua murid menyumbangkan buku, jumlah buku bertambah 4%. Berapa jumlah buku di perpustakaan sekarang?"
       },
       "answer": "416",
       "hint": {

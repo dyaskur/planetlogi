@@ -373,6 +373,10 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 			topicIDs[topicKey] = topicID
 		}
 
+		// The update below replaces the saved names, so never let it save an empty one.
+		if sk.Translations["en"] == "" || sk.Translations["id"] == "" {
+			return fmt.Errorf("skill %s needs an en and an id name", sk.Code)
+		}
 		trRaw, _ := json.Marshal(sk.Translations)
 		var skillID string
 		err := pool.QueryRow(ctx, `

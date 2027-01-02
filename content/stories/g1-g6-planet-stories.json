@@ -23,8 +23,8 @@
               "page": 1,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Ali woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bell.",
-                "id": "Ali terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdenging seperti lonceng kecil."
+                "en": "Ali woke up beneath a soft green sky where every stone on Terra Pebble hummed like a tiny bee.",
+                "id": "Ali terbangun di bawah langit hijau lembut, tempat setiap batu di Planet Kerikil berdengung seperti lebah kecil."
               }
             },
             {
@@ -250,8 +250,8 @@
               "page": 8,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "Next came a row of mossy chimes ringing by fives: 5, 10, 15, and 20 echoes in the breeze.",
-                "id": "Berikutnya ada deretan lonceng lumut yang berbunyi lima-lima: 5, 10, 15, dan 20 gema di embusan angin."
+                "en": "Next came a row of mossy stones echoing by fives: 5, 10, 15, and 20 echoes in the breeze.",
+                "id": "Berikutnya ada deretan batu berlumut yang bergema lima-lima: 5, 10, 15, dan 20 gema di embusan angin."
               }
             },
             {
@@ -413,8 +413,8 @@
               "page": 7,
               "sceneTheme": "terra_pebble_scene_4",
               "text": {
-                "en": "A gentle chime rang out, and half of the Star Core glowed mint green like morning leaves.",
-                "id": "Lonceng lembut berdenting, lalu separuh Inti Bintang menyala hijau mint seperti dedaunan pagi."
+                "en": "A gentle click sounded, and half of the Star Core glowed mint green like morning leaves.",
+                "id": "Terdengar bunyi klik lembut, lalu separuh Inti Bintang menyala hijau mint seperti dedaunan pagi."
               }
             },
             {
@@ -822,7 +822,7 @@
               "page": 14,
               "sceneTheme": "tropica_scene_3",
               "text": {
-                "en": "Multiplying 10 groups of 2 powered up the second ring of the Sun Mill—20 bright orbs in harmony.",
+                "en": "Multiplying 10 groups of 2 powered up the second ring of the Sun Mill—20 bright orbs glowing together.",
                 "id": "Mengalikan 10 kelompok berisi 2 menyalakan cincin kedua Kincir Surya—20 bola bercahaya serempak."
               }
             },
@@ -1009,8 +1009,8 @@
               "page": 16,
               "sceneTheme": "tropica_scene_4",
               "text": {
-                "en": "Placing them from smallest to largest—234, 243, 324—locked the Star Core rings in exact harmony.",
-                "id": "Menyusunnya dari terkecil ke terbesar—234, 243, 324—mengunci cincin Inti Bintang dalam harmoni sempurna."
+                "en": "Placing them from smallest to largest—234, 243, 324—locked the Star Core rings in perfect order.",
+                "id": "Menyusunnya dari terkecil ke terbesar—234, 243, 324—mengunci cincin Inti Bintang dalam urutan sempurna."
               }
             },
             {
@@ -1191,8 +1191,8 @@
               "page": 16,
               "sceneTheme": "aquaris_scene_4",
               "text": {
-                "en": "Bubble dolphins circled above, signaling that only 20 minutes remained before the Harbor Beacon chime.",
-                "id": "Lumba-lumba gelembung berputar di atas, menandakan hanya tersisa 20 menit sebelum lonceng mercusuar berbunyi."
+                "en": "Bubble dolphins circled above, signaling that only 20 minutes remained before the Harbor Beacon lit up.",
+                "id": "Lumba-lumba gelembung berputar di atas, menandakan hanya tersisa 20 menit sebelum mercusuar menyala."
               }
             },
             {
@@ -1223,8 +1223,8 @@
               "page": 20,
               "sceneTheme": "aquaris_scene_4",
               "text": {
-                "en": "Just as sailors cheered, a faint chime pulsed from the deep currents beyond the Hidden Reef Gate.",
-                "id": "Tepat saat para pelaut bersorak, denting samar berdenyut dari arus dalam di balik Gerbang Karang Rahasia."
+                "en": "Just as sailors cheered, a faint glow pulsed from the deep currents beyond the Hidden Reef Gate.",
+                "id": "Tepat saat para pelaut bersorak, cahaya samar berdenyut dari arus dalam di balik Gerbang Karang Rahasia."
               }
             }
           ]
@@ -1643,16 +1643,16 @@
               "page": 7,
               "sceneTheme": "crystalia_scene_4",
               "text": {
-                "en": "A drifting mirror hound named Lux reminded her that only common multiples of 4 and 6 chime in tune.",
-                "id": "Anjing cermin bernama Lux mengingatkan bahwa hanya kelipatan persekutuan 4 dan 6 yang berbunyi selaras."
+                "en": "A drifting mirror hound named Lux reminded her that only common multiples of 4 and 6 light up together.",
+                "id": "Anjing cermin bernama Lux mengingatkan bahwa hanya kelipatan persekutuan 4 dan 6 yang menyala bersamaan."
               }
             },
             {
               "page": 8,
               "sceneTheme": "crystalia_scene_4",
               "text": {
-                "en": "Scanning multiples of 4 and 6 side by side, Zara struck the 12th and 24th crystal bells in quick succession.",
-                "id": "Memindai kelipatan 4 dan 6 berdampingan, Zara membunyikan lonceng kristal ke-12 dan ke-24 berturut-turut."
+                "en": "Scanning multiples of 4 and 6 side by side, Zara tapped the 12th and 24th crystals in quick succession.",
+                "id": "Memindai kelipatan 4 dan 6 berdampingan, Zara mengetuk kristal ke-12 dan ke-24 berturut-turut."
               }
             },
             {
@@ -1707,8 +1707,8 @@
               "page": 15,
               "sceneTheme": "crystalia_scene_4",
               "text": {
-                "en": "Zara clicked 1, 2, 3, 6, 9, and 18 cleanly into the wheel, hearing all six latches chime together.",
-                "id": "Zara mengklik 1, 2, 3, 6, 9, dan 18 rapi di roda, mendengar keenam kait berdenting serempak."
+                "en": "Zara clicked 1, 2, 3, 6, 9, and 18 cleanly into the wheel, hearing all six latches snap shut together.",
+                "id": "Zara mengklik 1, 2, 3, 6, 9, dan 18 rapi di roda, mendengar keenam kait terkunci serempak."
               }
             },
             {
@@ -1790,8 +1790,8 @@
               "page": 4,
               "sceneTheme": "crystalia_scene_2",
               "text": {
-                "en": "Zara swung the mirror 35 degrees farther until 55 plus 35 lit the golden 90-degree chime.",
-                "id": "Zara memutar cermin 35 derajat lebih jauh hingga 55 ditambah 35 menyalakan denting emas 90 derajat."
+                "en": "Zara swung the mirror 35 degrees farther until 55 plus 35 lit the golden 90-degree mark.",
+                "id": "Zara memutar cermin 35 derajat lebih jauh hingga 55 ditambah 35 menyalakan tanda emas 90 derajat."
               }
             },
             {
