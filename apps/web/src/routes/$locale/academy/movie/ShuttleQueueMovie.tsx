@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Undo2 } from "lucide-react";
 import type { AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { listed, Word, word } from "./numberWords";
 import { Confetti, Tag } from "./props";
@@ -488,6 +488,7 @@ function Scene({
       {turn && controls
         ? createPortal(
             <div className="mx-auto flex max-w-xl flex-col gap-2 px-3 pb-3 short:gap-1.5 short:pb-2">
+              <TapHere buttons={turn !== "guess"} />
               {turn === "draw" || turn === "alone" ? (
                 <p className="sr-only" role="status">
                   {text(page.marks.includes("me") ? "board.with" : "board.without", { behind: countOf(page.marks, "behind"), name: who, front: countOf(page.marks, "front") })}
