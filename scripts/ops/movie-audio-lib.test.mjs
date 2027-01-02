@@ -5,12 +5,14 @@ import path from "node:path";
 import { describe, it } from "node:test";
 import {
   buildReviewHtml,
+  checkObjectExistsInR2,
   checkR2Config,
   checkWordGapOverflow,
   clipObjectKey,
   computeClipHash,
   computeConfigHash,
   evaluateAudioQuality,
+  inspectAudioFile,
   isPathInsideDir,
   signAwsV4Request,
   uploadFileToR2IfAbsent,
@@ -154,6 +156,77 @@ describe("movie-audio-lib", () => {
         },
       });
       assert.equal(resRace.status, "exists");
+
+      // checkObjectExistsInR2: 200 -> true, 404 -> false, non-404 -> throws
+      assert.equal(
+        await checkObjectExistsInR2({
+          objectKey: "movies/v1/id/test-0123456789ab.mp3",
+          env,
+          fetchImpl: async () => new Response(null, { status: 200 }),
+        }),
+        true
+      );
+      assert.equal(
+        await checkObjectExistsInR2({
+          objectKey: "movies/v1/id/test-0123456789ab.mp3",
+          env,
+          fetchImpl: async () => new Response(null, { status: 404 }),
+        }),
+        false
+      );
+      await assert.rejects(
+        checkObjectExistsInR2({
+          objectKey: "movies/v1/id/test-0123456789ab.mp3",
+          env,
+          fetchImpl: async () => new Response(null, { status: 500 }),
+        }),
+        /R2 HEAD .* failed with HTTP 500/
+      );
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("reports ffmpeg errors, non-zero exits, and missing LUFS output in inspectAudioFile", () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pl-inspect-test-"));
+    const clipPath = path.join(tmp, "sample.mp3");
+    fs.writeFileSync(clipPath, Buffer.alloc(12000, 1));
+    const fakeProbe = () => JSON.stringify({ format: { duration: "1.5", bit_rate: "64000" } });
+    try {
+      assert.throws(
+        () =>
+          inspectAudioFile(clipPath, {
+            spokenText: "Halo",
+            execFileSyncImpl: fakeProbe,
+            spawnSyncImpl: () => ({ error: new Error("ENOENT"), status: null, stderr: "" }),
+          }),
+        /ffmpeg analysis failed/
+      );
+      assert.throws(
+        () =>
+          inspectAudioFile(clipPath, {
+            spokenText: "Halo",
+            execFileSyncImpl: fakeProbe,
+            spawnSyncImpl: () => ({ error: null, status: 1, stderr: "invalid data" }),
+          }),
+        /ffmpeg exited with status 1/
+      );
+      assert.throws(
+        () =>
+          inspectAudioFile(clipPath, {
+            spokenText: "Halo",
+            execFileSyncImpl: fakeProbe,
+            spawnSyncImpl: () => ({ error: null, status: 0, stderr: "no loudness header" }),
+          }),
+        /did not report integrated LUFS/
+      );
+      const ok = inspectAudioFile(clipPath, {
+        spokenText: "Halo",
+        execFileSyncImpl: fakeProbe,
+        spawnSyncImpl: () => ({ error: null, status: 0, stderr: "Summary:\n  I: -20.4 LUFS\n" }),
+      });
+      assert.equal(ok.lufs, -20.4);
+      assert.deepEqual(ok.warnings, []);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

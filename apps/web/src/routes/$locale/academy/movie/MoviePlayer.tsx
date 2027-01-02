@@ -157,7 +157,7 @@ export function MoviePlayer({
 
   useEffect(() => {
     audio.setRecordings(mergedRecordings);
-    // Warm the opening clips once the lazy manifest arrives (even before Play is tapped).
+    // Warm the opening recorded clips once available (never fires neural TTS before Play is tapped).
     const firstCues = timelines[0]?.cues.slice(0, 3) ?? [];
     const lines: string[] = [];
     for (const c of firstCues) {
@@ -167,7 +167,7 @@ export function MoviePlayer({
         lines.push(pickText(c.say, locale));
       }
     }
-    audio.prefetch(lines, locale);
+    audio.prefetch(lines, locale, { recordedOnly: true });
   }, [audio, locale, mergedRecordings, timelines]);
 
   useEffect(() => {

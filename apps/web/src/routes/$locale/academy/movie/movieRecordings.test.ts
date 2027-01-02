@@ -56,11 +56,10 @@ export function validateRecordingManifest(
   const badPaths: string[] = [];
   for (const [text, clipPath] of clipEntries) {
     const line = expectedByText.get(text);
-    const expectedPrefix = line
-      ? `movies/v1/${locale}/${slugifySpoken(line.spoken)}-`
-      : `movies/v1/${locale}/`;
-    const keyRe = new RegExp(`^movies/v1/${locale}/[a-z0-9-]+-[0-9a-f]{12}\\.mp3$`);
-    if (!keyRe.test(clipPath) || (line && !clipPath.startsWith(expectedPrefix))) {
+    const keyRe = line
+      ? new RegExp(`^movies/v1/${locale}/${slugifySpoken(line.spoken)}-[0-9a-f]{12}\\.mp3$`)
+      : new RegExp(`^movies/v1/${locale}/[a-z0-9-]+-[0-9a-f]{12}\\.mp3$`);
+    if (!keyRe.test(clipPath)) {
       badPaths.push(`${text} -> ${clipPath}`);
     }
   }
@@ -162,13 +161,24 @@ describe("movie narration collector", () => {
     expect(result.missing).toEqual([firstKey]);
     expect(result.unused).toEqual([`${firstKey} (edited)`]);
 
-    // Simulate verbalization drift (slug mismatch on an existing screen line)
+    // Simulate verbalization drift (slug mismatch and prefix-extended stale slug on an existing screen line)
     const driftedClips = { ...validClips, [firstKey]: "movies/v1/id/wrong-slug-0123456789ab.mp3" };
     const driftResult = validateRecordingManifest("g1-n10-l6", "id", {
       ...validManifest,
       clips: driftedClips,
     });
     expect(driftResult.badPaths).toHaveLength(1);
+
+    const firstSlug = slugifySpoken(col.lines[0]!.spoken);
+    const prefixCollisionClips = {
+      ...validClips,
+      [firstKey]: `movies/v1/id/${firstSlug}-extra-0123456789ab.mp3`,
+    };
+    const prefixCollisionResult = validateRecordingManifest("g1-n10-l6", "id", {
+      ...validManifest,
+      clips: prefixCollisionClips,
+    });
+    expect(prefixCollisionResult.badPaths).toHaveLength(1);
   });
 
   // Automatically verifies every finished movie+locale manifest committed under lessons/<code>/

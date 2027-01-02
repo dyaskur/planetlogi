@@ -34,7 +34,6 @@ import {
   computeConfigHash,
   DEFAULT_OUTPUT_FORMAT,
   estimateBytesForChars,
-  formatBitrateKbps,
   formatBytes,
   inspectAudioFile,
   isPathInsideDir,
@@ -512,11 +511,10 @@ async function main() {
 
     // Paid synthesis (explicit --generate required); uses same selection rule as dry-run.
     if (flags.generate) {
-      const tasks = [...uniqueByKey.values()].filter(
-        (t) => !t.isLegacy && !t.existsOnDisk && !t.inManifest
-      );
+      const nonLegacyUnique = [...uniqueByKey.values()].filter((t) => !t.isLegacy);
+      const tasks = nonLegacyUnique.filter((t) => !t.existsOnDisk && !t.inManifest);
       console.log(
-        `Generating ${tasks.length} missing unique clips (${uniqueByKey.size} total unique) model=${modelId} format=${flags.format} configHash=${configHash}`
+        `Generating ${tasks.length} missing unique clips (${nonLegacyUnique.length} total unique) model=${modelId} format=${flags.format} configHash=${configHash}`
       );
       let created = 0;
       let skipped = 0;
@@ -741,7 +739,9 @@ async function main() {
       const entries = col.lines.map((line) => {
         const legacyRel = rocketMap?.[line.text];
         const legacyPath = legacyRel ? path.join(WEB_ROOT, "public", legacyRel.replace(/^\/+/, "")) : null;
-        const useLegacy = Boolean(legacyPath && fs.existsSync(legacyPath));
+        const useLegacy = Boolean(
+          legacyPath && fs.existsSync(legacyPath) && fs.statSync(legacyPath).size > 512
+        );
         const objectKey = useLegacy
           ? `legacy:${col.locale}:${legacyRel}`
           : clipObjectKey({

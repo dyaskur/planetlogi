@@ -25,6 +25,7 @@ export class MovieAudio {
   private clipCancel: (() => void) | null = null;
   private fetchGen = 0;
   private fetchActive = false;
+  private pendingSay: { text: string; locale: Locale } | null = null;
   private readonly prefetchedUrls = new Set<string>();
   private readonly giveUpTurn = () => this.onTurnTaken();
   private onTurnTaken = () => this.hush();
@@ -36,10 +37,14 @@ export class MovieAudio {
   /** Updates the active recording map (for example after lazy-loading a movie's locale manifest). */
   setRecordings(recordings: Readonly<Record<string, string>>) {
     this.recordings = recordings;
-    // Cancel any pending neural TTS fetch so newly loaded recordings take priority.
-    if (this.fetchActive) {
+    // If a neural TTS fetch is in flight and the newly loaded manifest has a clip for that line,
+    // cancel the pending fetch and switch straight to the recorded clip instead of dropping the line.
+    if (this.fetchActive && this.pendingSay && recordings[this.pendingSay.text]) {
+      const { text, locale } = this.pendingSay;
       this.fetchGen += 1;
       this.fetchActive = false;
+      this.pendingSay = null;
+      if (!this.muted) this.say(text, locale);
     }
   }
 
@@ -91,8 +96,8 @@ export class MovieAudio {
     this.onTurnTaken = react;
   }
 
-  /** Prefetches upcoming recorded clips (into browser cache) and neural TTS lines so playback starts without gaps. */
-  prefetch(texts: readonly string[], locale: Locale) {
+  /** Prefetches upcoming recorded clips (into browser cache) and, unless `recordedOnly`, neural TTS lines. */
+  prefetch(texts: readonly string[], locale: Locale, options?: { recordedOnly?: boolean }) {
     for (const text of texts) {
       if (!text) continue;
       const recordedUrl = this.recordings[text];
@@ -105,7 +110,7 @@ export class MovieAudio {
         }
         continue;
       }
-      if (isNeuralTtsReady()) {
+      if (!options?.recordedOnly && isNeuralTtsReady()) {
         void prefetchTts(text, locale);
       }
     }
@@ -139,10 +144,12 @@ export class MovieAudio {
       }
       const gen = ++this.fetchGen;
       this.fetchActive = true;
+      this.pendingSay = { text, locale };
       this.speechDeadline = performance.now() + (readingSeconds(text) * 1.8 + 3.0) * 1000;
       void prefetchTts(text, locale).then((url) => {
         if (gen !== this.fetchGen || this.muted) return;
         this.fetchActive = false;
+        this.pendingSay = null;
         if (url) {
           this.playRecording(url, text, () => this.speakFallback(text, locale, true));
         } else {
@@ -202,6 +209,7 @@ export class MovieAudio {
   hush() {
     this.fetchGen += 1;
     this.fetchActive = false;
+    this.pendingSay = null;
     if (this.clipCancel) {
       const cancel = this.clipCancel;
       this.clipCancel = null;

@@ -172,8 +172,14 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
   );
 });
 
-test("movie authoring scripts run web validation without deploying portals", () => {
-  for (const path of ["scripts/academy-movies.mjs", "scripts/academy-movies.test.mjs"]) {
+test("movie authoring and audio pipeline scripts run web validation without deploying portals", () => {
+  for (const path of [
+    "scripts/academy-movies.mjs",
+    "scripts/academy-movies.test.mjs",
+    "scripts/ops/generate-movie-audio.mjs",
+    "scripts/ops/movie-audio-lib.mjs",
+    "scripts/ops/movie-audio-lib.test.mjs",
+  ]) {
     assert.deepEqual(classifyChangedPaths([path]), { ...NONE, web: true }, path);
   }
 });

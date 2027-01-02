@@ -207,7 +207,13 @@ export function classifyChangedPaths(files) {
       continue;
     }
 
-    if (file === "scripts/academy-movies.mjs" || file === "scripts/academy-movies.test.mjs") {
+    if (
+      file === "scripts/academy-movies.mjs" ||
+      file === "scripts/academy-movies.test.mjs" ||
+      file === "scripts/ops/generate-movie-audio.mjs" ||
+      file === "scripts/ops/movie-audio-lib.mjs" ||
+      file === "scripts/ops/movie-audio-lib.test.mjs"
+    ) {
       tracks.web = true;
       continue;
     }

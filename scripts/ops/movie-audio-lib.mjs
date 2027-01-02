@@ -315,9 +315,17 @@ export function checkWordGapOverflow({ gapSec, durationSec, activeEndSec }) {
 }
 
 /** Probes a real MP3 file using ffprobe + ffmpeg ebur128 & silencedetect. */
-export function inspectAudioFile(filePath, { spokenText = "", baselineLufs = ROCKET_LIFT_BASELINE_LUFS } = {}) {
+export function inspectAudioFile(
+  filePath,
+  {
+    spokenText = "",
+    baselineLufs = ROCKET_LIFT_BASELINE_LUFS,
+    execFileSyncImpl = execFileSync,
+    spawnSyncImpl = spawnSync,
+  } = {}
+) {
   const bytes = fs.statSync(filePath).size;
-  const probeRaw = execFileSync(
+  const probeRaw = execFileSyncImpl(
     "ffprobe",
     [
       "-v",
@@ -334,7 +342,7 @@ export function inspectAudioFile(filePath, { spokenText = "", baselineLufs = ROC
   const durationSec = Number(probe.format?.duration ?? 0);
   const bitRateKbps = Math.round(Number(probe.format?.bit_rate ?? 0) / 1000);
 
-  const ff = spawnSync(
+  const ff = spawnSyncImpl(
     "ffmpeg",
     [
       "-i",
