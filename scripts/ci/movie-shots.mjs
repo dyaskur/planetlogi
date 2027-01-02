@@ -28,14 +28,26 @@ const LESSONS = {
   "g1-sp-l3": { grade: 1, title: "Bilangan yang Hilang (Penjumlahan)", drag: tapWrongFogPredict },
   "g1-sp-l4": { grade: 1, title: "Mengurangi sampai 10", drag: tapWrongCampPredict },
   "g1-sp-l5": { grade: 1, title: "Keluarga Fakta: Penjumlahan dan Pengurangan", drag: tapWrongStationTicket },
+  "g1-tg-l1": { grade: 1, title: "Membaca Grafik Gambar Bintang", drag: tryPrediction(1) },
+  "g1-tg-l2": { grade: 1, title: "Menukar Token (Peragakan Langkah)", drag: tryPrediction(13) },
+  "g1-tg-l3": { grade: 1, title: "Kelompok Sama & Penjumlahan Berulang", drag: tryPrediction(7) },
+  "g1-tg-l4": { grade: 1, title: "Membandingkan Baris Grafik Gambar", drag: tryPrediction(15) },
+  "g1-tg-l5": { grade: 1, title: "Terbanyak dan Terkecil pada Grafik Gambar", drag: tryPrediction(2) },
+  "g1-tg-l6": { grade: 1, title: "Soal Cerita Grafik Gambar", drag: tryPrediction(4) },
+  "g1-tg-l7": { grade: 1, title: "Tally dan Baris Grafik Gambar", drag: tryPrediction(6) },
   "g1-wn-l1": { grade: 1, title: "Hitung Maju & Penjumlahan sampai 20", drag: rideLift, then: chooseStart },
   "g1-wn-l2": { grade: 1, title: "Puluhan dan Satuan sampai 100", drag: dragRocks },
+  "g1-wn-l3": { grade: 1, title: "Bilangan Tepat Sebelum & Sesudah", drag: tapWrongBeforeChoice },
+  "g1-wn-l5": { grade: 1, title: "Menjumlahkan Tiga Bilangan", drag: tapWrongGemPair },
+  "g1-wn-l6": { grade: 1, title: "Penjumlahan sampai 100", drag: tapWrongSolarChoice },
   "g1-wn-l7": { grade: 1, title: "Strategi Membuat 10", drag: tapWrongShownPart },
   "g2-bm-l1": { grade: 2, title: "Menyelesaikan Soal 'Lebih Banyak' dengan Model Batang", drag: tapWrongBarChoice },
   "g2-tm-l1": { grade: 2, title: "Membaca Jam per 5 Menit", drag: dragClockHand },
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
   "g3-md-l1": { grade: 3, title: "Mengemas Kristal Bintang dengan Sisa", drag: packCrystalBox },
+  "g4-dec-l1": { grade: 4, title: "Menjumlahkan Persepuluhan & Perseratusan", drag: tapWrongDistance },
   "g4-fm-l1": { grade: 4, title: "Menyelaraskan Mercusuar Antariksa dengan KPK", drag: tapWrongFlashTime },
+  "g5-rv-l1": { grade: 5, title: "Menyelesaikan Soal Rasio dengan Unit", drag: tapHalfOfGems, then: shareGems },
 };
 
 const shot = (lesson, viewport) => ({
@@ -410,6 +422,30 @@ async function tapWrongShownPart(page) {
     .catch(() => check(false, "tapping 5 did not mark it tried"));
 }
 
+async function tapWrongBeforeChoice(page) {
+  await page.getByRole("button", { name: "15", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^15$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 15 did not mark it tried"));
+}
+
+async function tapWrongGemPair(page) {
+  await page.getByRole("button", { name: "Peti 6 + Peti 7", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="Peti 6 + Peti 7"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping Peti 6 + Peti 7 did not mark it tried"));
+}
+
+async function tapWrongSolarChoice(page) {
+  await page.getByRole("button", { name: "86", exact: true }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"]', { hasText: /^86$/ })
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 86 did not mark it tried"));
+}
+
 async function tapTrianglePatch(page) {
   await page.getByRole("button", { name: "Penutup Segitiga", exact: true }).tap();
   await page
@@ -427,12 +463,41 @@ async function tapWrongBarChoice(page) {
     .catch(() => check(false, "tapping Lebih pendek did not mark it tried"));
 }
 
+function tryPrediction(value) {
+  return async (page) => {
+    const button = page.getByRole("button", { name: String(value), exact: true });
+    await button.tap();
+    check((await button.getAttribute("aria-disabled")) === "true", "prediction did not give feedback");
+  };
+}
+
 async function tapWrongFlashTime(page) {
   await page.getByRole("button", { name: "15 detik", exact: true }).tap();
   await page
     .locator('dialog button[aria-disabled="true"][aria-label="15 detik"]')
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 15 detik did not mark it tried"));
+}
+
+async function tapHalfOfGems(page) {
+  await page.getByRole("button", { name: "24 permata di satu unit" }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="24 permata di satu unit"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 24 did not mark it tried"));
+}
+
+/** Goes on to the second challenge, where every tap puts one gem in each unit. */
+async function shareGems(page, shotInfo, press) {
+  await press(page.getByRole("button", { name: "6 permata di satu unit", exact: true }));
+  const share = page.getByRole("button", { name: "Satu ke setiap unit", exact: true });
+  await advanceMovie(page, 180);
+  await share.waitFor({ state: "visible", timeout: 10_000 }).catch(() => check(false, "the tray did not open after 6"));
+  for (let round = 0; round < 2; round += 1) await press(share);
+  await advanceMovie(page, 10);
+  const status = await page.locator('dialog [role="status"]').first().textContent({ timeout: 2_000 });
+  check(status === "Isi tiap unit: 2 • Sisa: 32", `sharing twice shows ${status}`);
+  await checkControls(page, shotInfo);
 }
 
 async function dragClockHand(page, touch) {
@@ -495,4 +560,9 @@ async function tapWrongStationTicket(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: "3 − 8 = 5" })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 3 − 8 = 5 did not mark it tried"));
+}
+
+async function tapWrongDistance(page) {
+  await page.getByRole("button", { name: "1,59 km", exact: true }).tap();
+  await page.locator("dialog p[aria-live]").filter({ hasText: "angka terakhir" }).waitFor({ timeout: 2000 });
 }

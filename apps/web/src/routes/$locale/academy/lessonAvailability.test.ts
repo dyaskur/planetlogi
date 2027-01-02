@@ -148,7 +148,7 @@ describe("resolveLessonAvailability", () => {
 
   it("hides empty story slot and renders walkthrough or worked example when no media exists", () => {
     const walkthroughRes = resolveLessonAvailability({
-      lesson: { code: "g5-rv-l1" },
+      lesson: { code: "g5-pct-l1" },
       locale: "en",
     });
     expect(walkthroughRes.storySlot).toBe("hidden");
