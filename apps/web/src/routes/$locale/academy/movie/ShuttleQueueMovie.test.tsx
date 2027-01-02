@@ -163,6 +163,17 @@ describe.each(LOCALES)("shuttle queue movie (%s)", (locale) => {
     expect(isTurn(locale)).toBe(false);
   });
 
+  it("has a hint for a guess that is far too low in the second set", async () => {
+    movie = await startMovie("g1-sh-l3", locale);
+    await toAlone(locale);
+    await movie.press(String(inQueue(QUEUE_NUMBERS[0]!.second)));
+    await movie.run(90);
+    await movie.press(text(locale, "replay"));
+    await movie.run(60);
+    await movie.press("4");
+    expect(movie.subtitle()).toBe(say(locale, "guess.tooFew", { value: 4 }));
+  }, 30_000);
+
   it("checks the drawing and says who is missing", async () => {
     movie = await startMovie("g1-sh-l3", locale);
     await toDraw();
