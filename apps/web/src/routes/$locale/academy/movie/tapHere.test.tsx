@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { MOVIE_LESSONS, type MovieLesson } from "./lessonMovies";
+import { movieEntry } from "./LessonMoviePlayer";
+import { MOVIE_LESSONS } from "./lessonMovies";
 import { startMovie, text } from "./movieTestKit";
 import type { Timeline } from "./timeline";
 
@@ -19,28 +20,6 @@ vi.mock("./timeline", async (original) => {
     seekLimit: (timeline: Timeline) => timeline.duration,
   };
 });
-
-/** Challenges that are answered in the picture, or have their own hand on the button. A hint would point to the wrong place. */
-const NO_HINT: Partial<Record<MovieLesson, string[]>> = {
-  "g1-mm-l1": ["set"],
-  "g1-mm-l2": ["lay"],
-  "g1-n10-l1": ["find", "count"],
-  "g1-n10-l2": ["drive"],
-  "g1-n10-l3": ["hopBack", "hopMore"],
-  "g1-n10-l6": ["fill"],
-  "g1-sh-l1": ["trace"],
-  "g1-sh-l2": ["alone"],
-  "g1-sp-l1": ["peel", "quiz", "hopBack"],
-  "g1-wn-l1": ["first", "ride", "choose", "go"],
-  "g1-wn-l2": ["sweep", "quiz", "load"],
-  "g1-wn-l3": ["placeMarkers"],
-  "g1-wn-l7": ["move"],
-  "g2-tm-l1": ["setStart", "quiz", "setLaunch"],
-  "g3-ap-l1": ["size", "quiz", "other"],
-  "g3-md-l1": ["pack", "quizRem"],
-  "g4-fm-l1": ["tracks"],
-  "g5-rv-l1": ["share"],
-};
 
 let movie: Awaited<ReturnType<typeof startMovie>> | undefined;
 afterEach(async () => {
@@ -67,5 +46,5 @@ it.each(MOVIE_LESSONS)("%s says where to tap in every challenge that is answered
     if (count === 0) without.push(id);
   }
   expect(challenges.length).toBeGreaterThan(0);
-  expect(without).toEqual(NO_HINT[code] ?? []);
+  expect(without).toEqual(movieEntry(code).noTapHint ?? []);
 });

@@ -444,10 +444,10 @@ func LoadRepoInputs(repoRoot string) (AuditInputs, error) {
 		return in, fmt.Errorf("load academy media.json: %w", err)
 	}
 
-	movieFile := filepath.Join(repoRoot, "apps", "web", "src", "routes", "$locale", "academy", "movie", "lessonMovies.ts")
-	movies, err := ParseMovieLessons(movieFile)
+	movieDir := filepath.Join(repoRoot, "apps", "web", "src", "routes", "$locale", "academy", "movie", "lessons")
+	movies, err := ParseMovieLessons(movieDir)
 	if err != nil {
-		return in, fmt.Errorf("parse lessonMovies.ts: %w", err)
+		return in, fmt.Errorf("scan movie lessons: %w", err)
 	}
 	in.MovieLessons = movies
 
@@ -618,22 +618,26 @@ func readJSONFile(path string, target any) error {
 	return json.Unmarshal(raw, target)
 }
 
-var movieListRE = regexp.MustCompile(`MOVIE_LESSONS\s*=\s*\[([^\]]*)\]`)
-var quotedStrRE = regexp.MustCompile(`"([a-z0-9-]+)"`)
-
-// ParseMovieLessons extracts registered story movie lesson codes from lessonMovies.ts.
-func ParseMovieLessons(path string) (map[string]bool, error) {
-	raw, err := os.ReadFile(path)
+// ParseMovieLessons mirrors the web player's lessons/*/index.ts glob.
+func ParseMovieLessons(dir string) (map[string]bool, error) {
+	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
 	out := make(map[string]bool)
-	m := movieListRE.FindSubmatch(raw)
-	if len(m) < 2 {
-		return out, fmt.Errorf("MOVIE_LESSONS array not found in %s", path)
-	}
-	for _, sm := range quotedStrRE.FindAllSubmatch(m[1], -1) {
-		out[string(sm[1])] = true
+	for _, entry := range entries {
+		if !entry.IsDir() || strings.HasPrefix(entry.Name(), ".") {
+			continue
+		}
+		path := filepath.Join(dir, entry.Name(), "index.ts")
+		info, err := os.Stat(path)
+		if err != nil {
+			return nil, err
+		}
+		if !info.Mode().IsRegular() {
+			return nil, fmt.Errorf("invalid movie entry %s", path)
+		}
+		out[entry.Name()] = true
 	}
 	return out, nil
 }
@@ -2148,12 +2152,12 @@ func RenderMarkdown(r AuditReport) string {
 	}
 
 	b.WriteString("## 5. Bilingual Teaching Availability (#115)\n\n")
-	b.WriteString("Real video/clip entries (`academy/media.json`, plural keys `storyVideoUrls`/`conceptVideoUrls`/`storyYoutubeIds`/`conceptYoutubeIds`) are reported separately from interactive story movies (`lessonMovies.ts`), authored walkthroughs (`conceptWalkthroughs.ts`), and **static video placeholders**. Media coverage counts below use authored-language entries, while stage rendering classification resolves each locale with `LocaleText.For(locale)` EN fallback to match `academy.Service`. Video title strings and `selfCheck` items in `g1-g6-lessons.json` are **metadata only** — `SpaceAcademyPage.tsx` renders static placeholder cards when no movie, clip, or walkthrough exists, and `DoAndLearn[].WorkedSolution` is `nil` until after a student solves each drill (pre-practice worked-example fallback is open issue `#115`).\n\n")
+	b.WriteString("Real video/clip entries (`academy/media.json`, plural keys `storyVideoUrls`/`conceptVideoUrls`/`storyYoutubeIds`/`conceptYoutubeIds`) are reported separately from interactive story movies (`movie/lessons/*/index.ts`), authored walkthroughs (`conceptWalkthroughs.ts`), and **static video placeholders**. Media coverage counts below use authored-language entries, while stage rendering classification resolves each locale with `LocaleText.For(locale)` EN fallback to match `academy.Service`. Video title strings and `selfCheck` items in `g1-g6-lessons.json` are **metadata only** — `SpaceAcademyPage.tsx` renders static placeholder cards when no movie, clip, or walkthrough exists, and `DoAndLearn[].WorkedSolution` is `nil` until after a student solves each drill (pre-practice worked-example fallback is open issue `#115`).\n\n")
 	b.WriteString("| Metric | EN | ID |\n|---|---:|---:|\n")
 	fmt.Fprintf(&b, "| Real story video/clip (`media.json`) | %d | %d |\n", r.Teaching.StoryClipEN, r.Teaching.StoryClipID)
 	fmt.Fprintf(&b, "| Real concept video/clip (`media.json`) | %d | %d |\n", r.Teaching.ConceptClipEN, r.Teaching.ConceptClipID)
 	fmt.Fprintf(&b, "| Both story & concept clips present | %d | %d |\n", r.Teaching.BothClipsEN, r.Teaching.BothClipsID)
-	fmt.Fprintf(&b, "| Interactive story movies (`lessonMovies.ts`) | %d | %d |\n", r.Teaching.StoryMoviesEN, r.Teaching.StoryMoviesID)
+	fmt.Fprintf(&b, "| Interactive story movies (`movie/lessons/*/index.ts`) | %d | %d |\n", r.Teaching.StoryMoviesEN, r.Teaching.StoryMoviesID)
 	fmt.Fprintf(&b, "| Recorded movie narration MP3 sets | %d | %d |\n", r.Teaching.RecordedAudioEN, r.Teaching.RecordedAudioID)
 	fmt.Fprintf(&b, "| Authored walkthroughs (`conceptWalkthroughs.ts`) | %d | %d |\n", r.Teaching.WalkthroughsEN, r.Teaching.WalkthroughsID)
 	fmt.Fprintf(&b, "| Stage 1 (Story Launch) still renders placeholder | %d | %d |\n", r.Teaching.Stage1PlaceholderEN, r.Teaching.Stage1PlaceholderID)

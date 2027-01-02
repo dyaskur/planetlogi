@@ -173,6 +173,8 @@ jobs:
           git diff --exit-code -- packages/api-client/src/schema.d.ts
       - name: Check workspace import boundaries and fixtures
         run: node --test scripts/ci/detect-changed-tracks.test.mjs scripts/ci/validate-admin-deploy.test.mjs scripts/ci/validate-portal-deploy.test.mjs scripts/ci/verify-web-portals.test.mjs scripts/ci/verify-web-admin-redirect-live.test.mjs apps/web/scripts/admin-redirect-worker.test.mjs apps/web/scripts/portal-edge-worker.test.mjs && pnpm check:boundaries
+      - name: Validate Academy movie folders and previews
+        run: node --test scripts/academy-movies.test.mjs && node scripts/ci/movie-shots.mjs
       - name: Check i18n Key Parity (en & id)
         run: pnpm i18n:check
       - name: Lint

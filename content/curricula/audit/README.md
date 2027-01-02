@@ -45,7 +45,7 @@ Inputs read without modifying any existing catalog, generator, or help file:
 4. Live `mathengine.Registry()` + `mathengine.GenerateByCode(code, 1, "en")` — checks primary vs optional variant templates (grade and EN/ID `skillName` validated for **all** unique templates) and runtime `HeuristicCode`.
 5. Live `training.NewService(nil)` — `ListCurricula`, `ListSkills("ALL")`, and `GetHOTSWheel("ALL")` (verifying heuristic code, age band, grade, and extra/missing wheel entries).
 6. `apps/api/internal/modules/academy/media.json` — real video/clip coverage using the exact **plural** JSON keys read by `academy/service.go` (`storyVideoUrls`, `conceptVideoUrls`, `storyCaptionUrls`, `conceptCaptionUrls`, `storyYoutubeIds`, `conceptYoutubeIds`). Story clips and concept clips are tracked separately.
-7. `apps/web/src/routes/$locale/academy/movie/lessonMovies.ts` — registered interactive story movies.
+7. `apps/web/src/routes/$locale/academy/movie/lessons/*/index.ts` — registered interactive story movies.
 8. `apps/web/src/routes/$locale/academy/conceptWalkthroughs.ts` — authored bilingual walkthroughs scoped strictly to the `CONCEPT_WALKTHROUGHS` object literal (brace-depth slice; never reads trailing constants such as `SPOKEN_SYMBOLS`).
 9. `apps/web/public/audio/movies/<lessonCode>/{en,id}/` — pre-generated narration MP3 presence.
 
