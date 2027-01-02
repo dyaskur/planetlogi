@@ -154,6 +154,8 @@
     "about": "Interactive movie • {{count}} challenges",
     "start": "Tap to start",
     "yourTurn": "Your turn!",
+    "tapHere": "Tap your answer here",
+    "tapYellow": "Tap one of the yellow buttons to answer!",
     "practice": "Go to practice",
     "play": "Play",
     "pause": "Pause",
@@ -332,16 +334,15 @@
       "look": "Tap the box and look inside. How many orbs are there?",
       "open": "The box is open now. How many orbs are inside?"
     },
-    "hiddenStars": {
+    "fireflies": {
       "whole": "Whole",
       "recapTitle": "Missing Part Rule",
       "recapFormula": "Whole − Shown = Hidden",
       "realTitle": "Crayon Box!",
-      "realLine1": "8 in all • 3 on desk",
-      "realLine2": "8 − 3 = 5 still inside!",
-      "shownMistake": "{{shown}} is the part you can already see! Subtract {{shown}} from {{whole}} to find the hidden part.",
-      "wholeMistake": "{{whole}} is ALL the stars in the box! Take away the {{shown}} you see to find the hidden ones.",
-      "subtractHint": "Subtract the shown part from the whole: {{whole}} − {{shown}}!"
+      "realLine": "8 − 3 = 5 still in the box!",
+      "shownMistake": "{{shown}} is the part you can see! Take away {{shown}} from {{whole}} to find the hidden part.",
+      "wholeMistake": "{{whole}} is ALL the fireflies! Take away the {{shown}} you see to find the ones that hide.",
+      "subtractHint": "Take the part you see away from the whole: {{whole}} − {{shown}}!"
     },
     "moonBiscuits": {
       "tensShort": "Tens",
@@ -493,16 +494,19 @@
       "forgotThirdAlone": "Careful — 10 is only {{a}} plus {{b}}! Don't forget the crate still to add with {{extra}} gems!",
       "forgotOtherCrate": "{{value}} is only {{a}} plus {{b}}! You still need the crate with {{missed}} gems."
     },
-    "starTray": {
-      "addStar": "Add 1 star",
+    "eggTray": {
+      "addEgg": "Add 1 egg",
+      "tapGreen": "Tap the green Add 1 egg button!",
+      "tapAgain_one": "Tap again! {{count}} hole is still empty.",
+      "tapAgain": "Tap again! {{count}} holes are still empty.",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
       "chartTitle": "Number Bonds to 10",
       "realTitle": "Ten Fingers!",
-      "realLine1": "6 up + 4 tucked = 10",
-      "realLine2": "Count the tucked fingers to make 10!",
-      "addTenMistake": "Adding 10 more would overflow past 10! Count the empty slots after {{have}}.",
-      "sameAsHave": "{{have}} stars are already in the tray! Count the empty slots to reach 10.",
-      "countOnHint": "Start at {{have}} and count on through the empty slots up to 10!"
+      "realLine1": "6 up + 4 folded = 10",
+      "realLine2": "Count the folded fingers to make 10!",
+      "addTenMistake": "10 more eggs do not fit! Count the empty holes after {{have}}.",
+      "sameAsHave": "{{have}} eggs are already in the tray! Count the empty holes to reach 10.",
+      "countOnHint": "Start at {{have}} and count on through the empty holes up to 10!"
     },
     "energyTray": {
       "outsideBadge": "Outside: {{count}}",
@@ -532,19 +536,19 @@
       "wrongKey": "Key {{picked}} is \"{{pickedWord}}\". Read the word \"{{targetWord}}\" and try again!",
       "wrongWord": "\"{{pickedWord}}\" matches {{picked}}, not {{target}}! Say {{target}} aloud."
     },
-    "rocketParade": {
+    "ferryLine": {
       "front": "FRONT",
-      "groupCount": "{{count}} rockets",
-      "singleOrdinal": "{{ordinal}} rocket",
+      "groupCount": "{{count}} cars",
+      "singleOrdinal": "{{ordinal}} car",
       "countOrderTitle": "Count from the FRONT!",
       "lineSummary": "{{front}} in front • {{behind}} behind",
-      "podium": "Race Podium",
+      "podium": "In a Race",
       "line": "In a Line",
-      "groupMistake": "That puts flags on {{count}} rockets! {{ordinal}} means just ONE rocket in spot {{count}}.",
-      "wrongSpot": "That is the {{picked}} rocket! Count from the front to find the {{target}} rocket.",
-      "tooEarly": "That is the {{picked}} rocket — keep counting farther down to reach the {{target}}!",
-      "tooLate": "That is the {{picked}} rocket — you went past it! Step back to the {{target}}.",
-      "countAgain": "Not the {{picked}}! Start at FRONT and count 1st, 2nd, 3rd up to the star."
+      "tapCar": "Tap one of the cars, or tap a yellow button!",
+      "wrongSpot": "That is the {{picked}} car! Count from the front to find the {{target}} car.",
+      "tooEarly": "That is the {{picked}} car. Keep counting farther down to reach the {{target}}!",
+      "tooLate": "That is the {{picked}} car. You went past it! Step back to the {{target}}.",
+      "countAgain": "Not the {{picked}}! Start at FRONT and count 1st, 2nd, 3rd up to the seagull."
     },
     "steppingStones": {
       "stepBack": "Step back (−1)",

@@ -36,3 +36,18 @@ export function FarTrees() {
     </g>
   );
 }
+
+/** Moon and stars, for movies on Earth at night. */
+export function NightSky({ view, wall, moon = 46 }: { view: MovieView; wall: number; moon?: number }) {
+  return (
+    <g>
+      {Array.from({ length: 40 }, (_, i) => (
+        <circle key={i} cx={view.x + noise(i, 61) * view.w} cy={view.y + noise(i, 62) * 210} r={0.7 + noise(i, 63) * 1.2} fill="#FFFFFF" opacity={0.35 + 0.4 * Math.abs(Math.sin(wall * (0.4 + noise(i, 64)) + i))} />
+      ))}
+      <g transform={`translate(${200 + (moon - 200) * (view.w / 400)} 58)`}>
+        <circle r="44" fill="#FEF3C7" opacity="0.12" />
+        <path d="M8 -28 A29 29 0 1 0 27 14 A24 24 0 1 1 8 -28 Z" fill="#FEF3C7" />
+      </g>
+    </g>
+  );
+}

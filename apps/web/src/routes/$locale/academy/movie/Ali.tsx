@@ -56,8 +56,8 @@ function VisorLight({ mood, wall, talking, calm }: { mood: "happy" | "wow" | "pu
   );
 }
 
-/** Ali's head in a sun hat. It has no face, so signs beside the hat show what the visor light shows in space. */
-function HatHead({ mood, wall, talking, calm }: { mood: "happy" | "wow" | "puzzled"; wall: number; talking: boolean; calm: boolean }) {
+/** Ali's head in a sun hat, or in a warm cap at night. It has no face, so signs beside the hat show what the visor light shows in space. */
+function HatHead({ mood, wall, talking, calm, night }: { mood: "happy" | "wow" | "puzzled"; wall: number; talking: boolean; calm: boolean; night: boolean }) {
   const voice = talking && !calm ? Math.abs(Math.sin(wall * 11) * Math.sin(wall * 6.3 + 1)) : 0;
   return (
     <g>
@@ -65,10 +65,20 @@ function HatHead({ mood, wall, talking, calm }: { mood: "happy" | "wow" | "puzzl
       <circle cx="31" cy="4" r="6" fill="#C98E66" />
       <circle r="31" fill={SKIN} />
       <path d="M-32 2 C-33 -12 -30 -22 0 -24 C30 -22 33 -12 32 2 C27 -2 27 -9 24 -12 H-24 C-27 -9 -27 -2 -32 2 Z" fill="#2B1B14" />
-      <path d="M-26 -14 C-26 -46 26 -46 26 -14 Z" fill="#E0B96A" />
-      <path d="M-25.5 -24 Q0 -17 25.5 -24 L26 -12 H-26 Z" fill="var(--pl-ali-trim, #6366F1)" />
-      <ellipse cx="0" cy="-12" rx="46" ry="8" fill="#E0B96A" />
-      <path d="M-46 -12 A46 8 0 0 0 46 -12 A46 5 0 0 1 -46 -12 Z" fill="#A87B33" opacity="0.6" />
+      {night ? (
+        <>
+          <circle cx="0" cy="-43" r="7" fill="#F4F7FF" />
+          <path d="M-31 -12 C-33 -50 33 -50 31 -12 Z" fill="var(--pl-ali-trim, #6366F1)" />
+          <rect x="-34" y="-19" width="68" height="14" rx="7" fill="#F4F7FF" />
+        </>
+      ) : (
+        <>
+          <path d="M-26 -14 C-26 -46 26 -46 26 -14 Z" fill="#E0B96A" />
+          <path d="M-25.5 -24 Q0 -17 25.5 -24 L26 -12 H-26 Z" fill="var(--pl-ali-trim, #6366F1)" />
+          <ellipse cx="0" cy="-12" rx="46" ry="8" fill="#E0B96A" />
+          <path d="M-46 -12 A46 8 0 0 0 46 -12 A46 5 0 0 1 -46 -12 Z" fill="#A87B33" opacity="0.6" />
+        </>
+      )}
       <g data-testid="ali-sign">
         {mood === "happy" ? (
           talking ? (
@@ -88,9 +98,9 @@ function HatHead({ mood, wall, talking, calm }: { mood: "happy" | "wow" | "puzzl
 
 /**
  * Ali the Star Explorer, a child in a closed space helmet. Feet at (0, 0), about 146 units tall.
- * With `outdoor`, Ali wears a sun hat, a shirt and a backpack, for stories on Earth.
+ * With `outdoor`, Ali wears a sun hat, a shirt and a backpack, for stories on Earth. At "night" a warm cap takes the place of the sun hat.
  */
-export function Ali({ pose, wall, talking, calm, outdoor = false }: { pose: AliPose; wall: number; talking: boolean; calm: boolean; outdoor?: boolean }) {
+export function Ali({ pose, wall, talking, calm, outdoor = false }: { pose: AliPose; wall: number; talking: boolean; calm: boolean; outdoor?: boolean | "night" }) {
   const { left = 14, right = 14, mood = "happy", look = { x: 0, y: 0 } } = pose;
   const breathe = calm ? 0 : Math.sin(wall * 2.4);
   const sway = calm ? 0 : Math.sin(wall * 1.7) * 2;
@@ -140,7 +150,7 @@ export function Ali({ pose, wall, talking, calm, outdoor = false }: { pose: AliP
 
       {outdoor ? (
         <g transform={`translate(${look.x * 3} ${-102 + breathe * 0.8 + look.y * 2}) rotate(${tilt + look.x * 3})`}>
-          <HatHead mood={mood} wall={wall} talking={talking} calm={calm} />
+          <HatHead mood={mood} wall={wall} talking={talking} calm={calm} night={outdoor === "night"} />
         </g>
       ) : (
         <g transform={`translate(0 ${-108 + breathe * 0.8}) rotate(${tilt})`}>

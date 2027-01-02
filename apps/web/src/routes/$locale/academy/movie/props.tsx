@@ -135,6 +135,15 @@ export function HintHand({ x, y, press = 0 }: { x: number; y: number; press?: nu
   );
 }
 
+/** A hand on the button to press next. The button has to be `relative`. */
+export function PointAt({ place = "top-[20%] -right-1" }: { place?: string }) {
+  return (
+    <svg viewBox="-28 -26 62 84" className={`pointer-events-none absolute ${place} z-10 h-16 w-12 motion-safe:animate-bounce`} aria-hidden="true">
+      <HintHand x={0} y={0} press={0.6} />
+    </svg>
+  );
+}
+
 /** Pointer travel in screen pixels below which a press counts as a tap, not a drag. */
 export const TAP_SLOP = 14;
 

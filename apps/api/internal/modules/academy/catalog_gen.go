@@ -1245,7 +1245,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_ordinal_position",
 			skillCode:    "num-ordinal-position",
 			title:        mathengine.LocaleText{EN: "Ordinal Positions (1st to 10th)", ID: "Urutan Posisi (ke-1 sampai ke-10)"},
-			storyVideo:   mathengine.LocaleText{EN: "Parade of Tiny Rockets", ID: "Parade Roket Kecil"},
+			storyVideo:   mathengine.LocaleText{EN: "Cars in Line for the Ferry", ID: "Antrean Mobil Naik Kapal Feri"},
 			conceptVideo: mathengine.LocaleText{EN: "Reading First, Second, Third and Beyond", ID: "Membaca Posisi Pertama, Kedua, Ketiga, dst."},
 			selfCheck: []selfCheckDef{
 				{key: "g1_ordinal", text: mathengine.LocaleText{EN: "I can name the position of an object in a row.", ID: "Saya bisa menyebutkan urutan posisi benda dalam barisan."}},
@@ -1273,7 +1273,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_number_bonds_compose_10",
 			skillCode:    "num-number-bonds-10",
 			title:        mathengine.LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Filling the 10-Slot Star Tray", ID: "Mengisi Baki Bintang 10 Slot"},
+			storyVideo:   mathengine.LocaleText{EN: "Ten Eggs for Our Neighbor", ID: "Sepuluh Telur untuk Tetangga"},
 			conceptVideo: mathengine.LocaleText{EN: "Counting On to Make 10", ID: "Hitung Maju agar Menjadi 10"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_bonds_10", text: mathengine.LocaleText{EN: "I can find the missing group that makes 10.", ID: "Saya bisa mencari kelompok yang hilang agar menjadi 10."}},
@@ -1287,7 +1287,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_missing_part_10",
 			skillCode:    "num-missing-part-10",
 			title:        mathengine.LocaleText{EN: "Missing Part within 10", ID: "Bagian yang Hilang sampai 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Hidden Stars in the Part-Whole Box", ID: "Bintang Tersembunyi di Kotak Bagian-Keseluruhan"},
+			storyVideo:   mathengine.LocaleText{EN: "Fireflies Behind the Bush", ID: "Kunang-kunang di Balik Semak"},
 			conceptVideo: mathengine.LocaleText{EN: "Finding a Missing Part by Subtracting", ID: "Mencari Bagian Hilang dengan Pengurangan"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_missing_part", text: mathengine.LocaleText{EN: "I can find the missing part when I know the whole and one part.", ID: "Saya bisa mencari bagian yang hilang jika tahu keseluruhan dan satu bagian."}},

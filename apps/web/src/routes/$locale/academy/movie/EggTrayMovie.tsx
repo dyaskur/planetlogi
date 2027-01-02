@@ -3,24 +3,26 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, NumberButtons, PictureTap, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
-import { BigText, Confetti } from "./props";
+import { BigText, Confetti, PointAt } from "./props";
 import { cameraAt, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
-import type { MovieCue } from "./timeline";
-import { MakeTenChart, NumberBondCard, SkyBoard, StarTray, TRAY_Y, TrayBench } from "./starTrayArt";
+import { EggTray, FarmTable, FarmYard, Nest } from "./eggTrayArt";
+import { DaySky } from "./outdoorArt";
+import { MakeTenChart, NumberBondCard, SkyBoard, TRAY_Y } from "./starTrayArt";
+import { clamp01, type MovieCue } from "./timeline";
 
 type Numbers = {
-  /** Stars already in the first 10-slot tray. */
+  /** Eggs already in the first tray with ten holes. */
   have: number;
-  /** Missing stars needed to make 10 (10 - have). */
+  /** Missing eggs needed to make 10 (10 - have). */
   need: number;
   /** Three prediction choices for Challenge 1 (always includes 10 as the "add 10 more" misconception). */
   guessOptions: readonly [number, number, number];
-  /** Stars already in the independent challenge tray. */
+  /** Eggs already in the independent challenge tray. */
   aloneHave: number;
-  /** Missing stars needed in the independent challenge (10 - aloneHave). */
+  /** Missing eggs needed in the independent challenge (10 - aloneHave). */
   aloneNeed: number;
   /** Three choices for Challenge 3 (always includes 10 as the misconception). */
   aloneOptions: readonly [number, number, number];
@@ -38,20 +40,20 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
     id: "hello",
     say: again
       ? {
-          en: "Hi again, it's Ali! Our Terra Pebble star tray needs ten stars to glow again!",
-          id: "Halo lagi, ini Ali! Baki bintang Planet Kerikil butuh sepuluh bintang supaya menyala lagi!",
+          en: "Hi again, it's Ali! The hens laid new eggs. We put ten eggs in this tray for our neighbor!",
+          id: "Halo lagi, ini Ali! Ayamnya bertelur lagi. Kita isi tempat telur ini dengan sepuluh telur untuk tetangga!",
         }
       : {
-          en: "Hi, it's Ali! This star tray powers our rocket — it needs ten stars in all to glow!",
-          id: "Halo, ini Ali! Baki bintang ini menyalakan roket kita — butuh sepuluh bintang semuanya supaya menyala!",
+          en: "Hi, it's Ali! I am at Grandma's farm. We put ten eggs in this tray for our neighbor!",
+          id: "Halo, ini Ali! Aku di peternakan Nenek. Kita isi tempat telur ini dengan sepuluh telur untuk tetangga!",
         },
-    sfx: [{ at: 0.2, kind: "whoosh" }],
+    sfx: [{ at: 0.2, kind: "pop" }],
   },
   {
     id: "look",
     say: {
-      en: `Look! The tray has ten slots, and ${word("en", have)} stars are already inside. Some slots are still empty!`,
-      id: `Lihat! Baki ini punya sepuluh slot, dan ${word("id", have)} bintang sudah ada di dalamnya. Beberapa slot masih kosong!`,
+      en: `Look! The tray has ten holes, and ${word("en", have)} eggs are already inside. Some holes are still empty!`,
+      id: `Lihat! Tempat telur ini punya sepuluh lubang, dan ${word("id", have)} telur sudah ada di dalamnya. Beberapa lubang masih kosong!`,
     },
     min: 5.6,
     sfx: [{ at: 0.3, kind: "idea" }],
@@ -59,8 +61,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
   {
     id: "oopsTen",
     say: {
-      en: `Wait — if we add ten more stars, they overflow! We do not need ten more; we only need enough to reach ten from ${word("en", have)}.`,
-      id: `Tunggu — kalau kita tambah sepuluh bintang lagi, bakinya meluap! Kita tidak butuh sepuluh lagi; kita hanya butuh tambahan dari ${word("id", have)} agar pas sepuluh.`,
+      en: `Wait! If we add ten more eggs, some eggs have no hole. They can fall and break! We only need enough to go from ${word("en", have)} to ten.`,
+      id: `Tunggu! Kalau kita tambah sepuluh telur lagi, ada telur yang tidak kebagian lubang. Bisa jatuh dan pecah! Kita hanya butuh tambahan dari ${word("id", have)} sampai pas sepuluh.`,
     },
     min: 6.8,
     sfx: [{ at: 0.4, kind: "oops" }, { at: 3.4, kind: "idea" }],
@@ -68,8 +70,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
   {
     id: "countOn",
     say: {
-      en: `Here is the trick: count on from ${word("en", have)} to ten! Each empty slot is one more star we need.`,
-      id: `Ini caranya: hitung maju dari ${word("id", have)} sampai sepuluh! Setiap slot kosong adalah satu bintang lagi yang kita butuhkan.`,
+      en: `Here is the trick: count on from ${word("en", have)} to ten! Each empty hole needs one more egg.`,
+      id: `Ini caranya: hitung maju dari ${word("id", have)} sampai sepuluh! Setiap lubang kosong butuh satu telur lagi.`,
     },
     min: 5.8,
     sfx: [{ at: 0.3, kind: "pop", step: 1 }, { at: 2.2, kind: "pop", step: 3 }],
@@ -78,16 +80,16 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
     id: "guess",
     turn: true,
     say: {
-      en: `Before we fill it, take a guess! The tray has ${word("en", have)} stars. How many more stars make ten?`,
-      id: `Sebelum kita isi, coba tebak! Baki sudah berisi ${word("id", have)} bintang. Berapa bintang lagi agar menjadi sepuluh?`,
+      en: `Before we fill it, take a guess! The tray has ${word("en", have)} eggs. How many more eggs make ten?`,
+      id: `Sebelum kita isi, coba tebak! Sudah ada ${word("id", have)} telur. Berapa telur lagi agar menjadi sepuluh?`,
     },
     sfx: [{ at: 0.15, kind: "idea" }],
   },
   {
     id: "checkGuess",
     say: {
-      en: `Great prediction — ${word("en", need)}! Let's fill the empty slots one by one to check.`,
-      id: `Tebakan hebat — ${word("id", need)}! Ayo isi slot kosongnya satu per satu untuk membuktikan.`,
+      en: `Great guess: ${word("en", need)}! Let's put the eggs in one by one to check.`,
+      id: `Tebakan hebat: ${word("id", need)}! Ayo masukkan telurnya satu per satu untuk membuktikan.`,
     },
     min: 4.8,
     sfx: [{ at: 0.05, kind: "tada" }],
@@ -96,15 +98,15 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
     id: "fill",
     turn: true,
     say: {
-      en: `Your turn! Tap Add 1 star to fill the tray from ${word("en", have)} up to ten.`,
-      id: `Giliranmu! Ketuk Tambah 1 bintang untuk mengisi baki dari ${word("id", have)} sampai sepuluh.`,
+      en: "Your turn! Tap the green Add 1 egg button. One tap, one egg. Keep tapping until there are ten!",
+      id: "Giliranmu! Ketuk tombol hijau Tambah 1 telur. Satu ketukan, satu telur. Ketuk terus sampai ada sepuluh!",
     },
   },
   {
     id: "full",
     say: {
-      en: `Ten! The tray is glowing! ${Word("en", have)} and ${word("en", need)} make ten — ${have} plus ${need} equals ten!`,
-      id: `Sepuluh! Bakinya menyala! ${Word("id", have)} dan ${word("id", need)} menjadi sepuluh — ${have} tambah ${need} sama dengan sepuluh!`,
+      en: `Ten! The tray is full! ${Word("en", have)} and ${word("en", need)} make ten. ${have} plus ${need} equals ten!`,
+      id: `Sepuluh! Tempat telurnya penuh! ${Word("id", have)} dan ${word("id", need)} menjadi sepuluh. ${have} tambah ${need} sama dengan sepuluh!`,
     },
     min: 5.8,
     sfx: [{ at: 0.05, kind: "tada" }],
@@ -112,8 +114,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
   {
     id: "aloneIntro",
     say: {
-      en: `Ready for one more tray? This one already has ${word("en", aloneHave)} stars inside.`,
-      id: `Siap untuk satu baki lagi? Baki ini sudah berisi ${word("id", aloneHave)} bintang di dalamnya.`,
+      en: `Let's fill one more tray, this time for Grandma. It already has ${word("en", aloneHave)} eggs inside.`,
+      id: `Ayo isi satu lagi, kali ini untuk Nenek. Sudah ada ${word("id", aloneHave)} telur di dalamnya.`,
     },
     min: 4.8,
     sfx: [{ at: 0.2, kind: "whoosh" }],
@@ -122,8 +124,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
     id: "alone",
     turn: true,
     say: {
-      en: `All yours! There are ${word("en", aloneHave)} stars in the tray. How many more stars are needed to make ten?`,
-      id: `Tugasmu sendiri! Ada ${word("id", aloneHave)} bintang di baki. Berapa bintang lagi yang dibutuhkan agar menjadi sepuluh?`,
+      en: `All yours! There are ${word("en", aloneHave)} eggs in the tray. How many more eggs do we need to make ten?`,
+      id: `Sekarang kamu sendiri! Ada ${word("id", aloneHave)} telur. Berapa telur lagi yang kita butuhkan agar menjadi sepuluh?`,
     },
   },
   {
@@ -138,8 +140,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
   {
     id: "recap",
     say: {
-      en: "Look at all the number bonds that make ten! Knowing these pairs makes adding super fast.",
-      id: "Lihat semua pasangan bilangan yang menjadi sepuluh! Mengenal pasangan ini membuat penjumlahan jadi sangat cepat.",
+      en: "Look at all the number pairs that make ten! When you know these pairs, adding is much faster.",
+      id: "Lihat semua pasangan bilangan yang menjadi sepuluh! Kalau kamu ingat pasangan ini, menjumlah jadi lebih cepat.",
     },
     min: 6.2,
     sfx: [{ at: 0.3, kind: "idea" }],
@@ -147,8 +149,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
   {
     id: "real",
     say: {
-      en: "You carry a make-ten tool everywhere — your ten fingers! Hold up six fingers and count the four still tucked down.",
-      id: "Kamu membawa alat pasangan sepuluh ke mana-mana — sepuluh jarimu! Angkat enam jari lalu hitung empat jari yang masih terlipat.",
+      en: "You always have ten with you: your ten fingers! Hold up six fingers, then count the four that are still folded down.",
+      id: "Kamu selalu membawa sepuluh: sepuluh jarimu! Angkat enam jari, lalu hitung empat jari yang masih terlipat.",
     },
     min: 6.2,
     sfx: [{ at: 0.3, kind: "pop" }, { at: 2.5, kind: "pop", step: 2 }],
@@ -156,8 +158,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
   {
     id: "bye",
     say: {
-      en: "Every star tray is glowing bright! Now try finding missing parts to make ten on your own. Bye!",
-      id: "Semua baki bintang menyala terang! Sekarang coba cari pasangan bilangan sepuluh sendiri, ya. Dadah!",
+      en: "Both trays are full! One is for our neighbor and one is for Grandma. Sharing makes people happy. Now make ten on your own. Bye!",
+      id: "Kedua tempat telur sudah penuh! Satu untuk tetangga, satu untuk Nenek. Berbagi membuat orang senang. Sekarang coba buat sepuluh sendiri, ya. Dadah!",
     },
     min: 5.2,
     sfx: [{ at: 0.3, kind: "tada" }],
@@ -183,45 +185,12 @@ const POSES: Record<string, AliPose> = {
 };
 
 type Tries = { run?: number; wrong: number[]; triedTen?: boolean };
-type FillState = { run?: number; added: number };
+/** `times` says when each egg left the nest. */
+type FillState = { run?: number; added: number; times: number[] };
 const NO_TRIES: Tries = { wrong: [] };
-const NO_FILL: FillState = { added: 0 };
+const NO_FILL: FillState = { added: 0, times: [] };
 
 type Version = { numbers: Numbers; cues: MovieCue[] };
-
-/** Three accessible choice buttons in a single row (all >= 48x48 px). */
-function ThreeNumbers({
-  options,
-  wrong,
-  onPick,
-}: {
-  options: readonly number[];
-  wrong: number[];
-  onPick: (value: number) => void;
-}) {
-  return (
-    <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
-      {options.map((value) => {
-        const off = wrong.includes(value);
-        return (
-          <button
-            key={value}
-            type="button"
-            aria-disabled={off}
-            onClick={() => onPick(value)}
-            className={`min-h-12 min-w-12 rounded-2xl text-2xl font-extrabold ${FOCUS} ${
-              off
-                ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4"
-                : "bg-[#FDE68A] text-[#111827] hover:bg-white"
-            }`}
-          >
-            {value}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function Scene({
   version: { numbers, cues },
@@ -267,7 +236,7 @@ function Scene({
     });
   };
 
-  // --- Challenge 1: predict missing stars to make 10 --------------------------
+  // --- Challenge 1: predict missing eggs to make 10 --------------------------
   const pickGuess = (value: number) => {
     if (value === need) {
       solve();
@@ -275,20 +244,25 @@ function Scene({
     }
     const hint =
       value === 10
-        ? t("movie.starTray.addTenMistake", { have })
+        ? t("movie.eggTray.addTenMistake", { have })
         : value === have
-          ? t("movie.starTray.sameAsHave", { have })
-          : t("movie.starTray.countOnHint", { have });
+          ? t("movie.eggTray.sameAsHave", { have })
+          : t("movie.eggTray.countOnHint", { have });
     miss("guess", guessTries, setGuessState, value, hint);
   };
 
-  // --- Challenge 2: hands-on filling the empty slots --------------------------
-  const addOneStar = () => {
+  // --- Challenge 2: hands-on filling the empty holes --------------------------
+  const tapAgain = (added: number) => t("movie.eggTray.tapAgain", { count: need - added });
+  const addOneEgg = () => {
     const next = fill.added + 1;
-    setFillState({ run: runs.fill, added: next });
+    setFillState({ run: runs.fill, added: next, times: [...fill.times, wall] });
     sfx("pop", next);
+    if (next < need) {
+      react(String(have + next), tapAgain(next));
+      return;
+    }
     speak(String(have + next));
-    if (next >= need) solve();
+    solve();
   };
 
   // --- Challenge 3: independent make-10 tray ----------------------------------
@@ -299,10 +273,13 @@ function Scene({
     }
     const hint =
       value === 10
-        ? t("movie.starTray.addTenMistake", { have: aloneHave })
-        : t("movie.starTray.countOnHint", { have: aloneHave });
+        ? t("movie.eggTray.addTenMistake", { have: aloneHave })
+        : t("movie.eggTray.countOnHint", { have: aloneHave });
     miss("alone", aloneTries, setAloneState, value, hint);
   };
+
+  /** The hand points at the button until the first tap, and again when nothing happens for a while. */
+  const pointAtButton = wall - (fill.times.at(-1) ?? -Infinity) > 4;
 
   // Determine which tray is currently shown
   const onSecondTray = after("aloneIntro") && !after("recap");
@@ -322,7 +299,7 @@ function Scene({
     (turn === "guess" && Boolean(guessTries.triedTen)) ||
     (turn === "alone" && Boolean(aloneTries.triedTen));
 
-  const showSlotNumbers = now === "countOn" || turn === "guess" || turn === "fill" || turn === "alone";
+  const showNumbers = now === "countOn" || turn === "guess" || turn === "fill" || turn === "alone";
 
   // Ali pose & bounce
   const celebrate = hop("checkGuess", 1) + hop("full", 2) + hop("gotAlone", 2);
@@ -332,15 +309,18 @@ function Scene({
 
   const boardX = X(148);
   const boardY = 26;
+  const nest = { x: X(128), y: 398 };
+  /** How far the added egg `i` is on its way to the tray. */
+  const arrive = (i: number) =>
+    calm ? 1 : now === "gotAlone" ? since("gotAlone", i * 0.15, 0.5) : onSecondTray ? 1 : clamp01((wall - (fill.times[i] ?? -1)) / 0.5);
 
   return (
-    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 358, y: 42, scale: 0.68 }}>
-      {/* Launch bench */}
-      <TrayBench view={view} />
+    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.day} X={X} sky={<DaySky view={view} wall={wall} sun={44} />}>
+      <FarmYard view={view} X={X} wall={wall} calm={calm} />
 
       {/* Ali standing on the left */}
       <g transform={`translate(${X(64)}, ${334 - celebrate}) scale(0.92)`}>
-        <Ali pose={pose} wall={wall} talking={talking} calm={calm} />
+        <Ali pose={pose} wall={wall} talking={talking} calm={calm} outdoor />
         {puzzledAt >= 0 && !calm && <PuzzledMarks e={puzzledAt} wall={wall} />}
       </g>
 
@@ -366,42 +346,44 @@ function Scene({
       )}
 
       {now === "recap" && (
-        <MakeTenChart x={boardX - 4} y={boardY} title={t("movie.starTray.chartTitle")} alpha={show(since("recap", 0, 0.4))} />
+        <MakeTenChart x={boardX - 4} y={boardY} title={t("movie.eggTray.chartTitle")} alpha={show(since("recap", 0, 0.4))} />
       )}
 
       {now === "real" && (
         <SkyBoard x={boardX} y={boardY} w={228} h={104} alpha={show(since("real", 0, 0.4))}>
           <BigText x={boardX + 114} y={boardY + 30} size={14} color="#FDE68A">
-            {t("movie.starTray.realTitle")}
+            {t("movie.eggTray.realTitle")}
           </BigText>
           <text x={boardX + 114} y={boardY + 60} textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#E0E7FF">
-            {t("movie.starTray.realLine1")}
+            {t("movie.eggTray.realLine1")}
           </text>
           <text x={boardX + 114} y={boardY + 84} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#86EFAC">
-            {t("movie.starTray.realLine2")}
+            {t("movie.eggTray.realLine2")}
           </text>
         </SkyBoard>
       )}
 
-      {/* The 10-slot Star Tray */}
-      <StarTray
-        x={X(258)}
-        y={TRAY_Y}
-        have={trayHave}
-        added={trayAdded}
-        showSlotNumbers={showSlotNumbers}
-        overflow={showOverflow}
-      />
+      <FarmTable x={X(258)} />
+      <g transform={`translate(${nest.x} ${nest.y + 12})`}>
+        <Nest />
+      </g>
+      <EggTray x={X(258)} have={trayHave} added={trayAdded} nest={nest} arrive={arrive} showNumbers={showNumbers} overflow={showOverflow} />
 
       {/* Celebrations */}
       {!calm && <Confetti e={at("full")} x={X(258)} y={TRAY_Y - 120} />}
       {!calm && <Confetti e={at("gotAlone")} x={X(258)} y={TRAY_Y - 120} />}
 
+      {(turn === "guess" || turn === "alone") && <PictureTap view={view} onTap={() => react(t("movie.tapYellow"))} />}
+      {turn === "fill" && <PictureTap view={view} onTap={() => react(t("movie.eggTray.tapGreen"), fill.added > 0 ? tapAgain(fill.added) : undefined)} />}
+
       {/* Accessible HTML controls below subtitles */}
       {turn === "guess" &&
         controls &&
         createPortal(
-          <ThreeNumbers options={guessOptions} wrong={guessTries.wrong} onPick={pickGuess} />,
+          <>
+            <TapHere />
+            <NumberButtons options={guessOptions} wrong={guessTries.wrong} onAnswer={pickGuess} />
+          </>,
           controls
         )}
 
@@ -413,7 +395,7 @@ function Scene({
               role="status"
               className="shrink-0 rounded-xl border border-indigo-400/40 bg-indigo-950/90 px-2.5 py-2 text-sm font-extrabold text-amber-200 tabular-nums sm:text-base short-wide:px-2 short-wide:text-xs"
             >
-              {t("movie.starTray.trayStatus", {
+              {t("movie.eggTray.trayStatus", {
                 have,
                 added: fill.added,
                 total: have + fill.added,
@@ -421,11 +403,12 @@ function Scene({
             </span>
             <button
               type="button"
-              onClick={addOneStar}
-              className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-2xl bg-[#34D399] px-3 text-sm font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] sm:px-4 sm:text-base short-wide:px-2.5 short-wide:text-sm ${FOCUS}`}
+              onClick={addOneEgg}
+              className={`relative inline-flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-2xl bg-[#34D399] px-3 text-sm font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] sm:px-4 sm:text-base short-wide:px-2.5 short-wide:text-sm ${FOCUS}`}
             >
               <Plus className="h-4 w-4 shrink-0 stroke-[3] sm:h-5 sm:w-5" aria-hidden="true" />
-              {t("movie.starTray.addStar")}
+              {t("movie.eggTray.addEgg")}
+              {pointAtButton ? <PointAt place="top-[35%] -right-7" /> : null}
             </button>
           </div>,
           controls
@@ -434,7 +417,10 @@ function Scene({
       {turn === "alone" &&
         controls &&
         createPortal(
-          <ThreeNumbers options={aloneOptions} wrong={aloneTries.wrong} onPick={pickAlone} />,
+          <>
+            <TapHere />
+            <NumberButtons options={aloneOptions} wrong={aloneTries.wrong} onAnswer={pickAlone} />
+          </>,
           controls
         )}
     </SpaceStage>
@@ -447,10 +433,11 @@ const makeMovie = (numbers: Numbers, again: boolean): LessonMovie => {
     cues: version.cues,
     Scene: (props) => <Scene {...props} version={version} />,
     poster: { cue: "full", at: 1.5 },
+    ambience: "farm",
   };
 };
 
-export const STAR_TRAY_MOVIE: LessonMovie = {
+export const EGG_TRAY_MOVIE: LessonMovie = {
   ...makeMovie(TRAY_NUMBERS[0]!, false),
   replays: TRAY_NUMBERS.slice(1).map((numbers) => makeMovie(numbers, true)),
 };
