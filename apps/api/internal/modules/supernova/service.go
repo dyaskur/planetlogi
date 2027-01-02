@@ -754,10 +754,20 @@ func (s *Service) ensureProgressLocked(ctx context.Context, studentID string) {
 	}
 }
 
-func (s *Service) nextChallengeSightAttemptLocked(ctx context.Context, studentID, week string) int {
+func (s *Service) nextChallengeSightLocked(ctx context.Context, studentID, week string) (sightPuzzle, int, error) {
+	var puzzle sightPuzzle
+	var attempt int
+	generate := func(previous int) error {
+		attempt = previous + 1
+		puzzle = generateSightPuzzle(challengeSightSeed(week, attempt), false, fmt.Sprintf("ss-%s-a%d", week, attempt))
+		if len(puzzle.targets) != SuperSightDiffCount {
+			return errors.New("super sight: no eligible layout")
+		}
+		return nil
+	}
 	key := studentID + ":" + week
 	if s.store != nil {
-		var attempt int
+		// Choose and validate the next layout inside the atomic counter update.
 		err := s.store.SaveMerged(ctx, studentID, supernovaProgressModule, func(current []byte) (any, error) {
 			var doc supernovaProgressDoc
 			if len(current) > 0 {
@@ -768,17 +778,20 @@ func (s *Service) nextChallengeSightAttemptLocked(ctx context.Context, studentID
 			if doc.SightAttempts == nil {
 				doc.SightAttempts = map[string]int{}
 			}
-			doc.SightAttempts[week]++
-			attempt = doc.SightAttempts[week]
+			if err := generate(doc.SightAttempts[week]); err != nil {
+				return nil, err
+			}
+			doc.SightAttempts[week] = attempt
 			return doc, nil
 		})
-		if err == nil {
-			s.sightAttempts[key] = attempt
-			return attempt
+		if err != nil {
+			return sightPuzzle{}, 0, err
 		}
+	} else if err := generate(s.sightAttempts[key]); err != nil {
+		return sightPuzzle{}, 0, err
 	}
-	s.sightAttempts[key]++
-	return s.sightAttempts[key]
+	s.sightAttempts[key] = attempt
+	return puzzle, attempt, nil
 }
 
 func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale string, isPractice bool) (SuperSightSession, error) {
@@ -800,23 +813,26 @@ func (s *Service) StartSuperSight(ctx context.Context, studentID, tz, locale str
 	if isPractice {
 		seed := practiceSightSeed(randSeed())
 		puzzle = generateSightPuzzle(seed, true, fmt.Sprintf("ss-practice-%x", seed&0xFFFFFF))
+		if len(puzzle.targets) != SuperSightDiffCount {
+			return SuperSightSession{}, errors.New("super sight: no eligible layout")
+		}
 		title = mathengine.LocaleText{
 			EN: "Cosmic Observatory (Practice)",
 			ID: "Observatorium Kosmik (Latihan)",
 		}
 	} else {
-		attempt := s.nextChallengeSightAttemptLocked(ctx, studentID, week)
-		seed := challengeSightSeed(week, attempt)
-		puzzle = generateSightPuzzle(seed, false, fmt.Sprintf("ss-%s-a%d", week, attempt))
+		var attempt int
+		var err error
+		puzzle, attempt, err = s.nextChallengeSightLocked(ctx, studentID, week)
+		if err != nil {
+			return SuperSightSession{}, err
+		}
 		title = mathengine.LocaleText{
 			EN: fmt.Sprintf("Cosmic Observatory #%d", attempt),
 			ID: fmt.Sprintf("Observatorium Kosmik #%d", attempt),
 		}
 	}
 
-	if len(puzzle.targets) != SuperSightDiffCount {
-		return SuperSightSession{}, errors.New("super sight: no eligible layout")
-	}
 	st := &sightState{
 		id:         id,
 		studentID:  studentID,

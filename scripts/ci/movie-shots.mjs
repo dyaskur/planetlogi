@@ -45,6 +45,7 @@ const LESSONS = {
   "g3-ap-l1": { grade: 3, title: "Luas dan Keliling", drag: dragPanelCorner },
   "g3-md-l1": { grade: 3, title: "Mengemas Kristal Bintang dengan Sisa", drag: packCrystalBox },
   "g4-fm-l1": { grade: 4, title: "Menyelaraskan Mercusuar Antariksa dengan KPK", drag: tapWrongFlashTime },
+  "g4-dec-l1": { grade: 4, title: "Menjumlahkan Persepuluhan & Perseratusan", drag: tapWrongDistance },
   "g5-rv-l1": { grade: 5, title: "Menyelesaikan Soal Rasio dengan Unit", drag: tapHalfOfGems, then: shareGems },
 };
 
@@ -558,4 +559,9 @@ async function tapWrongStationTicket(page) {
     .locator('dialog button[aria-disabled="true"]', { hasText: "3 − 8 = 5" })
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 3 − 8 = 5 did not mark it tried"));
+}
+
+async function tapWrongDistance(page) {
+  await page.getByRole("button", { name: "1,59 km", exact: true }).tap();
+  await page.locator("dialog p[aria-live]").filter({ hasText: "angka terakhir" }).waitFor({ timeout: 2000 });
 }
