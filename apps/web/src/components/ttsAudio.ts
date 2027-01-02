@@ -40,8 +40,8 @@ let voicesListenerAttached = false;
  */
 const WEB_SPEECH_PAUSE_MS = 120;
 let webSpeechReadyAt = 0;
-/** Lines that wait for the end of that pause. */
-const waitingLines = new Set<ReturnType<typeof setTimeout>>();
+/** Lines that wait for the end of that pause, each with its `onError`. */
+const waitingLines = new Map<ReturnType<typeof setTimeout>, (() => void) | undefined>();
 
 function isIosDevice(): boolean {
   if (typeof navigator === "undefined") return false;
@@ -365,8 +365,13 @@ export interface WebSpeechOptions {
  * caused by calling cancel() immediately before speak().
  */
 export function cancelWebSpeechIfActive() {
-  waitingLines.forEach((timer) => clearTimeout(timer));
+  const dropped = [...waitingLines];
   waitingLines.clear();
+  for (const [timer, onError] of dropped) {
+    clearTimeout(timer);
+    // Browsers report a cancelled line as an error, so its reader does not wait for it.
+    onError?.();
+  }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   const hasState = typeof synth.speaking === "boolean" || typeof synth.pending === "boolean";
@@ -425,7 +430,9 @@ export function speakWebSpeech(
     waitingLines.delete(timer);
     synth.speak(utter);
   }, Math.max(0, wait));
-  waitingLines.add(timer);
+  waitingLines.set(timer, opts.onError);
+  // Timers drop parts of a millisecond. This keeps lines that wait together in order.
+  webSpeechReadyAt += 1;
   return utter;
 }
 
@@ -445,7 +452,7 @@ export function resetTtsAudioForTest() {
   cachedVoices = [];
   voicesListenerAttached = false;
   webSpeechReadyAt = 0;
-  waitingLines.forEach((timer) => clearTimeout(timer));
+  waitingLines.forEach((_, timer) => clearTimeout(timer));
   waitingLines.clear();
 }
 

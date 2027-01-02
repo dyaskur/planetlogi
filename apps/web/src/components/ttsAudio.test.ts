@@ -212,14 +212,19 @@ describe("ttsAudio (iOS unlock & ElevenLabs client cache)", () => {
     speakWebSpeech("three", "en");
     expect(spoken).toEqual(["one"]);
     expect(isWebSpeechBusy()).toBe(true);
-    // A queued line keeps its place.
+    // A queued line keeps its place, also when it comes less than a millisecond later.
+    const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 0.5);
     speakWebSpeech("four", "en", { interrupt: false });
+    clock.mockRestore();
     vi.advanceTimersByTime(200);
     expect(spoken).toEqual(["one", "three", "four"]);
 
-    // Stopping also drops a line that still waits.
-    speakWebSpeech("five", "en");
+    // Stopping also drops a line that still waits, and tells its reader.
+    const onError = vi.fn();
+    speakWebSpeech("five", "en", { onError });
+    expect(onError).not.toHaveBeenCalled();
     cancelWebSpeechIfActive();
+    expect(onError).toHaveBeenCalledTimes(1);
     expect(isWebSpeechBusy()).toBe(false);
     vi.advanceTimersByTime(500);
     expect(spoken).toHaveLength(3);
