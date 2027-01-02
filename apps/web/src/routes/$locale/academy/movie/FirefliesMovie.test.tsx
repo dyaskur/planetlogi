@@ -164,9 +164,11 @@ describe.each(LOCALES)("fireflies movie (%s)", (locale) => {
     await movie.press("4");
     await movie.run(60);
     await movie.press("5");
-    await seekTo(cueStart(locale, "guessThird") - 0.02);
-    await movie.run(0.01);
-    expect(outOfBush()).toBe(0);
+    await movie.run(60);
+    expect([shown(), outOfBush(), allHidden()]).toEqual([2, 0, true]);
+    await movie.press("5");
+    await movie.run(1.5);
+    expect(outOfBush()).toBe(5);
     await seekTo(cueStart(locale, "guessThird"));
     await movie.run(0.02);
     expect([shown(), outOfBush(), allHidden()]).toEqual([2, 0, true]);
@@ -199,7 +201,11 @@ describe.each(LOCALES)("fireflies movie (%s)", (locale) => {
     await movie.run(0.2);
     expect(stage().textContent).toContain(say(locale, "realLine"));
     expect(stage().textContent).toContain(`${say(locale, "whole")}: 8`);
-    expect([stage().querySelectorAll("[data-testid^=shown-firefly-]").length, outOfBush()]).toEqual([3, 5]);
+    const garden = () => [stage().querySelectorAll("[data-testid^=shown-firefly-]").length, outOfBush()];
+    expect(garden()).toEqual([3, 5]);
+    await seekTo(cueStart(locale, "bye") + 0.5);
+    await movie.run(0.2);
+    expect(garden()).toEqual([3, 5]);
   });
 
   it("supports reduced motion cleanly with an instant reveal", async () => {

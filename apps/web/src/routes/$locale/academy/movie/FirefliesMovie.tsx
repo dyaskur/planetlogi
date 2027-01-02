@@ -340,8 +340,8 @@ function Scene({
   // Which game the garden shows
   const onThird = after("guessThird") && !after("recap");
   const onSecond = after("secondIntro") && !after("guessThird");
-  // At the end the fireflies show the same numbers as the crayons: 8 - 3 = 5.
-  const onReal = now === "real";
+  // From the crayon example to the end, the fireflies show the same numbers as the crayons: 8 - 3 = 5.
+  const onReal = after("real");
   const gameWhole = onReal ? 8 : onThird ? thirdWhole : onSecond ? secondWhole : whole;
   const gameShown = onReal ? 3 : onThird ? thirdShown : onSecond ? secondShown : shown;
   const gameHidden = onReal ? 5 : onThird ? thirdHidden : onSecond ? secondHidden : hidden;
