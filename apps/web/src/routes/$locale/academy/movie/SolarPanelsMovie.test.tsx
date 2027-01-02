@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { resources, type Locale } from "@planetlogi/i18n";
-import { createInstance } from "i18next";
-import { I18nextProvider, initReactI18next } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import LessonMoviePlayer from "./LessonMoviePlayer";
 import { startMovie } from "./movieTestKit";
 import { PANEL_NUMBERS, SOLAR_PANELS_MOVIE } from "./SolarPanelsMovie";
 import { DECK_Y } from "./solarPanelsArt";
@@ -143,28 +139,12 @@ describe("start-screen poster", () => {
   });
 
   it.each(LOCALES)("shows both roofs without the total (%s)", async (locale) => {
-    const i18n = createInstance();
-    await i18n.use(initReactI18next).init({ resources, lng: locale, ns: ["academy"], defaultNS: "academy", interpolation: { escapeValue: false } });
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    try {
-      await act(async () => {
-        root.render(
-          <I18nextProvider i18n={i18n}>
-            <LessonMoviePlayer lessonCode="g1-wn-l6" locale={locale} title="Movie" onFinish={() => {}} />
-          </I18nextProvider>
-        );
-      });
-      const svg = container.querySelector("svg[role=group]") ?? container.querySelector("svg")!;
-      const { firstA, firstB, firstSum } = PANEL_NUMBERS[0]!;
-      expect(svg.textContent).toContain(String(firstA));
-      expect(svg.textContent).toContain(String(firstB));
-      expect(svg.textContent).not.toContain(String(firstSum));
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
-    }
+    movie = await startMovie("g1-wn-l6", locale);
+    const { firstA, firstB, firstSum } = PANEL_NUMBERS[0]!;
+    const picture = movie.startPicture.textContent;
+    expect(picture).toContain(String(firstA));
+    expect(picture).toContain(String(firstB));
+    expect(picture).not.toContain(String(firstSum));
   });
 });
 
