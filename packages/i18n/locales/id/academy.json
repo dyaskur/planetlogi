@@ -504,6 +504,25 @@
       "sameAsHave": "Sudah ada {{have}} bintang di baki! Hitung slot kosong agar sampai 10.",
       "countOnHint": "Mulai dari {{have}} lalu hitung maju melewati slot kosong sampai 10!"
     },
+    "energyTray": {
+      "outsideBadge": "Di luar: {{count}}",
+      "trayBadge": "Baki: {{count}} / 10",
+      "trayFullBadge": "PENUH 10 ★",
+      "moveCell": "Pindahkan 1 sel",
+      "moveCellAria": "Pindahkan 1 sel energi ke baki 10 slot",
+      "moveStatus": "Baki: {{inTray}} • Luar: {{outside}}",
+      "recapTitle": "Buat 10 Dulu!",
+      "recapRule": "Lengkapi 10 • Tambah sisanya",
+      "realTitle": "Kotak Telur Isi 10!",
+      "realLine1": "{{a}} di dalam + {{b}} telur lagi",
+      "realLine2": "{{need}} isi 10, {{left}} di luar → {{total}} telur!",
+      "allCellsOverflow": "Memasukkan semua {{b}} sel membuat baki meluap lewat 10! Hitung slot kosong setelah {{a}} saja.",
+      "recountTrayMistake": "Sudah ada {{a}} sel di dalam baki — tak perlu hitung dari 1 lagi! Hitung slot kosongnya sampai 10.",
+      "forgotToSplit": "Jawaban {{value}} berarti menambah semua {{b}} sel ke 10! Ingat, {{need}} dari {{b}} sel sudah masuk ke baki — hanya {{left}} yang tersisa di luar.",
+      "countFromOneSlip": "Hati-hati — menghitung dari 1 gampang meleset satu! Bakinya sudah penuh 10, tinggal tambah {{left}} di luar.",
+      "aloneForgotSplit": "Jawaban {{value}} berarti menambah semua {{b}} sel ke 10! Pecah dulu {{b}} — sebagian mengisi slot kosong setelah {{a}}, sisanya di luar.",
+      "aloneCountSlip": "Hati-hati — menghitung dari 1 gampang meleset satu! Lengkapi slot kosong setelah {{a}} menjadi 10 dulu, lalu tambah sisanya di luar."
+    },
     "codeLockers": {
       "keyPrompt": "Cocokkan kunci ini!",
       "realTitle": "Kata di Mana-mana!",
