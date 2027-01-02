@@ -613,6 +613,74 @@
       "realBook": "4 sides",
       "realWheel": "0 straight sides"
     },
+    "stationShutters": {
+      "names": {
+        "circle": "Circle",
+        "triangle": "Triangle",
+        "square": "Square",
+        "rectangle": "Rectangle",
+        "diamond": "Diamond"
+      },
+      "inLine": {
+        "triangle": "triangle",
+        "square": "square",
+        "rectangle": "rectangle",
+        "diamond": "diamond"
+      },
+      "guess": {
+        "diamond": "It looks like a diamond because it is turned. Tilt your head: which shutter has sides and corners like these?",
+        "longShort": "The rectangle had two long sides and two short sides. Are this window's sides like that?",
+        "equal": "All four sides of a square have the same length. Are this window's sides like that?",
+        "fourSides": "A {{shape}} has four straight sides. Count the sides of this window!"
+      },
+      "turnLeft": "Turn left",
+      "turnRight": "Turn right",
+      "close": "Close!",
+      "next": "Next window",
+      "notTurned": "The shutter isn't turned like the window yet. Use the arrows to turn it!",
+      "notYet": "Not yet! Some corners still stick out. Keep turning until every side lines up.",
+      "closed": {
+        "square": "It fits! A tilted square is still a square.",
+        "triangle": "It fits! A turned triangle is still a triangle.",
+        "rectangle": "It fits! A turned rectangle is still a rectangle."
+      },
+      "nextLine": "Now the {{shape}} shutter. Turn it to match its window!",
+      "check": "Check",
+      "windowLabel": "Window {{number}}: {{look}}",
+      "look": {
+        "circle": "round, no straight sides",
+        "triangle": "3 straight sides",
+        "sail": "3 straight sides, tall and narrow",
+        "square": "4 equal sides, 4 square corners",
+        "rectangle": "2 long and 2 short sides, 4 square corners",
+        "plank": "2 very long and 2 short sides, 4 square corners",
+        "rhombus": "4 equal sides, pointed corners",
+        "trapezoid": "4 straight sides, narrow at the top",
+        "parallelogram": "4 straight sides, leaning over",
+        "curvy": "3 curved sides"
+      },
+      "alone": {
+        "none": "Tap a window first. Look for every {{shape}}!",
+        "missing": "Those are right, but not every {{shape}} is ticked yet. Some may be turned!",
+        "curvy": "Look at the window with the question mark. Its sides are curved. A {{shape}} has straight sides.",
+        "round": "Look at the window with the question mark. It is round and has no straight sides.",
+        "threeSides": "Look at the window with the question mark. It has only three straight sides.",
+        "fourSides": "Look at the window with the question mark. Count its sides: there are four, not three.",
+        "longShort": "Look at the window with the question mark. Two sides are long and two are short. A square's sides are all equal.",
+        "squashed": "Look at the window with the question mark. It is squashed, so its corners are not square corners.",
+        "leaning": "Look at the window with the question mark. Its sides lean, so its corners are not square corners."
+      },
+      "rules": {
+        "sides": "Count the sides",
+        "corners": "Look at the corners",
+        "name": "Turned? Same name!"
+      },
+      "real": {
+        "tile": "Tile",
+        "door": "Door",
+        "plate": "Plate"
+      }
+    },
     "birdCount": {
       "bird": "Bird without a number",
       "birdNumber": "Bird number {{value}}",
@@ -786,7 +854,6 @@
       "full": "Row one is full. Find the empty rings below.",
       "top": "That's the top row. Count on from there for the bottom row.",
       "bottom": "That's the bottom row. Add the stars above it too."
-
     },
     "shellTrade": {
       "earn": "Take my pay",

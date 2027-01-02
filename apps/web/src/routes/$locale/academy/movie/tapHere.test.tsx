@@ -29,6 +29,7 @@ const NO_HINT: Partial<Record<MovieLesson, string[]>> = {
   "g1-n10-l3": ["hopBack", "hopMore"],
   "g1-n10-l6": ["fill"],
   "g1-sh-l1": ["trace"],
+  "g1-sh-l2": ["alone"],
   "g1-sp-l1": ["peel", "quiz", "hopBack"],
   "g1-wn-l1": ["first", "ride", "choose", "go"],
   "g1-wn-l2": ["sweep", "quiz", "load"],
