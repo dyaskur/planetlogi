@@ -1,9 +1,11 @@
 import type { Locale } from "@planetlogi/i18n";
 import { endSpeechTurn, takeSpeechTurn } from "../../../../components/speechTurn";
 import {
+  cancelWebSpeechIfActive,
   enablePlaybackAudioSession,
   getCachedTtsUrl,
   isNeuralTtsReady,
+  isWebSpeechBusy,
   playAudioUrl,
   prefetchTts,
   speakWebSpeech,
@@ -92,12 +94,7 @@ export class MovieAudio {
     if (this.clipCancel !== null || this.fetchActive) return true;
     // Some phones drop a line, or never report its end. Then the synthesizer is idle, so do not wait for it.
     // The deadline covers a synthesizer that stays busy.
-    return (
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window &&
-      this.pending.size > 0 &&
-      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
-    );
+    return this.pending.size > 0 && isWebSpeechBusy();
   }
 
   say(text: string, locale: Locale, interrupt = true) {
@@ -187,9 +184,7 @@ export class MovieAudio {
     }
     if (this.pending.size === 0) return;
     this.pending.clear();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    cancelWebSpeechIfActive();
   }
 
   private tone(freq: number, at: number, len: number, vol: number, type: OscillatorType = "sine", to?: number) {

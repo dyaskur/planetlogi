@@ -3,6 +3,7 @@
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { takeSpeechTurn } from "../../../../components/speechTurn";
+import { resetTtsAudioForTest } from "../../../../components/ttsAudio";
 import { MovieAudio } from "./movieAudio";
 import { startMovie } from "./movieTestKit";
 import { buildTimeline } from "./timeline";
@@ -545,18 +546,27 @@ describe("a movie paused by leaving the tab", () => {
 });
 
 describe("narration", () => {
-  const stubSpeech = (speaking: boolean) => {
+  const wait = (ms: number) => act(() => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+  /** With `works`, a line goes on until it is cancelled. Otherwise the device drops every line. */
+  const stubSpeech = (works: boolean) => {
+    resetTtsAudioForTest();
     const spoken: string[] = [];
     vi.stubGlobal("SpeechSynthesisUtterance", class {
       constructor(readonly text: string) {}
     });
-    vi.stubGlobal("speechSynthesis", {
-      speaking,
+    const synth = {
+      speaking: false,
       pending: false,
       getVoices: () => [],
-      speak: (line: { text: string }) => spoken.push(line.text),
-      cancel: () => {},
-    });
+      speak: (line: { text: string }) => {
+        spoken.push(line.text);
+        synth.speaking = works;
+      },
+      cancel: () => {
+        synth.speaking = false;
+      },
+    };
+    vi.stubGlobal("speechSynthesis", synth);
     return spoken;
   };
 
@@ -570,8 +580,58 @@ describe("narration", () => {
 
     // The same goes for turning the sound back on.
     await movie.press("Matikan suara");
+    await wait(150);
     await movie.press("Nyalakan suara");
     expect(spoken).toHaveLength(2);
+  });
+
+  it("goes on when the learner answers while Ali is still talking", async () => {
+    resetTtsAudioForTest();
+    // Like Chrome and Opera: a line that starts right after cancel() is never heard and never ends.
+    const heard: string[] = [];
+    let cancelledAt = -Infinity;
+    let current: unknown = null;
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      onend: (() => void) | null = null;
+      constructor(readonly text: string) {}
+    });
+    vi.stubGlobal("speechSynthesis", {
+      get speaking() {
+        return current !== null;
+      },
+      pending: false,
+      getVoices: () => [],
+      speak: (line: { text: string; onend: (() => void) | null }) => {
+        current = line;
+        if (performance.now() - cancelledAt < 40) return;
+        heard.push(line.text);
+        setTimeout(() => {
+          if (current !== line) return;
+          current = null;
+          line.onend?.();
+        }, 60);
+      },
+      cancel: () => {
+        current = null;
+        cancelledAt = performance.now();
+      },
+    });
+    movie = await startMovie("g1-n10-l3", "id");
+    await wait(80);
+    await movie.seek(999);
+    await movie.run(0.5);
+    expect(heard).toHaveLength(2);
+    expect(window.speechSynthesis.speaking).toBe(true);
+
+    await movie.press("6");
+    for (let i = 0; i < 4; i += 1) {
+      await movie.run(12);
+      await wait(200);
+    }
+    expect(heard[2]).toBe("Tebakan hebat! Ayo melompat dan bersihkan kabutnya untuk membuktikan.");
+    // Ali has read the next challenge, and the learner can go on.
+    expect(heard).toHaveLength(4);
+    expect(movie.container.textContent).toContain("Giliranmu!");
   });
 
   it("does not hold the movie back when the device drops the lines", async () => {
