@@ -25,6 +25,7 @@ const stage = () => movie.container.querySelector("svg[role=group]")!;
 const big = () => stage().querySelector("[data-testid=big-window]")!;
 const angle = () => Number(big().querySelector("[data-testid=shutter]")!.getAttribute("data-turn"));
 const pickedCount = () => stage().querySelectorAll("[data-testid=picked]").length;
+const pressedCount = () => stage().querySelectorAll("[aria-pressed=true]").length;
 const windowLabel = (locale: Locale, version: number, i: number) =>
   say(locale, "windowLabel", { number: i + 1, look: say(locale, `look.${SHUTTER_SETS[version]!.last[i]!.shape}`) });
 const rightOnes = (version: number) => SHUTTER_SETS[version]!.last.flatMap(({ shape }, i) => (NAME_OF[shape] === SHUTTER_SETS[version]!.wanted ? [i] : []));
@@ -149,6 +150,14 @@ describe.each(LOCALES)("station shutters movie (%s)", (locale) => {
     expect(big().querySelector("[data-testid=shutter]")).toBeNull();
   });
 
+  it("describes the sides and corners of the turned window to a screen reader", async () => {
+    movie = await startMovie("g1-sh-l2", locale);
+    await movie.run(70);
+    const { name } = SHUTTER_SETS[0]!.turned[0]!;
+    expect(big().getAttribute("role")).toBe("img");
+    expect(big().getAttribute("aria-label")).toBe(say(locale, `look.${name}`));
+  });
+
   it("answers each wrong name with its own hint", async () => {
     movie = await startMovie("g1-sh-l2", locale);
     await movie.run(70);
@@ -222,16 +231,19 @@ describe.each(LOCALES)("station shutters movie (%s)", (locale) => {
       const right = rightOnes(version);
       await movie.keys(windowLabel(locale, version, right[0]!), "Enter");
       expect(pickedCount()).toBe(1);
+      expect(pressedCount()).toBe(1);
       await movie.press(say(locale, "check"));
       expect(movie.subtitle()).toBe(say(locale, "alone.missing", { shape }));
       for (const [i, { shape: outline }] of last.entries()) {
         if (right.includes(i)) continue;
         await movie.press(windowLabel(locale, version, i));
+        expect(pressedCount()).toBe(2);
         await movie.press(say(locale, "check"));
         expect(movie.subtitle()).toBe(say(locale, `alone.${missHint(outline, wanted)}`, { shape }));
         expect(isTurn(locale)).toBe(true);
         await movie.press(windowLabel(locale, version, i));
         expect(pickedCount()).toBe(1);
+        expect(pressedCount()).toBe(1);
       }
       for (const i of right.slice(1)) await movie.press(windowLabel(locale, version, i));
       await movie.press(say(locale, "check"));

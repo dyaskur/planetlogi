@@ -424,7 +424,7 @@ function Scene({
                 <Shutter name="circle" shape="circle" r={BIG + 8} turn={circleTurn} opacity={circleShut || after("storm") ? 1 : 0.72} />
               </g>
             ) : (
-              <g data-testid="big-window" data-name={big.name} data-shut={isShut} transform="translate(0 -6)">
+              <g data-testid="big-window" data-name={big.name} data-shut={isShut} role="img" aria-label={text(`look.${big.name}`)} transform="translate(0 -6)">
                 <WindowHole shape={big.name} r={BIG} turn={big.turn} />
                 {after("turn") ? <Shutter name={big.name} shape={big.name} r={BIG} turn={turnDone ? big.turn : own.angle} opacity={isShut ? 1 : 0.72} /> : null}
               </g>
