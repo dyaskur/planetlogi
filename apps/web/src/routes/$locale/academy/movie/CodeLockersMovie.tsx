@@ -73,11 +73,11 @@ const buildCues = ({ first, second, wordTarget }: Numbers, again: boolean): Movi
     say: again
       ? {
           en: "Hi again, it's Ali! The pod lockers have fresh word labels — let's match our keys!",
-          id: "Halo lagi, ini Ali! Loker kapsul punya label kata baru — ayo cocokkan kuncinya!",
+          id: "Assalamualaikum, ini Ali lagi! Loker kapsul punya label kata baru — ayo cocokkan kuncinya!",
         }
       : {
           en: "Hi, it's Ali! Inside our Terra Pebble pod, the lockers have number words on them, and my keys have numerals!",
-          id: "Halo, ini Ali! Di dalam kapsul Planet Kerikil, loker-loker ini bertuliskan kata bilangan, sedangkan kunciku bertuliskan angka!",
+          id: "Assalamualaikum, ini Ali! Di dalam kapsul Planet Kerikil, loker-loker ini bertuliskan kata bilangan, sedangkan kunciku bertuliskan angka!",
         },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },

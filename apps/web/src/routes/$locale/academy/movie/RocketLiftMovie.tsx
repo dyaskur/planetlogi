@@ -50,7 +50,7 @@ const SHORT_WAY = 4.2;
 const CUES: MovieCue[] = [
   {
     id: "hello",
-    say: { en: "Hi, I'm Ali! My rocket has twenty floors!", id: "Halo, aku Ali! Roketku punya dua puluh lantai!" },
+    say: { en: "Hi, I'm Ali! My rocket has twenty floors!", id: "Assalamualaikum, aku Ali! Roketku punya dua puluh lantai!" },
     min: 4.6,
     sfx: [{ at: 0.2, kind: "whoosh" }, { at: 1.7, kind: "whoosh" }, { at: 3.6, kind: "pop", step: 9 }],
   },

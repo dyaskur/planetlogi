@@ -60,11 +60,11 @@ const buildCues = ({ cart1, cart2 }: Numbers, again: boolean): MovieCue[] => {
       say: again
         ? {
             en: "Hi again, it's Ali! Fresh star crystals arrived for our rocket cart!",
-            id: "Halo lagi, ini Ali! Kristal bintang baru tiba untuk gerobak roket kita!",
+            id: "Assalamualaikum, ini Ali lagi! Kristal bintang baru tiba untuk gerobak roket kita!",
           }
         : {
             en: "Hi, it's Ali! I'm loading star crystals onto our rocket cart on Terra Pebble.",
-            id: "Halo, ini Ali! Aku sedang memuat kristal bintang ke gerobak roket di Planet Kerikil.",
+            id: "Assalamualaikum, ini Ali! Aku sedang memuat kristal bintang ke gerobak roket di Planet Kerikil.",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

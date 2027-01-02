@@ -6,7 +6,7 @@ function story(a: number, b: number, c: number, d: number): Model {
       line(
         "hello",
         `I'm Ali. Both tables at camp say they won the sticker race!`,
-        `Aku Ali. Kedua meja di kemah mengaku menang lomba stiker!`,
+        `Assalamualaikum, aku Ali! Kedua meja di kemah mengaku menang lomba stiker!`,
       ),
       line("race", `We need to find out how close the race was.`, `Kita perlu mencari selisih hasilnya.`),
       line("model", `Table one collected ${a} stars for the rocket.`, `Meja satu mengumpulkan ${a} bintang untuk roket.`),

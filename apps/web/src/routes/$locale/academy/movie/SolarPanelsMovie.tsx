@@ -109,11 +109,11 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       say: again
         ? {
             en: "Hi again, it's Ali! Two more rocket rooftops on Terra Pebble need their solar panels counted!",
-            id: "Halo lagi, ini Ali! Dua atap hanggar roket lainnya di Planet Kerikil perlu dihitung panel suryanya!",
+            id: "Assalamualaikum, ini Ali lagi! Dua atap hanggar roket lainnya di Planet Kerikil perlu dihitung panel suryanya!",
           }
         : {
             en: "Hi, it's Ali! Our rocket hangar on Terra Pebble has solar panels on two rooftops, and they need cleaning!",
-            id: "Halo, ini Ali! Hanggar roket kita di Planet Kerikil punya panel surya di dua atap, dan semuanya perlu dibersihkan!",
+            id: "Assalamualaikum, ini Ali! Hanggar roket kita di Planet Kerikil punya panel surya di dua atap, dan semuanya perlu dibersihkan!",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

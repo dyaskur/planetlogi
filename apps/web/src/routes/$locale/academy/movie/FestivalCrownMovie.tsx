@@ -57,11 +57,11 @@ const buildCues = ({ crown, lanterns }: Numbers, again: boolean): MovieCue[] => 
       say: again
         ? {
             en: "Hi again, it's Ali! Planet Lumina wants one more festival crown, with a new pattern!",
-            id: "Halo lagi, ini Ali! Planet Lumina mau satu mahkota festival lagi, dengan pola baru!",
+            id: "Assalamualaikum, ini Ali lagi! Planet Lumina mau satu mahkota festival lagi, dengan pola baru!",
           }
         : {
             en: "Hi, it's Ali! It's Galaxy Week on Planet Lumina, and I get to make the festival crown!",
-            id: "Halo, ini Ali! Ini Pekan Galaksi di Planet Lumina, dan aku membuat mahkota festivalnya!",
+            id: "Assalamualaikum, ini Ali! Ini Pekan Galaksi di Planet Lumina, dan aku membuat mahkota festivalnya!",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

@@ -69,11 +69,11 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       say: again
         ? {
             en: "Hi again, it's Ali! Ten more cars wait in line for the ferry to the island!",
-            id: "Halo lagi, ini Ali! Ada sepuluh mobil lagi yang antre naik kapal feri ke pulau!",
+            id: "Assalamualaikum, ini Ali lagi! Ada sepuluh mobil lagi yang antre naik kapal feri ke pulau!",
           }
         : {
             en: "Hi, it's Ali! We are at the harbor. Ten cars wait in line for the ferry to the island!",
-            id: "Halo, ini Ali! Kita ada di pelabuhan. Sepuluh mobil antre naik kapal feri ke pulau!",
+            id: "Assalamualaikum, ini Ali! Kita ada di pelabuhan. Sepuluh mobil antre naik kapal feri ke pulau!",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

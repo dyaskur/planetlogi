@@ -9,7 +9,7 @@ function story(a: number, b: number, c: number, x: number, y: number, z: number)
       line(
         "hello",
         `I'm Ali. Come to Star Market with me before our rocket leaves!`,
-        `Aku Ali. Yuk, ke Pasar Bintang sebelum roket kita berangkat!`,
+        `Assalamualaikum, aku Ali! Yuk, ke Pasar Bintang sebelum roket kita berangkat!`,
       ),
       line("hat", `That pilot's hat would fit me. It costs ${c} shells.`, `Topi pilot itu cocok untukku. Harganya ${c} kerang.`),
       line("model", `Here are my ${a} shells. I'll put them on the counter.`, `Aku punya ${a} kerang. Kutaruh dulu di meja.`),

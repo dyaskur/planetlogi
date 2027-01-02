@@ -22,7 +22,7 @@ function story(tail: number, next: number, match: number): Model {
       line(
         "hello",
         `I'm Ali. Rain just washed the stars off our camp chart!`,
-        `Aku Ali. Hujan menghapus bintang di grafik kemah kita!`,
+        `Assalamualaikum, aku Ali! Hujan menghapus bintang di grafik kemah kita!`,
       ),
       line(
         "safe",

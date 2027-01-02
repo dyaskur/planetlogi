@@ -78,11 +78,11 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     say: again
       ? {
           en: "Hi again, it's Ali! A new trio of numbers just pulled into the Terra Pebble Number Station!",
-          id: "Halo lagi, ini Ali! Ada trio bilangan baru yang tiba di Stasiun Bilangan Planet Kerikil!",
+          id: "Assalamualaikum, ini Ali lagi! Ada trio bilangan baru yang tiba di Stasiun Bilangan Planet Kerikil!",
         }
       : {
           en: "Hi, it's Ali! Welcome to the Number Station on Terra Pebble, where our rocket parts arrive by train.",
-          id: "Halo, ini Ali! Selamat datang di Stasiun Bilangan Planet Kerikil, tempat suku cadang roket datang naik kereta.",
+          id: "Assalamualaikum, ini Ali! Selamat datang di Stasiun Bilangan Planet Kerikil, tempat suku cadang roket datang naik kereta.",
         },
     min: 6.0,
     sfx: [{ at: 0.2, kind: "whoosh" }],

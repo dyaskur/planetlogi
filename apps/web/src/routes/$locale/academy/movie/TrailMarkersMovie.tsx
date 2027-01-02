@@ -81,11 +81,11 @@ const buildCues = ({ anchor, firstPlace, alone }: Numbers, again: boolean): Movi
       say: again
         ? {
             en: "Hi again, it's Ali! Another gust just blew two markers off the Star Trail!",
-            id: "Halo lagi, ini Ali! Angin kencang kembali meniup dua penanda di Jalur Bintang!",
+            id: "Assalamualaikum, ini Ali lagi! Angin kencang kembali meniup dua penanda di Jalur Bintang!",
           }
         : {
             en: "Hi, it's Ali! I'm following the Star Trail on Terra Pebble to my rocket.",
-            id: "Halo, ini Ali! Aku mengikuti Jalur Bintang di Planet Kerikil menuju roketku.",
+            id: "Assalamualaikum, ini Ali! Aku mengikuti Jalur Bintang di Planet Kerikil menuju roketku.",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

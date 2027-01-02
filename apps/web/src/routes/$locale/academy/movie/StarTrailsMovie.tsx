@@ -14,7 +14,7 @@ function story(a: number, b: number, c: number, x: number, y: number, z: number)
       line(
         "hello",
         `I'm Ali. A treasure map just landed beside my rocket!`,
-        `Aku Ali. Ada peta harta karun jatuh di samping roketku!`,
+        `Assalamualaikum, aku Ali! Ada peta harta karun jatuh di samping roketku!`,
       ),
       line(
         "map",

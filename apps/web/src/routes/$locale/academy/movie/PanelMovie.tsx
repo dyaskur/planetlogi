@@ -24,7 +24,7 @@ const ANSWER_FROM = 1.4;
 const ANSWER_STEP = 0.9;
 
 const CUES: MovieCue[] = [
-  { id: "hello", say: { en: "Hi, it's Ali! Welcome to planet Aquaris!", id: "Halo, ini Ali! Selamat datang di planet Akuaris!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
+  { id: "hello", say: { en: "Hi, it's Ali! Welcome to planet Aquaris!", id: "Assalamualaikum, ini Ali! Selamat datang di planet Akuaris!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
   { id: "dark", say: { en: "Oh no, my house went dark! It needs electricity.", id: "Aduh, rumahku jadi gelap! Lampunya butuh listrik." }, sfx: [{ at: 0.3, kind: "oops" }] },
   { id: "idea", say: { en: "I have an idea! Let's build a solar panel.", id: "Aku punya ide! Kita pasang panel surya." }, sfx: [{ at: 0.2, kind: "idea" }, { at: 1.6, kind: "whoosh" }] },
   {

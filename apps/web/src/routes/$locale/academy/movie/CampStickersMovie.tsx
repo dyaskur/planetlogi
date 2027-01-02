@@ -65,11 +65,11 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     say: again
       ? {
           en: "Hi again, it's Ali! Another group of cadets just arrived at Terra Pebble base camp!",
-          id: "Halo lagi, ini Ali! Rombongan kadet baru baru saja tiba di kamp dasar Planet Kerikil!",
+          id: "Assalamualaikum, ini Ali lagi! Rombongan kadet baru baru saja tiba di kamp dasar Planet Kerikil!",
         }
       : {
           en: "Hi, it's Ali! Welcome to base camp on Terra Pebble, where our first rocket is getting ready.",
-          id: "Halo, ini Ali! Selamat datang di kamp dasar Planet Kerikil, tempat roket pertama kita bersiap.",
+          id: "Assalamualaikum, ini Ali! Selamat datang di kamp dasar Planet Kerikil, tempat roket pertama kita bersiap.",
         },
     min: 5.8,
     sfx: [{ at: 0.2, kind: "whoosh" }],

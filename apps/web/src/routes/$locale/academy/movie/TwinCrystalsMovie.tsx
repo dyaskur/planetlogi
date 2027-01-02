@@ -72,11 +72,11 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       say: again
         ? {
             en: "Hi again, it's Ali! Budi and I found another cave. Its crystals flash at different times!",
-            id: "Halo lagi, ini Ali! Aku dan Budi menemukan gua lain. Waktu menyala kristalnya berbeda!",
+            id: "Assalamualaikum, ini Ali lagi! Aku dan Budi menemukan gua lain. Waktu menyala kristalnya berbeda!",
           }
         : {
             en: "Hi, it's Ali! Budi and I are exploring a crystal cave on Planet Crystalia.",
-            id: "Halo, ini Ali! Aku dan Budi menjelajahi gua kristal di Planet Kristalia.",
+            id: "Assalamualaikum, ini Ali! Aku dan Budi menjelajahi gua kristal di Planet Kristalia.",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

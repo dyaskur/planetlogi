@@ -41,11 +41,11 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
     say: again
       ? {
           en: "Hi again, it's Ali! The hens laid new eggs. We put ten eggs in this tray for our neighbor!",
-          id: "Halo lagi, ini Ali! Ayamnya bertelur lagi. Kita isi tempat telur ini dengan sepuluh telur untuk tetangga!",
+          id: "Assalamualaikum, ini Ali lagi! Ayamnya bertelur lagi. Kita isi tempat telur ini dengan sepuluh telur untuk tetangga!",
         }
       : {
           en: "Hi, it's Ali! I am at Grandma's farm. We put ten eggs in this tray for our neighbor!",
-          id: "Halo, ini Ali! Aku di peternakan Nenek. Kita isi tempat telur ini dengan sepuluh telur untuk tetangga!",
+          id: "Assalamualaikum, ini Ali! Aku di peternakan Nenek. Kita isi tempat telur ini dengan sepuluh telur untuk tetangga!",
         },
     sfx: [{ at: 0.2, kind: "pop" }],
   },

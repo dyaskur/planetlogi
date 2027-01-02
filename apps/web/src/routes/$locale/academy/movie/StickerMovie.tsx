@@ -67,7 +67,7 @@ const CUES: MovieCue[] = [
     id: "hello",
     say: {
       en: "Hi, it's Ali! Look at my shiny space sticker board.",
-      id: "Halo, ini Ali! Lihat papan stiker antariksaku yang berkilau.",
+      id: "Assalamualaikum, ini Ali! Lihat papan stiker antariksaku yang berkilau.",
     },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },
