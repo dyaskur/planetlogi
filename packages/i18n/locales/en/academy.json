@@ -681,6 +681,49 @@
         "plate": "Plate"
       }
     },
+    "shuttleQueue": {
+      "behind": "Behind",
+      "front": "In front",
+      "add": {
+        "behind": "Draw one person behind",
+        "me": "Draw {{name}}",
+        "front": "Draw one person in front"
+      },
+      "board": {
+        "with": "On the board: {{behind}} behind, {{name}}, and {{front}} in front.",
+        "without": "On the board: {{behind}} behind and {{front}} in front."
+      },
+      "undo": "Undo",
+      "check": "Check",
+      "guess": {
+        "leftOut": "{{value}} counts the people in front and the people behind. Is anyone left out?",
+        "tooFew": "{{value}} is too few. Think of everyone in front, everyone behind, and who else?",
+        "tooMany": "{{value}} is too many. Count every person only once!"
+      },
+      "draw": {
+        "empty": "Nobody is on the board yet. Start with the people in front of me!",
+        "swapped": "Look where the bus is. The people in front of me are on the bus side!",
+        "front": "The sign says {{want}} people are in front of me. You drew {{got}}.",
+        "behind": "The sign says {{want}} people are behind me. You drew {{got}}.",
+        "leftOut": "Everyone in front and everyone behind is there. But somebody is still missing. Who is it?"
+      },
+      "alone": {
+        "leftOut": "{{value}} counts only the people in front and behind. Rina is in the queue too!",
+        "tooFew": "{{value}} is too few. Draw everyone in front, Rina, and everyone behind. Then count the dots.",
+        "tooMany": "{{value}} is too many. Rina is only one person, so count Rina once!"
+      },
+      "rules": {
+        "front": "Everyone in front",
+        "behind": "Everyone behind",
+        "me": "The one in between",
+        "count": "Count every dot!"
+      },
+      "real": {
+        "canteen": "Canteen",
+        "slide": "Slide",
+        "ticket": "Tickets"
+      }
+    },
     "birdCount": {
       "bird": "Bird without a number",
       "birdNumber": "Bird number {{value}}",
