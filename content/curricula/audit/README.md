@@ -31,7 +31,7 @@ cd apps/api && go test -race -count=1 ./cmd/curricula-audit/...
 ### `-root` Flag Semantics (Important)
 
 The CLI auto-detects the repository root when invoked from the repo root, `apps/api/`, or `apps/api/cmd/curricula-audit/`. When `-root /path/to/checkout` is passed explicitly:
-- Manifest JSONs (`content/curricula/g1-g6-curricula.json`, `content/academy/g1-g6-lessons.json`, `apps/api/internal/modules/academy/media.json`), TypeScript teaching files (`lessonMovies.ts`, `conceptWalkthroughs.ts`), and narration MP3 folders are read from `-root`.
+- Manifest JSONs (`content/curricula/g1-g6-curricula.json`, `content/academy/g1-g6-lessons.json`, `apps/api/internal/modules/academy/media.json`), movie entry paths (`movie/lessons/*/index.ts`), walkthroughs (`conceptWalkthroughs.ts`), and narration MP3 folders are read from `-root`.
 - Compiled Go catalogs (`mathengine.Registry()`, `training.NewService(nil)`, and `academy.NewService(nil)`) are **always** loaded from the Go module checkout running `go run`.
 - If `-root` differs from the detected module checkout, the CLI prints a warning to `stderr` so two revisions are never silently mixed. Run the command from inside the target checkout to audit both sides of the same revision.
 
@@ -45,7 +45,7 @@ Inputs read without modifying any existing catalog, generator, or help file:
 4. Live `mathengine.Registry()` + `mathengine.GenerateByCode(code, 1, "en")` — checks primary vs optional variant templates (grade and EN/ID `skillName` validated for **all** unique templates) and runtime `HeuristicCode`.
 5. Live `training.NewService(nil)` — `ListCurricula`, `ListSkills("ALL")`, and `GetHOTSWheel("ALL")` (verifying heuristic code, age band, grade, and extra/missing wheel entries).
 6. `apps/api/internal/modules/academy/media.json` — real video/clip coverage using the exact **plural** JSON keys read by `academy/service.go` (`storyVideoUrls`, `conceptVideoUrls`, `storyCaptionUrls`, `conceptCaptionUrls`, `storyYoutubeIds`, `conceptYoutubeIds`). Story clips and concept clips are tracked separately.
-7. `apps/web/src/routes/$locale/academy/movie/lessonMovies.ts` — registered interactive story movies.
+7. `apps/web/src/routes/$locale/academy/movie/lessons/*/index.ts` — registered interactive story movies.
 8. `apps/web/src/routes/$locale/academy/conceptWalkthroughs.ts` — authored bilingual walkthroughs scoped strictly to the `CONCEPT_WALKTHROUGHS` object literal (brace-depth slice; never reads trailing constants such as `SPOKEN_SYMBOLS`).
 9. `apps/web/public/audio/movies/<lessonCode>/{en,id}/` — pre-generated narration MP3 presence.
 

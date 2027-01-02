@@ -149,6 +149,7 @@ describe("resolveLessonAvailability", () => {
   it("hides empty story slot and renders walkthrough or worked example when no media exists", () => {
     const walkthroughRes = resolveLessonAvailability({
       lesson: { code: "g5-pct-l1" },
+      hasMovie: false,
       locale: "en",
     });
     expect(walkthroughRes.storySlot).toBe("hidden");
@@ -157,7 +158,7 @@ describe("resolveLessonAvailability", () => {
     expect(walkthroughRes.hasAnyRealVideo).toBe(false);
 
     const exampleRes = resolveLessonAvailability({
-      lesson: { code: "g6-ch-l6" },
+      lesson: { code: "example-without-movie" },
       locale: "id",
     });
     expect(exampleRes.storySlot).toBe("hidden");
@@ -169,13 +170,13 @@ describe("resolveLessonAvailability", () => {
   it("supports partial locale coverage independently for EN and ID", () => {
     const enRes = resolveLessonAvailability({
       lesson: {
-        code: "g6-ch-l6",
+        code: "example-without-movie",
         storyVideoUrl: "https://cdn.example.com/en-story.mp4",
       },
       locale: "en",
     });
     const idRes = resolveLessonAvailability({
-      lesson: { code: "g6-ch-l6" },
+      lesson: { code: "example-without-movie" },
       locale: "id",
     });
 
@@ -188,7 +189,7 @@ describe("resolveLessonAvailability", () => {
   it("replaces failed concept video with failure banner + fallback experience", () => {
     const res = resolveLessonAvailability({
       lesson: {
-        code: "g6-ch-l6",
+        code: "example-without-movie",
         conceptVideoUrl: "https://cdn.example.com/broken.mp4",
       },
       locale: "en",

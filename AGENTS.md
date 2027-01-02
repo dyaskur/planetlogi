@@ -52,6 +52,12 @@ Ownership zones let 4–8 agents work without file conflicts:
 | `CONTENT` | Curriculum & Bilingual Content | `content/curricula/`, `content/questions/`, `content/stories/` | Go seed CLI |
 | `QA` | Testing & Security | `tests/e2e/`, `tests/security/`, `tests/load/` | Test fixtures |
 
+### Parallel Academy movies
+- Claim one curriculum lesson code per PR. Run `pnpm movie:new <code>` from the repository root. Replace the counting example with the actual lesson before review.
+- Own only `apps/web/src/routes/$locale/academy/movie/lessons/<code>/` for a standalone movie. Keep its art, bilingual JSON, tests and preview there. The player, audit and visual checks discover it automatically.
+- Leave the shared movie lists, legacy fixtures and Academy translations alone. Coordinate shared player, audio, artwork or curriculum changes in a separate prerequisite PR.
+- Run `pnpm movie:check` and verify both languages at all three viewports. See the [architecture map](docs/architecture-map.md#academy-movies).
+
 ### Conflict-Avoidance Rules
 - **Modular Routing**: TanStack Router file-based routing (`apps/web/src/routes/$locale/...`) on frontend, per-module `RegisterRoutes(api)` functions in Go (`apps/api/internal/modules/<module>/`), so agents don't collide on giant route files.
 - **OpenAPI Contract Sync**: When `BE` agent changes request/response DTOs, regenerate `openapi.json` and `packages/api-client/` (`pnpm api:gen`) so `FE` gets updated TS types.

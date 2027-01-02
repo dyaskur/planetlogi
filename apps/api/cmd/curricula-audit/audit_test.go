@@ -351,7 +351,7 @@ func TestLoadRepoInputsPropagatesAudioScanErrors(t *testing.T) {
 		"content/curricula/g1-g6-curricula.json",
 		"content/academy/g1-g6-lessons.json",
 		"apps/api/internal/modules/academy/media.json",
-		"apps/web/src/routes/$locale/academy/movie/lessonMovies.ts",
+		"apps/web/src/routes/$locale/academy/movie/lessons/g1-wn-l1/index.ts",
 		"apps/web/src/routes/$locale/academy/conceptWalkthroughs.ts",
 	} {
 		raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(rel)))
@@ -839,17 +839,28 @@ func TestNonFrozenBaselineReportsDiffsWithoutErrors(t *testing.T) {
 	}
 }
 
-func TestParseWalkthroughCoverageStopsAtClosingBrace(t *testing.T) {
+func TestParseMovieLessonsRequiresEntryFiles(t *testing.T) {
 	dir := t.TempDir()
-	moviePath := filepath.Join(dir, "lessonMovies.ts")
-	if err := os.WriteFile(moviePath, []byte(`export const MOVIE_LESSONS = ["g1-wn-l1", "g2-bm-l1"] as const;`), 0o644); err != nil {
-		t.Fatal(err)
+	for _, code := range []string{"g1-wn-l1", "g2-bm-l1"} {
+		path := filepath.Join(dir, code)
+		if err := os.Mkdir(path, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ParseMovieLessons(dir); err == nil {
+			t.Fatal("accepted missing index.ts")
+		}
+		if err := os.WriteFile(filepath.Join(path, "index.ts"), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
-	movies, err := ParseMovieLessons(moviePath)
+	movies, err := ParseMovieLessons(dir)
 	if err != nil || !movies["g1-wn-l1"] || !movies["g2-bm-l1"] || len(movies) != 2 {
 		t.Fatalf("unexpected movies map: %v err=%v", movies, err)
 	}
+}
 
+func TestParseWalkthroughCoverageStopsAtClosingBrace(t *testing.T) {
+	dir := t.TempDir()
 	wtPath := filepath.Join(dir, "conceptWalkthroughs.ts")
 	wtSrc := `export const CONCEPT_WALKTHROUGHS: Record<string, any> = {
   "g1-wn-l1": {

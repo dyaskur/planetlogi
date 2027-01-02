@@ -35,6 +35,12 @@ const mocks = vi.hoisted(() => ({
   movieFailureTrigger: null as ((failed: boolean) => void) | null,
 }));
 
+// Worked-example fixtures must stay media-free as new movies are authored.
+vi.mock("./movie/lessonMovies", async (original) => {
+  const real = await original<typeof import("./movie/lessonMovies")>();
+  return { ...real, isMovieLesson: (code: string) => code !== "g6-ch-l6" && real.isMovieLesson(code) };
+});
+
 vi.mock("./movie/LessonMovieSlot", () => ({
   LessonMovieSlot: ({
     lessonCode,

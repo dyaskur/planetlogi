@@ -172,6 +172,12 @@ test("fans out multi-portal shared web files to the exact consuming portals", ()
   );
 });
 
+test("movie authoring scripts run web validation without deploying portals", () => {
+  for (const path of ["scripts/academy-movies.mjs", "scripts/academy-movies.test.mjs"]) {
+    assert.deepEqual(classifyChangedPaths([path]), { ...NONE, web: true }, path);
+  }
+});
+
 test("runs the family browser tests for the old site's entry files and for the specs themselves", () => {
   for (const path of ["apps/web/src/router.tsx", "apps/web/src/main.tsx"]) {
     assert.deepEqual(classifyChangedPaths([path]), { ...NONE, web: true, familyE2e: true }, path);

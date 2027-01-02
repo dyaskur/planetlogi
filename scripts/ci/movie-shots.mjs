@@ -1,3 +1,5 @@
+import { discoverMovies } from "../academy-movies.mjs";
+
 /**
  * Academy story movies for the visual preview. Each shot opens a lesson, plays the movie to its first challenge
  * and checks what a picture cannot show: every control is in view, drags work, and the page scrolls again outside
@@ -11,7 +13,8 @@ export const MOVIE_VIEWPORTS = {
   "phone-landscape": { name: "phone-landscape", width: 640, height: 300, touch: true },
 };
 
-const LESSONS = {
+// Existing fixtures stay here until their movies move into lesson folders.
+const legacy = {
   "g1-mm-l1": { grade: 1, title: "Membaca Jam (Tepat & Setengah)", drag: tapHandStillOnThree },
   "g1-mm-l2": { grade: 1, title: "Mengukur Panjang dengan Satuan", drag: tapFewerBlocks },
   "g1-mm-l3": { grade: 1, title: "Menghitung Total Koin", drag: tapPileWithMoreCoins },
@@ -53,6 +56,8 @@ const LESSONS = {
   "g4-fm-l1": { grade: 4, title: "Menyelaraskan Mercusuar Antariksa dengan KPK", drag: tapWrongFlashTime },
   "g5-rv-l1": { grade: 5, title: "Menyelesaikan Soal Rasio dengan Unit", drag: tapHalfOfGems, then: shareGems },
 };
+
+const LESSONS = await discoverMovies(legacy, { tryPrediction, swipe, check });
 
 const shot = (lesson, viewport) => ({
   id: `id-movie-${lesson}-${viewport}`,

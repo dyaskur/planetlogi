@@ -28,6 +28,7 @@ const STUDENT_ONLY_ROUTE_PREFIXES = [
 const FAMILY_E2E_FILES = new Set([
   "apps/web/src/main.tsx",
   "apps/web/src/router.tsx",
+  "tests/e2e/academy-worked-examples.spec.ts",
   "tests/e2e/parent-pilot.spec.ts",
   "tests/e2e/portal-entries.spec.ts",
   "tests/e2e/portal-move.spec.ts",
@@ -203,6 +204,11 @@ export function classifyChangedPaths(files) {
       tracks.portalPublic = true;
       tracks.portalStudent = true;
       tracks.portalParent = true;
+      continue;
+    }
+
+    if (file === "scripts/academy-movies.mjs" || file === "scripts/academy-movies.test.mjs") {
+      tracks.web = true;
       continue;
     }
 
