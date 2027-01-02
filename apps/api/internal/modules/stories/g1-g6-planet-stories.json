@@ -266,8 +266,8 @@
               "page": 10,
               "sceneTheme": "terra_pebble_scene_1",
               "text": {
-                "en": "Ali traced the 3 corners of the triangular gate, and it swung open with a musical chime.",
-                "id": "Ali menelusuri 3 sudut gerbang segitiga, lalu pintu itu berayun terbuka dengan denting merdu."
+                "en": "Ali traced the 3 corners of the triangular gate, and it swung open with a bright ding.",
+                "id": "Ali menelusuri 3 sudut gerbang segitiga, lalu pintu itu berayun terbuka dengan bunyi ting yang nyaring."
               }
             },
             {
@@ -726,8 +726,8 @@
               "page": 2,
               "sceneTheme": "tropica_scene_1",
               "text": {
-                "en": "The Sun Mill hung from drifting cloud islands that drifted off-orbit when the rain drums stopped.",
-                "id": "Kincir Surya tergantung di pulau-pulau awan yang bergeser dari orbitnya ketika gendang hujan berhenti."
+                "en": "The Sun Mill hung from drifting cloud islands that drifted off-orbit when the rain stopped.",
+                "id": "Kincir Surya tergantung di pulau-pulau awan yang bergeser dari orbitnya ketika hujan berhenti."
               }
             },
             {
@@ -830,15 +830,15 @@
               "page": 15,
               "sceneTheme": "tropica_scene_4",
               "text": {
-                "en": "A parrot conductor tapped out a beat of 16 claps, asking Kiki to group them into 2 equal drum solos.",
-                "id": "Seekor kakatua konduktor mengetuk 16 tepukan dan meminta Kiki membaginya jadi 2 solo gendang sama rata."
+                "en": "A parrot guard knocked 16 times on the gate, asking Kiki to group the knocks into 2 equal sets.",
+                "id": "Seekor kakatua penjaga mengetuk gerbang 16 kali dan meminta Kiki membagi ketukan itu jadi 2 kelompok sama banyak."
               }
             },
             {
               "page": 16,
               "sceneTheme": "tropica_scene_4",
               "text": {
-                "en": "Eight steady beats followed by 8 more echoed across the canopy, shaking mist from the sky sails.",
+                "en": "Eight steady knocks followed by 8 more echoed across the canopy, shaking mist from the sky sails.",
                 "id": "Delapan ketukan mantap disusul 8 ketukan lagi bergema melintasi kanopi dan menyingkirkan kabut."
               }
             },
@@ -993,8 +993,8 @@
               "page": 14,
               "sceneTheme": "tropica_scene_3",
               "text": {
-                "en": "The dial flipped 498, 499, and finally 500, humming like a hundred flutes in the breeze.",
-                "id": "Angka berubah 498, 499, hingga akhirnya 500, berdengung bagai seratus seruling tertiup angin."
+                "en": "The dial flipped 498, 499, and finally 500, humming like the wind through a hundred reeds.",
+                "id": "Angka berubah 498, 499, hingga akhirnya 500, berdengung bagai angin di antara seratus batang alang-alang."
               }
             },
             {
@@ -1557,8 +1557,8 @@
               "page": 19,
               "sceneTheme": "aquaris_scene_3",
               "text": {
-                "en": "Fishers waved shells in thanks while crystal bubbles carried music all the way down the Coral Trench.",
-                "id": "Para nelayan melambaikan kerang tanda terima kasih saat gelembung kristal mengalunkan musik ke Palung Karang."
+                "en": "Fishers waved shells in thanks while crystal bubbles carried the good news all the way down the Coral Trench.",
+                "id": "Para nelayan melambaikan kerang tanda terima kasih saat gelembung kristal membawa kabar baik ke Palung Karang."
               }
             },
             {
@@ -2081,8 +2081,8 @@
               "page": 19,
               "sceneTheme": "crystalia_scene_3",
               "text": {
-                "en": "Townspeople applauded from crystal balconies as music chimed effortlessly across the parallel beams.",
-                "id": "Warga kota bertepuk tangan dari balkon kristal saat musik berdenting merdu melintasi sinar sejajar."
+                "en": "Townspeople applauded from crystal balconies as sparkles glided smoothly along the parallel beams.",
+                "id": "Warga kota bertepuk tangan dari balkon kristal saat kilau cahaya meluncur mulus di sepanjang sinar sejajar."
               }
             },
             {
@@ -3033,8 +3033,8 @@
               "page": 7,
               "sceneTheme": "solaris_scene_4",
               "text": {
-                "en": "Entering 8 rabbits and 12 birds swung open the second brass ring with a joyous trumpet chime.",
-                "id": "Memasukkan 8 kelinci dan 12 burung membuka cincin kuningan kedua disertai denting terompet riang."
+                "en": "Entering 8 rabbits and 12 birds swung open the second brass ring with a cheerful clank.",
+                "id": "Memasukkan 8 kelinci dan 12 burung membuka cincin kuningan kedua disertai bunyi klang yang riang."
               }
             },
             {
