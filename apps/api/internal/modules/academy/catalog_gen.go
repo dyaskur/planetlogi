@@ -1203,7 +1203,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_count_objects_10",
 			skillCode:    "num-count-objects-10",
 			title:        mathengine.LocaleText{EN: "Counting Cosmic Objects to 10", ID: "Menghitung Benda Kosmik sampai 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Stars on Terra Pebble's Launchpad", ID: "Bintang di Landasan Planet Kerikil"},
+			storyVideo:   mathengine.LocaleText{EN: "Birds in the Forest Tree", ID: "Burung di Pohon Hutan"},
 			conceptVideo: mathengine.LocaleText{EN: "One-to-One Counting up to 10", ID: "Menghitung Satu per Satu sampai 10"},
 			selfCheck: []selfCheckDef{
 				{key: "count_obj_10", text: mathengine.LocaleText{EN: "I can count up to 10 objects without skipping any.", ID: "Saya bisa menghitung sampai 10 benda tanpa terlewat."}},
@@ -1231,7 +1231,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_one_more_less",
 			skillCode:    "num-one-more-less",
 			title:        mathengine.LocaleText{EN: "1 More and 1 Less", ID: "1 Lebihnya dan 1 Kurangnya"},
-			storyVideo:   mathengine.LocaleText{EN: "Stepping Stones on Moon Base", ID: "Batu Loncatan di Pangkalan Bulan"},
+			storyVideo:   mathengine.LocaleText{EN: "Stepping Stones Across the River", ID: "Batu Loncatan di Sungai"},
 			conceptVideo: mathengine.LocaleText{EN: "Finding One More and One Less", ID: "Mencari 1 Lebihnya dan 1 Kurangnya"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_more_less", text: mathengine.LocaleText{EN: "I can find 1 more or 1 less than a number.", ID: "Saya bisa mencari 1 lebihnya dan 1 kurangnya dari suatu bilangan."}},
@@ -2631,7 +2631,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_clock_oclock_half",
 			skillCode:    "measure-clock-oclock-half",
 			title:        mathengine.LocaleText{EN: "Telling Time (O'Clock & Half Past)", ID: "Membaca Jam (Tepat & Setengah)"},
-			storyVideo:   mathengine.LocaleText{EN: "Launch Time at Star Dock", ID: "Waktu Peluncuran di Dermaga Bintang"},
+			storyVideo:   mathengine.LocaleText{EN: "The Plane to Grandma's Town", ID: "Pesawat ke Kota Nenek"},
 			conceptVideo: mathengine.LocaleText{EN: "Reading the Hour and Minute Hands", ID: "Membaca Jarum Pendek dan Jarum Panjang"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_clock", text: mathengine.LocaleText{EN: "I can read o'clock and half-past times on a clock.", ID: "Saya bisa membaca waktu tepat dan setengah pada jam."}},

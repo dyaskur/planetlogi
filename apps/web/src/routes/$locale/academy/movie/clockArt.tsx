@@ -142,20 +142,3 @@ export function LooseSprings({ r, k, wall, calm }: { r: number; k: number; wall:
     </g>
   );
 }
-
-/** The station on the moon: a dome that carries its own clock. (0, 0) is the middle of the dial. */
-export function MoonStation({ ground, r }: { ground: number; r: number }) {
-  const wide = r * 1.28;
-  return (
-    <g>
-      <ellipse cx="0" cy={ground + 12} rx={wide + 14} ry="12" fill="#0B1026" opacity="0.35" />
-      <path d={`M${-wide} ${ground + 10} V0 A${wide} ${wide} 0 0 1 ${wide} 0 V${ground + 10} Z`} fill="#CBD5E1" stroke="#F8FAFC" strokeWidth="3" />
-      <path d={`M${-wide} ${ground - 8} H${wide} V${ground + 10} H${-wide} Z`} fill="#64748B" />
-      {[-0.95, 0.95].map((side) => (
-        <circle key={side} cx={side * r} cy={ground - 32} r="9" fill="#FDE68A" stroke="#475569" strokeWidth="3" />
-      ))}
-      <path d={`M0 ${-wide} V${-wide - 20}`} stroke="#F8FAFC" strokeWidth="4" />
-      <circle cx="0" cy={-wide - 23} r="6" fill="#F472B6" />
-    </g>
-  );
-}

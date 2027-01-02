@@ -5,27 +5,27 @@ import { Play, RotateCcw, RotateCw } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { Ali, type AliPose } from "./Ali";
 import { FOCUS } from "./answerButtons";
-import { ClockFace, ClockGears, ClockTower, HAND_COLORS, handTip, LooseSprings, MoonStation, SteamPuff } from "./clockArt";
+import { ControlTower, Plane, Runway, TownAirport } from "./airportArt";
+import { ClockFace, ClockGears, ClockTower, HAND_COLORS, handTip, LooseSprings, SteamPuff } from "./clockArt";
 import { handAt, nearestPlace, onDial, sectorPath, type Hand } from "./clockMath";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { word } from "./numberWords";
+import { DaySky, FarTrees } from "./outdoorArt";
 import { Confetti, HintHand, Tag } from "./props";
-import {
-  AliActor, cameraAt, Countdown, GROUND, LiftoffSmoke, localPoint, PALETTES, PuzzledMarks, Rocket, sceneClock, SpaceStage, type CameraShot,
-} from "./stage";
-import { backOut, easeInOut, easeOut, lerp, type MovieCue } from "./timeline";
+import { AliActor, cameraAt, Countdown, GROUND, localPoint, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
+import { backOut, easeInOut, easeOut, lerp, ramp, type MovieCue } from "./timeline";
 
 /** An o'clock or half-past time. */
 type Time = { hour: number; half: boolean };
 type Numbers = {
   /** The clock Ali explains. It goes from this hour to half past. */
   example: number;
-  /** The rocket leaves at half past this hour. */
+  /** The plane leaves at half past this hour. */
   leaves: number;
   /** Where the loose short hand starts when the learner sets the clock. The long hand starts on 12. */
   loose: number;
   /** The clock the learner reads alone. */
-  station: Time;
+  town: Time;
   /** Times to choose from. The right one has a different place each time. */
   choices: readonly Time[];
 };
@@ -39,13 +39,13 @@ const sameTime = (a: Time, b: Time) => a.hour === b.hour && a.half === b.half;
 const longPlace = ({ half }: Time) => (half ? 6 : 12);
 
 /**
- * The first play always has the first numbers. "Watch again" goes on to the next ones. The second station shows an
+ * The first play always has the first numbers. "Watch again" goes on to the next ones. The second town shows an
  * o'clock time, so a child who watches again cannot always answer "half past".
  */
-export const DOCK_NUMBERS: readonly Numbers[] = [
-  { example: 3, leaves: 6, loose: 4, station: time(9, true), choices: [time(10, true), time(9), time(9, true), time(6)] },
-  { example: 1, leaves: 8, loose: 5, station: time(4), choices: [time(4), time(12), time(4, true), time(5)] },
-  { example: 10, leaves: 2, loose: 5, station: time(11, true), choices: [time(6), time(11, true), time(11), time(12, true)] },
+export const AIRPORT_NUMBERS: readonly Numbers[] = [
+  { example: 3, leaves: 6, loose: 4, town: time(9, true), choices: [time(10, true), time(9), time(9, true), time(6)] },
+  { example: 1, leaves: 8, loose: 5, town: time(4), choices: [time(4), time(12), time(4, true), time(5)] },
+  { example: 10, leaves: 2, loose: 5, town: time(11, true), choices: [time(6), time(11, true), time(11), time(12, true)] },
 ];
 
 /** In Indonesian, half past six is "setengah tujuh": half an hour before seven. */
@@ -54,26 +54,26 @@ const HalfPast = (locale: Locale, hour: number) => halfPast(locale, hour).replac
 
 const SWEEP_FROM = 1.3;
 const SWEEP = 3.2;
-/** When the countdown starts, after Ali has run to the rocket. */
+/** When the countdown starts, after Ali has run to the plane. */
 const COUNT_FROM = 1.4;
 const LANDED = 3;
 
-const buildCues = ({ example, leaves, station }: Numbers, again: boolean): MovieCue[] => {
+const buildCues = ({ example, leaves, town }: Numbers, again: boolean): MovieCue[] => {
   const en = (n: number) => word("en", n);
   const id = (n: number) => word("id", n);
   return [
     {
       id: "hello",
       say: again
-        ? { en: "Hi again, it's Ali! Another rocket is leaving today, at a new time!", id: "Halo lagi, ini Ali! Hari ini ada roket lain yang berangkat, waktunya juga baru!" }
-        : { en: "Hi, it's Ali! My very first rocket leaves today!", id: "Halo, ini Ali! Hari ini roket pertamaku berangkat!" },
+        ? { en: "Hi again, it's Ali! Another plane is leaving today, at a new time!", id: "Halo lagi, ini Ali! Hari ini ada pesawat lain yang berangkat, waktunya juga baru!" }
+        : { en: "Hi, it's Ali! Today I'm flying to Grandma's town!", id: "Halo, ini Ali! Hari ini aku naik pesawat ke kota Nenek!" },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {
       id: "stopped",
       say: {
-        en: `It leaves at ${halfPast("en", leaves)}. But oh no, the dock clock is broken!`,
-        id: `Berangkatnya pukul ${halfPast("id", leaves)}. Tapi, aduh, jam dermaganya rusak!`,
+        en: `My plane leaves at ${halfPast("en", leaves)}. But oh no, the airport clock is broken!`,
+        id: `Pesawatku berangkat pukul ${halfPast("id", leaves)}. Tapi, aduh, jam bandaranya rusak!`,
       },
       sfx: [{ at: 2.2, kind: "oops" }],
     },
@@ -130,8 +130,8 @@ const buildCues = ({ example, leaves, station }: Numbers, again: boolean): Movie
     {
       id: "loose",
       say: {
-        en: "Now let's fix the dock clock for my rocket! Pop! Both hands can move.",
-        id: "Sekarang, ayo perbaiki jam dermaga untuk roketku! Klik! Kedua jarumnya bisa digeser.",
+        en: "Now let's fix the airport clock, so nobody is late! Pop! Both hands can move.",
+        id: "Sekarang, ayo perbaiki jam bandara supaya tidak ada yang terlambat! Klik! Kedua jarumnya bisa digeser.",
       },
       sfx: [{ at: 1.2, kind: "zip" }],
     },
@@ -159,13 +159,13 @@ const buildCues = ({ example, leaves, station }: Numbers, again: boolean): Movie
     },
     {
       id: "launch",
-      say: { en: "Blast off! We didn't miss it!", id: "Meluncur! Kita tidak terlambat!" },
+      say: { en: "Up we go! We didn't miss it!", id: "Terbang! Kita tidak terlambat!" },
       min: 3.6,
       sfx: [{ at: 0.05, kind: "launch" }],
     },
     {
       id: "arrive",
-      say: { en: "Here we are, at the Moon Station! It has a big clock too.", id: "Kita sampai di Stasiun Bulan! Di sini juga ada jam besar." },
+      say: { en: "Here we are, in Grandma's town! This airport has a big clock too.", id: "Kita sampai di kota Nenek! Bandara ini juga punya jam besar." },
       min: LANDED + 2.2,
       sfx: [{ at: 0.2, kind: "whoosh" }, { at: LANDED, kind: "thud" }],
     },
@@ -177,14 +177,14 @@ const buildCues = ({ example, leaves, station }: Numbers, again: boolean): Movie
     },
     {
       id: "readYes",
-      say: station.half
+      say: town.half
         ? {
-            en: `Yes! Long hand on six, and the short hand has just passed ${en(station.hour)}. It's ${halfPast("en", station.hour)}!`,
-            id: `Betul! Jarum panjang di enam, dan jarum pendek sudah melewati ${id(station.hour)}. Pukul ${halfPast("id", station.hour)}!`,
+            en: `Yes! Long hand on six, and the short hand has just passed ${en(town.hour)}. It's ${halfPast("en", town.hour)}!`,
+            id: `Betul! Jarum panjang di enam, dan jarum pendek sudah melewati ${id(town.hour)}. Pukul ${halfPast("id", town.hour)}!`,
           }
         : {
-            en: `Yes! Long hand on twelve, and the short hand is right on ${en(station.hour)}. It's ${en(station.hour)} o'clock!`,
-            id: `Betul! Jarum panjang di dua belas, dan jarum pendek tepat di ${id(station.hour)}. Pukul ${id(station.hour)} tepat!`,
+            en: `Yes! Long hand on twelve, and the short hand is right on ${en(town.hour)}. It's ${en(town.hour)} o'clock!`,
+            id: `Betul! Jarum panjang di dua belas, dan jarum pendek tepat di ${id(town.hour)}. Pukul ${id(town.hour)} tepat!`,
           },
       sfx: [{ at: 0.05, kind: "tada" }],
     },
@@ -231,9 +231,9 @@ const DIAL_R = 106;
 const REACH = 36;
 /** The knob on a loose hand. It sits a little before the tip, so it covers no number. */
 const knob = (hand: Hand, place: number) => handTip(hand, place, DIAL_R * 0.86);
-const ROCKET_X = 342;
-const ROCKET_Y = 424;
-const SIGN = { x: 158, y: 334 };
+const PLANE_X = 300;
+const PLANE_Y = 424;
+const SIGN = { x: 128, y: 334 };
 
 const CAMERA: Record<string, CameraShot> = {
   short: [1.1, 210, 196],
@@ -280,11 +280,11 @@ export function setHint(short: number, long: number, leaves: number) {
   return "shortElsewhere";
 }
 
-/** Picks the hint for a wrong reading of the station clock. */
-export function readHint(value: Time, station: Time) {
-  if (value.hour === longPlace(station) && !value.half) return "longIsMinutes";
-  if (value.hour === station.hour) return station.half ? "notOclock" : "notHalf";
-  return station.half ? "notThereYet" : "otherHour";
+/** Picks the hint for a wrong reading of the town clock. */
+export function readHint(value: Time, town: Time) {
+  if (value.hour === longPlace(town) && !value.half) return "longIsMinutes";
+  if (value.hour === town.hour) return town.half ? "notOclock" : "notHalf";
+  return town.half ? "notThereYet" : "otherHour";
 }
 
 type Tries<T> = { run?: number; wrong: T[] };
@@ -306,7 +306,7 @@ function GuessControls({ hour, wrong, onGuess }: { hour: number; wrong: Guess[];
             key={guess}
             type="button"
             aria-disabled={off}
-            aria-label={t(`movie.dockClock.place.${guess}`, { hour, next })}
+            aria-label={t(`movie.airportClock.place.${guess}`, { hour, next })}
             onClick={() => onGuess(guess)}
             className={`flex min-h-20 min-w-12 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-sm font-extrabold leading-tight ${FOCUS} ${choiceLook(off)}`}
           >
@@ -323,7 +323,7 @@ function GuessControls({ hour, wrong, onGuess }: { hour: number; wrong: Guess[];
               <line x1="0" y1="0" x2={tip.x} y2={tip.y} stroke={HAND_COLORS.short} strokeWidth="3.5" strokeLinecap="round" />
               {off ? <path d="M-17 -17 L17 17" stroke="#475569" strokeWidth="4" strokeLinecap="round" /> : null}
             </svg>
-            <span className={off ? "line-through decoration-2" : ""}>{t(`movie.dockClock.place.${guess}`, { hour, next })}</span>
+            <span className={off ? "line-through decoration-2" : ""}>{t(`movie.airportClock.place.${guess}`, { hour, next })}</span>
           </button>
         );
       })}
@@ -337,17 +337,17 @@ function SetControls({ status, onTurn, onStart }: { status: string; onTurn: (han
     <div className="mx-auto grid max-w-xl grid-cols-2 gap-x-3 gap-y-1.5 px-3 pb-3 short:pb-2">
       <p className="sr-only" role="status">{status}</p>
       {(["short", "long"] as const).map((hand) => {
-        const name = t(`movie.dockClock.${hand}`);
+        const name = t(`movie.airportClock.${hand}`);
         return (
           <div key={hand} role="group" aria-label={name} className="grid grid-cols-[3rem_1fr_3rem] items-center gap-1">
-            <button type="button" className={KEY} aria-label={t("movie.dockClock.back", { hand: name })} onClick={() => onTurn(hand, -1)}>
+            <button type="button" className={KEY} aria-label={t("movie.airportClock.back", { hand: name })} onClick={() => onTurn(hand, -1)}>
               <RotateCcw className="h-6 w-6" aria-hidden="true" />
             </button>
             <span className="flex flex-col items-center gap-1 text-center text-sm font-extrabold leading-tight">
               <span className={`rounded-full border-2 border-white ${hand === "short" ? "h-3 w-7" : "h-2.5 w-12 max-w-full"}`} style={{ background: HAND_COLORS[hand] }} aria-hidden="true" />
               {name}
             </span>
-            <button type="button" className={KEY} aria-label={t("movie.dockClock.forward", { hand: name })} onClick={() => onTurn(hand, 1)}>
+            <button type="button" className={KEY} aria-label={t("movie.airportClock.forward", { hand: name })} onClick={() => onTurn(hand, 1)}>
               <RotateCw className="h-6 w-6" aria-hidden="true" />
             </button>
           </div>
@@ -355,7 +355,7 @@ function SetControls({ status, onTurn, onStart }: { status: string; onTurn: (han
       })}
       <button type="button" onClick={onStart} className={`col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#FBBF24] text-lg font-extrabold text-[#111827] hover:bg-[#FDE68A] ${FOCUS}`}>
         <Play className="h-5 w-5 fill-current" aria-hidden="true" />
-        {t("movie.dockClock.start")}
+        {t("movie.airportClock.start")}
       </button>
     </div>
   );
@@ -382,7 +382,7 @@ function TimeControls({ choices, wrong, onPick }: { choices: readonly Time[]; wr
   );
 }
 
-/** Board that says when the rocket leaves. */
+/** Board that says when the plane leaves. */
 function DepartureSign({ x, y, lines }: { x: number; y: number; lines: string[] }) {
   const width = Math.max(...lines.map((line) => line.length)) * 10.5 + 46;
   const height = lines.length * 24 + 14;
@@ -390,7 +390,7 @@ function DepartureSign({ x, y, lines }: { x: number; y: number; lines: string[] 
     <g transform={`translate(${x} ${y})`}>
       <path d={`M-22 ${height / 2} V${height / 2 + 20} M22 ${height / 2} V${height / 2 + 20}`} stroke="#C4B5FD" strokeWidth="5" strokeLinecap="round" />
       <rect x={-width / 2} y={-height / 2} width={width} height={height} rx="10" fill="#0B1026" stroke="#FBBF24" strokeWidth="3" />
-      <path d="M0 -11 C7 -5 7 4 5 9 H-5 C-7 4 -7 -5 0 -11 Z M-5 4 L-10 11 L-4 9 M5 4 L10 11 L4 9" fill="#F97316" stroke="#F97316" strokeWidth="1.5" strokeLinejoin="round" transform={`translate(${-width / 2 + 19} 0)`} />
+      <path d="M0 -11 L2.5 -3 L11 3 V5 L2 3 L1.5 8 L4 10 V11 H-4 V10 L-1.5 8 L-2 3 L-11 5 V3 L-2.5 -3 Z" fill="#F97316" stroke="#F97316" strokeWidth="1.5" strokeLinejoin="round" transform={`translate(${-width / 2 + 19} 0)`} />
       {lines.map((line, i) => (
         <text key={line} x="13" y={(i - (lines.length - 1) / 2) * 24 + 1} textAnchor="middle" dominantBaseline="central" fontSize="18" fontWeight="800" fill={i === 0 ? "#FDE68A" : "#FFFFFF"}>
           {line}
@@ -404,7 +404,7 @@ type Version = { numbers: Numbers; cues: MovieCue[] };
 
 function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn, runs, solve, sfx, react, controls }: MovieSceneProps & { version: Version }) {
   const { t, i18n } = useTranslation("academy");
-  const { example, leaves, loose, station, choices } = numbers;
+  const { example, leaves, loose, town, choices } = numbers;
   const [guessed, setGuessed] = useState<Tries<Guess>>({ wrong: [] });
   const [dial, setDial] = useState<Dial>({ short: 0, long: 0, touched: false, shortMisses: 0 });
   const [dragging, setDragging] = useState<Hand | null>(null);
@@ -417,14 +417,14 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const clockX = X(DIAL_X);
 
   // English names the hour that has passed, Indonesian the one that comes: 6:30 is "half past 6" and "setengah 7".
-  const halfText = (hour: number) => t("movie.dockClock.halfPast", { named: i18n.language?.startsWith("id") ? nextHour(hour) : hour });
-  const timeText = (value: Time) => (value.half ? halfText(value.hour) : t("movie.dockClock.oclock", { hour: value.hour }));
+  const halfText = (hour: number) => t("movie.airportClock.halfPast", { named: i18n.language?.startsWith("id") ? nextHour(hour) : hour });
+  const timeText = (value: Time) => (value.half ? halfText(value.hour) : t("movie.airportClock.oclock", { hour: value.hour }));
   const equal = (value: Time) => `${timeText(value)} = ${clockText(value)}`;
   const shortText = (place: number) => {
     const hour = Math.floor(place) % 12 || 12;
-    return place % 1 === 0 ? t("movie.dockClock.at.on", { hour }) : t("movie.dockClock.at.between", { hour, next: nextHour(hour) });
+    return place % 1 === 0 ? t("movie.airportClock.at.on", { hour }) : t("movie.airportClock.at.between", { hour, next: nextHour(hour) });
   };
-  const handsText = (place: number, long: number) => t("movie.dockClock.hands", { short: shortText(place), long: t("movie.dockClock.at.on", { hour: long % 12 || 12 }) });
+  const handsText = (place: number, long: number) => t("movie.airportClock.hands", { short: shortText(place), long: t("movie.airportClock.at.on", { hour: long % 12 || 12 }) });
 
   // --- Challenge 1: where did the short hand go? -----------------------------
   const wrongGuesses = guessed.run === runs.guess ? guessed.wrong : [];
@@ -436,7 +436,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     }
     if (!wrongGuesses.includes(value)) setGuessed({ run: runs.guess, wrong: [...wrongGuesses, value] });
     sfx("oops");
-    react(t(`movie.dockClock.guess.${value}`, { hour: example, next: nextHour(example) }));
+    react(t(`movie.airportClock.guess.${value}`, { hour: example, next: nextHour(example) }));
   };
 
   // --- Challenge 2: set both hands -------------------------------------------
@@ -458,33 +458,33 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     const hint = setHint(mine.short, mine.long, leaves);
     setDial({ ...mine, touched: true, shortMisses: mine.shortMisses + (mine.long === 6 ? 1 : 0) });
     sfx("oops");
-    react(t(`movie.dockClock.set.${hint}`, { hour: leaves, next: nextHour(leaves), target: halfText(leaves), late: halfText(nextHour(leaves)), long: mine.long }));
+    react(t(`movie.airportClock.set.${hint}`, { hour: leaves, next: nextHour(leaves), target: halfText(leaves), late: halfText(nextHour(leaves)), long: mine.long }));
   };
   const follow = (hand: Hand, event: PointerEvent<SVGGraphicsElement>) => {
     const p = localPoint(event);
     if (p) turnHand(hand, nearestPlace(p.x, p.y, hand === "short" ? 24 : 12));
   };
 
-  // --- Challenge 3: read the station clock -----------------------------------
+  // --- Challenge 3: read the town clock -----------------------------------
   const wrongTimes = readTries.run === runs.read ? readTries.wrong : [];
   const pick = (value: Time) => {
     if (turn !== "read") return;
-    if (sameTime(value, station)) {
+    if (sameTime(value, town)) {
       solve();
       return;
     }
     if (!wrongTimes.some((tried) => sameTime(tried, value))) setReadTries({ run: runs.read, wrong: [...wrongTimes, value] });
     sfx("oops");
-    react(t(`movie.dockClock.read.${readHint(value, station)}`, { value: clockText(value), hour: value.hour, long: longPlace(station) }));
+    react(t(`movie.airportClock.read.${readHint(value, town)}`, { value: clockText(value), hour: value.hour, long: longPlace(town) }));
   };
 
-  // --- What the dock clock shows ---------------------------------------------
+  // --- What the airport clock shows ---------------------------------------------
   const sweep = glide("half", SWEEP_FROM, SWEEP);
   const popped = glide("loose", 1.2, 0.8);
-  let dock = { short: example + sweep / 2, long: 6 * sweep };
-  if (after("loose")) dock = { short: lerp(example + 0.5, loose, popped), long: lerp(6, 12, popped) };
-  if (after("set")) dock = { short: mine.short / 2, long: mine.long };
-  if (after("works")) dock = { short: leaves + 0.5, long: 6 };
+  let clock = { short: example + sweep / 2, long: 6 * sweep };
+  if (after("loose")) clock = { short: lerp(example + 0.5, loose, popped), long: lerp(6, 12, popped) };
+  if (after("set")) clock = { short: mine.short / 2, long: mine.long };
+  if (after("works")) clock = { short: leaves + 0.5, long: 6 };
   const steam = after("reveal") ? 1 - glide("reveal", 0.1, 0.9) : glide("half", 0.1, 0.5);
   // The short hand goes before the steam is thick enough to hide it, so it never shines through.
   const hidden = after("half") && !after("reveal") ? steam > 0.6 : false;
@@ -493,30 +493,32 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const wave = calm ? 1 : Math.abs(Math.sin(wall * 4));
   const helpZone = setting && mine.shortMisses >= 2;
 
-  // --- Rocket and the trip ---------------------------------------------------
+  // --- The plane and the trip ------------------------------------------------
   const boarding = after("count");
-  const climb = since("launch", 0.1, 2.4) ** 2;
+  /** The plane rolls a little way, then it goes up before it leaves the picture. */
+  const roll = calm ? (after("launch") ? 1 : 0) : since("launch", 0.1, 2.8);
+  const lift = ramp(roll, 0.15, 0.85);
   const travel = glide("arrive", 0.1, 1.8);
   const apart = view.w + 220;
   const landing = calm ? (after("arrive") ? 1 : 0) : easeOut(since("arrive", 1.4, LANDED - 1.4));
-  const flying = after("arrive") ? landing < 1 : climb > 0;
-  const rocketX = X(ROCKET_X);
-  const rocketY = after("arrive") ? ROCKET_Y - (1 - landing) * 640 : ROCKET_Y - climb * 760;
+  const parkedX = X(PLANE_X);
+  const plane = after("arrive")
+    ? { x: parkedX - (1 - landing) * view.w, y: PLANE_Y - (1 - landing) ** 1.6 * 300, tilt: (1 - landing) * 9 }
+    : { x: parkedX + roll ** 2 * view.w * 0.55, y: PLANE_Y - lift ** 1.6 * 470, tilt: -18 * ramp(lift, 0, 0.4) };
   const run = calm ? (boarding ? 1 : 0) : easeInOut(since("count", 0, 1));
   const out = calm ? landing : easeInOut(since("arrive", LANDED + 0.2, 0.9));
   const aboard = (boarding && run >= 1 && !after("arrive")) || (after("arrive") && out <= 0);
   const walk = boarding && !after("arrive") ? run : after("arrive") ? 1 - out : 0;
-  const quake = !calm && at("launch") > 0 && at("launch") < 2 ? 4 : 0;
   const jump = hop("reveal", 3) + hop("works", 4) + hop("readYes", 4) + (walk > 0 && walk < 1 ? Math.abs(Math.sin(walk * Math.PI * 4)) * 10 : 0);
 
-  // --- What the station clock shows ------------------------------------------
+  // --- What the town clock shows ------------------------------------------
   const recap = after("onSix") ? glide("onSix", 0.2, 2.2) : 0;
   const open = after("bye") ? 1 - glide("bye", 0.1, 0.6) : glide("real", 0.2, 0.6);
   // The two hands turn together for the rest of the cue, an hour every four seconds.
   const spin = now === "real" && !calm ? Math.max(0, at("real") - 0.8) / 4 : 0;
   const board = after("onTwelve")
-    ? { short: station.hour + 0.5 * recap + spin, long: 12 + 6 * recap + 12 * spin }
-    : { short: station.hour + (station.half ? 0.5 : 0), long: longPlace(station) };
+    ? { short: town.hour + 0.5 * recap + spin, long: 12 + 6 * recap + 12 * spin }
+    : { short: town.hour + (town.half ? 0.5 : 0), long: longPlace(town) };
   const boardLabel = handsText(Math.round(board.short * 2) / 2, Math.round(board.long));
 
   const caption = { text: "", scale: 0 };
@@ -524,25 +526,30 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   if (now === "reveal") Object.assign(caption, { text: halfText(example), scale: backOut(since("reveal", 5, 0.4)) });
   if (now === "write") Object.assign(caption, { text: at("write") > 2.6 ? equal(time(example, true)) : halfText(example), scale: 1 });
   if (now === "works") Object.assign(caption, { text: equal(time(leaves, true)), scale: backOut(since("works", 0.3, 0.4)) });
-  if (now === "readYes") Object.assign(caption, { text: equal(station), scale: backOut(since("readYes", 0.3, 0.4)) });
-  if (now === "onTwelve") Object.assign(caption, { text: equal(time(station.hour)), scale: backOut(since("onTwelve", 0.3, 0.4)) });
-  if (now === "onSix") Object.assign(caption, { text: equal(time(station.hour, recap > 0.9)), scale: 1 });
+  if (now === "readYes") Object.assign(caption, { text: equal(town), scale: backOut(since("readYes", 0.3, 0.4)) });
+  if (now === "onTwelve") Object.assign(caption, { text: equal(time(town.hour)), scale: backOut(since("onTwelve", 0.3, 0.4)) });
+  if (now === "onSix") Object.assign(caption, { text: equal(time(town.hour, recap > 0.9)), scale: 1 });
 
   return (
-    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X} quake={quake} planet={{ x: 96, y: 62, scale: 0.7 }}>
+    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.day} X={X} sky={<DaySky view={view} wall={calm ? 0 : wall} sun={56} />}>
+      <FarTrees />
+      <Runway />
       {travel < 1 ? (
         <g transform={`translate(${clockX - travel * apart} 0)`}>
+          <g transform={`translate(${X(8) - clockX} ${GROUND + 6})`}>
+            <ControlTower />
+          </g>
           <ClockTower y={DIAL_Y + 88} ground={GROUND} />
           <g transform={`translate(0 ${DIAL_Y})`}>
             <LooseSprings r={DIAL_R} k={fixed ? 0 : backOut(since("stopped", 1.8, 0.5))} wall={wall} calm={calm} />
             <ClockFace
               r={DIAL_R}
-              short={hidden ? undefined : dock.short}
-              long={dock.long}
+              short={hidden ? undefined : clock.short}
+              long={clock.long}
               frame={fixed ? "#34D399" : "#F59E0B"}
               pulse={now === "short" || now === "long" ? { hand: now, k: wave } : undefined}
               lit={now === "short" ? [example] : now === "long" ? [12] : now === "reveal" ? [example, nextHour(example)] : now === "works" ? [leaves, nextHour(leaves)] : []}
-              label={hidden ? t("movie.dockClock.hiddenHands", { long: t("movie.dockClock.at.on", { hour: Math.round(dock.long) || 12 }) }) : handsText(Math.round(dock.short * 2) / 2, Math.round(dock.long))}
+              label={hidden ? t("movie.airportClock.hiddenHands", { long: t("movie.airportClock.at.on", { hour: Math.round(clock.long) || 12 }) }) : handsText(Math.round(clock.short * 2) / 2, Math.round(clock.long))}
               between={
                 <>
                   {helpZone ? <path data-testid="help-zone" d={sectorPath((leaves % 12) * 5, (leaves % 12) * 5 + 5, DIAL_R * 0.64)} fill="#22D3EE" opacity="0.45" /> : null}
@@ -553,17 +560,17 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
             {setting ? (
               <>
                 {(["short", "long"] as const).map((hand) => {
-                  const tip = knob(hand, dock[hand]);
+                  const tip = knob(hand, clock[hand]);
                   return <circle key={hand} cx={tip.x} cy={tip.y} r={dragging === hand ? 15 : 12 + (calm ? 0 : Math.sin(wall * 5) * 1.5)} fill={HAND_COLORS[hand]} stroke="#FFFFFF" strokeWidth="3.5" />;
                 })}
                 <circle
                   r={DIAL_R}
                   fill="transparent"
-                  data-testid="dock-dial"
+                  data-testid="loose-dial"
                   className="cursor-grab"
                   onPointerDown={(event) => {
                     const p = localPoint(event);
-                    const hand = p && handAt(p, { short: knob("short", dock.short), long: knob("long", dock.long) }, REACH);
+                    const hand = p && handAt(p, { short: knob("short", clock.short), long: knob("long", clock.long) }, REACH);
                     if (!hand) return;
                     event.currentTarget.setPointerCapture?.(event.pointerId);
                     setDragging(hand);
@@ -574,7 +581,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
                   onPointerUp={() => setDragging(null)}
                   onPointerCancel={() => setDragging(null)}
                 />
-                {!mine.touched && !dragging && at("set") > 1.5 ? <HintHand {...knob("long", dock.long + (calm ? 0 : 2 * easeInOut((wall % 2.4) / 2.4)))} press={1} /> : null}
+                {!mine.touched && !dragging && at("set") > 1.5 ? <HintHand {...knob("long", clock.long + (calm ? 0 : 2 * easeInOut((wall % 2.4) / 2.4)))} press={1} /> : null}
               </>
             ) : null}
           </g>
@@ -583,7 +590,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
 
       {travel > 0 ? (
         <g transform={`translate(${clockX + (1 - travel) * apart} ${DIAL_Y})`}>
-          <MoonStation ground={GROUND - DIAL_Y} r={DIAL_R} />
+          <TownAirport ground={GROUND - DIAL_Y} r={DIAL_R} />
           <ClockFace
             r={DIAL_R}
             short={board.short}
@@ -604,23 +611,21 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
       ) : null}
       {caption.scale > 0.01 ? <Tag x={X(SIGN.x)} y={SIGN.y} text={caption.text} color="#FDE047" scale={1.15 * (calm ? 1 : caption.scale)} /> : null}
 
-      {/* Rocket in front of the clock. Ali rides in its window. */}
-      <ellipse cx={rocketX} cy={ROCKET_Y + 2} rx="50" ry="10" fill="#0B1026" opacity={0.4 * (after("arrive") ? landing : 1 - climb)} />
-      {after("arrive") || climb < 1 ? (
-        <g transform={`translate(${rocketX + (flying && !calm ? Math.sin(wall * 60) * 1.5 : 0)} ${rocketY}) scale(.52)`}>
-          <Rocket flame={flying ? 1.3 : 0} wall={wall} screen={after("arrive") ? "★" : fixed ? `${leaves}:30` : "…"}>
+      {/* Plane in front of the clock. Ali looks out of its big window. */}
+      {after("arrive") || roll < 1 ? (
+        <g transform={`translate(${plane.x} ${plane.y}) rotate(${plane.tilt}) scale(.85)`}>
+          <Plane>
             {aboard ? (
-              <g transform="translate(0 -57) scale(.74)">
-                <Ali pose={{ right: calm ? 120 : 120 + Math.sin(wall * 9) * 20, mood: "wow" }} wall={wall} talking={talking} calm={calm} />
+              <g transform="translate(43 -5) scale(.27)">
+                <Ali pose={{ mood: "wow" }} wall={wall} talking={talking} calm={calm} />
               </g>
             ) : null}
-          </Rocket>
+          </Plane>
         </g>
       ) : null}
-      <LiftoffSmoke e={at("launch")} x={rocketX} y={ROCKET_Y} size={0.7} />
 
       {aboard ? null : (
-        <g transform={`translate(${walk * (rocketX - X(72))} ${walk * (ROCKET_Y - GROUND - 10)})`}>
+        <g transform={`translate(${walk * (parkedX - X(72))} ${walk * (PLANE_Y - GROUND - 10)})`}>
           <AliActor at={at} wall={wall} calm={calm} talking={talking} cues={cues} poses={POSES} now={now} X={X} jump={jump}>
             {now === "stopped" && at("stopped") > 2.2 ? <PuzzledMarks e={at("stopped") - 2.2} wall={calm ? 0 : wall} /> : null}
           </AliActor>
@@ -648,10 +653,10 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   );
 }
 
-const [firstPlay, ...replays] = DOCK_NUMBERS.map((numbers, i): LessonMovie => {
+const [firstPlay, ...replays] = AIRPORT_NUMBERS.map((numbers, i): LessonMovie => {
   const version = { numbers, cues: buildCues(numbers, i > 0) };
   // The start picture shows the broken clock at the example hour. No challenge asks for that time.
-  return { cues: version.cues, Scene: (props) => <Scene {...props} version={version} />, poster: { cue: "stopped", at: 3.4 } };
+  return { cues: version.cues, Scene: (props) => <Scene {...props} version={version} />, poster: { cue: "stopped", at: 3.4 }, ambience: "airport" };
 });
 
-export const DOCK_CLOCK_MOVIE: LessonMovie = { ...firstPlay!, replays };
+export const AIRPORT_CLOCK_MOVIE: LessonMovie = { ...firstPlay!, replays };

@@ -3,6 +3,7 @@
 import { act } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { takeSpeechTurn } from "../../../../components/speechTurn";
+import { MovieAudio } from "./movieAudio";
 import { startMovie } from "./movieTestKit";
 import { buildTimeline } from "./timeline";
 import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
@@ -587,6 +588,32 @@ describe("narration", () => {
     expect(movie.find("Jeda")).toBeDefined();
     await act(async () => takeSpeechTurn(() => {}));
     expect(movie.find("Putar")).toBeDefined();
+  });
+});
+
+describe("nature sounds", () => {
+  it("play only while the movie plays with sound on", async () => {
+    let playing = 0;
+    const start = vi.spyOn(MovieAudio.prototype, "startAmbience").mockImplementation(() => {
+      playing++;
+      return () => void playing--;
+    });
+    movie = await startMovie("g1-n10-l1", "en");
+    expect(start).toHaveBeenCalledWith("birds");
+    expect(playing).toBe(1);
+    for (const [off, on] of [["Pause", "Play"], ["Turn sound off", "Turn sound on"]] as const) {
+      await movie.press(off);
+      expect(playing).toBe(0);
+      await movie.press(on);
+      expect(playing).toBe(1);
+    }
+    await movie.stop();
+    expect(playing).toBe(0);
+
+    start.mockClear();
+    movie = await startMovie("g1-wn-l2", "en");
+    expect(start).not.toHaveBeenCalled();
+    start.mockRestore();
   });
 });
 

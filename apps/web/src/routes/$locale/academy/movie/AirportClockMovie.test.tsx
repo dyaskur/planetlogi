@@ -5,14 +5,14 @@ import { createRoot } from "react-dom/client";
 import { I18nextProvider, initReactI18next } from "react-i18next";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { clockText, DOCK_CLOCK_MOVIE, DOCK_NUMBERS, nextHour, readHint, setHint } from "./DockClockMovie";
+import { clockText, AIRPORT_CLOCK_MOVIE, AIRPORT_NUMBERS, nextHour, readHint, setHint } from "./AirportClockMovie";
 import LessonMoviePlayer from "./LessonMoviePlayer";
 import { startMovie } from "./movieTestKit";
 import { buildTimeline } from "./timeline";
 
 const LOCALES = ["en", "id"] as const;
-const VERSIONS = [DOCK_CLOCK_MOVIE, ...DOCK_CLOCK_MOVIE.replays!];
-const PLAYS = LOCALES.flatMap((locale) => DOCK_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
+const VERSIONS = [AIRPORT_CLOCK_MOVIE, ...AIRPORT_CLOCK_MOVIE.replays!];
+const PLAYS = LOCALES.flatMap((locale) => AIRPORT_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
 afterEach(async () => {
@@ -25,7 +25,7 @@ const text = (locale: Locale, key: string, vars: Vars = {}) => {
   expect(typeof found).toBe("string");
   return Object.entries(vars).reduce((out, [name, value]) => out.replaceAll(`{{${name}}}`, String(value)), String(found));
 };
-const say = (locale: Locale, key: string, vars?: Vars) => text(locale, `dockClock.${key}`, vars);
+const say = (locale: Locale, key: string, vars?: Vars) => text(locale, `airportClock.${key}`, vars);
 /** Written by hand, because half past names another hour in Indonesian. */
 const HALF: Record<Locale, Record<number, string>> = {
   en: { 2: "half past 2", 3: "half past 3", 6: "half past 6", 7: "half past 7", 8: "half past 8", 9: "half past 9" },
@@ -53,35 +53,35 @@ const between = (locale: Locale, hour: number) => say(locale, "place.between", {
 
 const toSet = async (locale: Locale, version = 0) => {
   await movie.run(60);
-  await movie.press(between(locale, DOCK_NUMBERS[version]!.example));
+  await movie.press(between(locale, AIRPORT_NUMBERS[version]!.example));
   await movie.run(60);
   expect(isTurn(locale)).toBe(true);
 };
 /** From where the loose hands start to the right time. */
 const setRight = async (locale: Locale, version = 0) => {
-  const { loose, leaves } = DOCK_NUMBERS[version]!;
+  const { loose, leaves } = AIRPORT_NUMBERS[version]!;
   await turnHand(locale, "long", 6);
   await turnHand(locale, "short", leaves * 2 + 1 - loose * 2);
 };
 
-describe("dock clock numbers", () => {
-  it.each(DOCK_NUMBERS)("fit the story: $example, $leaves", ({ example, leaves, loose, station, choices }) => {
-    expect(new Set([example, leaves, station.hour]).size).toBe(3);
+describe("airport clock numbers", () => {
+  it.each(AIRPORT_NUMBERS)("fit the story: $example, $leaves", ({ example, leaves, loose, town, choices }) => {
+    expect(new Set([example, leaves, town.hour]).size).toBe(3);
     // The loose hands never start at the answer, or on the hour the learner looks for.
     expect([leaves, nextHour(leaves)]).not.toContain(loose);
     const labels = choices.map(clockText);
     expect(new Set(labels).size).toBe(4);
-    expect(labels).toContain(clockText(station));
+    expect(labels).toContain(clockText(town));
     // The time that reads the long hand as the hour, and the one that misses or adds the half hour.
-    expect(labels).toContain(station.half ? "6:00" : "12:00");
-    expect(labels).toContain(clockText({ hour: station.hour, half: !station.half }));
-    expect(labels).toContain(clockText({ hour: nextHour(station.hour), half: station.half }));
+    expect(labels).toContain(town.half ? "6:00" : "12:00");
+    expect(labels).toContain(clockText({ hour: town.hour, half: !town.half }));
+    expect(labels).toContain(clockText({ hour: nextHour(town.hour), half: town.half }));
   });
 
   it("ask half past 6 first, move the right answer, and include an o'clock time", () => {
-    expect(DOCK_NUMBERS[0]!.leaves).toBe(6);
-    expect(new Set(DOCK_NUMBERS.map(({ station, choices }) => choices.findIndex((c) => clockText(c) === clockText(station)))).size).toBe(DOCK_NUMBERS.length);
-    expect(DOCK_NUMBERS.map(({ station }) => clockText(station))).toEqual(["9:30", "4:00", "11:30"]);
+    expect(AIRPORT_NUMBERS[0]!.leaves).toBe(6);
+    expect(new Set(AIRPORT_NUMBERS.map(({ town, choices }) => choices.findIndex((c) => clockText(c) === clockText(town)))).size).toBe(AIRPORT_NUMBERS.length);
+    expect(AIRPORT_NUMBERS.map(({ town }) => clockText(town))).toEqual(["9:30", "4:00", "11:30"]);
   });
 
   it.each(PLAYS)("take 90 to 150 seconds and say the right times ($locale, $version)", ({ locale, version }) => {
@@ -103,7 +103,7 @@ describe("dock clock numbers", () => {
   });
 });
 
-describe("dock clock hints", () => {
+describe("airport clock hints", () => {
   it("name what is wrong with the two hands", () => {
     expect(setHint(12, 0, 6)).toBe("oclock");
     expect(setHint(13, 0, 6)).toBe("longOnTwelve");
@@ -126,12 +126,12 @@ describe("dock clock hints", () => {
   });
 });
 
-describe.each(LOCALES)("dock clock movie (%s)", (locale) => {
+describe.each(LOCALES)("airport clock movie (%s)", (locale) => {
   it("plays every set with wrong answers, and starts clean on Watch again", async () => {
     const onFinish = vi.fn();
     movie = await startMovie("g1-mm-l1", locale, onFinish);
-    for (const [i, { example, leaves, loose, station, choices }] of [...DOCK_NUMBERS, DOCK_NUMBERS[0]!].entries()) {
-      const version = i % DOCK_NUMBERS.length;
+    for (const [i, { example, leaves, loose, town, choices }] of [...AIRPORT_NUMBERS, AIRPORT_NUMBERS[0]!].entries()) {
+      const version = i % AIRPORT_NUMBERS.length;
       if (i > 0) await movie.press(text(locale, "replay"));
 
       // Challenge 1: the short hand is out of sight until the learner finds it.
@@ -169,13 +169,13 @@ describe.each(LOCALES)("dock clock movie (%s)", (locale) => {
       await movie.run(60);
       expect(isTurn(locale)).toBe(true);
       expect(movie.container.querySelector("svg[role=group]")!.textContent).not.toMatch(/\d:\d\d/);
-      expect([place("short"), place("long")]).toEqual([station.hour + (station.half ? 0.5 : 0), station.half ? 6 : 12]);
-      for (const choice of choices.filter((c) => clockText(c) !== clockText(station))) {
+      expect([place("short"), place("long")]).toEqual([town.hour + (town.half ? 0.5 : 0), town.half ? 6 : 12]);
+      for (const choice of choices.filter((c) => clockText(c) !== clockText(town))) {
         await movie.press(clockText(choice));
-        expect(movie.subtitle()).toBe(say(locale, `read.${readHint(choice, station)}`, { value: clockText(choice), hour: choice.hour, long: station.half ? 6 : 12 }));
+        expect(movie.subtitle()).toBe(say(locale, `read.${readHint(choice, town)}`, { value: clockText(choice), hour: choice.hour, long: town.half ? 6 : 12 }));
         expect(tried(clockText(choice))).toBe(true);
       }
-      await movie.press(clockText(station));
+      await movie.press(clockText(town));
       await movie.run(1);
       expect(movie.subtitle()).toBe(VERSIONS[version]!.cues.find((cue) => cue.id === "readYes")!.say[locale]);
       await movie.run(120);
@@ -245,7 +245,7 @@ describe.each(LOCALES)("dock clock movie (%s)", (locale) => {
   it("drags either hand, and leaves both alone when the finger starts on the empty dial", async () => {
     movie = await startMovie("g1-mm-l1", locale);
     await toSet(locale);
-    const dial = movie.container.querySelector<SVGElement>("[data-testid=dock-dial]")!;
+    const dial = movie.container.querySelector<SVGElement>("[data-testid=loose-dial]")!;
     // One screen pixel is one unit of the dial here, with (0, 0) in its centre.
     Object.assign(dial, { getScreenCTM: () => ({ inverse: () => null }) });
     vi.stubGlobal("DOMPoint", class {

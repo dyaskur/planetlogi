@@ -6,10 +6,11 @@ import { Ali, type AliPose } from "./Ali";
 import { FOCUS, NumberButtons } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
+import { DaySky, FarTrees } from "./outdoorArt";
 import { BigText, Confetti, HintHand, SceneButton } from "./props";
-import { cameraAt, LiftoffSmoke, PALETTES, PuzzledMarks, Rocket, sceneClock, SpaceStage, type CameraShot } from "./stage";
+import { cameraAt, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
 import { backOut, clamp01, easeInOut, lerp, type MovieCue } from "./timeline";
-import { RealNeighbors, SkyBoard, StepArc, STONE_Y, StonePath, SteppingStone, stoneX, WarmupModel } from "./steppingStonesArt";
+import { CampTent, RealNeighbors, River, SkyBoard, StepArc, STONE_Y, SteppingStone, stoneX, WarmupModel } from "./steppingStonesArt";
 
 type Numbers = {
   /** Stone Ali stands on first. */
@@ -37,12 +38,12 @@ const buildCues = ({ start, alone }: Numbers, again: boolean): MovieCue[] => {
       id: "hello",
       say: again
         ? {
-            en: "Hi again, it's Ali! The moon mist rolled back over our stepping stones!",
-            id: "Halo lagi, ini Ali! Kabut bulan kembali menutupi batu loncatan kita!",
+            en: "Hi again, it's Ali! I'm back at the river, and so is the morning mist!",
+            id: "Halo lagi, ini Ali! Aku kembali ke sungai, dan kabut paginya juga kembali!",
           }
         : {
-            en: "Hi, it's Ali! I'm crossing the stepping stones on Moon Base to reach my rocket.",
-            id: "Halo, ini Ali! Aku sedang menyeberangi batu loncatan di Pangkalan Bulan menuju roketku.",
+            en: "Hi, it's Ali! I'm crossing the river on stepping stones to get to my tent.",
+            id: "Halo, ini Ali! Aku sedang menyeberangi sungai lewat batu loncatan menuju tendaku.",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
@@ -126,10 +127,10 @@ const buildCues = ({ start, alone }: Numbers, again: boolean): MovieCue[] => {
       sfx: [{ at: 0.5, kind: "pop", step: 1 }, { at: 1.2, kind: "pop", step: 2 }, { at: 1.9, kind: "pop", step: 3 }],
     },
     {
-      id: "ridge",
+      id: "far",
       say: {
-        en: `Almost at the rocket! Now I'm on stone ${word("en", alone)}, and mist hides both neighbors again.`,
-        id: `Hampir sampai di roket! Sekarang aku di batu ${word("id", alone)}, dan kabut menutupi kedua batu di sampingku lagi.`,
+        en: `Almost at my tent! Now I'm on stone ${word("en", alone)}, and mist hides both neighbors again.`,
+        id: `Hampir sampai di tendaku! Sekarang aku di batu ${word("id", alone)}, dan kabut menutupi kedua batu di sampingku lagi.`,
       },
       min: 4.6,
       sfx: [{ at: 0.2, kind: "whoosh" }, { at: 1.6, kind: "thud" }],
@@ -162,8 +163,8 @@ const buildCues = ({ start, alone }: Numbers, again: boolean): MovieCue[] => {
     {
       id: "gotAloneMore",
       say: {
-        en: `${Word("en", aloneMore)}! ${Word("en", aloneLess)}, ${word("en", alone)}, ${word("en", aloneMore)} — the whole path to the rocket is clear!`,
-        id: `${Word("id", aloneMore)}! ${Word("id", aloneLess)}, ${word("id", alone)}, ${word("id", aloneMore)} — seluruh jalan menuju roket sudah terbuka!`,
+        en: `${Word("en", aloneMore)}! ${Word("en", aloneLess)}, ${word("en", alone)}, ${word("en", aloneMore)} — the whole way to my tent is clear!`,
+        id: `${Word("id", aloneMore)}! ${Word("id", aloneLess)}, ${word("id", alone)}, ${word("id", aloneMore)} — seluruh jalan menuju tendaku sudah terlihat!`,
       },
       min: 4.8,
       sfx: [{ at: 0.05, kind: "tada" }],
@@ -213,7 +214,7 @@ const POSES: Record<string, AliPose> = {
   hopMore: { right: 110, look: LOOK_RIGHT },
   foundMore: { left: 150, right: 150, mood: "wow", look: LOOK_DOWN },
   pair: { left: 120, right: 120, mood: "wow", look: LOOK_DOWN },
-  ridge: { left: 120, right: 120, mood: "puzzled", look: LOOK_DOWN },
+  far: { left: 120, right: 120, mood: "puzzled", look: LOOK_DOWN },
   aloneLess: { left: 130, mood: "puzzled", look: LOOK_LEFT },
   gotAloneLess: { left: 150, right: 150, mood: "wow", look: LOOK_LEFT },
   aloneMore: { right: 130, mood: "puzzled", look: LOOK_RIGHT },
@@ -382,27 +383,27 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
     miss("aloneMore", ownMore, setAloneMoreState, value, hint);
   };
 
-  // --- Which track is on screen: valley (start) or upper ridge (alone) --------
-  const onRidge = after("ridge");
-  const swap = calm ? (onRidge ? 1 : 0) : easeInOut(since("ridge", 0.05, 0.9));
-  const center = onRidge ? alone : start;
+  // --- Which stones are on screen: near the bank (start) or farther on (alone) --
+  const onFar = after("far");
+  const swap = calm ? (onFar ? 1 : 0) : easeInOut(since("far", 0.05, 0.9));
+  const center = onFar ? alone : start;
 
   // Which stones have cleared their mist (never before the learner solves!)
-  const valleyLeftClear = after("foundLess");
-  const valleyRightClear = after("foundMore");
-  const ridgeLeftClear = after("gotAloneLess");
-  const ridgeRightClear = after("gotAloneMore");
+  const nearLeftClear = after("foundLess");
+  const nearRightClear = after("foundMore");
+  const farLeftClear = after("gotAloneLess");
+  const farRightClear = after("gotAloneMore");
 
-  const leftRevealed = onRidge ? ridgeLeftClear : valleyLeftClear;
-  const rightRevealed = onRidge ? ridgeRightClear : valleyRightClear;
+  const leftRevealed = onFar ? farLeftClear : nearLeftClear;
+  const rightRevealed = onFar ? farRightClear : nearRightClear;
   const leftMist = leftRevealed
     ? calm
       ? 0
-      : 1 - since(onRidge ? "gotAloneLess" : "foundLess", 0, 0.45)
-    : onRidge
+      : 1 - since(onFar ? "gotAloneLess" : "foundLess", 0, 0.45)
+    : onFar
       ? calm
         ? 1
-        : since("ridge", 0.3, 0.5)
+        : since("far", 0.3, 0.5)
       : after("mist")
         ? calm
           ? 1
@@ -411,11 +412,11 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const rightMist = rightRevealed
     ? calm
       ? 0
-      : 1 - since(onRidge ? "gotAloneMore" : "foundMore", 0, 0.45)
-    : onRidge
+      : 1 - since(onFar ? "gotAloneMore" : "foundMore", 0, 0.45)
+    : onFar
       ? calm
         ? 1
-        : since("ridge", 0.45, 0.5)
+        : since("far", 0.45, 0.5)
       : after("mist")
         ? calm
           ? 1
@@ -424,7 +425,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
 
   // --- Where Ali stands on the stepping stones --------------------------------
   const aliOffset = (() => {
-    if (onRidge) {
+    if (onFar) {
       if (after("gotAloneMore")) return 1;
       if (after("gotAloneLess") && !after("aloneMore")) return -1;
       return 0;
@@ -484,23 +485,20 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
   const warmupPhase = at("way") >= 4.0 ? "both" : at("way") >= 2.1 ? "back" : "base";
   const showWarmup = now === "way" || now === "recap";
 
-  const showValleyArcs = !onRidge && (after("foundLess") || after("foundMore"));
-  const showRidgeArcs = onRidge && (after("gotAloneLess") || after("gotAloneMore"));
-
-  const rocketX = X(356);
-  const rocketScale = 0.46;
+  const showNearArcs = !onFar && (after("foundLess") || after("foundMore"));
+  const showFarArcs = onFar && (after("gotAloneLess") || after("gotAloneMore"));
 
   return (
-    <SpaceStage view={view} wall={calm ? 0 : wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 64, y: 52, scale: 0.72 }}>
-      {/* Rocket waiting in the distance on the right; closer on the upper ridge */}
-      <g transform={`translate(${rocketX} ${onRidge ? 276 : 262}) scale(${onRidge ? rocketScale * 1.15 : rocketScale})`} opacity={onRidge ? 0.95 : 0.75}>
-        <Rocket flame={now === "bye" ? 0.7 : 0} wall={calm ? 0 : wall} screen={after("gotAloneMore") ? "GO!" : "?"} />
+    <SpaceStage view={view} wall={calm ? 0 : wall} camera={camera} palette={PALETTES.day} X={X} sky={<DaySky view={view} wall={calm ? 0 : wall} sun={56} />}>
+      <FarTrees />
+      {/* The tent is far away at first, and near after the second half of the way. */}
+      <g transform={`translate(${X(onFar ? 340 : 352)} ${onFar ? 298 : 284}) scale(${onFar ? 0.95 : 0.55})`}>
+        <CampTent open={after("gotAloneMore")} />
       </g>
+      <River wall={calm ? 0 : wall} />
 
-      {/* Stepping stone path */}
-      <g transform={`translate(${!calm && now === "ridge" ? (1 - swap) * 80 : 0} 0)`}>
-        <StonePath ridge={onRidge} />
-
+      {/* Stepping stones */}
+      <g transform={`translate(${!calm && now === "far" ? (1 - swap) * 80 : 0} 0)`}>
         {/* Left stone (1 less) */}
         <g data-testid="stone-left" transform={`translate(${stoneX(-1)} ${STONE_Y})`}>
           {turn === "hopBack" || turn === "hopMore" ? (
@@ -531,11 +529,11 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
         </g>
 
         {/* Direction arcs once cleared */}
-        {(showValleyArcs && valleyLeftClear) || (showRidgeArcs && ridgeLeftClear) ? (
-          <StepArc direction="back" label="−1" scale={pop(since(onRidge ? "gotAloneLess" : "foundLess", 0.2, 0.4))} />
+        {(showNearArcs && nearLeftClear) || (showFarArcs && farLeftClear) ? (
+          <StepArc direction="back" label="−1" scale={pop(since(onFar ? "gotAloneLess" : "foundLess", 0.2, 0.4))} />
         ) : null}
-        {(showValleyArcs && valleyRightClear) || (showRidgeArcs && ridgeRightClear) ? (
-          <StepArc direction="forward" label="+1" scale={pop(since(onRidge ? "gotAloneMore" : "foundMore", 0.2, 0.4))} />
+        {(showNearArcs && nearRightClear) || (showFarArcs && farRightClear) ? (
+          <StepArc direction="forward" label="+1" scale={pop(since(onFar ? "gotAloneMore" : "foundMore", 0.2, 0.4))} />
         ) : null}
 
         {/* Gentle hand hint if learner waits on hands-on hop */}
@@ -572,7 +570,6 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
         </BigText>
       ) : null}
 
-      <LiftoffSmoke e={calm ? 0 : now === "bye" ? at("bye") : 0} x={rocketX} y={276} size={0.5} />
       <Confetti e={calm ? 0 : at("foundLess")} x={stoneX(-1)} y={STONE_Y - 40} />
       <Confetti e={calm ? 0 : at("foundMore")} x={stoneX(1)} y={STONE_Y - 40} />
       <Confetti e={calm ? 0 : at("gotAloneMore")} x={200} y={240} />
@@ -597,7 +594,7 @@ function Scene({ version: { numbers, cues }, at, wall, view, calm, talking, turn
 
 const [firstPlay, ...replays] = STONE_NUMBERS.map((numbers, i): LessonMovie => {
   const version = { numbers, cues: buildCues(numbers, i > 0) };
-  return { cues: version.cues, Scene: (props) => <Scene {...props} version={version} />, poster: { cue: "mist", at: 2 } };
+  return { cues: version.cues, Scene: (props) => <Scene {...props} version={version} />, poster: { cue: "mist", at: 2 }, ambience: "river" };
 });
 
 export const STEPPING_STONES_MOVIE: LessonMovie = { ...firstPlay!, replays };

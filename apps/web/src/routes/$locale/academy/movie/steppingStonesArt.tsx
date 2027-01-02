@@ -10,32 +10,36 @@ export const STONE_Y = 352;
 /** Horizontal centre for offset -1 (left), 0 (middle), +1 (right). */
 export const stoneX = (offset: number) => 200 + offset * 102;
 
-/** Moon-base path beneath the three main stepping stones, with smaller stones continuing on both sides. */
-export function StonePath({ ridge = false }: { ridge?: boolean }) {
+/** The river, with its two banks, and smaller stones that go on to both sides. */
+export function River({ wall }: { wall: number }) {
+  const flow = (wall * 14) % 60;
   return (
     <g>
-      <path
-        d="M-2600 342 H-200 Q80 326 200 338 T600 336 H3000 V900 H-2600 Z"
-        fill={ridge ? "#241B63" : "#1D1652"}
-        opacity="0.72"
-      />
-      <path
-        d="M-600 354 H-20 Q100 346 200 354 T420 350 H1000"
-        fill="none"
-        stroke="#8B7BE8"
-        strokeOpacity="0.45"
-        strokeWidth="12"
-        strokeLinecap="round"
-        strokeDasharray="16 14"
-      />
+      <path d="M-2600 306 H-200 Q80 296 200 304 T600 302 H3000 V900 H-2600 Z" fill="#D9C48F" />
+      <path d="M-2600 316 H-200 Q80 306 200 314 T600 312 H3000 V900 H-2600 Z" fill="#2B8FC4" />
+      <path d="M-2600 372 H-200 Q80 364 200 372 T600 368 H3000 V900 H-2600 Z" fill="#1F76A8" opacity="0.6" />
+      {[328, 348, 382, 402, 424].map((y, i) => (
+        <path key={y} d={`M${-720 + (i % 2) * 30 + flow} ${y} ${"q15 -7 30 0 t30 0 ".repeat(32)}`} fill="none" stroke="#BAE6FD" strokeOpacity={i < 2 ? 0.55 : 0.35} strokeWidth="3" strokeLinecap="round" strokeDasharray="34 26" />
+      ))}
       {/* Hints of stones continuing past the left and right edges. */}
       {[-2, 2].map((offset) => (
-        <g key={offset} transform={`translate(${200 + offset * 102} ${STONE_Y})`} opacity="0.45">
-          <ellipse cx="0" cy="24" rx="28" ry="8" fill={INK} opacity="0.5" />
-          <rect x="-28" y="-18" width="56" height="40" rx="14" fill="#3B3185" stroke="#8B7BE8" strokeWidth="2.5" />
-          <circle cx="0" cy="2" r="4" fill="#C4B5FD" />
+        <g key={offset} transform={`translate(${stoneX(offset)} ${STONE_Y})`} opacity="0.75">
+          <ellipse cx="0" cy="22" rx="36" ry="8" fill="#BAE6FD" opacity="0.5" />
+          <rect x="-28" y="-18" width="56" height="40" rx="16" fill="#64748B" stroke="#94A3B8" strokeWidth="2.5" />
         </g>
       ))}
+    </g>
+  );
+}
+
+/** Ali's tent on the other side, standing on (0, 0). `open` lights the lamp inside. */
+export function CampTent({ open }: { open: boolean }) {
+  return (
+    <g>
+      <ellipse cx="0" cy="2" rx="62" ry="8" fill="#1F5F40" opacity="0.45" />
+      <path d="M0 -76 L60 0 H-60 Z" fill="#F97316" stroke="#9A3412" strokeWidth="3" strokeLinejoin="round" />
+      <path d="M0 -76 L22 0 H-22 Z" fill={open ? "#FDE68A" : "#7C2D12"} stroke="#9A3412" strokeWidth="2.5" strokeLinejoin="round" />
+      <path d="M0 -76 V-92 M0 -92 L18 -86 L0 -80" fill="#FBBF24" stroke="#9A3412" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
     </g>
   );
 }
@@ -60,14 +64,14 @@ export function SteppingStone({
   mistFade?: number;
   wall?: number;
 }) {
-  const fill = active ? "#4C3BB3" : highlight ? "#312E81" : "#2D2570";
-  const stroke = active ? GOLD : highlight ? CYAN : "#A5B4FC";
+  const fill = active ? "#334155" : highlight ? "#3F4F66" : "#526077";
+  const stroke = active ? GOLD : highlight ? CYAN : "#CBD5E1";
   return (
     <g>
-      {/* Stone shadow */}
-      <ellipse cx="0" cy="28" rx="44" ry="10" fill={INK} opacity="0.55" />
+      {/* Water around the stone */}
+      <ellipse cx="0" cy="26" rx="52" ry="11" fill="#BAE6FD" opacity="0.6" />
       {/* 3D stone base */}
-      <rect x="-42" y="-16" width="84" height="44" rx="18" fill="#1E1854" stroke="#6D5BD0" strokeWidth="2.5" />
+      <rect x="-42" y="-16" width="84" height="44" rx="18" fill="#334155" stroke="#64748B" strokeWidth="2.5" />
       {/* Stone top face */}
       <rect x="-42" y="-26" width="84" height="46" rx="18" fill={fill} stroke={stroke} strokeWidth={active || highlight ? 4 : 3} />
       <path d="M-28 -18 H28" stroke="#FFFFFF" strokeOpacity="0.25" strokeWidth="4" strokeLinecap="round" />
@@ -88,7 +92,7 @@ export function SteppingStone({
   );
 }
 
-/** Fluffy moon mist hiding a stone's number. */
+/** Fluffy morning mist hiding a stone's number. */
 export function MistCloud({ opacity, wall }: { opacity: number; wall: number }) {
   const drift = Math.sin(wall * 2.1) * 3;
   return (

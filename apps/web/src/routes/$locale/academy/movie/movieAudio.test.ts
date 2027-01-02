@@ -73,6 +73,23 @@ describe("MovieAudio", () => {
     audio.dispose();
   });
 
+  it.each(["silence", "stop"])("loops the sounds of a place until %s, and plays none while muted", (end) => {
+    const audio = new MovieAudio();
+    audio.unlock();
+    const stop = audio.startAmbience("river");
+    expect(audible()).toBe(1);
+    expect((sources[0] as FakeNode & { loop?: boolean }).loop).toBe(true);
+    if (end === "stop") stop();
+    else audio.silence();
+    expect(audible()).toBe(0);
+    stop();
+
+    audio.setMuted(true);
+    audio.startAmbience("river");
+    expect(audible()).toBe(0);
+    audio.dispose();
+  });
+
   it("resumes a suspended or interrupted AudioContext on subsequent unlock calls", () => {
     const resume = vi.fn(async () => {});
     const node = () => new FakeNode();
