@@ -1,0 +1,113 @@
+apps/api/internal/modules/supernova/persistence_and_puzzle_test.go
+  s_01b0b07f165dee::t_c73c3aaa8287ae 462-490
+apps/api/internal/modules/supernova/service.go
+  s_01b0b07f165dee::t_927b02ec3c2004 757-767,770,781-784,787-788,790-791,793-794,816-818,824-829
+apps/web/src/routes/$locale/academy/lessonAvailability.test.ts
+  s_01b0b07f165dee::t_e2a1ed718b3c0e 151
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.test.tsx
+  s_01b0b07f165dee::t_f46316b448a355 1-60
+apps/web/src/routes/$locale/academy/movie/CampChartMovie.tsx
+  s_01b0b07f165dee::t_6fce14a8bed9fd 1-111
+apps/web/src/routes/$locale/academy/movie/CampMovie.tsx
+  s_01b0b07f165dee::t_e07547b772bb77 1-117
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.test.tsx
+  s_01b0b07f165dee::t_d01305fe05ad40 1-12
+apps/web/src/routes/$locale/academy/movie/CrewStickersMovie.tsx
+  s_01b0b07f165dee::t_8190ad03ae1e70 1-104
+apps/web/src/routes/$locale/academy/movie/FestivalCrownMovie.test.tsx
+  s_01b0b07f165dee::t_690665a387d642 1-324
+apps/web/src/routes/$locale/academy/movie/FestivalCrownMovie.tsx
+  s_01b0b07f165dee::t_3a4704e50555ec 1-652
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.test.tsx
+  s_01b0b07f165dee::t_f17621c0b94b6f 1-12
+apps/web/src/routes/$locale/academy/movie/FruitBasketsMovie.tsx
+  s_01b0b07f165dee::t_466270553f8fc4 1-122
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.test.tsx
+  s_01b0b07f165dee::t_4dddf46a80969c 1-307
+apps/web/src/routes/$locale/academy/movie/GemCratesMovie.tsx
+  s_01b0b07f165dee::t_4bbfb7f6679b9b 1-717
+apps/web/src/routes/$locale/academy/movie/GraphBoard.tsx
+  s_01b0b07f165dee::t_01f8f3bf11d1c0 1-65
+apps/web/src/routes/$locale/academy/movie/LessonMoviePlayer.tsx
+  s_01b0b07f165dee::t_eb1a49ccb11484 1-7,16,18,29-30,37,58-64,67-69,75,77
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.test.tsx
+  s_01b0b07f165dee::t_f4d138e66e2270 1-49
+apps/web/src/routes/$locale/academy/movie/RainTalliesMovie.tsx
+  s_01b0b07f165dee::t_77408a7bb6d017 1-144
+apps/web/src/routes/$locale/academy/movie/RoverMovie.test.tsx
+  s_01b0b07f165dee::t_d36d3e7a90b7dd 1-74
+apps/web/src/routes/$locale/academy/movie/RoverMovie.tsx
+  s_01b0b07f165dee::t_b624b6ed73a048 1-230
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.test.tsx
+  s_01b0b07f165dee::t_1c5f226c64a7c9 1-63
+apps/web/src/routes/$locale/academy/movie/ShellTradeMovie.tsx
+  s_01b0b07f165dee::t_584062743abfbd 1-114
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.test.tsx
+  s_01b0b07f165dee::t_745409ce9ae0b0 1-371
+apps/web/src/routes/$locale/academy/movie/SolarPanelsMovie.tsx
+  s_01b0b07f165dee::t_69838dbb93e4d5 1-692
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.test.tsx
+  s_01b0b07f165dee::t_080f8d9e054d32 1-12
+apps/web/src/routes/$locale/academy/movie/StarTrailsMovie.tsx
+  s_01b0b07f165dee::t_a75e20cb75c42e 1-126
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.test.tsx
+  s_01b0b07f165dee::t_86579cca940195 1-22
+apps/web/src/routes/$locale/academy/movie/StickerPairsMovie.tsx
+  s_01b0b07f165dee::t_e7365aabdd36f2 1-124
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.test.tsx
+  s_01b0b07f165dee::t_e0196b744d2f63 1-283
+apps/web/src/routes/$locale/academy/movie/TrailMarkersMovie.tsx
+  s_01b0b07f165dee::t_6e095e5ed0a04e 1-771
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.test.tsx
+  s_01b0b07f165dee::t_909e3224a1f1b3 3,5,115,193
+apps/web/src/routes/$locale/academy/movie/TwinCrystalsMovie.tsx
+  s_01b0b07f165dee::t_a0ece682ad208c 1,4,7,728,738-745
+apps/web/src/routes/$locale/academy/movie/campMovieChecks.ts
+  s_01b0b07f165dee::t_a63ff66bac0f31 1-54
+apps/web/src/routes/$locale/academy/movie/controls.tsx
+  s_01b0b07f165dee::t_a5a7f881b7ab6b 1-136
+apps/web/src/routes/$locale/academy/movie/crownArt.tsx
+  s_01b0b07f165dee::t_274b79f9057155 1-179
+apps/web/src/routes/$locale/academy/movie/gemCratesArt.tsx
+  s_01b0b07f165dee::t_c2a74b42388043 1-384
+apps/web/src/routes/$locale/academy/movie/lessonMovies.ts
+  s_01b0b07f165dee::t_52d4223baf357f 1
+apps/web/src/routes/$locale/academy/movie/luminaArt.tsx
+  s_01b0b07f165dee::t_c4f5fde8895070 1-38
+apps/web/src/routes/$locale/academy/movie/movieTestKit.tsx
+  s_01b0b07f165dee::t_932ce254312c4b 12-17,48,53-54,68-74
+apps/web/src/routes/$locale/academy/movie/solarPanelsArt.tsx
+  s_01b0b07f165dee::t_19f21d3e8eced4 1-578
+apps/web/src/routes/$locale/academy/movie/stage.tsx
+  s_01b0b07f165dee::t_236692405eda06 27
+apps/web/src/routes/$locale/academy/movie/trailMarkersArt.tsx
+  s_01b0b07f165dee::t_0ea1bb3120b5a1 1-396
+apps/web/src/routes/$locale/academy/movie/unitBars.tsx
+  s_01b0b07f165dee::t_29b6e60451330a 1-106
+docs/02-features-student-portal.md
+  s_01b0b07f165dee::t_92952c68728647 197
+packages/i18n/locales/en/academy.json
+  s_01b0b07f165dee::t_815ee873e47dd4 470-495,750-891,934-973
+packages/i18n/locales/id/academy.json
+  s_01b0b07f165dee::t_1b644216e1f018 470-495,750-891,934-973
+scripts/ci/movie-shots.mjs
+  s_01b0b07f165dee::t_b165daace00016 31-37,40-42,48,50,425-448,466-473,482-502,564-568
+tests/e2e/academy-worked-examples.spec.ts
+  s_01b0b07f165dee::t_463ae392488b9b 107,110-113,191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b41a9e37b7fe3c7850d64c3819078565daa1ce94",
+  "prompts": {},
+  "sessions": {
+    "s_01b0b07f165dee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22715c05-0843-4d76-aa67-aa6263fadb5c",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "PlanetLogi Bot <bot@planetlogi.local>"
+    }
+  }
+}
