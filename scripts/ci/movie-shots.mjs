@@ -25,6 +25,7 @@ const LESSONS = {
   "g1-sh-l1": { grade: 1, title: "Mengenal Sisi Bangun Datar", drag: tapTrianglePatch },
   "g1-sh-l2": { grade: 1, title: "Mengenal Bangun Datar", drag: tapDiamondName },
   "g1-sh-l3": { grade: 1, title: "Posisi Antrean (Gambar Diagram)", drag: tryPrediction(6) },
+  "g1-sh-l4": { grade: 1, title: "Pola Bilangan", drag: tryPrediction(13) },
   "g1-sp-l1": { grade: 1, title: "Pengurangan sampai 20", drag: peelSticker },
   "g1-sp-l2": { grade: 1, title: "Pengurangan sampai 100", drag: tapWrongBiscuitPredict },
   "g1-sp-l3": { grade: 1, title: "Bilangan yang Hilang (Penjumlahan)", drag: tapWrongFogPredict },
