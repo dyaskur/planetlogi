@@ -371,6 +371,7 @@ function Scene({
         />
       ))}
 
+      {turn && <PictureTap view={view} onTap={() => react(t(turn === "mystery" ? "movie.tapYellow" : "movie.ferryLine.tapCar"))} />}
       {/* The learner can tap the cars too. The buttons below do the same and are bigger. */}
       {(turn === "flagFirst" || turn === "findSecond") &&
         POSITIONS.map((pos) => (
@@ -387,7 +388,6 @@ function Scene({
             onClick={() => pick(pos)}
           />
         ))}
-      {turn === "mystery" && <PictureTap view={view} onTap={() => react(t("movie.tapYellow"))} />}
 
       {/* Celebrations */}
       {!calm && <Confetti e={at("gotFirst")} x={X(carX(firstTarget))} y={LINE_Y - 70} />}

@@ -252,12 +252,13 @@ function Scene({
   };
 
   // --- Challenge 2: hands-on filling the empty holes --------------------------
+  const tapAgain = (added: number) => t("movie.eggTray.tapAgain", { count: need - added });
   const addOneEgg = () => {
     const next = fill.added + 1;
     setFillState({ run: runs.fill, added: next, times: [...fill.times, wall] });
     sfx("pop", next);
     if (next < need) {
-      react(String(have + next), t("movie.eggTray.tapAgain", { count: need - next }));
+      react(String(have + next), tapAgain(next));
       return;
     }
     speak(String(have + next));
@@ -373,7 +374,7 @@ function Scene({
       {!calm && <Confetti e={at("gotAlone")} x={X(258)} y={TRAY_Y - 120} />}
 
       {(turn === "guess" || turn === "alone") && <PictureTap view={view} onTap={() => react(t("movie.tapYellow"))} />}
-      {turn === "fill" && <PictureTap view={view} onTap={() => react(t("movie.eggTray.tapGreen"))} />}
+      {turn === "fill" && <PictureTap view={view} onTap={() => react(t("movie.eggTray.tapGreen"), fill.added > 0 ? tapAgain(fill.added) : undefined)} />}
 
       {/* Accessible HTML controls below subtitles */}
       {turn === "guess" &&

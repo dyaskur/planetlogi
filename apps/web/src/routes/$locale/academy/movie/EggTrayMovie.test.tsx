@@ -2,6 +2,7 @@
 import { act } from "react";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { MovieAudio } from "./movieAudio";
 import { startMovie } from "./movieTestKit";
 import { EGG_TRAY_MOVIE, TRAY_NUMBERS } from "./EggTrayMovie";
 import { TRAY_Y } from "./starTrayArt";
@@ -161,11 +162,24 @@ describe.each(LOCALES)("egg tray movie (%s)", (locale) => {
     await movie.run(3);
     expect(hand()).toBe(false);
     expect(movie.subtitle()).toBe(say(locale, "tapAgain", { count: 3 }));
+    // A tap on the picture, also right after an egg, does not lose the next step.
+    await movie.press(say(locale, "addEgg"));
+    await tapPicture("picture-tap");
+    expect(movie.subtitle()).toBe(say(locale, "tapGreen"));
+    const said = vi.spyOn(MovieAudio.prototype, "say");
+    await movie.run(6);
+    expect(movie.subtitle()).toBe(say(locale, "tapAgain", { count: 2 }));
+    expect(said.mock.calls.map(([line]) => line)).toEqual([say(locale, "tapAgain", { count: 2 })]);
+    said.mockRestore();
+    // It also works when the movie is paused, and starts it again.
+    await movie.press(text(locale, "pause"));
+    await tapPicture("picture-tap");
+    expect(movie.subtitle()).toBe(say(locale, "tapGreen"));
+    expect(movie.find(text(locale, "pause"))).toBeTruthy();
+    await movie.run(6);
     // The hand comes back when nothing happens.
-    await movie.run(3);
     expect(hand()).toBe(true);
 
-    await movie.press(say(locale, "addEgg"));
     await movie.press(say(locale, "addEgg"));
     await movie.run(3);
     expect(movie.subtitle()).toBe(say(locale, "tapAgain_one", { count: 1 }));

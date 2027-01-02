@@ -544,6 +544,7 @@
       "lineSummary": "{{front}} in front • {{behind}} behind",
       "podium": "In a Race",
       "line": "In a Line",
+      "tapCar": "Tap one of the cars, or tap a yellow button!",
       "wrongSpot": "That is the {{picked}} car! Count from the front to find the {{target}} car.",
       "tooEarly": "That is the {{picked}} car. Keep counting farther down to reach the {{target}}!",
       "tooLate": "That is the {{picked}} car. You went past it! Step back to the {{target}}.",

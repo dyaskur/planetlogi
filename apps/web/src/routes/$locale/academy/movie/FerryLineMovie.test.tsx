@@ -174,6 +174,12 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
     expect(movie.container.textContent).toContain(text(locale, "tapHere"));
     const wrongSpot = (pos: number) => say(locale, "wrongSpot", { picked: ordinalBadge(locale, pos), target: ordinalBadge(locale, 4) });
 
+    // Next to the cars, for example on the sea, Ali says where to tap. The cars stay on top.
+    await tapPicture("picture-tap");
+    expect(movie.subtitle()).toBe(say(locale, "tapCar"));
+    const order = [...stage().querySelectorAll("[data-testid=picture-tap],[data-testid^=tap-car-]")].map((el) => el.getAttribute("data-testid"));
+    expect(order).toEqual(["picture-tap", ...Array.from({ length: 10 }, (_, i) => `tap-car-${i + 1}`)]);
+
     // A wrong car lights up and crosses out its number. A car without a button works too.
     await tapPicture("tap-car-3");
     expect(movie.subtitle()).toBe(wrongSpot(3));
@@ -208,8 +214,10 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
       say(locale, "tooLate", { picked: ordinalBadge(locale, 10), target: ordinalBadge(locale, 9) })
     );
 
-    // Solve with 9th
-    await movie.press(ordinalBadge(locale, 9));
+    // The cars can be tapped here too: first one without a button, then the 9th.
+    await tapPicture("tap-car-2");
+    expect(movie.subtitle()).toBe(say(locale, "tooEarly", { picked: ordinalBadge(locale, 2), target: ordinalBadge(locale, 9) }));
+    await tapPicture("tap-car-9");
     await movie.run(1);
     expect(hasFlag(9)).toBe(true);
   });

@@ -544,6 +544,7 @@
       "lineSummary": "{{front}} di depan • {{behind}} di belakang",
       "podium": "Saat Lomba",
       "line": "Saat Antre",
+      "tapCar": "Ketuk salah satu mobil, atau ketuk tombol kuning, ya!",
       "wrongSpot": "Itu mobil {{picked}}! Hitung dari depan untuk mencari mobil {{target}}.",
       "tooEarly": "Itu mobil {{picked}}. Lanjutkan menghitung ke belakang sampai mobil {{target}}!",
       "tooLate": "Itu mobil {{picked}}. Kelewatan! Mundur sedikit ke mobil {{target}}.",
