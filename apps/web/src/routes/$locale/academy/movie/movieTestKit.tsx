@@ -9,6 +9,12 @@ import LessonMoviePlayer from "./LessonMoviePlayer";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+/** Fills in the real text of the app. */
+export const text = (locale: Locale, key: string, values: Record<string, unknown> = {}) => {
+  const found = key.split(".").reduce<unknown>((node, part) => (node as Record<string, unknown>)[part], resources[locale].academy.movie);
+  return String(found).replace(/\{\{(\w+)\}\}/g, (_, name: string) => String(values[name]));
+};
+
 /** Renders a movie with a clock the test controls, and starts it. */
 export async function startMovie(lessonCode: MovieLesson, locale: Locale, onFinish: () => void = () => {}) {
   let frames: FrameRequestCallback[] = [];
@@ -39,10 +45,13 @@ export async function startMovie(lessonCode: MovieLesson, locale: Locale, onFini
     if (!target) throw new Error(`No control called ${name}`);
     return target;
   };
+  const startPicture = container.querySelector("svg[role=group]")?.cloneNode(true) as Element;
   await act(async () => container.querySelector<HTMLElement>("button")!.click());
 
   return {
     container,
+    /** The scene behind the start button. */
+    startPicture,
     find,
     subtitle: () => container.querySelector("p[aria-live]")!.textContent!,
     /** Lets the movie play for some seconds. */
@@ -54,6 +63,13 @@ export async function startMovie(lessonCode: MovieLesson, locale: Locale, onFini
           now += 100;
           batch.forEach((f) => f(now));
         }
+      });
+    },
+    seek: async (seconds: number) => {
+      const bar = container.querySelector<HTMLInputElement>("input[type=range]")!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(bar, String(seconds));
+        bar.dispatchEvent(new Event("input", { bubbles: true }));
       });
     },
     press: async (name: string) => {

@@ -24,6 +24,7 @@ export const PALETTES = {
   violet: { sky: ["#12103A", "#31277A", "#B0528F"], hill: "#4B3DA6", ground: ["#6D5BD0", "#33298A"], crater: "#2A2178", shine: "#8B7BE8", planet: ["#FDBA74", "#DB2777"] },
   tropica: { sky: ["#08203E", "#0F5C6E", "#F2A65A"], hill: "#0F766E", ground: ["#22A06B", "#0B5D4B"], crater: "#0A4F41", shine: "#6EE7A8", planet: ["#FDE68A", "#F97316"] },
   aquaris: { sky: ["#0A1440", "#1B3F94", "#5CB8E4"], hill: "#1E63A8", ground: ["#2E8BC9", "#134A86"], crater: "#103F75", shine: "#8FD6FF", planet: ["#C4B5FD", "#7C3AED"] },
+  lumina: { sky: ["#070B2B", "#152A6B", "#3E5BB8"], hill: "#1B2F78", ground: ["#2A4AA0", "#0E1B4D"], crater: "#0B1640", shine: "#22D3EE", planet: ["#FDE68A", "#0891B2"] },
 } satisfies Record<string, Palette>;
 
 type Clock = Pick<MovieSceneProps, "at" | "calm">;
