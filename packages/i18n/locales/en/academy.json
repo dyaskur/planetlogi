@@ -681,6 +681,70 @@
         "plate": "Plate"
       }
     },
+    "signalBeacons": {
+      "jumpName": "Jump",
+      "smaller": "Smaller jump",
+      "bigger": "Bigger jump",
+      "light": "Light it!",
+      "landsOn": "Lands on {{numbers}}",
+      "hint": {
+        "plusOne": "{{value}} is only one more than {{last}}. Do the other numbers go up by one? Look at {{a}} and {{b}}.",
+        "otherJump": "From {{last}} to {{value}} is a jump of {{jump}}. Is that how far it is from {{a}} to {{b}}?",
+        "usedJump": "A jump of {{jump}} was right for the beacons. How far is it from {{a}} to {{b}} on this door?"
+      },
+      "jump": {
+        "tooSmall": "A jump of {{size}} from {{a}} lands on {{land}}. It stops before {{b}}. Make it bigger!",
+        "tooBig": "A jump of {{size}} from {{a}} lands on {{land}}. It goes past {{b}}. Make it smaller!"
+      },
+      "rules": {
+        "find": "Find the jump",
+        "check": "Same jump every time?",
+        "add": "Add it once more"
+      }
+    },
+    "shuttleQueue": {
+      "behind": "Behind",
+      "front": "In front",
+      "add": {
+        "behind": "Draw one person behind",
+        "me": "Draw {{name}}",
+        "front": "Draw one person in front"
+      },
+      "board": {
+        "with": "On the board: {{behind}} behind, {{name}}, and {{front}} in front.",
+        "without": "On the board: {{behind}} behind and {{front}} in front."
+      },
+      "undo": "Undo",
+      "check": "Check",
+      "guess": {
+        "leftOut": "{{value}} counts the people in front and the people behind. Is anyone left out?",
+        "tooFew": "{{value}} is too few. Think of everyone in front, everyone behind, and who else?",
+        "tooMany": "{{value}} is too many. Count every person only once!"
+      },
+      "draw": {
+        "empty": "Nobody is on the board yet. Start with the people in front of me!",
+        "swapped": "Look where the bus is. The people in front of me are on the bus side!",
+        "front": "The sign says {{want}} people are in front of me. You drew {{got}}.",
+        "behind": "The sign says {{want}} people are behind me. You drew {{got}}.",
+        "leftOut": "Everyone in front and everyone behind is there. But somebody is still missing. Who is it?"
+      },
+      "alone": {
+        "leftOut": "{{value}} counts only the people in front and behind. Rina is in the queue too!",
+        "tooFew": "{{value}} is too few. Draw everyone in front, Rina, and everyone behind. Then count the dots.",
+        "tooMany": "{{value}} is too many. Rina is only one person, so count Rina once!"
+      },
+      "rules": {
+        "front": "Everyone in front",
+        "behind": "Everyone behind",
+        "me": "The one in between",
+        "count": "Count every dot!"
+      },
+      "real": {
+        "canteen": "Canteen",
+        "slide": "Slide",
+        "ticket": "Tickets"
+      }
+    },
     "birdCount": {
       "bird": "Bird without a number",
       "birdNumber": "Bird number {{value}}",

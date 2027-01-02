@@ -681,6 +681,70 @@
         "plate": "Piring"
       }
     },
+    "signalBeacons": {
+      "jumpName": "Lompatan",
+      "smaller": "Perkecil lompatan",
+      "bigger": "Perbesar lompatan",
+      "light": "Nyalakan!",
+      "landsOn": "Jatuh di {{numbers}}",
+      "hint": {
+        "plusOne": "{{value}} cuma satu lebihnya dari {{last}}. Apakah angka lainnya juga naik satu? Lihat {{a}} dan {{b}}.",
+        "otherJump": "Dari {{last}} ke {{value}} lompatannya {{jump}}. Apakah jarak dari {{a}} ke {{b}} juga sebesar itu?",
+        "usedJump": "Lompatan {{jump}} tadi cocok untuk lampu sinyal. Di pintu ini, berapa jarak dari {{a}} ke {{b}}?"
+      },
+      "jump": {
+        "tooSmall": "Lompatan {{size}} dari {{a}} jatuh di {{land}}, belum sampai {{b}}. Perbesar lagi!",
+        "tooBig": "Lompatan {{size}} dari {{a}} jatuh di {{land}}, melewati {{b}}. Perkecil lagi!"
+      },
+      "rules": {
+        "find": "Cari lompatannya",
+        "check": "Apakah selalu sama?",
+        "add": "Tambahkan sekali lagi"
+      }
+    },
+    "shuttleQueue": {
+      "behind": "Belakang",
+      "front": "Depan",
+      "add": {
+        "behind": "Gambar satu orang di belakang",
+        "me": "Gambar {{name}}",
+        "front": "Gambar satu orang di depan"
+      },
+      "board": {
+        "with": "Di papan: {{behind}} di belakang, {{name}}, dan {{front}} di depan.",
+        "without": "Di papan: {{behind}} di belakang dan {{front}} di depan."
+      },
+      "undo": "Hapus",
+      "check": "Periksa",
+      "guess": {
+        "leftOut": "{{value}} itu orang yang di depan dan di belakang saja. Apa ada yang belum dihitung?",
+        "tooFew": "{{value}} masih kurang. Ingat semua yang di depan, semua yang di belakang, lalu siapa lagi?",
+        "tooMany": "{{value}} terlalu banyak. Hitung setiap orang satu kali saja!"
+      },
+      "draw": {
+        "empty": "Belum ada siapa-siapa di papan. Mulai dari orang yang ada di depanku!",
+        "swapped": "Lihat letak busnya. Orang yang di depanku ada di sisi bus!",
+        "front": "Di papan tertulis ada {{want}} orang di depanku. Kamu menggambar {{got}}.",
+        "behind": "Di papan tertulis ada {{want}} orang di belakangku. Kamu menggambar {{got}}.",
+        "leftOut": "Semua yang di depan dan di belakang sudah ada. Tapi masih ada satu orang yang belum digambar. Siapa, ya?"
+      },
+      "alone": {
+        "leftOut": "{{value}} itu orang yang di depan dan di belakang saja. Rina juga ikut mengantre!",
+        "tooFew": "{{value}} masih kurang. Gambar semua yang di depan, Rina, dan semua yang di belakang. Lalu hitung titiknya.",
+        "tooMany": "{{value}} terlalu banyak. Rina hanya satu orang, jadi hitung Rina satu kali saja!"
+      },
+      "rules": {
+        "front": "Semua yang di depan",
+        "behind": "Semua yang di belakang",
+        "me": "Satu orang di antaranya",
+        "count": "Hitung semua titiknya!"
+      },
+      "real": {
+        "canteen": "Kantin",
+        "slide": "Perosotan",
+        "ticket": "Loket tiket"
+      }
+    },
     "birdCount": {
       "bird": "Burung tanpa angka",
       "birdNumber": "Burung nomor {{value}}",
