@@ -34,6 +34,15 @@ const ttsInFlight = new Map<string, Promise<string | null>>();
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let voicesListenerAttached = false;
 
+/**
+ * Browsers often get stuck when a line starts right after cancel(): they report "speaking", but say nothing and never
+ * report an end. A short pause avoids it. In Chromium, Chrome and Opera, 0 ms often failed and 50 ms never did.
+ */
+const WEB_SPEECH_PAUSE_MS = 120;
+let webSpeechReadyAt = 0;
+/** Lines that wait for the end of that pause, each with its `onError`. */
+const waitingLines = new Map<ReturnType<typeof setTimeout>, (() => void) | undefined>();
+
 function isIosDevice(): boolean {
   if (typeof navigator === "undefined") return false;
   const ua = navigator.userAgent || "";
@@ -349,21 +358,38 @@ export interface WebSpeechOptions {
 }
 
 /**
- * Cancels Web Speech only when actually active (or when a minimal mock does not
+ * Stops the browser voice and drops lines that wait to start. Always use this and not
+ * speechSynthesis.cancel(), so the next line knows that it has to wait a moment.
+ * It cancels only when Web Speech is actually active (or when a minimal mock does not
  * expose speaking/pending booleans) to avoid the iOS WebKit silent-speech bug
  * caused by calling cancel() immediately before speak().
  */
 export function cancelWebSpeechIfActive() {
+  const dropped = [...waitingLines];
+  waitingLines.clear();
+  for (const [timer, onError] of dropped) {
+    clearTimeout(timer);
+    // Browsers report a cancelled line as an error, so its reader does not wait for it.
+    onError?.();
+  }
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   const synth = window.speechSynthesis;
   const hasState = typeof synth.speaking === "boolean" || typeof synth.pending === "boolean";
   if (hasState && !synth.speaking && !synth.pending) return;
+  if (hasState) webSpeechReadyAt = performance.now() + WEB_SPEECH_PAUSE_MS;
   synth.cancel?.();
+}
+
+/** Whether the browser voice speaks or is about to. */
+export function isWebSpeechBusy(): boolean {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  return waitingLines.size > 0 || window.speechSynthesis.speaking || window.speechSynthesis.pending;
 }
 
 /**
  * Speaks text via browser Web Speech API with iOS-safe voice caching,
  * conditional cancel-before-speak, and neutral pitch on iOS/iPadOS.
+ * The line starts at once, or after a short pause when another line was just cancelled.
  */
 export function speakWebSpeech(
   text: string,
@@ -395,7 +421,18 @@ export function speakWebSpeech(
   utter.pitch = isIosDevice() ? 1.0 : (opts.pitch ?? 1.0);
   utter.onend = () => opts.onEnd?.();
   utter.onerror = () => opts.onError?.();
-  synth.speak(utter);
+  const wait = webSpeechReadyAt - performance.now();
+  if (wait <= 0 && waitingLines.size === 0) {
+    synth.speak(utter);
+    return utter;
+  }
+  const timer = setTimeout(() => {
+    waitingLines.delete(timer);
+    synth.speak(utter);
+  }, Math.max(0, wait));
+  waitingLines.set(timer, opts.onError);
+  // Timers drop parts of a millisecond. This keeps lines that wait together in order.
+  webSpeechReadyAt += 1;
   return utter;
 }
 
@@ -414,6 +451,9 @@ export function resetTtsAudioForTest() {
   ttsInFlight.clear();
   cachedVoices = [];
   voicesListenerAttached = false;
+  webSpeechReadyAt = 0;
+  waitingLines.forEach((_, timer) => clearTimeout(timer));
+  waitingLines.clear();
 }
 
 /** Test-only helper to force neural TTS capability state. */

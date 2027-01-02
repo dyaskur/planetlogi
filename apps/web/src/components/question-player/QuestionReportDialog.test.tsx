@@ -16,6 +16,7 @@ vi.mock("../../store/authStore", () => ({
   resolveApiUrl: (path: string) => path,
 }));
 vi.mock("../ttsAudio", () => ({
+  cancelWebSpeechIfActive: vi.fn(),
   isNeuralTtsReady: () => false,
   playAudioUrl: vi.fn(),
   prefetchTts: vi.fn(),

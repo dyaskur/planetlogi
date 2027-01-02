@@ -55,7 +55,7 @@ function question(extra: Partial<RenderedQuestion>): RenderedQuestion {
     difficulty: 1,
     inputType: "single_numeric",
     locale: "id",
-    stem: "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+    stem: "Hitung benda di bawah ini. Ada berapa benda semuanya?",
     ttsText: "",
     hints: [],
     parts: [{ key: "answer", suffix: "benda" }],

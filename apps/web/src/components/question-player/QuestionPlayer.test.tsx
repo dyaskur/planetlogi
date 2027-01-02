@@ -11,6 +11,7 @@ import { formatAnswerForLocale } from "./answerText";
 import { QuestionPlayer, type QuestionPlayerProps } from "./QuestionPlayer";
 
 vi.mock("../ttsAudio", () => ({
+  cancelWebSpeechIfActive: vi.fn(),
   isNeuralTtsReady: () => false,
   playAudioUrl: vi.fn(),
   prefetchTts: vi.fn(() => Promise.resolve(null)),

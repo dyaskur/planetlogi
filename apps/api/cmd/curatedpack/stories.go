@@ -2082,8 +2082,8 @@ func storiesG4() []CuratedQuestion {
 		x := 2340 + i*1230
 		r := ((x + 500) / 1000) * 1000
 		qs = append(qs, numQ(4, "num-round-1000", 2,
-			fmt.Sprintf("A concert sold %d tickets. Round %d to the nearest thousand.", x, x),
-			fmt.Sprintf("Sebuah konser menjual %d tiket. Bulatkan %d ke ribuan terdekat.", x, x),
+			fmt.Sprintf("A science fair sold %d tickets. Round %d to the nearest thousand.", x, x),
+			fmt.Sprintf("Sebuah pameran sains menjual %d tiket. Bulatkan %d ke ribuan terdekat.", x, x),
 			r,
 			"Look at the hundreds digit (5 or more rounds up).",
 			"Perhatikan angka ratusan (5 atau lebih dibulatkan ke atas).",
@@ -2906,13 +2906,13 @@ func storiesG5() []CuratedQuestion {
 		p := 5 + i
 		hs := p * (p - 1) / 2
 		qs = append(qs, numQ(5, "hots-simplify-handshakes-g5", 5,
-			fmt.Sprintf("%d students at a science club each shake hands once with every other student. How many handshakes happen in total?", p),
-			fmt.Sprintf("%d siswa di klub sains masing-masing berjabat tangan satu kali dengan setiap siswa lain. Berapa total jabat tangan yang terjadi?", p),
+			fmt.Sprintf("%d students meet at a science club. Every pair shares one greeting. How many greetings are shared in total?", p),
+			fmt.Sprintf("%d siswa bertemu di klub sains. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?", p),
 			hs,
 			"Use n × (n - 1) ÷ 2.",
 			"Gunakan rumus n × (n - 1) ÷ 2.",
-			fmt.Sprintf("%d × %d ÷ 2 = %d handshakes.", p, p-1, hs),
-			fmt.Sprintf("%d × %d ÷ 2 = %d jabat tangan.", p, p-1, hs),
+			fmt.Sprintf("%d × %d ÷ 2 = %d greetings.", p, p-1, hs),
+			fmt.Sprintf("%d × %d ÷ 2 = %d kali.", p, p-1, hs),
 		))
 	}
 
@@ -3289,8 +3289,8 @@ func storiesG6() []CuratedQuestion {
 		total := 200 + i*40
 		val := total * pct / 100
 		qs = append(qs, numQ(6, "data-pie-chart", 3,
-			fmt.Sprintf("Pie chart survey (Set %d) of %d students: the Music sector takes %d%% of the circle. How many students chose Music?", i+1, total, pct),
-			fmt.Sprintf("Survei diagram lingkaran (Set %d) dari %d siswa: sektor Musik menempati %d%%. Berapa siswa yang memilih Musik?", i+1, total, pct),
+			fmt.Sprintf("Pie chart survey (Set %d) of %d students: the Reading sector takes %d%% of the circle. How many students chose Reading?", i+1, total, pct),
+			fmt.Sprintf("Survei diagram lingkaran (Set %d) dari %d siswa: sektor Membaca menempati %d%%. Berapa siswa yang memilih Membaca?", i+1, total, pct),
 			val,
 			"Multiply total respondents by the sector percentage.",
 			"Kalikan total responden dengan persentase sektornya.",

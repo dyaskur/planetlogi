@@ -4,6 +4,7 @@ import { Maximize, Pause, Play, RotateCcw, Star, Volume2, VolumeX, X } from "luc
 import type { Locale } from "@planetlogi/i18n";
 import { pickText } from "../conceptWalkthroughs";
 import { warmTtsCapability } from "../../../../components/ttsAudio";
+import type { Ambience } from "./ambience";
 import { MovieAudio } from "./movieAudio";
 import {
   advance,
@@ -50,6 +51,8 @@ export type LessonMovie = {
   /** Frame shown behind the start button. */
   poster: { cue: string; at: number };
   recordings?: Partial<Record<Locale, Record<string, string>>>;
+  /** Quiet sounds of the place, for as long as the movie plays. */
+  ambience?: Ambience;
   /** The same lesson with other numbers. "Watch again" plays the next one, then starts over with this movie. */
   replays?: LessonMovie[];
 };
@@ -187,6 +190,10 @@ export function MoviePlayer({
     [timelines]
   );
 
+  useEffect(() => {
+    if (frame.playing && !muted && movie.ambience) return audio.startAmbience(movie.ambience);
+  }, [audio, frame.playing, movie.ambience, muted]);
+
   const prefetchFrom = useCallback(
     (e: Engine, idx: number) => {
       const lines: string[] = [];
@@ -258,7 +265,6 @@ export function MoviePlayer({
         if (s.t >= timeline.duration && !audio.speaking) s.playing = false;
       });
       if (e.playing) raf = requestAnimationFrame(tick);
-      else audio.stopMusic();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -276,7 +282,6 @@ export function MoviePlayer({
   const play = () => {
     enterFocus();
     audio.unlock();
-    audio.startMusic();
     update((e) => {
       const timeline = timelines[e.version]!;
       if (e.t >= timeline.duration) e.t = 0;
@@ -322,7 +327,6 @@ export function MoviePlayer({
     audio.setMuted(next);
     if (next || !frame.playing) return;
     audio.unlock();
-    audio.startMusic();
     if (engine.current) sayCurrentLine(engine.current);
   };
 

@@ -677,7 +677,7 @@
         "lessons": [
           {
             "code": "g1-n10-l1",
-            "title": "Counting Cosmic Objects to 10",
+            "title": "Counting Objects to 10",
             "ageBand": "6-8",
             "completionPct": 0,
             "scrollEarned": false,
@@ -1729,7 +1729,7 @@
           },
           {
             "code": "g5-rh-l4",
-            "title": "Handshake Count (Simplify)",
+            "title": "Counting Pairs (Simplify)",
             "ageBand": "10-12",
             "completionPct": 0,
             "scrollEarned": false,
@@ -2415,7 +2415,7 @@
         "lessons": [
           {
             "code": "g1-n10-l1",
-            "title": "Menghitung Benda Kosmik sampai 10",
+            "title": "Menghitung Benda sampai 10",
             "ageBand": "6-8",
             "completionPct": 0,
             "scrollEarned": false,
@@ -3467,7 +3467,7 @@
           },
           {
             "code": "g5-rh-l4",
-            "title": "Banyak Jabat Tangan (Sederhanakan)",
+            "title": "Menghitung Pasangan (Sederhanakan)",
             "ageBand": "10-12",
             "completionPct": 0,
             "scrollEarned": false,
@@ -7041,14 +7041,14 @@
       {
         "code": "g1-n10-l1",
         "topicCode": "g1-numbers-10",
-        "title": "Counting Cosmic Objects to 10",
+        "title": "Counting Objects to 10",
         "ageBand": "6-8",
         "skillCode": "num-count-objects-10",
-        "storyVideoTitle": "Stars on Terra Pebble's Launchpad",
+        "storyVideoTitle": "Birds in the Big Tree",
         "conceptVideoTitle": "One-to-One Counting up to 10",
         "doAndLearn": [
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 1,
             "questionId": "PL-G1-g1_count_objects_10-84773",
             "templateCode": "g1_count_objects_10",
@@ -7057,7 +7057,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 2,
             "questionId": "PL-G1-g1_count_objects_10-84790",
             "templateCode": "g1_count_objects_10",
@@ -7066,7 +7066,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 3,
             "questionId": "PL-G1-g1_count_objects_10-84807",
             "templateCode": "g1_count_objects_10",
@@ -7075,7 +7075,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 4,
             "questionId": "PL-G1-g1_count_objects_10-84824",
             "templateCode": "g1_count_objects_10",
@@ -7150,7 +7150,7 @@
         "title": "1 More and 1 Less",
         "ageBand": "6-8",
         "skillCode": "num-one-more-less",
-        "storyVideoTitle": "Stepping Stones on Moon Base",
+        "storyVideoTitle": "Stepping Stones Across the River",
         "conceptVideoTitle": "Finding One More and One Less",
         "doAndLearn": [
           {
@@ -7203,7 +7203,7 @@
         "title": "Ordinal Positions (1st to 10th)",
         "ageBand": "6-8",
         "skillCode": "num-ordinal-position",
-        "storyVideoTitle": "Parade of Tiny Rockets",
+        "storyVideoTitle": "Cars in Line for the Ferry",
         "conceptVideoTitle": "Reading First, Second, Third and Beyond",
         "doAndLearn": [
           {
@@ -11549,7 +11549,7 @@
         "title": "Telling Time (O'Clock \u0026 Half Past)",
         "ageBand": "6-8",
         "skillCode": "measure-clock-oclock-half",
-        "storyVideoTitle": "Launch Time at Star Dock",
+        "storyVideoTitle": "The Plane to Grandma's Town",
         "conceptVideoTitle": "Reading the Hour and Minute Hands",
         "doAndLearn": [
           {
@@ -12553,14 +12553,14 @@
       {
         "code": "g5-rh-l4",
         "topicCode": "g5-rates-heuristics",
-        "title": "Handshake Count (Simplify)",
+        "title": "Counting Pairs (Simplify)",
         "ageBand": "10-12",
         "skillCode": "hots-simplify-handshakes-g5",
         "storyVideoTitle": "Greeting Every Crew Ambassador",
         "conceptVideoTitle": "Testing Small Groups to Spot the n×(n−1)÷2 Rule",
         "doAndLearn": [
           {
-            "stem": "At a space summit, 6 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 6 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 1,
             "questionId": "PL-G5-g5_hots_simplify-7141",
             "templateCode": "g5_hots_simplify",
@@ -12569,7 +12569,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a space summit, 10 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 10 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 2,
             "questionId": "PL-G5-g5_hots_simplify-7158",
             "templateCode": "g5_hots_simplify",
@@ -12578,7 +12578,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a space summit, 8 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 8 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 3,
             "questionId": "PL-G5-g5_hots_simplify-7175",
             "templateCode": "g5_hots_simplify",
@@ -12587,7 +12587,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a space summit, 10 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 10 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 4,
             "questionId": "PL-G5-g5_hots_simplify-7192",
             "templateCode": "g5_hots_simplify",
@@ -16167,14 +16167,14 @@
       {
         "code": "g1-n10-l1",
         "topicCode": "g1-numbers-10",
-        "title": "Menghitung Benda Kosmik sampai 10",
+        "title": "Menghitung Benda sampai 10",
         "ageBand": "6-8",
         "skillCode": "num-count-objects-10",
-        "storyVideoTitle": "Bintang di Landasan Planet Kerikil",
+        "storyVideoTitle": "Burung di Pohon Besar",
         "conceptVideoTitle": "Menghitung Satu per Satu sampai 10",
         "doAndLearn": [
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 1,
             "questionId": "PL-G1-g1_count_objects_10-84773",
             "templateCode": "g1_count_objects_10",
@@ -16183,7 +16183,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 2,
             "questionId": "PL-G1-g1_count_objects_10-84790",
             "templateCode": "g1_count_objects_10",
@@ -16192,7 +16192,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 3,
             "questionId": "PL-G1-g1_count_objects_10-84807",
             "templateCode": "g1_count_objects_10",
@@ -16201,7 +16201,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 4,
             "questionId": "PL-G1-g1_count_objects_10-84824",
             "templateCode": "g1_count_objects_10",
@@ -16276,7 +16276,7 @@
         "title": "1 Lebihnya dan 1 Kurangnya",
         "ageBand": "6-8",
         "skillCode": "num-one-more-less",
-        "storyVideoTitle": "Batu Loncatan di Pangkalan Bulan",
+        "storyVideoTitle": "Batu Loncatan di Sungai",
         "conceptVideoTitle": "Mencari 1 Lebihnya dan 1 Kurangnya",
         "doAndLearn": [
           {
@@ -16329,7 +16329,7 @@
         "title": "Urutan Posisi (ke-1 sampai ke-10)",
         "ageBand": "6-8",
         "skillCode": "num-ordinal-position",
-        "storyVideoTitle": "Parade Roket Kecil",
+        "storyVideoTitle": "Antrean Mobil Naik Kapal Feri",
         "conceptVideoTitle": "Membaca Posisi Pertama, Kedua, Ketiga, dst.",
         "doAndLearn": [
           {
@@ -20675,7 +20675,7 @@
         "title": "Membaca Jam (Tepat \u0026 Setengah)",
         "ageBand": "6-8",
         "skillCode": "measure-clock-oclock-half",
-        "storyVideoTitle": "Waktu Peluncuran di Dermaga Bintang",
+        "storyVideoTitle": "Pesawat ke Kota Nenek",
         "conceptVideoTitle": "Membaca Jarum Pendek dan Jarum Panjang",
         "doAndLearn": [
           {
@@ -21679,14 +21679,14 @@
       {
         "code": "g5-rh-l4",
         "topicCode": "g5-rates-heuristics",
-        "title": "Banyak Jabat Tangan (Sederhanakan)",
+        "title": "Menghitung Pasangan (Sederhanakan)",
         "ageBand": "10-12",
         "skillCode": "hots-simplify-handshakes-g5",
         "storyVideoTitle": "Menyapa Semua Duta Kru",
         "conceptVideoTitle": "Coba Kelompok Kecil untuk Menemukan Pola",
         "doAndLearn": [
           {
-            "stem": "Dalam pertemuan antariksa, 6 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 6 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 1,
             "questionId": "PL-G5-g5_hots_simplify-7141",
             "templateCode": "g5_hots_simplify",
@@ -21695,7 +21695,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Dalam pertemuan antariksa, 10 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 10 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 2,
             "questionId": "PL-G5-g5_hots_simplify-7158",
             "templateCode": "g5_hots_simplify",
@@ -21704,7 +21704,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Dalam pertemuan antariksa, 8 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 8 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 3,
             "questionId": "PL-G5-g5_hots_simplify-7175",
             "templateCode": "g5_hots_simplify",
@@ -21713,7 +21713,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Dalam pertemuan antariksa, 10 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 10 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 4,
             "questionId": "PL-G5-g5_hots_simplify-7192",
             "templateCode": "g5_hots_simplify",
@@ -21725,7 +21725,7 @@
         "selfCheck": [
           {
             "key": "g5_handshake",
-            "label": "Saya bisa menyederhanakan soal pasangan jabat tangan."
+            "label": "Saya bisa menyederhanakan soal pasangan untuk menemukan polanya."
           }
         ]
       }

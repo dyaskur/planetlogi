@@ -1202,8 +1202,8 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			ageBand:      "6-8",
 			templateCode: "g1_count_objects_10",
 			skillCode:    "num-count-objects-10",
-			title:        mathengine.LocaleText{EN: "Counting Cosmic Objects to 10", ID: "Menghitung Benda Kosmik sampai 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Stars on Terra Pebble's Launchpad", ID: "Bintang di Landasan Planet Kerikil"},
+			title:        mathengine.LocaleText{EN: "Counting Objects to 10", ID: "Menghitung Benda sampai 10"},
+			storyVideo:   mathengine.LocaleText{EN: "Birds in the Big Tree", ID: "Burung di Pohon Besar"},
 			conceptVideo: mathengine.LocaleText{EN: "One-to-One Counting up to 10", ID: "Menghitung Satu per Satu sampai 10"},
 			selfCheck: []selfCheckDef{
 				{key: "count_obj_10", text: mathengine.LocaleText{EN: "I can count up to 10 objects without skipping any.", ID: "Saya bisa menghitung sampai 10 benda tanpa terlewat."}},
@@ -1231,7 +1231,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_one_more_less",
 			skillCode:    "num-one-more-less",
 			title:        mathengine.LocaleText{EN: "1 More and 1 Less", ID: "1 Lebihnya dan 1 Kurangnya"},
-			storyVideo:   mathengine.LocaleText{EN: "Stepping Stones on Moon Base", ID: "Batu Loncatan di Pangkalan Bulan"},
+			storyVideo:   mathengine.LocaleText{EN: "Stepping Stones Across the River", ID: "Batu Loncatan di Sungai"},
 			conceptVideo: mathengine.LocaleText{EN: "Finding One More and One Less", ID: "Mencari 1 Lebihnya dan 1 Kurangnya"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_more_less", text: mathengine.LocaleText{EN: "I can find 1 more or 1 less than a number.", ID: "Saya bisa mencari 1 lebihnya dan 1 kurangnya dari suatu bilangan."}},
@@ -1245,7 +1245,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_ordinal_position",
 			skillCode:    "num-ordinal-position",
 			title:        mathengine.LocaleText{EN: "Ordinal Positions (1st to 10th)", ID: "Urutan Posisi (ke-1 sampai ke-10)"},
-			storyVideo:   mathengine.LocaleText{EN: "Parade of Tiny Rockets", ID: "Parade Roket Kecil"},
+			storyVideo:   mathengine.LocaleText{EN: "Cars in Line for the Ferry", ID: "Antrean Mobil Naik Kapal Feri"},
 			conceptVideo: mathengine.LocaleText{EN: "Reading First, Second, Third and Beyond", ID: "Membaca Posisi Pertama, Kedua, Ketiga, dst."},
 			selfCheck: []selfCheckDef{
 				{key: "g1_ordinal", text: mathengine.LocaleText{EN: "I can name the position of an object in a row.", ID: "Saya bisa menyebutkan urutan posisi benda dalam barisan."}},
@@ -1273,7 +1273,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_number_bonds_compose_10",
 			skillCode:    "num-number-bonds-10",
 			title:        mathengine.LocaleText{EN: "Number Bonds to 10", ID: "Pasangan Bilangan 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Filling the 10-Slot Star Tray", ID: "Mengisi Baki Bintang 10 Slot"},
+			storyVideo:   mathengine.LocaleText{EN: "Ten Eggs for Our Neighbor", ID: "Sepuluh Telur untuk Tetangga"},
 			conceptVideo: mathengine.LocaleText{EN: "Counting On to Make 10", ID: "Hitung Maju agar Menjadi 10"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_bonds_10", text: mathengine.LocaleText{EN: "I can find the missing group that makes 10.", ID: "Saya bisa mencari kelompok yang hilang agar menjadi 10."}},
@@ -1287,7 +1287,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_missing_part_10",
 			skillCode:    "num-missing-part-10",
 			title:        mathengine.LocaleText{EN: "Missing Part within 10", ID: "Bagian yang Hilang sampai 10"},
-			storyVideo:   mathengine.LocaleText{EN: "Hidden Stars in the Part-Whole Box", ID: "Bintang Tersembunyi di Kotak Bagian-Keseluruhan"},
+			storyVideo:   mathengine.LocaleText{EN: "Fireflies Behind the Bush", ID: "Kunang-kunang di Balik Semak"},
 			conceptVideo: mathengine.LocaleText{EN: "Finding a Missing Part by Subtracting", ID: "Mencari Bagian Hilang dengan Pengurangan"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_missing_part", text: mathengine.LocaleText{EN: "I can find the missing part when I know the whole and one part.", ID: "Saya bisa mencari bagian yang hilang jika tahu keseluruhan dan satu bagian."}},
@@ -2631,7 +2631,7 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			templateCode: "g1_clock_oclock_half",
 			skillCode:    "measure-clock-oclock-half",
 			title:        mathengine.LocaleText{EN: "Telling Time (O'Clock & Half Past)", ID: "Membaca Jam (Tepat & Setengah)"},
-			storyVideo:   mathengine.LocaleText{EN: "Launch Time at Star Dock", ID: "Waktu Peluncuran di Dermaga Bintang"},
+			storyVideo:   mathengine.LocaleText{EN: "The Plane to Grandma's Town", ID: "Pesawat ke Kota Nenek"},
 			conceptVideo: mathengine.LocaleText{EN: "Reading the Hour and Minute Hands", ID: "Membaca Jarum Pendek dan Jarum Panjang"},
 			selfCheck: []selfCheckDef{
 				{key: "g1_clock", text: mathengine.LocaleText{EN: "I can read o'clock and half-past times on a clock.", ID: "Saya bisa membaca waktu tepat dan setengah pada jam."}},
@@ -2952,11 +2952,11 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			ageBand:      "10-12",
 			templateCode: "g5_hots_simplify",
 			skillCode:    "hots-simplify-handshakes-g5",
-			title:        mathengine.LocaleText{EN: "Handshake Count (Simplify)", ID: "Banyak Jabat Tangan (Sederhanakan)"},
+			title:        mathengine.LocaleText{EN: "Counting Pairs (Simplify)", ID: "Menghitung Pasangan (Sederhanakan)"},
 			storyVideo:   mathengine.LocaleText{EN: "Greeting Every Crew Ambassador", ID: "Menyapa Semua Duta Kru"},
 			conceptVideo: mathengine.LocaleText{EN: "Testing Small Groups to Spot the n×(n−1)÷2 Rule", ID: "Coba Kelompok Kecil untuk Menemukan Pola"},
 			selfCheck: []selfCheckDef{
-				{key: "g5_handshake", text: mathengine.LocaleText{EN: "I can simplify pairing problems to find the pattern.", ID: "Saya bisa menyederhanakan soal pasangan jabat tangan."}},
+				{key: "g5_handshake", text: mathengine.LocaleText{EN: "I can simplify pairing problems to find the pattern.", ID: "Saya bisa menyederhanakan soal pasangan untuk menemukan polanya."}},
 			},
 		},
 	}

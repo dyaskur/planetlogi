@@ -104,11 +104,11 @@
       "lessonCode": "g1-n10-l1",
       "grade": 1,
       "skillCode": "num-count-objects-10",
-      "title": "Counting Cosmic Objects to 10",
+      "title": "Counting Objects to 10",
       "conceptTitle": "One-to-One Counting up to 10",
       "source": "mathengine",
       "seed": 862563,
-      "stem": "Count the cosmic objects shown below. How many objects are there?",
+      "stem": "Count the objects shown below. How many objects are there?",
       "conceptSummary": "Touch and count each object once from left to right.",
       "hints": [
         "Touch and count each object once from left to right."
@@ -130,7 +130,7 @@
         }
       ],
       "answer": "4 objects",
-      "recap": "Now try similar problems for Counting Cosmic Objects to 10 in Guided Practice."
+      "recap": "Now try similar problems for Counting Objects to 10 in Guided Practice."
     },
     "g1-n10-l2": {
       "lessonCode": "g1-n10-l2",

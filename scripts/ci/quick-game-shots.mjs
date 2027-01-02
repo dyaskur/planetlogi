@@ -6,8 +6,8 @@
 const QUESTIONS = {
   objects: {
     inputType: "single_numeric",
-    en: ["Count the cosmic objects shown below. How many objects are there?", [{ key: "answer", suffix: "objects" }]],
-    id: ["Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?", [{ key: "answer", suffix: "benda" }]],
+    en: ["Count the objects shown below. How many objects are there?", [{ key: "answer", suffix: "objects" }]],
+    id: ["Hitung benda di bawah ini. Ada berapa benda semuanya?", [{ key: "answer", suffix: "benda" }]],
     diagram: { type: "object_count", params: { count: 7, icon: "planet" } },
   },
   parts: {

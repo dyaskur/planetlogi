@@ -2564,12 +2564,12 @@
           "templateCode": "g1_count_objects_10",
           "skillCode": "num-count-objects-10",
           "translations": {
-            "en": "Counting Cosmic Objects to 10",
-            "id": "Menghitung Benda Kosmik sampai 10"
+            "en": "Counting Objects to 10",
+            "id": "Menghitung Benda sampai 10"
           },
           "storyVideo": {
-            "en": "Stars on Terra Pebble's Launchpad",
-            "id": "Bintang di Landasan Planet Kerikil"
+            "en": "Birds in the Big Tree",
+            "id": "Burung di Pohon Besar"
           },
           "conceptVideo": {
             "en": "One-to-One Counting up to 10",
@@ -2618,8 +2618,8 @@
             "id": "1 Lebihnya dan 1 Kurangnya"
           },
           "storyVideo": {
-            "en": "Stepping Stones on Moon Base",
-            "id": "Batu Loncatan di Pangkalan Bulan"
+            "en": "Stepping Stones Across the River",
+            "id": "Batu Loncatan di Sungai"
           },
           "conceptVideo": {
             "en": "Finding One More and One Less",
@@ -2643,8 +2643,8 @@
             "id": "Urutan Posisi (ke-1 sampai ke-10)"
           },
           "storyVideo": {
-            "en": "Parade of Tiny Rockets",
-            "id": "Parade Roket Kecil"
+            "en": "Cars in Line for the Ferry",
+            "id": "Antrean Mobil Naik Kapal Feri"
           },
           "conceptVideo": {
             "en": "Reading First, Second, Third and Beyond",
@@ -2693,8 +2693,8 @@
             "id": "Pasangan Bilangan 10"
           },
           "storyVideo": {
-            "en": "Filling the 10-Slot Star Tray",
-            "id": "Mengisi Baki Bintang 10 Slot"
+            "en": "Ten Eggs for Our Neighbor",
+            "id": "Sepuluh Telur untuk Tetangga"
           },
           "conceptVideo": {
             "en": "Counting On to Make 10",
@@ -2718,8 +2718,8 @@
             "id": "Bagian yang Hilang sampai 10"
           },
           "storyVideo": {
-            "en": "Hidden Stars in the Part-Whole Box",
-            "id": "Bintang Tersembunyi di Kotak Bagian-Keseluruhan"
+            "en": "Fireflies Behind the Bush",
+            "id": "Kunang-kunang di Balik Semak"
           },
           "conceptVideo": {
             "en": "Finding a Missing Part by Subtracting",
@@ -6012,8 +6012,8 @@
             "id": "Membaca Jam (Tepat & Setengah)"
           },
           "storyVideo": {
-            "en": "Launch Time at Star Dock",
-            "id": "Waktu Peluncuran di Dermaga Bintang"
+            "en": "The Plane to Grandma's Town",
+            "id": "Pesawat ke Kota Nenek"
           },
           "conceptVideo": {
             "en": "Reading the Hour and Minute Hands",
@@ -6631,8 +6631,8 @@
           "templateCode": "g5_hots_simplify",
           "skillCode": "hots-simplify-handshakes-g5",
           "translations": {
-            "en": "Handshake Count (Simplify)",
-            "id": "Banyak Jabat Tangan (Sederhanakan)"
+            "en": "Counting Pairs (Simplify)",
+            "id": "Menghitung Pasangan (Sederhanakan)"
           },
           "storyVideo": {
             "en": "Greeting Every Crew Ambassador",
@@ -6646,7 +6646,7 @@
             {
               "key": "g5_handshake",
               "en": "I can simplify pairing problems to find the pattern.",
-              "id": "Saya bisa menyederhanakan soal pasangan jabat tangan."
+              "id": "Saya bisa menyederhanakan soal pasangan untuk menemukan polanya."
             }
           ]
         }

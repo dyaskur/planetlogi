@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QuestionPlayer, type QuestionPlayerProps } from "./QuestionPlayer";
 
 vi.mock("../ttsAudio", () => ({
+  cancelWebSpeechIfActive: vi.fn(),
   isNeuralTtsReady: () => false,
   playAudioUrl: vi.fn(),
   prefetchTts: vi.fn(),

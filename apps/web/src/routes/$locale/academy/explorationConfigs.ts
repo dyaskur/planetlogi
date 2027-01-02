@@ -39,7 +39,7 @@ export type ExplorationConfig =
   | PictureGraphExplorationConfig;
 
 export const EXPLORATION_CONFIGS: Readonly<Record<string, ExplorationConfig>> = {
-  // Grade 1 — Counting Cosmic Objects to 10 (g1-n10-l1)
+  // Grade 1 — Counting Objects to 10 (g1-n10-l1)
   // Independent 3 + 2 = 5 example, matching the number-line pilot.
   "num-count-objects-10": {
     kind: "counting",

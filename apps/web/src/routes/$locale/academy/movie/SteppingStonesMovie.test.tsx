@@ -86,16 +86,16 @@ describe("stepping stones numbers", () => {
 
 const SPOKEN = [
   {
-    en: { mist: "stone seven", foundLess: "Six! One step back from seven is six", foundMore: "Eight! One step forward from seven is eight", ridge: "stone fifteen", gotAloneLess: "fourteen", gotAloneMore: "Sixteen!" },
-    id: { mist: "batu tujuh", foundLess: "Enam! Satu langkah mundur dari tujuh adalah enam", foundMore: "Delapan! Satu langkah maju dari tujuh adalah delapan", ridge: "batu lima belas", gotAloneLess: "empat belas", gotAloneMore: "Enam belas!" },
+    en: { mist: "stone seven", foundLess: "Six! One step back from seven is six", foundMore: "Eight! One step forward from seven is eight", far: "stone fifteen", gotAloneLess: "fourteen", gotAloneMore: "Sixteen!" },
+    id: { mist: "batu tujuh", foundLess: "Enam! Satu langkah mundur dari tujuh adalah enam", foundMore: "Delapan! Satu langkah maju dari tujuh adalah delapan", far: "batu lima belas", gotAloneLess: "empat belas", gotAloneMore: "Enam belas!" },
   },
   {
-    en: { mist: "stone five", foundLess: "Four! One step back from five is four", foundMore: "Six! One step forward from five is six", ridge: "stone thirteen", gotAloneLess: "twelve", gotAloneMore: "Fourteen!" },
-    id: { mist: "batu lima", foundLess: "Empat! Satu langkah mundur dari lima adalah empat", foundMore: "Enam! Satu langkah maju dari lima adalah enam", ridge: "batu tiga belas", gotAloneLess: "dua belas", gotAloneMore: "Empat belas!" },
+    en: { mist: "stone five", foundLess: "Four! One step back from five is four", foundMore: "Six! One step forward from five is six", far: "stone thirteen", gotAloneLess: "twelve", gotAloneMore: "Fourteen!" },
+    id: { mist: "batu lima", foundLess: "Empat! Satu langkah mundur dari lima adalah empat", foundMore: "Enam! Satu langkah maju dari lima adalah enam", far: "batu tiga belas", gotAloneLess: "dua belas", gotAloneMore: "Empat belas!" },
   },
   {
-    en: { mist: "stone eight", foundLess: "Seven! One step back from eight is seven", foundMore: "Nine! One step forward from eight is nine", ridge: "stone sixteen", gotAloneLess: "fifteen", gotAloneMore: "Seventeen!" },
-    id: { mist: "batu delapan", foundLess: "Tujuh! Satu langkah mundur dari delapan adalah tujuh", foundMore: "Sembilan! Satu langkah maju dari delapan adalah sembilan", ridge: "batu enam belas", gotAloneLess: "lima belas", gotAloneMore: "Tujuh belas!" },
+    en: { mist: "stone eight", foundLess: "Seven! One step back from eight is seven", foundMore: "Nine! One step forward from eight is nine", far: "stone sixteen", gotAloneLess: "fifteen", gotAloneMore: "Seventeen!" },
+    id: { mist: "batu delapan", foundLess: "Tujuh! Satu langkah mundur dari delapan adalah tujuh", foundMore: "Sembilan! Satu langkah maju dari delapan adalah sembilan", far: "batu enam belas", gotAloneLess: "lima belas", gotAloneMore: "Tujuh belas!" },
   },
 ];
 
@@ -183,7 +183,7 @@ describe.each(LOCALES)("stepping stones movie (%s)", (locale) => {
     expect(hasMist("right")).toBe(false);
   });
 
-  it("gives specific hints for every mistake in the independent ridge challenges", async () => {
+  it("gives specific hints for every mistake in the two challenges the learner solves alone", async () => {
     movie = await startMovie("g1-n10-l3", locale);
     await toAloneLess(locale, 7);
     expect(stoneText("center")).toBe("15");

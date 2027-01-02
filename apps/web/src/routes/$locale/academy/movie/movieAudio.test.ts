@@ -22,7 +22,7 @@ class FakeNode {
     return this === target || [...this.outs].some((out) => out.reaches(target));
   }
 }
-const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} });
+const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} });
 let sources: FakeNode[] = [];
 let speakers: FakeNode;
 
@@ -59,9 +59,8 @@ describe("MovieAudio", () => {
   ])("$how cuts sounds that are already scheduled, and later sounds play again", ({ stop, resume }) => {
     const audio = new MovieAudio();
     audio.unlock();
-    audio.startMusic();
     audio.sfx("launch");
-    expect(audible()).toBeGreaterThan(2);
+    expect(audible()).toBe(2);
 
     stop(audio);
     expect(audible()).toBe(0);
@@ -71,17 +70,32 @@ describe("MovieAudio", () => {
     resume(audio);
     audio.sfx("pop");
     expect(audible()).toBe(1);
-    audio.startMusic();
-    expect(audible()).toBeGreaterThan(1);
     audio.dispose();
   });
 
-  it("lets the last sound ring out when the movie ends by itself", () => {
+  it.each(["silence", "stop"])("loops the sounds of a place until %s, and plays none while muted", (end) => {
     const audio = new MovieAudio();
     audio.unlock();
-    audio.sfx("pop");
-    audio.stopMusic();
+    const stop = audio.startAmbience("river");
     expect(audible()).toBe(1);
+    expect((sources[0] as FakeNode & { loop?: boolean }).loop).toBe(true);
+    if (end === "stop") stop();
+    else audio.silence();
+    expect(audible()).toBe(0);
+    stop();
+
+    audio.setMuted(true);
+    audio.startAmbience("river");
+    expect(audible()).toBe(0);
+    audio.dispose();
+  });
+
+  it("starts no nature sound, and does not fail, in a browser without audio", () => {
+    vi.stubGlobal("AudioContext", undefined);
+    const audio = new MovieAudio();
+    audio.unlock();
+    expect(() => audio.startAmbience("river")()).not.toThrow();
+    expect(sources).toHaveLength(0);
     audio.dispose();
   });
 

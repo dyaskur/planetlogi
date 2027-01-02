@@ -6,6 +6,7 @@ import { DifficultyMeter, GalaxyButton, GalaxyCard } from "@planetlogi/ui";
 import { endSpeechTurn, takeSpeechTurn } from "../speechTurn";
 import { ConfirmDialog } from "../ConfirmDialog";
 import {
+  cancelWebSpeechIfActive,
   isNeuralTtsReady,
   playAudioUrl,
   prefetchTts,
@@ -54,9 +55,7 @@ export interface QuestionPlayerProps {
 
 const stopReading = () => {
   stopSharedAudio();
-  if (typeof window !== "undefined" && "speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
+  cancelWebSpeechIfActive();
 };
 
 export function QuestionPlayer(props: QuestionPlayerProps) {

@@ -1,33 +1,24 @@
 import type { Locale } from "@planetlogi/i18n";
 import { endSpeechTurn, takeSpeechTurn } from "../../../../components/speechTurn";
 import {
+  cancelWebSpeechIfActive,
   enablePlaybackAudioSession,
   getCachedTtsUrl,
   isNeuralTtsReady,
+  isWebSpeechBusy,
   playAudioUrl,
   prefetchTts,
   speakWebSpeech,
   unlockSharedAudio,
 } from "../../../../components/ttsAudio";
+import { AMBIENCE_RATE, ambienceSamples, type Ambience } from "./ambience";
 import { readingSeconds, type SfxKind } from "./timeline";
 
-const CHORDS = [
-  [261.63, 329.63, 392.0, 523.25],
-  [220.0, 261.63, 329.63, 440.0],
-  [174.61, 261.63, 349.23, 440.0],
-  [196.0, 246.94, 392.0, 493.88],
-];
-const BEAT_SEC = 0.42;
-
-/** Narration, music and sound effects for one movie. Every method is safe without audio support. */
+/** Narration, sound effects and quiet nature sounds for one movie. There is never music. Every method is safe without audio support. */
 export class MovieAudio {
   private ctx: AudioContext | null = null;
   /** Every sound passes through here, so cutting it silences sounds that are already scheduled. */
   private out: GainNode | null = null;
-  private music: GainNode | null = null;
-  private musicTimer: number | null = null;
-  private nextBeat = 0;
-  private beat = 0;
   /** Lines of ours still in the speech queue. Lets us avoid cancelling other components' speech. */
   private pending = new Set<SpeechSynthesisUtterance>();
   private speechDeadline = 0;
@@ -82,9 +73,6 @@ export class MovieAudio {
     this.out?.disconnect();
     this.out = this.ctx.createGain();
     this.out.connect(this.ctx.destination);
-    this.music = this.ctx.createGain();
-    this.music.gain.value = 0.5;
-    this.music.connect(this.out);
   }
 
   /** `react` runs when another reader on the page, such as the question player, starts to speak. */
@@ -106,12 +94,7 @@ export class MovieAudio {
     if (this.clipCancel !== null || this.fetchActive) return true;
     // Some phones drop a line, or never report its end. Then the synthesizer is idle, so do not wait for it.
     // The deadline covers a synthesizer that stays busy.
-    return (
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window &&
-      this.pending.size > 0 &&
-      (window.speechSynthesis.speaking || window.speechSynthesis.pending)
-    );
+    return this.pending.size > 0 && isWebSpeechBusy();
   }
 
   say(text: string, locale: Locale, interrupt = true) {
@@ -135,14 +118,12 @@ export class MovieAudio {
       const gen = ++this.fetchGen;
       this.fetchActive = true;
       this.speechDeadline = performance.now() + (readingSeconds(text) * 1.8 + 3.0) * 1000;
-      this.duck(true);
       void prefetchTts(text, locale).then((url) => {
         if (gen !== this.fetchGen || this.muted) return;
         this.fetchActive = false;
         if (url) {
           this.playRecording(url, text, () => this.speakFallback(text, locale, true));
         } else {
-          this.duck(false);
           this.speakFallback(text, locale, interrupt);
         }
       });
@@ -158,11 +139,9 @@ export class MovieAudio {
     let line: SpeechSynthesisUtterance | null = null;
     const done = () => {
       if (line) this.pending.delete(line);
-      this.duck(this.pending.size > 0);
     };
     const from = Math.max(performance.now(), !interrupt && this.pending.size > 0 ? this.speechDeadline : 0);
     this.speechDeadline = from + (readingSeconds(text) * 1.8 + 1.5) * 1000;
-    this.duck(true);
     line = speakWebSpeech(text, locale, {
       rate: 0.96,
       pitch: 1.15,
@@ -170,22 +149,16 @@ export class MovieAudio {
       onEnd: done,
       onError: done,
     });
-    if (line) {
-      this.pending.add(line);
-    } else {
-      this.duck(this.pending.size > 0);
-    }
+    if (line) this.pending.add(line);
   }
 
   private playRecording(url: string, text: string, onFailure?: () => void) {
     this.speechDeadline = performance.now() + (readingSeconds(text) * 1.8 + 1.5) * 1000;
-    this.duck(true);
     let active = true;
     const done = (failed: boolean) => {
       if (!active) return;
       active = false;
       this.clipCancel = null;
-      this.duck(false);
       if (failed && !this.muted) onFailure?.();
     };
     const cancel = playAudioUrl(url, {
@@ -208,22 +181,13 @@ export class MovieAudio {
       const cancel = this.clipCancel;
       this.clipCancel = null;
       cancel();
-      this.duck(false);
     }
     if (this.pending.size === 0) return;
     this.pending.clear();
-    this.duck(false);
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
+    cancelWebSpeechIfActive();
   }
 
-  private duck(down: boolean) {
-    if (!this.ctx || !this.music) return;
-    this.music.gain.setTargetAtTime(down ? 0.22 : 0.5, this.ctx.currentTime, 0.15);
-  }
-
-  private tone(freq: number, at: number, len: number, vol: number, type: OscillatorType = "sine", to?: number, out?: AudioNode) {
+  private tone(freq: number, at: number, len: number, vol: number, type: OscillatorType = "sine", to?: number) {
     const ctx = this.ctx;
     if (!ctx) return;
     const osc = ctx.createOscillator();
@@ -234,7 +198,7 @@ export class MovieAudio {
     gain.gain.setValueAtTime(0.0001, at);
     gain.gain.exponentialRampToValueAtTime(vol, at + 0.015);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    osc.connect(gain).connect(out ?? this.out!);
+    osc.connect(gain).connect(this.out!);
     osc.start(at);
     osc.stop(at + len + 0.02);
   }
@@ -281,35 +245,30 @@ export class MovieAudio {
     }
   }
 
-  startMusic() {
+  /** Plays the sounds of a place in a loop, until the returned function is called. Call `unlock` first. */
+  startAmbience(kind: Ambience): () => void {
     const ctx = this.ctx;
-    if (!ctx || this.muted || this.musicTimer !== null) return;
-    void ctx.resume?.().catch(() => {});
-    this.nextBeat = ctx.currentTime + 0.1;
-    const schedule = () => {
-      while (this.nextBeat < ctx.currentTime + 0.6) {
-        const chord = CHORDS[Math.floor(this.beat / 8) % CHORDS.length]!;
-        const note = chord[[0, 2, 1, 3, 2, 1, 3, 2][this.beat % 8]!]!;
-        this.tone(note, this.nextBeat, 0.6, 0.05, "triangle", undefined, this.music!);
-        if (this.beat % 8 === 0) this.tone(chord[0]! / 2, this.nextBeat, 2.6, 0.07, "sine", undefined, this.music!);
-        this.nextBeat += BEAT_SEC;
-        this.beat += 1;
-      }
+    if (!ctx || !this.out || this.muted) return () => {};
+    const samples = ambienceSamples(kind);
+    const buffer = ctx.createBuffer(1, samples.length, AMBIENCE_RATE);
+    buffer.getChannelData(0).set(samples);
+    const loop = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    loop.buffer = buffer;
+    loop.loop = true;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 1);
+    loop.connect(gain).connect(this.out);
+    loop.start();
+    return () => {
+      loop.stop();
+      gain.disconnect();
     };
-    schedule();
-    this.musicTimer = window.setInterval(schedule, 200);
   }
 
-  stopMusic() {
-    if (this.musicTimer === null) return;
-    window.clearInterval(this.musicTimer);
-    this.musicTimer = null;
-  }
-
-  /** Cuts narration, music and sound effects at once. Later sounds play normally. */
+  /** Cuts narration, sound effects and nature sounds at once. Later sounds play normally. */
   silence() {
     this.hush();
-    this.stopMusic();
     this.connectOutput();
   }
 
@@ -320,11 +279,9 @@ export class MovieAudio {
 
   dispose() {
     this.hush();
-    this.stopMusic();
     endSpeechTurn(this.giveUpTurn);
     void this.ctx?.close().catch(() => {});
     this.ctx = null;
     this.out = null;
-    this.music = null;
   }
 }

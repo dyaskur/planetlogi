@@ -96,7 +96,7 @@
     "fractionBar": "Batang pecahan: {{num}} dari {{den}} bagian sama besar diarsir",
     "rectangle": "Persegi panjang {{length}} {{unit}} kali {{width}} {{unit}}",
     "objectCount": "Benda untuk dihitung",
-    "singleObject": "Benda kosmik",
+    "singleObject": "Benda",
     "objectGroups": "{{groups}} kelompok sama banyak dengan {{perGroup}} benda di setiap kelompok",
     "clock": "Tampilan jam analog: {{shortHand}}; {{longHand}}",
     "clockShortExact": "jarum pendek tepat menunjuk angka {{hour}}",

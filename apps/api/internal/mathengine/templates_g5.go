@@ -699,7 +699,7 @@ func grade5ExpandedTemplates() []TemplateMeta {
 		},
 		{
 			Code: "g5_hots_simplify", Grade: 5, SkillCode: "hots-simplify-handshakes-g5",
-			SkillName: LocaleText{EN: "Handshake Count (Simplify)", ID: "Banyak Jabat Tangan (Sederhanakan)"},
+			SkillName: LocaleText{EN: "Counting Pairs (Simplify)", ID: "Menghitung Pasangan (Sederhanakan)"},
 			TopicCode: "g5-average-hots", CurriculumCode: "HOTS_WHEEL",
 			Curricula: []string{"HOTS_WHEEL", "CHALLENGING_MATHS", "EXPLORER_SERIES"}, Category: "HOTS", AgeBand: "10-13",
 			Difficulty: 5, HeuristicCode: "SIMPLIFY_PROBLEM", HeuristicName: LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
@@ -708,13 +708,13 @@ func grade5ExpandedTemplates() []TemplateMeta {
 				n := 5 + rng.Intn(6) // 5..10
 				ans := n * (n - 1) / 2
 				stem := LocaleText{
-					EN: fmt.Sprintf("At a space summit, %d astronauts each shake hands once with every other astronaut. How many handshakes take place in total?", n),
-					ID: fmt.Sprintf("Dalam pertemuan antariksa, %d astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?", n),
+					EN: fmt.Sprintf("At a space summit, %d astronauts meet. Every pair shares one greeting. How many greetings are shared in total?", n),
+					ID: fmt.Sprintf("Dalam pertemuan antariksa, %d astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?", n),
 				}.For(locale)
 				return buildSingleNumeric("g5_hots_simplify", seed, 5, "hots-simplify-handshakes-g5",
-					LocaleText{EN: "Handshake Count (Simplify)", ID: "Banyak Jabat Tangan (Sederhanakan)"}, "HOTS_WHEEL", 5,
+					LocaleText{EN: "Counting Pairs (Simplify)", ID: "Menghitung Pasangan (Sederhanakan)"}, "HOTS_WHEEL", 5,
 					"SIMPLIFY_PROBLEM", LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
-					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "handshakes", ID: "jabat tangan"}.For(locale),
+					locale, stem, fmt.Sprintf("%d", ans), LocaleText{EN: "greetings", ID: "kali"}.For(locale),
 					[]string{LocaleText{EN: "Use formula n × (n − 1) ÷ 2.", ID: "Gunakan pola n × (n − 1) ÷ 2."}.For(locale)}, nil,
 					[]SolutionStep{{Text: fmt.Sprintf("%d × %d ÷ 2 = %d", n, n-1, ans)}})
 			},
@@ -726,9 +726,9 @@ func grade5ExpandedTemplates() []TemplateMeta {
 					suffix LocaleText
 				}{
 					{
-						en:     fmt.Sprintf("At a space summit, %d astronauts each shake hands once with every other astronaut. How many handshakes take place in total?", n),
-						id:     fmt.Sprintf("Dalam pertemuan antariksa, %d astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?", n),
-						suffix: LocaleText{EN: "handshakes", ID: "jabat tangan"},
+						en:     fmt.Sprintf("At a space summit, %d astronauts meet. Every pair shares one greeting. How many greetings are shared in total?", n),
+						id:     fmt.Sprintf("Dalam pertemuan antariksa, %d astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?", n),
+						suffix: LocaleText{EN: "greetings", ID: "kali"},
 					},
 					{
 						en:     fmt.Sprintf("In a chess club, %d players each play one match against every other player. How many matches are played in total?", n),
@@ -743,7 +743,7 @@ func grade5ExpandedTemplates() []TemplateMeta {
 				}
 				ctx := contexts[rng.Intn(len(contexts))]
 				return buildSingleNumeric("g5_hots_simplify", seed, 5, "hots-simplify-handshakes-g5",
-					LocaleText{EN: "Handshake Count (Simplify)", ID: "Banyak Jabat Tangan (Sederhanakan)"}, "HOTS_WHEEL", 5,
+					LocaleText{EN: "Counting Pairs (Simplify)", ID: "Menghitung Pasangan (Sederhanakan)"}, "HOTS_WHEEL", 5,
 					"SIMPLIFY_PROBLEM", LocaleText{EN: "Simplify the Problem", ID: "Menyederhanakan Masalah"},
 					locale, LocaleText{EN: ctx.en, ID: ctx.id}.For(locale), fmt.Sprintf("%d", ans), ctx.suffix.For(locale),
 					[]string{LocaleText{EN: "Use formula n × (n − 1) ÷ 2.", ID: "Gunakan pola n × (n − 1) ÷ 2."}.For(locale)}, nil,

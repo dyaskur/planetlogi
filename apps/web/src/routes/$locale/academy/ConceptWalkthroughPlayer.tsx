@@ -13,6 +13,7 @@ import {
 import type { Locale } from "@planetlogi/i18n";
 import { takeSpeechTurn, endSpeechTurn } from "../../../components/speechTurn";
 import {
+  cancelWebSpeechIfActive,
   isNeuralTtsReady,
   playAudioUrl,
   prefetchTts,
@@ -347,9 +348,7 @@ export function ConceptWalkthroughPlayer({
     }
     if (utteranceRef.current) {
       utteranceRef.current = null;
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
+      cancelWebSpeechIfActive();
     }
   }, [clearTimer]);
 

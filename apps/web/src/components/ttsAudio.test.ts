@@ -3,7 +3,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { apiClient } from "../store/authStore";
 import {
+  cancelWebSpeechIfActive,
   enablePlaybackAudioSession,
+  isWebSpeechBusy,
   playAudioUrl,
   prefetchTts,
   resetTtsAudioForTest,
@@ -178,5 +180,58 @@ describe("ttsAudio (iOS unlock & ElevenLabs client cache)", () => {
     expect(speak).toHaveBeenCalledTimes(1);
     expect(utter?.pitch).toBe(1.0);
     setTtsCapabilityForTest("unknown");
+  });
+
+  it("waits a moment after stopping a line, because browsers get stuck otherwise", () => {
+    vi.useFakeTimers();
+    const spoken: string[] = [];
+    const synth = {
+      speaking: false,
+      pending: false,
+      getVoices: () => [],
+      speak: (line: { text: string }) => {
+        spoken.push(line.text);
+        synth.speaking = true;
+      },
+      cancel: vi.fn(() => {
+        synth.speaking = false;
+      }),
+    };
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      constructor(readonly text: string) {}
+    });
+    vi.stubGlobal("speechSynthesis", synth);
+
+    speakWebSpeech("one", "en");
+    expect(spoken).toEqual(["one"]);
+
+    // Two quick taps while the first line is read. Only the last one counts.
+    speakWebSpeech("two", "en");
+    expect(synth.cancel).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60);
+    speakWebSpeech("three", "en");
+    expect(spoken).toEqual(["one"]);
+    expect(isWebSpeechBusy()).toBe(true);
+    // A queued line keeps its place, also when it comes less than a millisecond later.
+    const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now() + 0.5);
+    speakWebSpeech("four", "en", { interrupt: false });
+    clock.mockRestore();
+    vi.advanceTimersByTime(200);
+    expect(spoken).toEqual(["one", "three", "four"]);
+
+    // Stopping also drops a line that still waits, and tells its reader.
+    const onError = vi.fn();
+    speakWebSpeech("five", "en", { onError });
+    expect(onError).not.toHaveBeenCalled();
+    cancelWebSpeechIfActive();
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(isWebSpeechBusy()).toBe(false);
+    vi.advanceTimersByTime(500);
+    expect(spoken).toHaveLength(3);
+
+    // With nothing to stop, a line starts at once. iPhones need that inside a tap.
+    speakWebSpeech("six", "en");
+    expect(spoken.at(-1)).toBe("six");
+    vi.useRealTimers();
   });
 });

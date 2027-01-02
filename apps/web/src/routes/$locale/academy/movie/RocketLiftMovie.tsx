@@ -6,7 +6,7 @@ import { Ali, type AliPose } from "./Ali";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { ROCKET_LIFT_RECORDINGS } from "./rocketLiftRecordings";
 import { Countdown, flight, GROUND, LiftoffSmoke, sceneClock, SpaceStage, type Palette } from "./stage";
-import { BigText, Confetti, HintHand, noise, SceneButton, StarRock, Tag } from "./props";
+import { BigText, Confetti, noise, PointAt, SceneButton, StarRock, Tag } from "./props";
 import { backOut, clamp01, easeInOut, easeOut, lerp, ramp, type MovieCue } from "./timeline";
 
 type Sum = { start: number; more: number };
@@ -397,15 +397,6 @@ const BUTTON =
   "relative inline-flex min-h-14 short:min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-2xl px-2 text-lg font-extrabold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]";
 const LIVE = "cursor-pointer";
 const IDLE = "cursor-default opacity-40";
-
-/** A hand on the button to press next. */
-function PointAt() {
-  return (
-    <svg viewBox="-28 -26 62 84" className="pointer-events-none absolute top-[20%] -right-1 z-10 h-16 w-12 motion-safe:animate-bounce" aria-hidden="true">
-      <HintHand x={0} y={0} press={0.6} />
-    </svg>
-  );
-}
 
 /** The two start floors as one question. Both look the same, so the learner has to think. */
 function StartCards({ picked, nudge, onChoose }: { picked: number | null; nudge: boolean; onChoose: (start: number) => void }) {

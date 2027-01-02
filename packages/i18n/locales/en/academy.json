@@ -154,6 +154,8 @@
     "about": "Interactive movie • {{count}} challenges",
     "start": "Tap to start",
     "yourTurn": "Your turn!",
+    "tapHere": "Tap your answer here",
+    "tapYellow": "Tap one of the yellow buttons to answer!",
     "practice": "Go to practice",
     "play": "Play",
     "pause": "Pause",
@@ -332,16 +334,15 @@
       "look": "Tap the box and look inside. How many orbs are there?",
       "open": "The box is open now. How many orbs are inside?"
     },
-    "hiddenStars": {
+    "fireflies": {
       "whole": "Whole",
       "recapTitle": "Missing Part Rule",
       "recapFormula": "Whole − Shown = Hidden",
       "realTitle": "Crayon Box!",
-      "realLine1": "8 in all • 3 on desk",
-      "realLine2": "8 − 3 = 5 still inside!",
-      "shownMistake": "{{shown}} is the part you can already see! Subtract {{shown}} from {{whole}} to find the hidden part.",
-      "wholeMistake": "{{whole}} is ALL the stars in the box! Take away the {{shown}} you see to find the hidden ones.",
-      "subtractHint": "Subtract the shown part from the whole: {{whole}} − {{shown}}!"
+      "realLine": "8 − 3 = 5 still in the box!",
+      "shownMistake": "{{shown}} is the part you can see! Take away {{shown}} from {{whole}} to find the hidden part.",
+      "wholeMistake": "{{whole}} is ALL the fireflies! Take away the {{shown}} you see to find the ones that hide.",
+      "subtractHint": "Take the part you see away from the whole: {{whole}} − {{shown}}!"
     },
     "moonBiscuits": {
       "tensShort": "Tens",
@@ -493,16 +494,19 @@
       "forgotThirdAlone": "Careful — 10 is only {{a}} plus {{b}}! Don't forget the crate still to add with {{extra}} gems!",
       "forgotOtherCrate": "{{value}} is only {{a}} plus {{b}}! You still need the crate with {{missed}} gems."
     },
-    "starTray": {
-      "addStar": "Add 1 star",
+    "eggTray": {
+      "addEgg": "Add 1 egg",
+      "tapGreen": "Tap the green Add 1 egg button!",
+      "tapAgain_one": "Tap again! {{count}} hole is still empty.",
+      "tapAgain": "Tap again! {{count}} holes are still empty.",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
       "chartTitle": "Number Bonds to 10",
       "realTitle": "Ten Fingers!",
-      "realLine1": "6 up + 4 tucked = 10",
-      "realLine2": "Count the tucked fingers to make 10!",
-      "addTenMistake": "Adding 10 more would overflow past 10! Count the empty slots after {{have}}.",
-      "sameAsHave": "{{have}} stars are already in the tray! Count the empty slots to reach 10.",
-      "countOnHint": "Start at {{have}} and count on through the empty slots up to 10!"
+      "realLine1": "6 up + 4 folded = 10",
+      "realLine2": "Count the folded fingers to make 10!",
+      "addTenMistake": "10 more eggs do not fit! Count the empty holes after {{have}}.",
+      "sameAsHave": "{{have}} eggs are already in the tray! Count the empty holes to reach 10.",
+      "countOnHint": "Start at {{have}} and count on through the empty holes up to 10!"
     },
     "energyTray": {
       "outsideBadge": "Outside: {{count}}",
@@ -532,19 +536,19 @@
       "wrongKey": "Key {{picked}} is \"{{pickedWord}}\". Read the word \"{{targetWord}}\" and try again!",
       "wrongWord": "\"{{pickedWord}}\" matches {{picked}}, not {{target}}! Say {{target}} aloud."
     },
-    "rocketParade": {
+    "ferryLine": {
       "front": "FRONT",
-      "groupCount": "{{count}} rockets",
-      "singleOrdinal": "{{ordinal}} rocket",
+      "groupCount": "{{count}} cars",
+      "singleOrdinal": "{{ordinal}} car",
       "countOrderTitle": "Count from the FRONT!",
       "lineSummary": "{{front}} in front • {{behind}} behind",
-      "podium": "Race Podium",
+      "podium": "In a Race",
       "line": "In a Line",
-      "groupMistake": "That puts flags on {{count}} rockets! {{ordinal}} means just ONE rocket in spot {{count}}.",
-      "wrongSpot": "That is the {{picked}} rocket! Count from the front to find the {{target}} rocket.",
-      "tooEarly": "That is the {{picked}} rocket — keep counting farther down to reach the {{target}}!",
-      "tooLate": "That is the {{picked}} rocket — you went past it! Step back to the {{target}}.",
-      "countAgain": "Not the {{picked}}! Start at FRONT and count 1st, 2nd, 3rd up to the star."
+      "tapCar": "Tap one of the cars, or tap a yellow button!",
+      "wrongSpot": "That is the {{picked}} car! Count from the front to find the {{target}} car.",
+      "tooEarly": "That is the {{picked}} car. Keep counting farther down to reach the {{target}}!",
+      "tooLate": "That is the {{picked}} car. You went past it! Step back to the {{target}}.",
+      "countAgain": "Not the {{picked}}! Start at FRONT and count 1st, 2nd, 3rd up to the seagull."
     },
     "steppingStones": {
       "stepBack": "Step back (−1)",
@@ -608,30 +612,30 @@
       "realBook": "4 sides",
       "realWheel": "0 straight sides"
     },
-    "starCount": {
-      "star": "Star without a number",
-      "starNumber": "Star number {{value}}",
-      "starOneDot": "Star with one dot",
-      "starTwoDots": "Star with two dots",
-      "orb": "Energy orb",
-      "orbTick": "Energy orb with a tick",
-      "orbNumber": "Energy orb number {{value}}",
+    "birdCount": {
+      "bird": "Bird without a number",
+      "birdNumber": "Bird number {{value}}",
+      "birdOneSeed": "Bird with one seed",
+      "birdTwoSeeds": "Bird with two seeds",
+      "berry": "Berry",
+      "berryTick": "Berry with a tick",
+      "berryNumber": "Berry number {{value}}",
       "done": "I counted them all!",
-      "oneDot": "This star has one dot, so I counted it one time. Find the star with two dots!",
-      "again": "You already counted this star. Find one without a number!",
-      "orbNumberAgain": "You already counted this orb. Find one without a number!",
-      "allPress": "Every star has a number now. Press the button!",
+      "oneSeed": "This bird has one seed, so I counted it one time. Find the bird with two seeds!",
+      "again": "You already counted this bird. Find one without a number!",
+      "berryNumberAgain": "You already counted this berry. Find one without a number!",
+      "allPress": "Every bird has a number now. Press the button!",
       "allChoose": "You touched them all! Now choose how many there are.",
-      "orbAgain": "You already touched this orb. Find one without a tick!",
-      "start": "Touch a star to start counting. Then touch the others, one by one!",
-      "skipped": "Wait, a star has no number yet. Look for it and touch it too!",
-      "looksMore": "They look like more because they are far apart. Touch each star one time to check!",
-      "looksLess": "Did a star fly away? Look everywhere! Touch each star one time to check.",
-      "tooMany": "That's too many. Did you count an orb twice? Touch each orb one time. It gets a tick!",
-      "tooFew": "That's too few. Did you skip an orb? Touch each orb one time. It gets a tick!",
-      "together": "Let's use numbers! Touch each orb one time. The last number is your answer."
+      "berryAgain": "You already touched this berry. Find one without a tick!",
+      "start": "Touch a bird to start counting. Then touch the others, one by one!",
+      "skipped": "Wait, a bird has no number yet. Look for it and touch it too!",
+      "looksMore": "They look like more because they are far apart. Touch each bird one time to check!",
+      "looksLess": "Did a bird fly away? Look everywhere! Touch each bird one time to check.",
+      "tooMany": "That's too many. Did you count a berry twice? Touch each berry one time. It gets a tick!",
+      "tooFew": "That's too few. Did you skip a berry? Touch each berry one time. It gets a tick!",
+      "together": "Let's use numbers! Touch each berry one time. The last number is your answer."
     },
-    "dockClock": {
+    "airportClock": {
       "short": "Short hand",
       "long": "Long hand",
       "back": "{{hand}} back",
@@ -655,7 +659,7 @@
         "after": "It gets to {{next}} only after a whole hour. The long hand went just halfway around!"
       },
       "set": {
-        "oclock": "That's {{hour}} o'clock. The rocket leaves half an hour later. Where does the long hand go?",
+        "oclock": "That's {{hour}} o'clock. The plane leaves half an hour later. Where does the long hand go?",
         "longOnTwelve": "With the long hand on 12, it's always o'clock. For half past, turn it halfway around!",
         "longElsewhere": "The long hand is on {{long}}. For half past, it must be halfway around from 12!",
         "shortOnHour": "Almost! The short hand is still right on {{hour}}. After half an hour, it's halfway to {{next}}!",
