@@ -108,27 +108,11 @@ describe("start-screen poster", () => {
   });
 
   it.each(LOCALES)("shows the crystals without the greatest number or their order (%s)", async (locale) => {
-    const i18n = createInstance();
-    await i18n.use(initReactI18next).init({ resources, lng: locale, ns: ["academy"], defaultNS: "academy", interpolation: { escapeValue: false } });
-    const container = document.createElement("div");
-    document.body.appendChild(container);
-    const root = createRoot(container);
-    try {
-      await act(async () => {
-        root.render(
-          <I18nextProvider i18n={i18n}>
-            <LessonMoviePlayer lessonCode="g1-wn-l4" locale={locale} title="Movie" onFinish={() => {}} />
-          </I18nextProvider>
-        );
-      });
-      const svg = container.querySelector("svg[role=group]") ?? container.querySelector("svg")!;
-      for (const value of CART_NUMBERS[0]!.cart1) expect(svg.textContent).toContain(String(value));
-      expect(svg.textContent).not.toContain(say(locale, "greatestFound", { value: 17 }));
-      expect(container.querySelectorAll("[data-testid^=track-pin-]")).toHaveLength(0);
-    } finally {
-      await act(async () => root.unmount());
-      container.remove();
-    }
+    movie = await startMovie("g1-wn-l4", locale);
+    const picture = movie.startPicture;
+    for (const value of CART_NUMBERS[0]!.cart1) expect(picture.textContent).toContain(String(value));
+    expect(picture.textContent).not.toContain(say(locale, "greatestFound", { value: 17 }));
+    expect(picture.querySelectorAll("[data-testid^=track-pin-]")).toHaveLength(0);
   });
 });
 
