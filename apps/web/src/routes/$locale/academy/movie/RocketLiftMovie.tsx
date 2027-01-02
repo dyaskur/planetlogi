@@ -477,6 +477,7 @@ function LiftPanel({ up, down, open, point, nudge, launch, choosing, picked, onC
           <button type="button" className={`${BUTTON} ${LIVE} w-full bg-[#DC2626] text-white hover:bg-[#EF4444]`} onClick={onLaunch}>
             <RocketIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
             {t("movie.lift.launch")}
+            <PointAt />
           </button>
         ) : (
           <div className="grid grid-cols-[1fr_1.35fr_1fr] gap-2">

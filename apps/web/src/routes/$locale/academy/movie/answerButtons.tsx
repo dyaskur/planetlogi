@@ -5,7 +5,8 @@ import type { MovieView } from "./MoviePlayer";
 export const FOCUS = "cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]";
 
 /**
- * Shows where to tap. It is the first thing in the box with the buttons, in challenges where the picture takes no taps.
+ * Shows where to tap. It is the first thing in the box with the buttons, in challenges that are answered with them.
+ * It also shows when taps on the picture only help, for example to tick off what was counted.
  * `buttons` is for buttons that build the answer step by step.
  */
 export function TapHere({ buttons = false }: { buttons?: boolean }) {

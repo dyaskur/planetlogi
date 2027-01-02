@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Check } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import {
   CART_Y,
   CRYSTAL_STYLES,
@@ -257,6 +257,7 @@ function CrystalButtons({
 }) {
   return (
     <div className="mx-auto grid max-w-xl grid-cols-4 gap-1.5 px-3 pb-3 short:pb-2 short-wide:gap-1">
+      <TapHere />
       {items.map((value) => {
         const done = checkedValues.includes(value);
         const off = done || disabledValues.includes(value);
