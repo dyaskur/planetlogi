@@ -2,15 +2,15 @@
 import { act } from "react";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { carX, LINE_Y } from "./ferryLineArt";
+import { FERRY_LINE_MOVIE, LINE_NUMBERS } from "./FerryLineMovie";
 import { startMovie } from "./movieTestKit";
 import { ordinalBadge } from "./numberWords";
-import { PARADE_NUMBERS, ROCKET_PARADE_MOVIE } from "./RocketParadeMovie";
-import { PARADE_Y, rocketX } from "./rocketParadeArt";
 import { buildTimeline } from "./timeline";
 
-const VERSIONS = [ROCKET_PARADE_MOVIE, ...ROCKET_PARADE_MOVIE.replays!];
+const VERSIONS = [FERRY_LINE_MOVIE, ...FERRY_LINE_MOVIE.replays!];
 const LOCALES = ["en", "id"] as const;
-const PLAYS = LOCALES.flatMap((locale) => PARADE_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
+const PLAYS = LOCALES.flatMap((locale) => LINE_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
 afterEach(async () => {
@@ -23,13 +23,13 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
   for (const [k, v] of Object.entries(vars ?? {})) out = out.replaceAll(`{{${k}}}`, String(v));
   return out;
 };
-const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `rocketParade.${key}`, vars);
+const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `ferryLine.${key}`, vars);
 const isTurn = (locale: Locale) => movie.container.textContent!.includes(text(locale, "yourTurn"));
 const stage = () => movie.container.querySelector("svg[role=group]")!;
+const hasTicket = (pos: number) => Boolean(stage().querySelector(`[data-testid=ticket-${pos}]`));
+const hasWrongTicket = (pos: number) => Boolean(stage().querySelector(`[data-testid=wrong-ticket-${pos}]`));
 const hasFlag = (pos: number) => Boolean(stage().querySelector(`[data-testid=flag-${pos}]`));
-const hasWrongFlag = (pos: number) => Boolean(stage().querySelector(`[data-testid=wrong-flag-${pos}]`));
-const hasRibbon = (pos: number) => Boolean(stage().querySelector(`[data-testid=ribbon-${pos}]`));
-const hasMysteryStar = (pos: number) => Boolean(stage().querySelector(`[data-testid=mystery-star-${pos}]`));
+const hasGull = (pos: number) => Boolean(stage().querySelector(`[data-testid=gull-${pos}]`));
 
 const seekTo = async (seconds: number) => {
   const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
@@ -53,8 +53,8 @@ const toMystery = async (locale: Locale, firstTarget: number, secondTarget: numb
   await movie.run(60);
 };
 
-describe("rocket parade numbers", () => {
-  it.each(PARADE_NUMBERS)(
+describe("ferry line numbers", () => {
+  it.each(LINE_NUMBERS)(
     "fit the story and layout: first=$firstTarget, second=$secondTarget, mystery=$mysteryTarget",
     ({ firstTarget, firstChoices, secondTarget, secondOptions, mysteryTarget, mysteryOptions }) => {
       expect(firstTarget).toBeGreaterThanOrEqual(2);
@@ -67,23 +67,23 @@ describe("rocket parade numbers", () => {
       expect(firstChoices.some((c) => c.kind === "ordinal" && c.pos === firstTarget)).toBe(true);
       expect(secondOptions).toContain(secondTarget);
       expect(mysteryOptions).toContain(mysteryTarget);
-      expect(rocketX(1) - 16).toBeGreaterThanOrEqual(0);
-      expect(rocketX(10) + 16).toBeLessThanOrEqual(400);
-      expect(PARADE_Y + 42).toBeLessThanOrEqual(440);
+      expect(carX(1) - 16).toBeGreaterThanOrEqual(0);
+      expect(carX(10) + 16).toBeLessThanOrEqual(400);
+      expect(LINE_Y + 42).toBeLessThanOrEqual(440);
     }
   );
 
   it("start with 4th and 9th, vary every set, and move the right button each time", () => {
-    expect(PARADE_NUMBERS[0]!.firstTarget).toBe(4);
-    expect(PARADE_NUMBERS[0]!.secondTarget).toBe(9);
-    expect(new Set(PARADE_NUMBERS.map((n) => n.firstTarget)).size).toBe(PARADE_NUMBERS.length);
-    expect(new Set(PARADE_NUMBERS.map((n) => n.secondTarget)).size).toBe(PARADE_NUMBERS.length);
-    expect(new Set(PARADE_NUMBERS.map((n) => n.mysteryTarget)).size).toBe(PARADE_NUMBERS.length);
+    expect(LINE_NUMBERS[0]!.firstTarget).toBe(4);
+    expect(LINE_NUMBERS[0]!.secondTarget).toBe(9);
+    expect(new Set(LINE_NUMBERS.map((n) => n.firstTarget)).size).toBe(LINE_NUMBERS.length);
+    expect(new Set(LINE_NUMBERS.map((n) => n.secondTarget)).size).toBe(LINE_NUMBERS.length);
+    expect(new Set(LINE_NUMBERS.map((n) => n.mysteryTarget)).size).toBe(LINE_NUMBERS.length);
     expect(
-      new Set(PARADE_NUMBERS.map((n) => n.firstChoices.findIndex((c) => c.kind === "ordinal" && c.pos === n.firstTarget))).size
-    ).toBe(PARADE_NUMBERS.length);
-    expect(new Set(PARADE_NUMBERS.map((n) => n.secondOptions.indexOf(n.secondTarget))).size).toBe(PARADE_NUMBERS.length);
-    expect(new Set(PARADE_NUMBERS.map((n) => n.mysteryOptions.indexOf(n.mysteryTarget))).size).toBe(PARADE_NUMBERS.length);
+      new Set(LINE_NUMBERS.map((n) => n.firstChoices.findIndex((c) => c.kind === "ordinal" && c.pos === n.firstTarget))).size
+    ).toBe(LINE_NUMBERS.length);
+    expect(new Set(LINE_NUMBERS.map((n) => n.secondOptions.indexOf(n.secondTarget))).size).toBe(LINE_NUMBERS.length);
+    expect(new Set(LINE_NUMBERS.map((n) => n.mysteryOptions.indexOf(n.mysteryTarget))).size).toBe(LINE_NUMBERS.length);
   });
 
   it.each(PLAYS)("keep the movie between 60 and 200 seconds ($locale, version $version)", ({ locale, version }) => {
@@ -96,16 +96,16 @@ describe("rocket parade numbers", () => {
 
 const SPOKEN = [
   {
-    en: { order: "fourth rocket", gotFirst: "fourth rocket", beyond: "ninth rocket", gotMystery: "seventh rocket" },
-    id: { order: "roket keempat", gotFirst: "roket keempat", beyond: "roket kesembilan", gotMystery: "roket ketujuh" },
+    en: { order: "fourth car", gotFirst: "fourth car", beyond: "ninth car", gotMystery: "seventh car" },
+    id: { order: "mobil keempat", gotFirst: "mobil keempat", beyond: "mobil kesembilan", gotMystery: "mobil ketujuh" },
   },
   {
-    en: { order: "third rocket", gotFirst: "third rocket", beyond: "eighth rocket", gotMystery: "sixth rocket" },
-    id: { order: "roket ketiga", gotFirst: "roket ketiga", beyond: "roket kedelapan", gotMystery: "roket keenam" },
+    en: { order: "third car", gotFirst: "third car", beyond: "eighth car", gotMystery: "sixth car" },
+    id: { order: "mobil ketiga", gotFirst: "mobil ketiga", beyond: "mobil kedelapan", gotMystery: "mobil keenam" },
   },
   {
-    en: { order: "fifth rocket", gotFirst: "fifth rocket", beyond: "tenth rocket", gotMystery: "eighth rocket" },
-    id: { order: "roket kelima", gotFirst: "roket kelima", beyond: "roket kesepuluh", gotMystery: "roket kedelapan" },
+    en: { order: "fifth car", gotFirst: "fifth car", beyond: "tenth car", gotMystery: "eighth car" },
+    id: { order: "mobil kelima", gotFirst: "mobil kelima", beyond: "mobil kesepuluh", gotMystery: "mobil kedelapan" },
   },
 ];
 
@@ -115,17 +115,18 @@ it.each(PLAYS)("says the right ordinals ($locale, version $version)", ({ locale,
   }
 });
 
-describe.each(LOCALES)("rocket parade movie (%s)", (locale) => {
+describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
   it("plays every set of numbers from start to finish", async () => {
     const onFinish = vi.fn();
     movie = await startMovie("g1-n10-l4", locale, onFinish);
-    for (const [i, { firstTarget, secondTarget, mysteryTarget }] of [...PARADE_NUMBERS, PARADE_NUMBERS[0]!].entries()) {
+    for (const [i, { firstTarget, secondTarget, mysteryTarget }] of [...LINE_NUMBERS, LINE_NUMBERS[0]!].entries()) {
       if (i > 0) await movie.press(text(locale, "replay"));
       await toMystery(locale, firstTarget, secondTarget);
       expect(isTurn(locale)).toBe(true);
-      expect(hasMysteryStar(mysteryTarget)).toBe(true);
+      expect(hasGull(mysteryTarget)).toBe(true);
       await movie.press(ordinalBadge(locale, mysteryTarget));
       await movie.run(120);
+      expect(stage().querySelectorAll("[data-testid^=boarded-]")).toHaveLength(10);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     }
     await movie.press(text(locale, "practice"));
@@ -135,18 +136,18 @@ describe.each(LOCALES)("rocket parade movie (%s)", (locale) => {
     });
   }, 60_000);
 
-  it("catches the '4 rockets' cardinal misconception and off-by-one guesses", async () => {
+  it("catches the '4 cars' cardinal misconception and off-by-one guesses", async () => {
     movie = await startMovie("g1-n10-l4", locale);
     await toFlagFirst();
     expect(isTurn(locale)).toBe(true);
 
-    // Tapping "4 rockets" / "4 roket" triggers wrong flags on 1..4 and the misconception hint
+    // Tapping "4 cars" / "4 mobil" gives wrong tickets to 1..4 and the misconception hint
     const groupBtn = say(locale, "groupCount", { count: 4 });
     await movie.press(groupBtn);
     expect(movie.subtitle()).toBe(say(locale, "groupMistake", { count: 4, ordinal: ordinalBadge(locale, 4) }));
     expect(movie.find(groupBtn)!.getAttribute("aria-disabled")).toBe("true");
-    expect(hasWrongFlag(1)).toBe(true);
-    expect(hasWrongFlag(4)).toBe(true);
+    expect(hasWrongTicket(1)).toBe(true);
+    expect(hasWrongTicket(4)).toBe(true);
 
     // Off-by-one ordinal button
     const thirdBtn = ordinalBadge(locale, 3);
@@ -156,14 +157,14 @@ describe.each(LOCALES)("rocket parade movie (%s)", (locale) => {
     );
     expect(movie.find(thirdBtn)!.getAttribute("aria-disabled")).toBe("true");
 
-    // Solving plants 1 star flag on the 4th rocket
+    // Solving gives one ticket to the 4th car
     await movie.press(ordinalBadge(locale, 4));
     await movie.run(1);
-    expect(hasFlag(4)).toBe(true);
-    expect(hasFlag(1)).toBe(false);
+    expect(hasTicket(4)).toBe(true);
+    expect(hasTicket(1)).toBe(false);
   });
 
-  it("gives directional hints in challenge 2 and plants the trophy ribbon on solve", async () => {
+  it("gives directional hints in challenge 2 and waves Grandpa's flag on solve", async () => {
     movie = await startMovie("g1-n10-l4", locale);
     await toFindSecond(locale, 4);
     expect(isTurn(locale)).toBe(true);
@@ -183,13 +184,13 @@ describe.each(LOCALES)("rocket parade movie (%s)", (locale) => {
     // Solve with 9th
     await movie.press(ordinalBadge(locale, 9));
     await movie.run(1);
-    expect(hasRibbon(9)).toBe(true);
+    expect(hasFlag(9)).toBe(true);
   });
 
   it("hides badges during the mystery challenge and resets tries on seek", async () => {
     movie = await startMovie("g1-n10-l4", locale);
     await toMystery(locale, 4, 9);
-    expect(stage().querySelector("[data-testid=rocket-7]")?.textContent).toContain("?");
+    expect(stage().querySelector("[data-testid=car-7]")?.textContent).toContain("?");
 
     const wrongSix = ordinalBadge(locale, 6);
     await movie.press(wrongSix);
@@ -223,6 +224,7 @@ describe.each(LOCALES)("rocket parade movie (%s)", (locale) => {
       await toMystery(locale, 4, 9);
       await movie.press(ordinalBadge(locale, 7));
       await movie.run(120);
+      expect(stage().querySelectorAll("[data-testid^=boarded-]")).toHaveLength(10);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     } finally {
       window.matchMedia = previous;

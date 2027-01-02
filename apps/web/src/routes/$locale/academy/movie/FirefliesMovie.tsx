@@ -7,21 +7,23 @@ import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti } from "./props";
 import { cameraAt, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
+import { BUSH_X, CrayonCard, HidingBush, NightGarden, OPEN_X, OpenFireflies, PartWholeBarCard } from "./firefliesArt";
+import { NightSky } from "./outdoorArt";
+import { SkyBoard } from "./starTrayArt";
 import { easeInOut, type MovieCue } from "./timeline";
-import { BOX_Y, BoxBench, PartWholeBarCard, PartWholeBox, SkyBoard } from "./hiddenStarsArt";
 
 type Numbers = {
-  /** Box 1: whole, visible part, hidden part (firstOptions includes shown as misconception and whole as trap). */
+  /** Game 1: whole, visible part, hidden part (firstOptions includes shown as misconception and whole as trap). */
   whole: number;
   shown: number;
   hidden: number;
   firstOptions: readonly [number, number, number];
-  /** Box 2: guided subtraction practice. */
+  /** Game 2: guided subtraction practice. */
   secondWhole: number;
   secondShown: number;
   secondHidden: number;
   secondOptions: readonly [number, number, number];
-  /** Box 3: independent missing-part challenge. */
+  /** Game 3: independent missing-part challenge. */
   thirdWhole: number;
   thirdShown: number;
   thirdHidden: number;
@@ -29,7 +31,7 @@ type Numbers = {
 };
 
 /** Fixed sets for first play and "Watch again". Position of the right button varies across replays. */
-export const BOX_NUMBERS: readonly Numbers[] = [
+export const FIREFLY_NUMBERS: readonly Numbers[] = [
   {
     whole: 9,
     shown: 5,
@@ -74,6 +76,9 @@ export const BOX_NUMBERS: readonly Numbers[] = [
   },
 ];
 
+/** Seconds after the start of a cue when some fireflies go behind the bush. */
+const HIDE_AT = 2.4;
+
 const buildCues = (
   { whole, shown, hidden, secondWhole, secondShown, secondHidden, thirdWhole, thirdShown, thirdHidden }: Numbers,
   again: boolean
@@ -82,29 +87,29 @@ const buildCues = (
     id: "hello",
     say: again
       ? {
-          en: "Hi again, it's Ali! Our part-whole star box has a new set of hidden stars!",
-          id: "Halo lagi, ini Ali! Kotak bagian-keseluruhan kita punya bintang tersembunyi yang baru!",
+          en: "Hi again, it's Ali! The fireflies are back in Grandpa's garden. They want to play hide and seek again!",
+          id: "Halo lagi, ini Ali! Kunang-kunangnya datang lagi ke kebun Kakek. Mereka mau main petak umpet lagi!",
         }
       : {
-          en: "Hi, it's Ali! This part-whole star box holds our rocket's stars — and a sliding lid just covered one side!",
-          id: "Halo, ini Ali! Kotak bagian-keseluruhan ini menyimpan bintang roket kita — dan penutup geser baru saja menutupi satu sisinya!",
+          en: "Hi, it's Ali! It is night in Grandpa's garden. Look, fireflies! We don't catch them, we just enjoy their light.",
+          id: "Halo, ini Ali! Sudah malam di kebun Kakek. Lihat, ada kunang-kunang! Kita tidak menangkapnya, cukup melihat cahayanya.",
         },
-    sfx: [{ at: 0.2, kind: "whoosh" }],
+    sfx: [{ at: 0.2, kind: "pop" }],
   },
   {
     id: "cover",
     say: {
-      en: `The box holds ${word("en", whole)} stars in all. Only ${word("en", shown)} stars show on the open side — the rest are hidden under the lid!`,
-      id: `Kotak ini berisi ${word("id", whole)} bintang semuanya. Hanya ${word("id", shown)} bintang yang terlihat di sisi terbuka — sisanya tersembunyi di bawah tutup!`,
+      en: `I counted ${word("en", whole)} fireflies in all. Then some of them hid behind the bush! Now we see only ${word("en", shown)}.`,
+      id: `Aku sudah menghitung: semuanya ada ${word("id", whole)} kunang-kunang. Lalu sebagian bersembunyi di balik semak! Sekarang yang terlihat hanya ${word("id", shown)}.`,
     },
     min: 6.2,
-    sfx: [{ at: 0.4, kind: "thud" }],
+    sfx: [{ at: HIDE_AT, kind: "whoosh" }],
   },
   {
     id: "barMethod",
     say: {
-      en: `Careful — ${word("en", shown)} is the part we already see, not the hidden part! Subtract the shown part from the whole: ${whole} minus ${shown}.`,
-      id: `Hati-hati — ${word("id", shown)} adalah bagian yang sudah terlihat, bukan bagian yang tersembunyi! Kurangi keseluruhan dengan bagian yang terlihat: ${whole} kurang ${shown}.`,
+      en: `Careful! ${Word("en", shown)} is the part we see, not the part that hides. Take the part we see away from the whole: ${whole} minus ${shown}.`,
+      id: `Hati-hati! ${Word("id", shown)} adalah bagian yang terlihat, bukan yang bersembunyi. Kurangi keseluruhan dengan bagian yang terlihat: ${whole} kurang ${shown}.`,
     },
     min: 6.6,
     sfx: [{ at: 0.3, kind: "idea" }, { at: 3.0, kind: "pop", step: 2 }],
@@ -113,16 +118,16 @@ const buildCues = (
     id: "guessFirst",
     turn: true,
     say: {
-      en: `Your turn! The whole box has ${word("en", whole)} stars and ${word("en", shown)} are shown. How many stars are hidden under the lid?`,
-      id: `Giliranmu! Seluruh kotak berisi ${word("id", whole)} bintang dan ${word("id", shown)} terlihat. Berapa bintang yang tersembunyi di bawah tutup?`,
+      en: `Your turn! There are ${word("en", whole)} fireflies in all, and we see ${word("en", shown)}. How many are behind the bush?`,
+      id: `Giliranmu! Semuanya ada ${word("id", whole)} kunang-kunang, dan yang terlihat ${word("id", shown)}. Berapa yang ada di balik semak?`,
     },
     sfx: [{ at: 0.15, kind: "idea" }],
   },
   {
     id: "revealFirst",
     say: {
-      en: `Let's slide open the lid — ${word("en", hidden)} hidden stars! ${whole} minus ${shown} equals ${hidden}, and ${shown} plus ${hidden} equals ${whole}!`,
-      id: `Ayo buka tutupnya — ${word("id", hidden)} bintang tersembunyi! ${whole} kurang ${shown} sama dengan ${hidden}, dan ${shown} tambah ${hidden} sama dengan ${whole}!`,
+      en: `Here they come: ${word("en", hidden)} fireflies were hiding! ${whole} minus ${shown} equals ${hidden}, and ${shown} plus ${hidden} equals ${whole}!`,
+      id: `Itu dia! Ada ${word("id", hidden)} kunang-kunang yang bersembunyi. ${whole} kurang ${shown} sama dengan ${hidden}, dan ${shown} tambah ${hidden} sama dengan ${whole}!`,
     },
     min: 6.2,
     sfx: [{ at: 0.05, kind: "tada" }, { at: 0.5, kind: "whoosh" }],
@@ -130,25 +135,25 @@ const buildCues = (
   {
     id: "secondIntro",
     say: {
-      en: `Ready for the next box? This one holds ${word("en", secondWhole)} stars in all, and ${word("en", secondShown)} are showing.`,
-      id: `Siap untuk kotak berikutnya? Kotak ini berisi ${word("id", secondWhole)} bintang semuanya, dan ${word("id", secondShown)} terlihat.`,
+      en: `They play again! Now there are ${word("en", secondWhole)} fireflies in all. Some hide, and we see ${word("en", secondShown)}.`,
+      id: `Mereka main lagi! Sekarang semuanya ada ${word("id", secondWhole)} kunang-kunang. Sebagian bersembunyi, dan yang terlihat ${word("id", secondShown)}.`,
     },
     min: 5.2,
-    sfx: [{ at: 0.2, kind: "whoosh" }],
+    sfx: [{ at: HIDE_AT, kind: "whoosh" }],
   },
   {
     id: "guessSecond",
     turn: true,
     say: {
-      en: `Find the missing part! The whole is ${word("en", secondWhole)} and one part is ${word("en", secondShown)}. How many are hidden?`,
-      id: `Cari bagian yang hilang! Keseluruhannya ${word("id", secondWhole)} dan satu bagiannya ${word("id", secondShown)}. Berapa yang tersembunyi?`,
+      en: `Find the missing part! The whole is ${word("en", secondWhole)}, and one part is ${word("en", secondShown)}. How many are hiding?`,
+      id: `Cari bagian yang hilang! Keseluruhannya ${word("id", secondWhole)}, dan satu bagiannya ${word("id", secondShown)}. Berapa yang bersembunyi?`,
     },
   },
   {
     id: "revealSecond",
     say: {
-      en: `Yes, ${word("en", secondHidden)}! ${secondWhole} minus ${secondShown} equals ${secondHidden} hidden stars!`,
-      id: `Benar, ${word("id", secondHidden)}! ${secondWhole} kurang ${secondShown} sama dengan ${secondHidden} bintang tersembunyi!`,
+      en: `Yes, ${word("en", secondHidden)}! ${secondWhole} minus ${secondShown} equals ${secondHidden}, so ${word("en", secondHidden)} fireflies were hiding!`,
+      id: `Benar, ${word("id", secondHidden)}! ${secondWhole} kurang ${secondShown} sama dengan ${secondHidden}, jadi ${word("id", secondHidden)} kunang-kunang bersembunyi!`,
     },
     min: 5.0,
     sfx: [{ at: 0.05, kind: "tada" }],
@@ -157,16 +162,16 @@ const buildCues = (
     id: "guessThird",
     turn: true,
     say: {
-      en: `Last box — all yours! ${Word("en", thirdWhole)} stars in all, ${word("en", thirdShown)} shown. What is the missing part?`,
-      id: `Kotak terakhir — tugasmu sendiri! ${Word("id", thirdWhole)} bintang semuanya, ${word("id", thirdShown)} terlihat. Berapa bagian yang hilang?`,
+      en: `Last one, all yours! There are ${word("en", thirdWhole)} fireflies in all, and we see ${word("en", thirdShown)}. What is the missing part?`,
+      id: `Yang terakhir, kamu sendiri! Semuanya ada ${word("id", thirdWhole)} kunang-kunang, dan yang terlihat ${word("id", thirdShown)}. Berapa bagian yang hilang?`,
     },
     sfx: [{ at: 0.2, kind: "pop" }],
   },
   {
     id: "revealThird",
     say: {
-      en: `Spot on — ${word("en", thirdHidden)} hidden stars! ${thirdWhole} minus ${thirdShown} equals ${thirdHidden}!`,
-      id: `Tepat sekali — ${word("id", thirdHidden)} bintang tersembunyi! ${thirdWhole} kurang ${thirdShown} sama dengan ${thirdHidden}!`,
+      en: `Spot on, ${word("en", thirdHidden)}! ${thirdWhole} minus ${thirdShown} equals ${thirdHidden}!`,
+      id: `Tepat sekali, ${word("id", thirdHidden)}! ${thirdWhole} kurang ${thirdShown} sama dengan ${thirdHidden}!`,
     },
     min: 5.0,
     sfx: [{ at: 0.05, kind: "tada" }],
@@ -174,8 +179,8 @@ const buildCues = (
   {
     id: "recap",
     say: {
-      en: "Remember the golden rule: to find a missing part, subtract the known part from the whole!",
-      id: "Ingat aturan emasnya: untuk mencari bagian yang hilang, kurangi keseluruhan dengan bagian yang diketahui!",
+      en: "Remember: to find a missing part, take the part you know away from the whole!",
+      id: "Ingat ya: untuk mencari bagian yang hilang, kurangi keseluruhan dengan bagian yang kamu tahu!",
     },
     min: 6.0,
     sfx: [{ at: 0.3, kind: "idea" }],
@@ -183,8 +188,8 @@ const buildCues = (
   {
     id: "real",
     say: {
-      en: "You use this every day: if a crayon box holds eight crayons and three are on your desk, five are still inside the box!",
-      id: "Kamu memakainya setiap hari: jika kotak berisi delapan krayon dan tiga ada di mejamu, lima masih ada di dalam kotak!",
+      en: "You can use this at home: a box holds eight crayons, and three are on your desk. So five are still in the box!",
+      id: "Kamu bisa memakainya di rumah: satu kotak berisi delapan krayon, dan tiga ada di mejamu. Jadi, lima masih ada di dalam kotak!",
     },
     min: 6.2,
     sfx: [{ at: 0.3, kind: "pop" }, { at: 2.5, kind: "pop", step: 2 }],
@@ -192,8 +197,8 @@ const buildCues = (
   {
     id: "bye",
     say: {
-      en: "You can find any missing part within ten now! Try some more on your own. Bye!",
-      id: "Sekarang kamu bisa mencari bagian yang hilang sampai sepuluh! Coba lagi sendiri, ya. Dadah!",
+      en: "Now you can find any missing part up to ten! It is late, so the fireflies rest, and we do too. Bye!",
+      id: "Sekarang kamu bisa mencari bagian yang hilang sampai sepuluh! Sudah malam, kunang-kunang beristirahat, kita juga. Dadah!",
     },
     min: 5.0,
     sfx: [{ at: 0.3, kind: "tada" }],
@@ -307,41 +312,44 @@ function Scene({
     tries: Tries,
     set: (next: Tries) => void,
     value: number,
-    boxWhole: number,
-    boxShown: number,
-    boxHidden: number
+    gameWhole: number,
+    gameShown: number,
+    gameHidden: number
   ) => {
-    if (value === boxHidden) {
+    if (value === gameHidden) {
       solve();
       return;
     }
     const hint =
-      value === boxShown
-        ? t("movie.hiddenStars.shownMistake", { shown: boxShown, whole: boxWhole })
-        : value === boxWhole
-          ? t("movie.hiddenStars.wholeMistake", { whole: boxWhole, shown: boxShown })
-          : t("movie.hiddenStars.subtractHint", { whole: boxWhole, shown: boxShown });
+      value === gameShown
+        ? t("movie.fireflies.shownMistake", { shown: gameShown, whole: gameWhole })
+        : value === gameWhole
+          ? t("movie.fireflies.wholeMistake", { whole: gameWhole, shown: gameShown })
+          : t("movie.fireflies.subtractHint", { whole: gameWhole, shown: gameShown });
     sfx("oops");
     react(hint);
     set({
       run: runs[id],
       wrong: tries.wrong.includes(value) ? tries.wrong : [...tries.wrong, value],
-      pickedShown: value === boxShown,
+      pickedShown: value === gameShown,
     });
   };
 
-  // Determine which box is currently displayed
-  const onReal = now === "real";
+  // Which game the garden shows
   const onThird = after("guessThird") && !after("recap");
   const onSecond = after("secondIntro") && !after("guessThird");
-  const boxWhole = onReal ? 8 : onThird ? thirdWhole : onSecond ? secondWhole : whole;
-  const boxShown = onReal ? 3 : onThird ? thirdShown : onSecond ? secondShown : shown;
-  const boxHidden = onReal ? 5 : onThird ? thirdHidden : onSecond ? secondHidden : hidden;
+  const gameWhole = onThird ? thirdWhole : onSecond ? secondWhole : whole;
+  const gameShown = onThird ? thirdShown : onSecond ? secondShown : shown;
+  const gameHidden = onThird ? thirdHidden : onSecond ? secondHidden : hidden;
 
-  // Lid open progress (0 = closed, 1 = open; instant in calm mode)
   const revealCue = onThird ? "revealThird" : onSecond ? "revealSecond" : "revealFirst";
   const isRevealed = after(revealCue) || after("recap");
-  const lidOpen = isRevealed ? (calm ? 1 : easeInOut(since(revealCue, 0, 0.8))) : 0;
+  const [hideCue, hideAt] = onThird ? ["guessThird", 0] : onSecond ? ["secondIntro", HIDE_AT] : ["cover", HIDE_AT];
+  /** How far firefly `i` is out of the bush, from 0 to 1. */
+  const out = (i: number) => {
+    if (calm) return isRevealed || at(hideCue) < hideAt ? 1 : 0;
+    return easeInOut(isRevealed ? since(revealCue, i * 0.1, 0.8) : 1 - since(hideCue, hideAt + i * 0.1, 0.8));
+  };
 
   const highlightShown =
     (turn === "guessFirst" && Boolean(firstTries.pickedShown)) ||
@@ -368,13 +376,12 @@ function Scene({
   const showBarCard = after("barMethod") && !after("recap");
 
   return (
-    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 358, y: 42, scale: 0.68 }}>
-      {/* Bench */}
-      <BoxBench view={view} />
+    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.night} X={X} sky={<NightSky view={view} wall={wall} />}>
+      <NightGarden view={view} X={X} sign={`${t("movie.fireflies.whole")}: ${gameWhole}`} />
 
       {/* Ali standing on the left */}
       <g transform={`translate(${X(64)}, ${334 - celebrate}) scale(0.92)`}>
-        <Ali pose={pose} wall={wall} talking={talking} calm={calm} />
+        <Ali pose={pose} wall={wall} talking={talking} calm={calm} outdoor="night" />
         {puzzledAt >= 0 && !calm && <PuzzledMarks e={puzzledAt} wall={wall} />}
       </g>
 
@@ -383,9 +390,9 @@ function Scene({
         <PartWholeBarCard
           x={boardX}
           y={boardY}
-          whole={boxWhole}
-          shown={boxShown}
-          hidden={boxHidden}
+          whole={gameWhole}
+          shown={gameShown}
+          hidden={gameHidden}
           revealed={isRevealed}
           alpha={show(since("barMethod", 0, 0.4))}
         />
@@ -394,10 +401,10 @@ function Scene({
       {now === "recap" && (
         <SkyBoard x={boardX - 8} y={boardY} w={244} h={108} alpha={show(since("recap", 0, 0.4))}>
           <BigText x={boardX + 114} y={boardY + 30} size={13.5} color="#FDE68A">
-            {t("movie.hiddenStars.recapTitle")}
+            {t("movie.fireflies.recapTitle")}
           </BigText>
           <text x={boardX + 114} y={boardY + 60} textAnchor="middle" fontSize="11.5" fontWeight="800" fill="#86EFAC">
-            {t("movie.hiddenStars.recapFormula")}
+            {t("movie.fireflies.recapFormula")}
           </text>
           <text x={boardX + 114} y={boardY + 86} textAnchor="middle" fontSize="13" fontWeight="700" fill="#C4B5FD">
             {`${whole} − ${shown} = ${hidden}`}
@@ -406,35 +413,16 @@ function Scene({
       )}
 
       {now === "real" && (
-        <SkyBoard x={boardX} y={boardY} w={228} h={108} alpha={show(since("real", 0, 0.4))}>
-          <BigText x={boardX + 114} y={boardY + 32} size={14} color="#FDE68A">
-            {t("movie.hiddenStars.realTitle")}
-          </BigText>
-          <text x={boardX + 114} y={boardY + 62} textAnchor="middle" fontSize="13.5" fontWeight="800" fill="#E0E7FF">
-            {t("movie.hiddenStars.realLine1")}
-          </text>
-          <text x={boardX + 114} y={boardY + 86} textAnchor="middle" fontSize="12.5" fontWeight="700" fill="#86EFAC">
-            {t("movie.hiddenStars.realLine2")}
-          </text>
-        </SkyBoard>
+        <CrayonCard x={boardX} y={boardY} title={t("movie.fireflies.realTitle")} line={t("movie.fireflies.realLine")} alpha={show(since("real", 0, 0.4))} />
       )}
 
-      {/* The Part-Whole Star Box */}
-      <PartWholeBox
-        x={X(258)}
-        y={BOX_Y}
-        whole={boxWhole}
-        shown={boxShown}
-        hidden={boxHidden}
-        lidOpen={lidOpen}
-        wholeLabel={t("movie.hiddenStars.whole")}
-        highlightShown={highlightShown}
-      />
+      <OpenFireflies x={X(OPEN_X)} count={gameShown} wall={wall} calm={calm} marked={highlightShown} />
+      <HidingBush x={X(BUSH_X)} count={gameHidden} out={out} found={isRevealed} wall={wall} calm={calm} />
 
       {/* Celebrations */}
-      {!calm && <Confetti e={at("revealFirst")} x={X(258)} y={BOX_Y - 120} />}
-      {!calm && <Confetti e={at("revealSecond")} x={X(258)} y={BOX_Y - 120} />}
-      {!calm && <Confetti e={at("revealThird")} x={X(258)} y={BOX_Y - 120} />}
+      {!calm && <Confetti e={at("revealFirst")} x={X(BUSH_X)} y={236} />}
+      {!calm && <Confetti e={at("revealSecond")} x={X(BUSH_X)} y={236} />}
+      {!calm && <Confetti e={at("revealThird")} x={X(BUSH_X)} y={236} />}
 
       {/* Accessible HTML controls below subtitles */}
       {turn === "guessFirst" &&
@@ -479,10 +467,11 @@ const makeMovie = (numbers: Numbers, again: boolean): LessonMovie => {
     cues: version.cues,
     Scene: (props) => <Scene {...props} version={version} />,
     poster: { cue: "revealFirst", at: 1.5 },
+    ambience: "crickets",
   };
 };
 
-export const HIDDEN_STARS_MOVIE: LessonMovie = {
-  ...makeMovie(BOX_NUMBERS[0]!, false),
-  replays: BOX_NUMBERS.slice(1).map((numbers) => makeMovie(numbers, true)),
+export const FIREFLIES_MOVIE: LessonMovie = {
+  ...makeMovie(FIREFLY_NUMBERS[0]!, false),
+  replays: FIREFLY_NUMBERS.slice(1).map((numbers) => makeMovie(numbers, true)),
 };

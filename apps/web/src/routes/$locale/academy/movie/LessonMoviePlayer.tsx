@@ -13,11 +13,13 @@ import { CAMP_STICKERS_MOVIE } from "./CampStickersMovie";
 import { CLOCK_MOVIE } from "./ClockMovie";
 import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
+import { EGG_TRAY_MOVIE } from "./EggTrayMovie";
 import { ENERGY_TRAY_MOVIE } from "./EnergyTrayMovie";
+import { FERRY_LINE_MOVIE } from "./FerryLineMovie";
 import { FESTIVAL_CROWN_MOVIE } from "./FestivalCrownMovie";
+import { FIREFLIES_MOVIE } from "./FirefliesMovie";
 import { FOGGY_STARS_MOVIE } from "./FoggyStarsMovie";
 import { GEM_CRATES_MOVIE } from "./GemCratesMovie";
-import { HIDDEN_STARS_MOVIE } from "./HiddenStarsMovie";
 import type { MovieLesson } from "./lessonMovies";
 import { MOON_BISCUITS_MOVIE } from "./MoonBiscuitsMovie";
 import { MoviePlayer, type LessonMovie } from "./MoviePlayer";
@@ -25,12 +27,10 @@ import { NUMBER_STATION_MOVIE } from "./NumberStationMovie";
 import { ORBIT_CAFE_MOVIE } from "./OrbitCafeMovie";
 import { PANEL_MOVIE } from "./PanelMovie";
 import { ROCKET_LIFT_MOVIE } from "./RocketLiftMovie";
-import { ROCKET_PARADE_MOVIE } from "./RocketParadeMovie";
 import { ROVER_HATCH_MOVIE } from "./RoverHatchMovie";
 import { ROVER_MOVIE } from "./RoverMovie";
 import { SOLAR_PANELS_MOVIE } from "./SolarPanelsMovie";
 import { STAR_ROCK_MOVIE } from "./StarRockMovie";
-import { STAR_TRAY_MOVIE } from "./StarTrayMovie";
 import { STEPPING_STONES_MOVIE } from "./SteppingStonesMovie";
 import { STICKER_MOVIE } from "./StickerMovie";
 import { TOY_SATELLITES_MOVIE } from "./ToySatellitesMovie";
@@ -45,10 +45,10 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-n10-l1": BIRD_COUNT_MOVIE,
   "g1-n10-l2": ZERO_PODS_MOVIE,
   "g1-n10-l3": STEPPING_STONES_MOVIE,
-  "g1-n10-l4": ROCKET_PARADE_MOVIE,
+  "g1-n10-l4": FERRY_LINE_MOVIE,
   "g1-n10-l5": CODE_LOCKERS_MOVIE,
-  "g1-n10-l6": STAR_TRAY_MOVIE,
-  "g1-n10-l7": HIDDEN_STARS_MOVIE,
+  "g1-n10-l6": EGG_TRAY_MOVIE,
+  "g1-n10-l7": FIREFLIES_MOVIE,
   "g1-sh-l1": ROVER_HATCH_MOVIE,
   "g1-sp-l1": STICKER_MOVIE,
   "g1-sp-l2": MOON_BISCUITS_MOVIE,

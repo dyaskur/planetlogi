@@ -1,7 +1,7 @@
 import { noise } from "./props";
 
 /** Quiet sounds of a real place. They are never music. */
-export type Ambience = "birds" | "river" | "airport";
+export type Ambience = "birds" | "river" | "airport" | "farm" | "crickets" | "harbor";
 
 export const AMBIENCE_RATE = 22050;
 const SECONDS = 12;
@@ -58,6 +58,40 @@ function makeSamples(kind: Ambience): Float32Array<ArrayBuffer> {
     for (let drop = 0; drop < 300; drop++) {
       const pitch = 350 + noise(drop, 31) ** 2 * 1100;
       slide(noise(drop, 32) * (SECONDS + FADE), 0.03 + noise(drop, 33) * 0.06, pitch, pitch * 1.5, 0.012 + 0.03 * noise(drop, 34) ** 2);
+    }
+  } else if (kind === "farm") {
+    hiss(0.08, (s) => 0.006 + 0.002 * Math.sin(s * 0.9));
+    // A hen's voice is rough, so each cluck has a few higher copies of itself.
+    const cluck = (at: number, seconds: number, from: number, to: number, volume: number) => {
+      for (let h = 1; h <= 4; h++) slide(at, seconds, from * h, to * h, volume / h);
+    };
+    for (let hen = 0; hen < 7; hen++) {
+      const at = 0.3 + hen * 1.65 + noise(hen, 41) * 0.5;
+      const pitch = 400 + noise(hen, 42) * 170;
+      const far = 0.35 + 0.65 * noise(hen, 43);
+      const gap = 0.17 + noise(hen, 44) * 0.09;
+      const clucks = 3 + Math.floor(noise(hen, 45) * 3);
+      for (let i = 0; i < clucks; i++) cluck(at + i * gap, 0.08, pitch * 1.25, pitch * 0.85, 0.05 * far);
+      // Some hens end with a long, rising call.
+      if (hen % 3 === 1) cluck(at + clucks * gap, 0.36, pitch * 1.2, pitch * 1.8, 0.055 * far);
+    }
+  } else if (kind === "crickets") {
+    hiss(0.06, () => 0.003);
+    // Three crickets, each with its own pitch and pace. A chirp is three short pulses.
+    for (const [cricket, [pitch, volume, pace]] of [[4300, 0.036, 0.62], [3750, 0.02, 0.83], [4850, 0.012, 0.51]].entries()) {
+      for (let i = 0; i * pace! < SECONDS; i++) {
+        const at = 0.1 + i * pace! + noise(i, 51 + cricket) * 0.12;
+        for (let pulse = 0; pulse < 3; pulse++) slide(at + pulse * 0.045, 0.036, pitch!, pitch! * 1.01, volume!);
+      }
+    }
+  } else if (kind === "harbor") {
+    // Two waves in every loop, and the slow engines of waiting cars.
+    hiss(0.14, (s) => 0.008 + 0.02 * Math.sin((Math.PI * s) / 6) ** 4);
+    hiss(0.03, (s) => 0.014 + 0.007 * Math.sin(2 * Math.PI * 12 * s));
+    for (const [start, far] of [[2.2, 1], [8.3, 0.5]]) {
+      for (let i = 0; i < 4; i++) {
+        for (let h = 1; h <= 2; h++) slide(start! + i * 0.34, 0.26, 1250 * h, 880 * h, (0.028 * far!) / h);
+      }
     }
   } else {
     hiss(0.05, () => 0.014);

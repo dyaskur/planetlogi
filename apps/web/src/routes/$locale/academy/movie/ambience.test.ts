@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { ambienceSamples } from "./ambience";
 
-it.each(["birds", "river", "airport"] as const)("makes a quiet %s loop without a click", (kind) => {
+it.each(["birds", "river", "airport", "farm", "crickets", "harbor"] as const)("makes a quiet %s loop without a click", (kind) => {
   const loop = ambienceSamples(kind);
   expect(ambienceSamples(kind)).toBe(loop);
   const loudest = loop.reduce((most, v) => Math.max(most, Math.abs(v)), 0);

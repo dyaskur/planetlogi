@@ -2,14 +2,14 @@
 import { act } from "react";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BOX_NUMBERS, HIDDEN_STARS_MOVIE } from "./HiddenStarsMovie";
-import { BOX_Y } from "./hiddenStarsArt";
+import { BUSH_SPOTS, OPEN_SPOTS } from "./firefliesArt";
+import { FIREFLIES_MOVIE, FIREFLY_NUMBERS } from "./FirefliesMovie";
 import { startMovie } from "./movieTestKit";
 import { buildTimeline } from "./timeline";
 
-const VERSIONS = [HIDDEN_STARS_MOVIE, ...HIDDEN_STARS_MOVIE.replays!];
+const VERSIONS = [FIREFLIES_MOVIE, ...FIREFLIES_MOVIE.replays!];
 const LOCALES = ["en", "id"] as const;
-const PLAYS = LOCALES.flatMap((locale) => BOX_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
+const PLAYS = LOCALES.flatMap((locale) => FIREFLY_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
 
 let movie: Awaited<ReturnType<typeof startMovie>>;
 afterEach(async () => {
@@ -22,11 +22,11 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
   for (const [k, v] of Object.entries(vars ?? {})) out = out.replaceAll(`{{${k}}}`, String(v));
   return out;
 };
-const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `hiddenStars.${key}`, vars);
+const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `fireflies.${key}`, vars);
 const isTurn = (locale: Locale) => movie.container.textContent!.includes(text(locale, "yourTurn"));
 const stage = () => movie.container.querySelector("svg[role=group]")!;
-const hasLid = () => Boolean(stage().querySelector("[data-testid=box-lid]"));
-const revealedHiddenCount = () => stage().querySelectorAll("[data-testid^=hidden-star-]").length;
+const allHidden = () => stage().querySelector("[data-testid=bush]")!.getAttribute("data-closed") === "true";
+const outOfBush = () => stage().querySelectorAll("[data-testid^=hiding-firefly-]").length;
 
 const seekTo = async (seconds: number) => {
   const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
@@ -40,8 +40,8 @@ const cueStart = (locale: Locale, id: string, version = 0) =>
 
 const toGuessFirst = () => movie.run(60);
 
-describe("hidden stars numbers", () => {
-  it.each(BOX_NUMBERS)(
+describe("fireflies numbers", () => {
+  it.each(FIREFLY_NUMBERS)(
     "fit part-whole subtraction and layout: $whole-$shown=$hidden, $secondWhole-$secondShown=$secondHidden, $thirdWhole-$thirdShown=$thirdHidden",
     ({
       whole,
@@ -73,17 +73,18 @@ describe("hidden stars numbers", () => {
       expect(thirdOptions).toContain(thirdShown);
       expect(thirdOptions).toContain(thirdHidden);
 
-      expect(BOX_Y + 36).toBeLessThanOrEqual(440);
+      expect(Math.max(shown, secondShown, thirdShown)).toBeLessThanOrEqual(OPEN_SPOTS.length);
+      expect(Math.max(hidden, secondHidden, thirdHidden)).toBeLessThanOrEqual(BUSH_SPOTS.length);
     }
   );
 
   it("start with 9-5=4 and move the right button across replays", () => {
-    expect(BOX_NUMBERS[0]!.whole).toBe(9);
-    expect(BOX_NUMBERS[0]!.shown).toBe(5);
-    expect(BOX_NUMBERS[0]!.hidden).toBe(4);
-    expect(new Set(BOX_NUMBERS.map((n) => n.firstOptions.indexOf(n.hidden))).size).toBe(BOX_NUMBERS.length);
-    expect(new Set(BOX_NUMBERS.map((n) => n.secondOptions.indexOf(n.secondHidden))).size).toBe(BOX_NUMBERS.length);
-    expect(new Set(BOX_NUMBERS.map((n) => n.thirdOptions.indexOf(n.thirdHidden))).size).toBe(BOX_NUMBERS.length);
+    expect(FIREFLY_NUMBERS[0]!.whole).toBe(9);
+    expect(FIREFLY_NUMBERS[0]!.shown).toBe(5);
+    expect(FIREFLY_NUMBERS[0]!.hidden).toBe(4);
+    expect(new Set(FIREFLY_NUMBERS.map((n) => n.firstOptions.indexOf(n.hidden))).size).toBe(FIREFLY_NUMBERS.length);
+    expect(new Set(FIREFLY_NUMBERS.map((n) => n.secondOptions.indexOf(n.secondHidden))).size).toBe(FIREFLY_NUMBERS.length);
+    expect(new Set(FIREFLY_NUMBERS.map((n) => n.thirdOptions.indexOf(n.thirdHidden))).size).toBe(FIREFLY_NUMBERS.length);
   });
 
   it.each(PLAYS)("keep the movie between 90 and 150 seconds ($locale, version $version)", ({ locale, version }) => {
@@ -94,20 +95,21 @@ describe("hidden stars numbers", () => {
   });
 });
 
-describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
-  it("plays every set with wrong answers, hints, lid reveal, and replay reset", async () => {
+describe.each(LOCALES)("fireflies movie (%s)", (locale) => {
+  it("plays every set with wrong answers, hints, reveal, and replay reset", async () => {
     const onFinish = vi.fn();
     movie = await startMovie("g1-n10-l7", locale, onFinish);
     for (const [
       i,
       { whole, shown, hidden, secondWhole, secondShown, secondHidden, thirdWhole, thirdShown, thirdHidden },
-    ] of [...BOX_NUMBERS, BOX_NUMBERS[0]!].entries()) {
+    ] of [...FIREFLY_NUMBERS, FIREFLY_NUMBERS[0]!].entries()) {
       if (i > 0) await movie.press(text(locale, "replay"));
 
       // Challenge 1: "part that shows" misconception + whole trap + replay reset
       await toGuessFirst();
       expect(isTurn(locale)).toBe(true);
-      expect(hasLid()).toBe(true);
+      expect(allHidden()).toBe(true);
+      expect(outOfBush()).toBe(0);
       expect(movie.find(String(shown))!.getAttribute("aria-disabled")).toBe("false");
       await movie.press(String(shown));
       expect(movie.subtitle()).toBe(say(locale, "shownMistake", { shown, whole }));
@@ -116,7 +118,7 @@ describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
       expect(movie.subtitle()).toBe(say(locale, "wholeMistake", { whole, shown }));
       await movie.press(String(hidden));
       await movie.run(1);
-      expect(revealedHiddenCount()).toBe(hidden);
+      expect(outOfBush()).toBe(hidden);
 
       // Challenge 2: guided subtraction + shown misconception
       await movie.run(60);
@@ -126,7 +128,7 @@ describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
       expect(movie.subtitle()).toBe(say(locale, "shownMistake", { shown: secondShown, whole: secondWhole }));
       await movie.press(String(secondHidden));
       await movie.run(1);
-      expect(revealedHiddenCount()).toBe(secondHidden);
+      expect(outOfBush()).toBe(secondHidden);
 
       // Challenge 3: independent missing part + shown misconception
       await movie.run(60);
@@ -136,7 +138,7 @@ describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
       expect(movie.subtitle()).toBe(say(locale, "shownMistake", { shown: thirdShown, whole: thirdWhole }));
       await movie.press(String(thirdHidden));
       await movie.run(1);
-      expect(revealedHiddenCount()).toBe(thirdHidden);
+      expect(outOfBush()).toBe(thirdHidden);
 
       await movie.run(120);
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
@@ -147,6 +149,16 @@ describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
       expect(onFinish).toHaveBeenCalledOnce();
     });
   }, 60_000);
+
+  it("shows every firefly first, and then some of them hide", async () => {
+    movie = await startMovie("g1-n10-l7", locale);
+    const shown = () => stage().querySelectorAll("[data-testid^=shown-firefly-]").length;
+    await movie.run(1);
+    expect([shown(), outOfBush(), allHidden()]).toEqual([5, 4, false]);
+    await seekTo(cueStart(locale, "barMethod"));
+    await movie.run(0.2);
+    expect([shown(), outOfBush(), allHidden()]).toEqual([5, 0, true]);
+  });
 
   it("gives subtraction hint for non-shown distractors and resets tries on seek", async () => {
     movie = await startMovie("g1-n10-l7", locale);
@@ -166,18 +178,17 @@ describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
     expect(isTurn(locale)).toBe(true);
     expect(movie.find("6")!.getAttribute("aria-disabled")).toBe("false");
 
-    // Solve through to `real` and verify box matches the 8 - 3 = 5 crayon example
+    // Solve through to `real`, which shows the 8 - 3 = 5 crayon box
     await movie.press("5");
     await movie.run(60);
     await movie.press("5");
     await movie.run(0.5);
     await seekTo(cueStart(locale, "real") + 0.5);
     await movie.run(0.2);
-    expect(revealedHiddenCount()).toBe(5);
-    expect(stage().querySelectorAll("[data-testid^=shown-star-]").length).toBe(3);
+    expect(stage().textContent).toContain(say(locale, "realLine"));
   });
 
-  it("supports reduced motion cleanly with instant lid reveal", async () => {
+  it("supports reduced motion cleanly with an instant reveal", async () => {
     const previous = window.matchMedia;
     window.matchMedia = vi.fn().mockImplementation(
       (query: string) =>
@@ -197,8 +208,8 @@ describe.each(LOCALES)("hidden stars movie (%s)", (locale) => {
       await toGuessFirst();
       await movie.press("4");
       await movie.run(0.2);
-      expect(hasLid()).toBe(false);
-      expect(revealedHiddenCount()).toBe(4);
+      expect(allHidden()).toBe(false);
+      expect(outOfBush()).toBe(4);
       await movie.run(60);
       await movie.press("5");
       await movie.run(60);

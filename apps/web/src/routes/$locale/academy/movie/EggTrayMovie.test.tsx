@@ -3,11 +3,11 @@ import { act } from "react";
 import { resources, type Locale } from "@planetlogi/i18n";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { startMovie } from "./movieTestKit";
-import { STAR_TRAY_MOVIE, TRAY_NUMBERS } from "./StarTrayMovie";
+import { EGG_TRAY_MOVIE, TRAY_NUMBERS } from "./EggTrayMovie";
 import { TRAY_Y } from "./starTrayArt";
 import { buildTimeline } from "./timeline";
 
-const VERSIONS = [STAR_TRAY_MOVIE, ...STAR_TRAY_MOVIE.replays!];
+const VERSIONS = [EGG_TRAY_MOVIE, ...EGG_TRAY_MOVIE.replays!];
 const LOCALES = ["en", "id"] as const;
 const PLAYS = LOCALES.flatMap((locale) => TRAY_NUMBERS.map((numbers, version) => ({ locale, version, numbers })));
 
@@ -22,11 +22,11 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
   for (const [k, v] of Object.entries(vars ?? {})) out = out.replaceAll(`{{${k}}}`, String(v));
   return out;
 };
-const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `starTray.${key}`, vars);
+const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `eggTray.${key}`, vars);
 const isTurn = (locale: Locale) => movie.container.textContent!.includes(text(locale, "yourTurn"));
 const stage = () => movie.container.querySelector("svg[role=group]")!;
-const hasOverflow = () => Boolean(stage().querySelector("[data-testid=overflow-stars]"));
-const addedStarCount = () => stage().querySelectorAll("[data-testid^=star-added-]").length;
+const hasOverflow = () => Boolean(stage().querySelector("[data-testid=overflow-eggs]"));
+const addedEggCount = () => stage().querySelectorAll("[data-testid^=egg-added-]").length;
 
 const seekTo = async (seconds: number) => {
   const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
@@ -40,7 +40,7 @@ const cueStart = (locale: Locale, id: string, version = 0) =>
 
 const toGuess = () => movie.run(60);
 
-describe("star tray numbers", () => {
+describe("egg tray numbers", () => {
   it.each(TRAY_NUMBERS)(
     "fit make-10 bonds and layout: have=$have, need=$need, aloneHave=$aloneHave, aloneNeed=$aloneNeed",
     ({ have, need, guessOptions, aloneHave, aloneNeed, aloneOptions }) => {
@@ -71,7 +71,7 @@ describe("star tray numbers", () => {
   });
 });
 
-describe.each(LOCALES)("star tray movie (%s)", (locale) => {
+describe.each(LOCALES)("egg tray movie (%s)", (locale) => {
   it("plays every set with wrong answers, hands-on fill, hints, and replay reset", async () => {
     const onFinish = vi.fn();
     movie = await startMovie("g1-n10-l6", locale, onFinish);
@@ -94,14 +94,14 @@ describe.each(LOCALES)("star tray movie (%s)", (locale) => {
       await movie.press(String(need));
       await movie.run(60);
 
-      // Challenge 2: hands-on filling the tray one star at a time
+      // Challenge 2: hands-on filling the tray one egg at a time
       expect(isTurn(locale)).toBe(true);
-      expect(addedStarCount()).toBe(0);
+      expect(addedEggCount()).toBe(0);
       for (let step = 1; step <= need; step += 1) {
-        await movie.press(say(locale, "addStar"));
+        await movie.press(say(locale, "addEgg"));
       }
       await movie.run(1);
-      expect(addedStarCount()).toBe(need);
+      expect(addedEggCount()).toBe(need);
 
       // Advance to Challenge 3 (independent make-10)
       await movie.run(60);
@@ -159,7 +159,7 @@ describe.each(LOCALES)("star tray movie (%s)", (locale) => {
       await toGuess();
       await movie.press("4");
       await movie.run(60);
-      for (let i = 0; i < 4; i += 1) await movie.press(say(locale, "addStar"));
+      for (let i = 0; i < 4; i += 1) await movie.press(say(locale, "addEgg"));
       await movie.run(120);
       await movie.press("1");
       await movie.run(120);

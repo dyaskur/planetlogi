@@ -332,15 +332,14 @@
       "look": "Ketuk kotaknya dan lihat isinya. Ada berapa bola?",
       "open": "Kotaknya sudah terbuka. Ada berapa bola di dalamnya?"
     },
-    "hiddenStars": {
+    "fireflies": {
       "whole": "Keseluruhan",
       "recapTitle": "Aturan Bagian Hilang",
-      "recapFormula": "Keseluruhan − Terlihat = Hilang",
+      "recapFormula": "Keseluruhan − Terlihat = Tersembunyi",
       "realTitle": "Kotak Krayon!",
-      "realLine1": "Total 8 • 3 di meja",
-      "realLine2": "8 − 3 = 5 masih di dalam!",
-      "shownMistake": "{{shown}} adalah bagian yang sudah terlihat! Kurangi {{whole}} dengan {{shown}} untuk mencari bagian yang tersembunyi.",
-      "wholeMistake": "{{whole}} adalah SEMUA bintang di kotak! Kurangi {{shown}} yang terlihat dari {{whole}} untuk mencari yang tersembunyi.",
+      "realLine": "8 − 3 = 5 masih di dalam kotak!",
+      "shownMistake": "{{shown}} adalah bagian yang terlihat! Kurangi {{whole}} dengan {{shown}} untuk mencari bagian yang tersembunyi.",
+      "wholeMistake": "{{whole}} adalah SEMUA kunang-kunang! Kurangi dengan {{shown}} yang terlihat untuk mencari yang bersembunyi.",
       "subtractHint": "Kurangi keseluruhan dengan bagian yang terlihat: {{whole}} − {{shown}}!"
     },
     "moonBiscuits": {
@@ -493,16 +492,16 @@
       "forgotThirdAlone": "Hati-hati — 10 itu baru {{a}} tambah {{b}}! Jangan lupa peti yang belum ditambah berisi {{extra}} permata!",
       "forgotOtherCrate": "{{value}} itu baru {{a}} tambah {{b}}! Kamu masih perlu menambah peti berisi {{missed}} permata."
     },
-    "starTray": {
-      "addStar": "Tambah 1 bintang",
+    "eggTray": {
+      "addEgg": "Tambah 1 telur",
       "trayStatus": "{{have}} + {{added}} = {{total}}",
       "chartTitle": "Pasangan Bilangan 10",
       "realTitle": "Sepuluh Jari!",
       "realLine1": "6 terangkat + 4 terlipat = 10",
       "realLine2": "Hitung jari yang terlipat agar jadi 10!",
-      "addTenMistake": "Menambah 10 lagi akan meluap lewat 10! Hitung slot kosong setelah {{have}}.",
-      "sameAsHave": "Sudah ada {{have}} bintang di baki! Hitung slot kosong agar sampai 10.",
-      "countOnHint": "Mulai dari {{have}} lalu hitung maju melewati slot kosong sampai 10!"
+      "addTenMistake": "10 telur lagi tidak muat! Hitung lubang kosong setelah {{have}}.",
+      "sameAsHave": "Sudah ada {{have}} telur di dalamnya! Hitung lubang kosong agar sampai 10.",
+      "countOnHint": "Mulai dari {{have}}, lalu hitung maju lewat lubang kosong sampai 10!"
     },
     "energyTray": {
       "outsideBadge": "Di luar: {{count}}",
@@ -532,19 +531,19 @@
       "wrongKey": "Kunci {{picked}} adalah \"{{pickedWord}}\". Baca kata \"{{targetWord}}\" dan coba lagi!",
       "wrongWord": "\"{{pickedWord}}\" cocok dengan {{picked}}, bukan {{target}}! Ucapkan {{target}} perlahan."
     },
-    "rocketParade": {
+    "ferryLine": {
       "front": "DEPAN",
-      "groupCount": "{{count}} roket",
-      "singleOrdinal": "Roket {{ordinal}}",
+      "groupCount": "{{count}} mobil",
+      "singleOrdinal": "Mobil {{ordinal}}",
       "countOrderTitle": "Hitung dari DEPAN!",
       "lineSummary": "{{front}} di depan • {{behind}} di belakang",
-      "podium": "Podium Lomba",
-      "line": "Dalam Barisan",
-      "groupMistake": "Itu memasang bendera di {{count}} roket! Posisi {{ordinal}} artinya hanya SATU roket di urutan {{ordinal}}.",
-      "wrongSpot": "Itu roket {{picked}}! Hitung dari depan untuk mencari roket {{target}}.",
-      "tooEarly": "Itu roket {{picked}} — lanjutkan menghitung ke belakang sampai roket {{target}}!",
-      "tooLate": "Itu roket {{picked}} — kelewatan! Mundur sedikit ke roket {{target}}.",
-      "countAgain": "Bukan {{picked}}! Mulai dari DEPAN lalu hitung ke-1, ke-2, ke-3 sampai bintangnya."
+      "podium": "Saat Lomba",
+      "line": "Saat Antre",
+      "groupMistake": "Itu memberi tiket ke {{count}} mobil! Mobil {{ordinal}} artinya hanya SATU mobil, di urutan {{ordinal}}.",
+      "wrongSpot": "Itu mobil {{picked}}! Hitung dari depan untuk mencari mobil {{target}}.",
+      "tooEarly": "Itu mobil {{picked}}. Lanjutkan menghitung ke belakang sampai mobil {{target}}!",
+      "tooLate": "Itu mobil {{picked}}. Kelewatan! Mundur sedikit ke mobil {{target}}.",
+      "countAgain": "Bukan {{picked}}! Mulai dari DEPAN, lalu hitung ke-1, ke-2, ke-3 sampai burung camarnya."
     },
     "steppingStones": {
       "stepBack": "Mundur (−1)",

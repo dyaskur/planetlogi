@@ -6,40 +6,34 @@ import { Ali, type AliPose } from "./Ali";
 import { FOCUS } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { OrdinalWord, ordinalBadge, ordinalWord, word } from "./numberWords";
+import { DaySky } from "./outdoorArt";
 import { BigText, Confetti, HintHand } from "./props";
 import { cameraAt, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
-import { clamp01, type MovieCue } from "./timeline";
-import {
-  CardinalVsOrdinalCard,
-  PARADE_Y,
-  ParadeTrack,
-  RealOrdinalsBoard,
-  rocketX,
-  SkyBoard,
-  TinyRocket,
-} from "./rocketParadeArt";
+import { BoardingCars, CardinalVsOrdinalCard, carX, Harbor, LINE_Y, RealOrdinalsBoard, WaitingCar } from "./ferryLineArt";
+import { SkyBoard } from "./starTrayArt";
+import type { MovieCue } from "./timeline";
 
 type FirstChoice =
   | { kind: "group"; count: number }
   | { kind: "ordinal"; pos: number };
 
 type Numbers = {
-  /** Rocket position for Challenge 1 (place one star flag). */
+  /** Car for Challenge 1 (give one ticket). */
   firstTarget: number;
-  /** Three buttons for Challenge 1: includes the "N rockets" cardinal trap, the target ordinal, and a neighbor ordinal. */
+  /** Three buttons for Challenge 1: includes the "N cars" cardinal trap, the target ordinal, and a neighbor ordinal. */
   firstChoices: readonly [FirstChoice, FirstChoice, FirstChoice];
-  /** Rocket position for Challenge 2 (find near the back, e.g. 9th). */
+  /** Car for Challenge 2 (near the back, e.g. 9th). */
   secondTarget: number;
   /** Three ordinal buttons for Challenge 2. */
   secondOptions: readonly [number, number, number];
-  /** Rocket position for Challenge 3 (badges hidden, count from front). */
+  /** Car for Challenge 3 (badges hidden, count from the front). */
   mysteryTarget: number;
   /** Three ordinal buttons for Challenge 3. */
   mysteryOptions: readonly [number, number, number];
 };
 
 /** Fixed sets for first play and "Watch again". Right button position varies across replays. */
-export const PARADE_NUMBERS: readonly Numbers[] = [
+export const LINE_NUMBERS: readonly Numbers[] = [
   {
     firstTarget: 4,
     firstChoices: [
@@ -86,20 +80,20 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "hello",
       say: again
         ? {
-            en: "Hi again, it's Ali! The ten tiny rockets are lining up for another Terra Pebble parade!",
-            id: "Halo lagi, ini Ali! Sepuluh roket kecil kembali berbaris untuk parade di Planet Kerikil!",
+            en: "Hi again, it's Ali! Ten more cars wait in line for the ferry to the island!",
+            id: "Halo lagi, ini Ali! Ada sepuluh mobil lagi yang antre naik kapal feri ke pulau!",
           }
         : {
-            en: "Hi, it's Ali! Ten tiny rockets are lined up for the Terra Pebble parade!",
-            id: "Halo, ini Ali! Sepuluh roket kecil berbaris rapi untuk parade di Planet Kerikil!",
+            en: "Hi, it's Ali! We are at the harbor. Ten cars wait in line for the ferry to the island!",
+            id: "Halo, ini Ali! Kita ada di pelabuhan. Sepuluh mobil antre naik kapal feri ke pulau!",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {
       id: "order",
       say: {
-        en: `The parade judge wants one star flag on the ${ordinalWord("en", firstTarget)} rocket from the front.`,
-        id: `Juri parade ingin satu bendera bintang di roket ${ordinalWord("id", firstTarget)} dari depan.`,
+        en: `I found a ticket! It belongs to the ${ordinalWord("en", firstTarget)} car from the front. Let's give it back.`,
+        id: `Aku menemukan tiket! Ini milik mobil ${ordinalWord("id", firstTarget)} dari depan. Ayo kita kembalikan.`,
       },
       min: 4.6,
       sfx: [{ at: 0.3, kind: "idea" }],
@@ -107,8 +101,8 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
     {
       id: "oopsFour",
       say: {
-        en: `Wait — if I put flags on ${word("en", firstTarget)} rockets, that is a group of ${word("en", firstTarget)}! ${OrdinalWord("en", firstTarget)} means just ONE rocket at spot ${word("en", firstTarget)}.`,
-        id: `Tunggu — kalau aku pasang bendera di ${word("id", firstTarget)} roket, itu jumlah ${word("id", firstTarget)} roket! ${OrdinalWord("id", firstTarget)} artinya hanya SATU roket di urutan ${ordinalWord("id", firstTarget)}.`,
+        en: `Wait! If I give tickets to ${word("en", firstTarget)} cars, that is a group of ${word("en", firstTarget)}! ${OrdinalWord("en", firstTarget)} means just ONE car, at spot ${word("en", firstTarget)}.`,
+        id: `Tunggu! Kalau aku beri tiket ke ${word("id", firstTarget)} mobil, itu jumlahnya ${word("id", firstTarget)} mobil! ${OrdinalWord("id", firstTarget)} artinya hanya SATU mobil, di urutan ${ordinalWord("id", firstTarget)}.`,
       },
       min: 6.4,
       sfx: [{ at: 0.4, kind: "oops" }, { at: 3.4, kind: "idea" }],
@@ -116,7 +110,7 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
     {
       id: "count",
       say: {
-        en: "Always start at the FRONT and count positions in order: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth!",
+        en: "Always start at the FRONT and count in order: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth!",
         id: "Selalu mulai dari DEPAN dan hitung urutannya: pertama, kedua, ketiga, keempat, kelima, keenam, ketujuh, kedelapan, kesembilan, kesepuluh!",
       },
       min: 6.8,
@@ -132,16 +126,16 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "flagFirst",
       turn: true,
       say: {
-        en: `Your turn! Put ONE star flag on the ${ordinalWord("en", firstTarget)} rocket from the front.`,
-        id: `Giliranmu! Pasang SATU bendera bintang di roket ${ordinalWord("id", firstTarget)} dari depan.`,
+        en: `Your turn! Which car gets the ticket? It is the ${ordinalWord("en", firstTarget)} car from the front.`,
+        id: `Giliranmu! Tiketnya untuk yang mana? Ini milik mobil ${ordinalWord("id", firstTarget)} dari depan.`,
       },
       sfx: [{ at: 0.15, kind: "idea" }],
     },
     {
       id: "gotFirst",
       say: {
-        en: `Yes! Just one star flag on the ${ordinalWord("en", firstTarget)} rocket from the front!`,
-        id: `Benar! Hanya satu bendera bintang di roket ${ordinalWord("id", firstTarget)} dari depan!`,
+        en: `Yes! Just one ticket, for the ${ordinalWord("en", firstTarget)} car from the front. The driver says thank you!`,
+        id: `Benar! Hanya satu tiket, untuk mobil ${ordinalWord("id", firstTarget)} dari depan. Pengemudinya berterima kasih!`,
       },
       min: 4.2,
       sfx: [{ at: 0.05, kind: "tada" }],
@@ -149,8 +143,8 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
     {
       id: "beyond",
       say: {
-        en: `Now look farther down the line! The judge wants a trophy ribbon on the ${ordinalWord("en", secondTarget)} rocket from the front.`,
-        id: `Sekarang lihat lebih jauh ke belakang! Juri ingin pita piala di roket ${ordinalWord("id", secondTarget)} dari depan.`,
+        en: `Now look farther down the line! My grandpa is in the ${ordinalWord("en", secondTarget)} car from the front.`,
+        id: `Sekarang lihat lebih jauh ke belakang! Kakekku ada di mobil ${ordinalWord("id", secondTarget)} dari depan.`,
       },
       min: 5.0,
       sfx: [{ at: 0.2, kind: "whoosh" }],
@@ -159,15 +153,15 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "findSecond",
       turn: true,
       say: {
-        en: `Your turn! Find the ${ordinalWord("en", secondTarget)} rocket from the front.`,
-        id: `Giliranmu! Cari roket ${ordinalWord("id", secondTarget)} dari depan.`,
+        en: `Your turn! Find Grandpa in the ${ordinalWord("en", secondTarget)} car from the front.`,
+        id: `Giliranmu! Cari Kakek di mobil ${ordinalWord("id", secondTarget)} dari depan.`,
       },
     },
     {
       id: "gotSecond",
       say: {
-        en: `Awesome! That is the ${ordinalWord("en", secondTarget)} rocket from the front!`,
-        id: `Hebat! Itu dia roket ${ordinalWord("id", secondTarget)} dari depan!`,
+        en: `Great! Grandpa waves a blue flag from the ${ordinalWord("en", secondTarget)} car!`,
+        id: `Hebat! Kakek melambaikan bendera biru dari mobil ${ordinalWord("id", secondTarget)}!`,
       },
       min: 4.0,
       sfx: [{ at: 0.05, kind: "tada" }],
@@ -176,16 +170,16 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "mystery",
       turn: true,
       say: {
-        en: "Last check! The badges are hidden, and a golden star landed on one rocket. Count from the front — which position is it?",
-        id: "Tantangan terakhir! Nomor urutnya tersembunyi, dan bintang emas mendarat di satu roket. Hitung dari depan — urutan ke berapa itu?",
+        en: "Last one! The numbers are hidden, and a seagull sits on one car. Count from the front. Which position is it?",
+        id: "Yang terakhir! Nomornya tersembunyi, dan seekor burung camar hinggap di satu mobil. Hitung dari depan. Urutan ke berapa itu?",
       },
       sfx: [{ at: 0.2, kind: "pop", step: 2 }],
     },
     {
       id: "gotMystery",
       say: {
-        en: `Spot on — the ${ordinalWord("en", mysteryTarget)} rocket! There are ${word("en", inFront)} in front of it and ${word("en", behind)} behind it, making ten in all.`,
-        id: `Tepat sekali — roket ${ordinalWord("id", mysteryTarget)}! Ada ${word("id", inFront)} di depannya dan ${word("id", behind)} di belakangnya, semuanya sepuluh roket.`,
+        en: `Spot on, the ${ordinalWord("en", mysteryTarget)} car! There are ${word("en", inFront)} cars in front of it and ${word("en", behind)} behind it. That makes ten in all.`,
+        id: `Tepat sekali, mobil ${ordinalWord("id", mysteryTarget)}! Ada ${word("id", inFront)} mobil di depannya dan ${word("id", behind)} di belakangnya. Semuanya sepuluh mobil.`,
       },
       min: 5.6,
       sfx: [{ at: 0.05, kind: "tada" }],
@@ -193,8 +187,8 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
     {
       id: "recap",
       say: {
-        en: `Remember: ${word("en", firstTarget)} means a group of ${word("en", firstTarget)}, while ${ordinalWord("en", firstTarget)} means ONE object in spot ${word("en", firstTarget)} from the front!`,
-        id: `Ingat ya: ${word("id", firstTarget)} artinya jumlah ${word("id", firstTarget)} benda, sedangkan ${ordinalWord("id", firstTarget)} artinya SATU benda di posisi ${ordinalWord("id", firstTarget)} dari depan!`,
+        en: `Remember: ${word("en", firstTarget)} means a group of ${word("en", firstTarget)}, but ${ordinalWord("en", firstTarget)} means ONE thing, at spot ${word("en", firstTarget)} from the front!`,
+        id: `Ingat ya: ${word("id", firstTarget)} artinya jumlahnya ${word("id", firstTarget)}, tetapi ${ordinalWord("id", firstTarget)} artinya SATU benda, di urutan ${ordinalWord("id", firstTarget)} dari depan!`,
       },
       min: 5.6,
       sfx: [{ at: 0.3, kind: "idea" }],
@@ -202,8 +196,8 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
     {
       id: "real",
       say: {
-        en: "You use ordinal positions every day: first, second, and third on a race podium, or your spot in a line!",
-        id: "Kamu memakai urutan posisi setiap hari: juara pertama, kedua, dan ketiga di podium lomba, atau posisimu dalam barisan!",
+        en: "You use this every day: first, second and third in a race, or your spot in a line. Always wait for your turn!",
+        id: "Kamu memakainya setiap hari: juara pertama, kedua, dan ketiga saat lomba, atau urutanmu saat antre. Selalu tunggu giliranmu, ya!",
       },
       min: 5.4,
       sfx: [{ at: 0.3, kind: "pop" }, { at: 2.4, kind: "pop", step: 2 }],
@@ -211,11 +205,11 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
     {
       id: "bye",
       say: {
-        en: "Three, two, one — blast off in order! Now try naming positions on your own. Bye!",
-        id: "Tiga, dua, satu — meluncur berurutan! Sekarang coba sebutkan urutan posisi sendiri, ya. Dadah!",
+        en: "Time to go! The cars drive onto the ferry in order, from first to tenth. Now name positions on your own. Bye!",
+        id: "Waktunya berangkat! Mobil naik ke kapal berurutan, dari pertama sampai kesepuluh. Sekarang coba sebutkan urutan sendiri, ya. Dadah!",
       },
-      min: 5.0,
-      sfx: [{ at: 0.4, kind: "tada" }, { at: 1.5, kind: "whoosh" }],
+      min: 6.0,
+      sfx: [{ at: 0.4, kind: "whoosh" }, { at: 3.6, kind: "tada" }],
     },
   ];
 };
@@ -329,7 +323,7 @@ function Scene({
     });
   };
 
-  // --- Challenge 1: place 1 star flag on firstTarget --------------------------
+  // --- Challenge 1: give 1 ticket to firstTarget --------------------------
   const pickFirstKey = (key: string) => {
     if (key === `group-${firstTarget}`) {
       miss(
@@ -337,7 +331,7 @@ function Scene({
         firstTries,
         setFirstState,
         key,
-        t("movie.rocketParade.groupMistake", {
+        t("movie.ferryLine.groupMistake", {
           count: firstTarget,
           ordinal: ordinalBadge(locale, firstTarget),
         }),
@@ -355,7 +349,7 @@ function Scene({
       firstTries,
       setFirstState,
       key,
-      t("movie.rocketParade.wrongSpot", {
+      t("movie.ferryLine.wrongSpot", {
         picked: ordinalBadge(locale, pos),
         target: ordinalBadge(locale, firstTarget),
       }),
@@ -370,7 +364,7 @@ function Scene({
       return;
     }
     const key = `ord-${pos}`;
-    const hintKey = pos < secondTarget ? "movie.rocketParade.tooEarly" : "movie.rocketParade.tooLate";
+    const hintKey = pos < secondTarget ? "movie.ferryLine.tooEarly" : "movie.ferryLine.tooLate";
     miss(
       "findSecond",
       secondTries,
@@ -384,7 +378,7 @@ function Scene({
     );
   };
 
-  // --- Challenge 3: mystery rocket with hidden badges -------------------------
+  // --- Challenge 3: mystery car with hidden badges -------------------------
   const pickMysteryPos = (pos: number) => {
     if (pos === mysteryTarget) {
       solve();
@@ -395,27 +389,23 @@ function Scene({
       mysteryTries,
       setMysteryState,
       `ord-${pos}`,
-      t("movie.rocketParade.countAgain", {
+      t("movie.ferryLine.countAgain", {
         picked: ordinalBadge(locale, pos),
       }),
       { tappedPos: pos }
     );
   };
 
-  // --- Visual state for the 10 tiny rockets -----------------------------------
-  // During `count`, highlight rockets 1..10 in sequence
+  // --- What the ten cars show --------------------------------------------------
+  // During `count`, highlight cars 1..10 in sequence
   const countStep = now === "count" ? Math.min(10, Math.floor(since("count", 1.2, 4.6) * 10) + 1) : 0;
-  // During `oopsFour`, briefly show wrong flags on 1..firstTarget, then clear to just firstTarget
-  const oopsWrongFlags =
+  // During `oopsFour`, briefly show wrong tickets on 1..firstTarget, then only on firstTarget
+  const oopsWrong =
     (now === "oopsFour" && (calm ? false : at("oopsFour") < 3.3)) ||
     (turn === "flagFirst" && Boolean(firstTries.wrongGroup));
   const oopsOnlyOne = now === "oopsFour" && (calm || at("oopsFour") >= 3.3);
-  const firstFlagDone = after("gotFirst");
-  const secondRibbonDone = after("gotSecond");
-  const mysteryVisible = after("mystery") && !after("recap");
-  const badgesHidden = turn === "mystery";
-  const launching = after("bye");
-  const launchTime = Math.max(0, at("bye"));
+  /** Cars are bigger where the line has more room. */
+  const scale = Math.min(1.45, (X(carX(2)) - X(carX(1))) / 35);
 
   // Ali pose & bounce
   const celebrate = hop("gotFirst", 2) + hop("gotSecond", 2) + hop("gotMystery", 2);
@@ -428,13 +418,13 @@ function Scene({
   const boardY = 34;
 
   return (
-    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X} planet={{ x: 356, y: 42, scale: 0.72 }}>
-      {/* Parade runway & FRONT marker */}
-      <ParadeTrack view={view} frontX={X(26)} frontLabel={t("movie.rocketParade.front")} />
+    <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.day} X={X} sky={<DaySky view={view} wall={wall} sun={44} />}>
+      <Harbor view={view} X={X} wall={wall} calm={calm} frontLabel={t("movie.ferryLine.front")} />
+      {now === "bye" ? <BoardingCars view={view} X={X} e={at("bye")} calm={calm} scale={scale} /> : null}
 
-      {/* Ali standing above the front of the parade, never overlapping rockets */}
-      <g transform={`translate(${X(72)}, ${206 - celebrate}) scale(0.84)`}>
-        <Ali pose={pose} wall={wall} talking={talking} calm={calm} />
+      {/* Ali on the quay, above the front of the line */}
+      <g transform={`translate(${X(98)}, ${291 - celebrate}) scale(0.84)`}>
+        <Ali pose={pose} wall={wall} talking={talking} calm={calm} outdoor />
         {puzzledAt >= 0 && !calm && <PuzzledMarks e={puzzledAt} wall={wall} />}
       </g>
 
@@ -444,8 +434,8 @@ function Scene({
           x={boardX}
           y={boardY}
           target={firstTarget}
-          groupLabel={t("movie.rocketParade.groupCount", { count: firstTarget })}
-          ordinalLabel={t("movie.rocketParade.singleOrdinal", { ordinal: ordinalBadge(locale, firstTarget) })}
+          groupLabel={t("movie.ferryLine.groupCount", { count: firstTarget })}
+          ordinalLabel={t("movie.ferryLine.singleOrdinal", { ordinal: ordinalBadge(locale, firstTarget) })}
           alpha={show(since(now, 0, 0.4))}
         />
       )}
@@ -453,7 +443,7 @@ function Scene({
       {now === "count" && (
         <SkyBoard x={boardX} y={boardY} w={236} h={82} alpha={show(since("count", 0, 0.4))}>
           <BigText x={boardX + 118} y={boardY + 32} size={15} color="#FDE68A">
-            {t("movie.rocketParade.countOrderTitle")}
+            {t("movie.ferryLine.countOrderTitle")}
           </BigText>
           <text x={boardX + 118} y={boardY + 60} textAnchor="middle" fontSize={13} fontWeight="800" fill="#E0E7FF">
             {`${ordinalBadge(locale, 1)} → ${ordinalBadge(locale, 2)} → ${ordinalBadge(locale, 3)} → … → ${ordinalBadge(locale, 10)}`}
@@ -467,7 +457,7 @@ function Scene({
             {ordinalBadge(locale, mysteryTarget)}
           </BigText>
           <text x={boardX + 118} y={boardY + 62} textAnchor="middle" fontSize={11.5} fontWeight="800" fill="#E0E7FF">
-            {t("movie.rocketParade.lineSummary", {
+            {t("movie.ferryLine.lineSummary", {
               front: mysteryTarget - 1,
               behind: 10 - mysteryTarget,
             })}
@@ -482,66 +472,48 @@ function Scene({
           first={ordinalBadge(locale, 1)}
           second={ordinalBadge(locale, 2)}
           third={ordinalBadge(locale, 3)}
-          podiumLabel={t("movie.rocketParade.podium")}
-          lineLabel={t("movie.rocketParade.line")}
+          podiumLabel={t("movie.ferryLine.podium")}
+          lineLabel={t("movie.ferryLine.line")}
           alpha={show(since("real", 0, 0.4))}
         />
       )}
 
-      {/* Ten tiny rockets lined up 1st..10th from left (front) to right */}
-      {Array.from({ length: 10 }, (_, idx) => {
+      {/* Ten cars from 1st (front, left) to 10th */}
+      {now === "bye" ? null : Array.from({ length: 10 }, (_, idx) => {
         const pos = idx + 1;
-        const rx = X(rocketX(pos));
-        const badge = ordinalBadge(locale, pos);
-        const isFirst = pos === firstTarget;
-        const isSecond = pos === secondTarget;
-        const isMystery = pos === mysteryTarget;
-
-        const highlighted =
-          (now === "count" && (calm || pos === countStep)) ||
-          (oopsOnlyOne && isFirst) ||
-          (turn === "flagFirst" && firstTries.tappedPos === pos) ||
-          (turn === "findSecond" && secondTries.tappedPos === pos) ||
-          (after("gotMystery") && !after("recap") && isMystery);
-
-        const flagged = (firstFlagDone && isFirst) || (oopsOnlyOne && isFirst);
-        const wrongFlag = oopsWrongFlags && pos <= firstTarget;
-        const ribbon = secondRibbonDone && isSecond;
-        const mystery = mysteryVisible && isMystery;
-
-        // Sequential liftoff in `bye` (jumps straight to launched state in reduced-motion mode)
-        const liftProgress = launching && !calm ? clamp01((launchTime - 0.6 - idx * 0.14) / 1.4) : 0;
-        const lift = launching && calm ? (launchTime >= 0.8 ? 420 : 0) : liftProgress * liftProgress * 360;
-        const bob = calm || launching ? 0 : Math.sin(wall * 3 + idx * 0.7) * 1.5;
-
         return (
-          <TinyRocket
+          <WaitingCar
             key={pos}
             pos={pos}
-            x={rx}
-            y={PARADE_Y}
-            badge={badge}
-            badgeHidden={badgesHidden}
-            highlighted={highlighted}
-            flagged={flagged}
-            wrongFlag={wrongFlag}
-            ribbon={ribbon}
-            mystery={mystery}
-            lift={lift}
-            bob={bob}
+            x={X(carX(pos))}
+            scale={scale}
+            badge={ordinalBadge(locale, pos)}
+            wall={wall}
+            calm={calm}
+            badgeHidden={turn === "mystery"}
+            highlighted={
+              (now === "count" && (calm || pos === countStep)) ||
+              (turn === "flagFirst" && firstTries.tappedPos === pos) ||
+              (turn === "findSecond" && secondTries.tappedPos === pos) ||
+              (now === "gotMystery" && pos === mysteryTarget)
+            }
+            ticket={((after("gotFirst") && !after("mystery")) || oopsOnlyOne) && pos === firstTarget}
+            wrongTicket={oopsWrong && pos <= firstTarget}
+            flag={now === "gotSecond" && pos === secondTarget}
+            gull={after("mystery") && !after("recap") && pos === mysteryTarget}
           />
         );
       })}
 
       {/* Gentle hint hand pointing at the FRONT (1st) badge during Challenge 1 after a wrong attempt */}
       {turn === "flagFirst" && firstTries.wrong.length > 0 && (
-        <HintHand x={X(rocketX(1))} y={PARADE_Y + 38} press={calm ? 0 : (Math.sin(wall * 6) + 1) / 2} />
+        <HintHand x={X(carX(1))} y={LINE_Y + 38 * scale} press={calm ? 0 : (Math.sin(wall * 6) + 1) / 2} />
       )}
 
       {/* Celebrations */}
-      {!calm && <Confetti e={at("gotFirst")} x={X(rocketX(firstTarget))} y={PARADE_Y - 70} />}
-      {!calm && <Confetti e={at("gotSecond")} x={X(rocketX(secondTarget))} y={PARADE_Y - 70} />}
-      {!calm && <Confetti e={at("gotMystery")} x={X(rocketX(mysteryTarget))} y={PARADE_Y - 70} />}
+      {!calm && <Confetti e={at("gotFirst")} x={X(carX(firstTarget))} y={LINE_Y - 70} />}
+      {!calm && <Confetti e={at("gotSecond")} x={X(carX(secondTarget))} y={LINE_Y - 70} />}
+      {!calm && <Confetti e={at("gotMystery")} x={X(carX(mysteryTarget))} y={LINE_Y - 70} />}
 
       {/* Portal buttons below subtitles */}
       {turn === "flagFirst" &&
@@ -552,7 +524,7 @@ function Scene({
               choice.kind === "group"
                 ? {
                     key: `group-${choice.count}`,
-                    label: t("movie.rocketParade.groupCount", { count: choice.count }),
+                    label: t("movie.ferryLine.groupCount", { count: choice.count }),
                   }
                 : {
                     key: `ord-${choice.pos}`,
@@ -602,10 +574,11 @@ const makeMovie = (numbers: Numbers, again: boolean): LessonMovie => {
     cues: version.cues,
     Scene: (props) => <Scene {...props} version={version} />,
     poster: { cue: "gotFirst", at: 1.5 },
+    ambience: "harbor",
   };
 };
 
-export const ROCKET_PARADE_MOVIE: LessonMovie = {
-  ...makeMovie(PARADE_NUMBERS[0]!, false),
-  replays: PARADE_NUMBERS.slice(1).map((numbers) => makeMovie(numbers, true)),
+export const FERRY_LINE_MOVIE: LessonMovie = {
+  ...makeMovie(LINE_NUMBERS[0]!, false),
+  replays: LINE_NUMBERS.slice(1).map((numbers) => makeMovie(numbers, true)),
 };
