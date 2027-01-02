@@ -88,6 +88,28 @@ func TestDigestAndSelfServeSchoolGradePG(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	// Give the child one practiced skill, so the digest has a skill name to show.
+	const skillCode = "digest-test-skill"
+	dropSkill := func() {
+		bg := context.Background()
+		_, _ = pool.Exec(bg, `DELETE FROM training_skill_stats WHERE skill_code = $1`, skillCode)
+		_, _ = pool.Exec(bg, `DELETE FROM skills WHERE canonical_code = $1`, skillCode)
+	}
+	dropSkill()
+	t.Cleanup(dropSkill)
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO skills (canonical_code, topic_id, difficulty, translations)
+		SELECT $1, id, 1, '{"en": "Digest Test Skill", "id": "Keterampilan Uji Ringkasan"}'::jsonb FROM topics LIMIT 1
+	`, skillCode); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `
+		INSERT INTO training_skill_stats (student_id, skill_code, recent_window_count, recent_correct_count, proficiency_pct)
+		VALUES ($1::uuid, $2, 10, 10, 100)
+	`, childID, skillCode); err != nil {
+		t.Fatal(err)
+	}
+
 	sunday10 := time.Date(2026, 12, 27, 3, 0, 0, 0, time.UTC)
 	rep, err := svc.RunWeeklyDigests(ctx, sunday10)
 	if err != nil {
@@ -114,6 +136,9 @@ func TestDigestAndSelfServeSchoolGradePG(t *testing.T) {
 			unsubBody = r.TextBody
 			break
 		}
+	}
+	if !strings.Contains(unsubBody, "Keterampilan Uji Ringkasan") || strings.Contains(unsubBody, skillCode) {
+		t.Errorf("digest must show the Indonesian skill name, not its code:\n%s", unsubBody)
 	}
 	idx := strings.Index(unsubBody, "token=")
 	if idx < 0 {
