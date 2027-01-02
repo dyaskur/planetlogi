@@ -373,16 +373,16 @@ func seedContentPacks(ctx context.Context, pool *pgxpool.Pool, mathSubjectID str
 			topicIDs[topicKey] = topicID
 		}
 
+		trRaw, _ := json.Marshal(sk.Translations)
 		var skillID string
 		err := pool.QueryRow(ctx, `
-			UPDATE skills SET heuristic_code = NULLIF($2,''), difficulty = $3, age_band = NULLIF($4,'')
+			UPDATE skills SET heuristic_code = NULLIF($2,''), difficulty = $3, age_band = NULLIF($4,''), translations = $5::jsonb
 			WHERE canonical_code = $1 RETURNING id::text
-		`, sk.Code, sk.HeuristicCode, sk.Difficulty, sk.AgeBand).Scan(&skillID)
+		`, sk.Code, sk.HeuristicCode, sk.Difficulty, sk.AgeBand, trRaw).Scan(&skillID)
 		if err != nil && err != pgx.ErrNoRows {
 			return fmt.Errorf("update skill %s: %w", sk.Code, err)
 		}
 		if err == pgx.ErrNoRows {
-			trRaw, _ := json.Marshal(sk.Translations)
 			var heur, band any
 			if sk.HeuristicCode != "" {
 				heur = sk.HeuristicCode

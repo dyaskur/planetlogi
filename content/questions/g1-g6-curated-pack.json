@@ -61549,8 +61549,8 @@
         "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
       },
       "solutionText": {
-        "en": "Each member can share a greeting with every other member. Halve the resulting count because each pair has two members. 6 × (6 − 1) ÷ 2 = 15.",
-        "id": "Setiap anggota bisa bertukar salam dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 6 × (6 − 1) ÷ 2 = 15."
+        "en": "Each child can say goodbye to every other child. Halve the resulting count because each pair has two children. 6 × (6 − 1) ÷ 2 = 15.",
+        "id": "Setiap anak bisa berpamitan dengan setiap anak lain. Bagi dua jumlahnya karena setiap pasangan terdiri dari dua anak. 6 × (6 − 1) ÷ 2 = 15."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
