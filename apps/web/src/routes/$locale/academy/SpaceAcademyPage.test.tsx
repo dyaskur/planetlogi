@@ -366,9 +366,9 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
   };
 
   it("hides empty Story Launch slot and renders read-only worked example with zero mutations when lesson has no media", async () => {
-    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g6-ch-l6"));
 
-    await renderLesson("en", "g1-wn-l4");
+    await renderLesson("en", "g6-ch-l6");
 
     expect(container.textContent).not.toContain(resources.en.academy.stages.storyLaunch.replace("{{num}}. ", ""));
     expect(container.textContent).not.toContain(resources.en.academy.videoPlaceholder);
@@ -393,13 +393,13 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
   it("keeps real video in Stage 1 and replaces failed concept video in Stage 2 with worked example + retry", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(
-      makeLesson("g1-wn-l4", {
+      makeLesson("g6-ch-l6", {
         storyVideoUrl: "https://cdn.example.com/story.mp4",
         conceptVideoUrl: "https://cdn.example.com/broken.mp4",
       })
     );
 
-    await renderLesson("en", "g1-wn-l4");
+    await renderLesson("en", "g6-ch-l6");
 
     const videos = container.querySelectorAll("video");
     expect(videos.length).toBe(2);
@@ -442,12 +442,12 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
   it("explicit YouTube fallback action switches to worked example and retries back to video", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(
-      makeLesson("g1-wn-l4", {
+      makeLesson("g6-ch-l6", {
         conceptYoutubeId: "12345678901",
       })
     );
 
-    await renderLesson("en", "g1-wn-l4");
+    await renderLesson("en", "g6-ch-l6");
 
     expect(container.querySelectorAll("iframe").length).toBe(1);
     const fallbackBtn = await screen.findByRole("button", {
@@ -497,8 +497,8 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
       .spyOn(loadWorkedExampleMod, "loadWorkedExample")
       .mockReturnValue(deferredProbe);
     const deferredExample: WorkedExampleDTO = {
-      lessonCode: "g1-wn-l4",
-      grade: 1,
+      lessonCode: "g6-ch-l6",
+      grade: 6,
       skillCode: "num-order-within-20",
       title: "Sample Lesson",
       conceptTitle: "Sample Concept",
@@ -509,13 +509,13 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
       answer: "2",
     };
     mocks.apiClient.getAcademyLesson.mockResolvedValue(
-      makeLesson("g1-wn-l4", {
+      makeLesson("g6-ch-l6", {
         conceptYoutubeId: "12345678901",
       })
     );
 
     try {
-      await renderLesson("en", "g1-wn-l4");
+      await renderLesson("en", "g6-ch-l6");
 
       const reloadBtn = await screen.findByRole("button", {
         name: resources.en.academy.videoReloadFallbackAction,
@@ -614,12 +614,12 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
 
   it("story YouTube reload fallback uses reload copy and restores story iframe on retry", async () => {
     mocks.apiClient.getAcademyLesson.mockResolvedValue(
-      makeLesson("g1-wn-l4", {
+      makeLesson("g6-ch-l6", {
         storyYoutubeId: "abcdefghijk",
       })
     );
 
-    await renderLesson("en", "g1-wn-l4");
+    await renderLesson("en", "g6-ch-l6");
 
     expect(container.querySelectorAll("iframe").length).toBe(1);
     const reloadBtn = Array.from(container.querySelectorAll("button")).find(
@@ -693,16 +693,16 @@ describe("SpaceAcademyPage media fallbacks & failure handling", () => {
     ["with a story", { storyVideoUrl: "https://cdn.example/story.mp4" },
       ["1. Story Launch", "2. Watch & Learn", "3. Do & Learn (Earn 1 Star Scroll)", "4. Mission Self-Check"]],
   ])("numbers the steps from 1 %s", async (_name, media, steps) => {
-    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4", media));
-    await renderLesson("en", "g1-wn-l4");
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g6-ch-l6", media));
+    await renderLesson("en", "g6-ch-l6");
     const texts = [...container.querySelectorAll("h2, p")].map((n) => n.textContent ?? "").filter((x) => /^\d\. /.test(x));
     expect(texts).toEqual(steps);
   });
 
   it("focuses the Do & Learn heading (not an empty div) when jumping to Guided Practice", async () => {
-    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g1-wn-l4"));
+    mocks.apiClient.getAcademyLesson.mockResolvedValue(makeLesson("g6-ch-l6"));
 
-    await renderLesson("en", "g1-wn-l4");
+    await renderLesson("en", "g6-ch-l6");
 
     const practiceBtn = Array.from(container.querySelectorAll("button")).find((b) =>
       b.textContent?.includes(resources.en.academy.workedExample.goToPractice)

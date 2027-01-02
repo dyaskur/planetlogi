@@ -13,6 +13,7 @@ import { CAMP_STICKERS_MOVIE } from "./CampStickersMovie";
 import { CLOCK_MOVIE } from "./ClockMovie";
 import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
+import { CRYSTAL_CART_MOVIE } from "./CrystalCartMovie";
 import { EGG_TRAY_MOVIE } from "./EggTrayMovie";
 import { ENERGY_TRAY_MOVIE } from "./EnergyTrayMovie";
 import { FERRY_LINE_MOVIE } from "./FerryLineMovie";
@@ -65,6 +66,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g1-wn-l1": ROCKET_LIFT_MOVIE,
   "g1-wn-l2": STAR_ROCK_MOVIE,
   "g1-wn-l3": TRAIL_MARKERS_MOVIE,
+  "g1-wn-l4": CRYSTAL_CART_MOVIE,
   "g1-wn-l5": GEM_CRATES_MOVIE,
   "g1-wn-l6": SOLAR_PANELS_MOVIE,
   "g1-wn-l7": ENERGY_TRAY_MOVIE,
