@@ -6631,8 +6631,8 @@
           "templateCode": "g5_hots_simplify",
           "skillCode": "hots-simplify-handshakes-g5",
           "translations": {
-            "en": "Handshake Count (Simplify)",
-            "id": "Banyak Jabat Tangan (Sederhanakan)"
+            "en": "Counting Pairs (Simplify)",
+            "id": "Menghitung Pasangan (Sederhanakan)"
           },
           "storyVideo": {
             "en": "Greeting Every Crew Ambassador",
@@ -6646,7 +6646,7 @@
             {
               "key": "g5_handshake",
               "en": "I can simplify pairing problems to find the pattern.",
-              "id": "Saya bisa menyederhanakan soal pasangan jabat tangan."
+              "id": "Saya bisa menyederhanakan soal pasangan untuk menemukan polanya."
             }
           ]
         }

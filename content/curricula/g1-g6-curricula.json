@@ -2854,8 +2854,8 @@
       "difficulty": 5,
       "templateCode": "g5_hots_simplify",
       "translations": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       }
     },
     {

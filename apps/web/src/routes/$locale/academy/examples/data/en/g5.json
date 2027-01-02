@@ -483,11 +483,11 @@
       "lessonCode": "g5-rh-l4",
       "grade": 5,
       "skillCode": "hots-simplify-handshakes-g5",
-      "title": "Handshake Count (Simplify)",
+      "title": "Counting Pairs (Simplify)",
       "conceptTitle": "Testing Small Groups to Spot the n×(n−1)÷2 Rule",
       "source": "mathengine",
       "seed": 784931,
-      "stem": "At a space summit, 5 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+      "stem": "At a space summit, 5 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
       "conceptSummary": "Use formula n × (n − 1) ÷ 2.",
       "hints": [
         "Use formula n × (n − 1) ÷ 2."
@@ -497,8 +497,8 @@
           "text": "5 × 4 ÷ 2 = 10"
         }
       ],
-      "answer": "10 handshakes",
-      "recap": "Now try similar problems for Handshake Count (Simplify) in Guided Practice."
+      "answer": "10 greetings",
+      "recap": "Now try similar problems for Counting Pairs (Simplify) in Guided Practice."
     },
     "g5-rv-l1": {
       "lessonCode": "g5-rv-l1",

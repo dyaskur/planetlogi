@@ -2952,11 +2952,11 @@ func buildCatalogData() ([]topicDef, []lessonDef) {
 			ageBand:      "10-12",
 			templateCode: "g5_hots_simplify",
 			skillCode:    "hots-simplify-handshakes-g5",
-			title:        mathengine.LocaleText{EN: "Handshake Count (Simplify)", ID: "Banyak Jabat Tangan (Sederhanakan)"},
+			title:        mathengine.LocaleText{EN: "Counting Pairs (Simplify)", ID: "Menghitung Pasangan (Sederhanakan)"},
 			storyVideo:   mathengine.LocaleText{EN: "Greeting Every Crew Ambassador", ID: "Menyapa Semua Duta Kru"},
 			conceptVideo: mathengine.LocaleText{EN: "Testing Small Groups to Spot the n×(n−1)÷2 Rule", ID: "Coba Kelompok Kecil untuk Menemukan Pola"},
 			selfCheck: []selfCheckDef{
-				{key: "g5_handshake", text: mathengine.LocaleText{EN: "I can simplify pairing problems to find the pattern.", ID: "Saya bisa menyederhanakan soal pasangan jabat tangan."}},
+				{key: "g5_handshake", text: mathengine.LocaleText{EN: "I can simplify pairing problems to find the pattern.", ID: "Saya bisa menyederhanakan soal pasangan untuk menemukan polanya."}},
 			},
 		},
 	}
