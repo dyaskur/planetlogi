@@ -125,6 +125,21 @@ describe.each(LOCALES)("egg tray movie (%s)", (locale) => {
     });
   }, 60_000);
 
+  it("lets every egg fly from the nest to its hole, also the last one", async () => {
+    movie = await startMovie("g1-n10-l6", locale);
+    await toGuess();
+    await movie.press("4");
+    await movie.run(60);
+    const place = (id: string) => stage().querySelector(`[data-testid=${id}]`)!.getAttribute("transform")!.match(/translate\(([^)]+)\)/)![1];
+    for (const hole of [7, 8, 9, 10]) {
+      await movie.press(say(locale, "addEgg"));
+      await movie.run(0.2);
+      expect(place(`egg-added-${hole}`)).not.toBe(place(`hole-${hole}`));
+      await movie.run(0.6);
+      expect(place(`egg-added-${hole}`)).toBe(place(`hole-${hole}`));
+    }
+  });
+
   it("explains picking the existing count and resets tries on seek", async () => {
     movie = await startMovie("g1-n10-l6", locale);
     await toGuess();

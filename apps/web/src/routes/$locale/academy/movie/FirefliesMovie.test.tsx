@@ -158,6 +158,18 @@ describe.each(LOCALES)("fireflies movie (%s)", (locale) => {
     await seekTo(cueStart(locale, "barMethod"));
     await movie.run(0.2);
     expect([shown(), outOfBush(), allHidden()]).toEqual([5, 0, true]);
+
+    // The third game starts with its fireflies behind the bush, also after seeking back.
+    await movie.run(60);
+    await movie.press("4");
+    await movie.run(60);
+    await movie.press("5");
+    await seekTo(cueStart(locale, "guessThird") - 0.02);
+    await movie.run(0.01);
+    expect(outOfBush()).toBe(0);
+    await seekTo(cueStart(locale, "guessThird"));
+    await movie.run(0.02);
+    expect([shown(), outOfBush(), allHidden()]).toEqual([2, 0, true]);
   });
 
   it("gives subtraction hint for non-shown distractors and resets tries on seek", async () => {
@@ -186,6 +198,8 @@ describe.each(LOCALES)("fireflies movie (%s)", (locale) => {
     await seekTo(cueStart(locale, "real") + 0.5);
     await movie.run(0.2);
     expect(stage().textContent).toContain(say(locale, "realLine"));
+    expect(stage().textContent).toContain(`${say(locale, "whole")}: 8`);
+    expect([stage().querySelectorAll("[data-testid^=shown-firefly-]").length, outOfBush()]).toEqual([3, 5]);
   });
 
   it("supports reduced motion cleanly with an instant reveal", async () => {

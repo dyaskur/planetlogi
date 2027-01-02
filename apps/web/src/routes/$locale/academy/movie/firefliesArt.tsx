@@ -66,7 +66,7 @@ export function HidingBush({ x, count, out, found, wall, calm }: { x: number; co
         {Array.from({ length: 15 }, (_, i) => (
           <ellipse key={i} cx={x - 58 + (i % 5) * 29 + noise(i, 71) * 8} cy={302 + Math.floor(i / 5) * 24 + noise(i, 72) * 8} rx="7" ry="3.4" fill="#58B27C" opacity="0.6" transform={`rotate(${noise(i, 73) * 120 - 60} ${x - 58 + (i % 5) * 29} ${302 + Math.floor(i / 5) * 24})`} />
         ))}
-        {closed ? (
+        {closed && !found ? (
           <BigText x={x} y={330} size={46} color="#FDE68A">
             ?
           </BigText>

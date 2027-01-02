@@ -131,7 +131,7 @@ export function EggTray({
   overflow?: boolean;
 }) {
   const total = Math.min(10, have + added);
-  const full = total === 10 && !overflow;
+  const full = total === 10 && !overflow && arrive(added - 1) >= 1;
   const left = x - 118;
   const top = TRAY_Y - 118;
   const hole = (i: number) => ({ x: left + 28 + (i % 5) * 45, y: top + 30 + Math.floor(i / 5) * 50 });

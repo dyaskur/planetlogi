@@ -138,8 +138,20 @@ function Ferry({ x, y }: { x: number; y: number }) {
   );
 }
 
-/** Ten cars that drive onto the ferry one after the other. `e` is the time since the ramp opened. */
-export function BoardingCars({ view, X, e, calm, scale }: { view: MovieView; X: (x: number) => number; e: number; calm: boolean; scale: number }) {
+/** The number below a car. */
+function Badge({ text, gold = false }: { text: string; gold?: boolean }) {
+  return (
+    <g transform="translate(0 30)">
+      <rect x="-16" y="-12" width="32" height="23" rx="7" fill={gold ? "#FDE68A" : "#1E293B"} stroke={gold ? "#B45309" : "#CBD5E1"} strokeWidth={gold ? 2 : 1.4} />
+      <text y="4" textAnchor="middle" fontSize={text.length > 4 ? 10 : 11} fontWeight="800" fill={gold ? "#0B1026" : "#FFFFFF"}>
+        {text}
+      </text>
+    </g>
+  );
+}
+
+/** Ten cars that drive onto the ferry one after the other, each with its number until it is out of sight. `e` is the time since the last cue started. */
+export function BoardingCars({ view, X, e, calm, scale, badge }: { view: MovieView; X: (x: number) => number; e: number; calm: boolean; scale: number; badge: (pos: number) => string }) {
   const away = view.x - 40;
   return Array.from({ length: 10 }, (_, i) => {
     const pos = i + 1;
@@ -161,7 +173,9 @@ export function BoardingCars({ view, X, e, calm, scale }: { view: MovieView; X: 
     const x = lerp(from, away, leave * leave);
     return (
       <g key={pos} transform={`translate(${x} ${LINE_Y}) scale(${scale})`}>
+        <ellipse cx="0" cy="1" rx="17" ry="3" fill="#0F172A" opacity="0.45" />
         <Car pos={pos} roll={(x - from) * 11} />
+        <Badge text={badge(pos)} />
       </g>
     );
   });
@@ -198,7 +212,7 @@ export function WaitingCar({
   const gold = highlighted || ticket || flag;
   return (
     <g transform={`translate(${x} ${LINE_Y}) scale(${scale})`} data-testid={`car-${pos}`}>
-      {highlighted ? <rect x="-17.5" y="-32" width="35" height="36" rx="8" fill="#FDE68A" opacity="0.55" /> : null}
+      {highlighted ? <rect data-testid="lit" x="-17.5" y="-32" width="35" height="36" rx="8" fill="#FDE68A" opacity="0.55" /> : null}
       <ellipse cx="0" cy="1" rx="17" ry="3" fill="#0F172A" opacity="0.45" />
       {/* The engine runs, so the car shakes a little. */}
       <g transform={`translate(0 ${calm ? 0 : Math.sin(wall * 30 + pos) * 0.35})`}>
@@ -221,12 +235,7 @@ export function WaitingCar({
           <Gull wall={calm ? 0 : wall} />
         </g>
       ) : null}
-      <g transform="translate(0 30)">
-        <rect x="-16" y="-12" width="32" height="23" rx="7" fill={gold ? "#FDE68A" : "#1E293B"} stroke={gold ? "#B45309" : "#CBD5E1"} strokeWidth={gold ? 2 : 1.4} />
-        <text y="4" textAnchor="middle" fontSize={badge.length > 4 ? 10 : 11} fontWeight="800" fill={gold ? "#0B1026" : "#FFFFFF"}>
-          {badgeHidden ? "?" : badge}
-        </text>
-      </g>
+      <Badge text={badgeHidden ? "?" : badge} gold={gold} />
     </g>
   );
 }

@@ -72,6 +72,10 @@ export const LINE_NUMBERS: readonly Numbers[] = [
   },
 ];
 
+const POSITIONS = Array.from({ length: 10 }, (_, i) => i + 1);
+/** Seconds into the `count` cue when Ali says the position `pos` and that car lights up. */
+const countAt = (pos: number) => 3.6 + (pos - 1) * 0.85;
+
 const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again: boolean): MovieCue[] => {
   const inFront = mysteryTarget - 1;
   const behind = 10 - mysteryTarget;
@@ -113,14 +117,12 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
         en: "Always start at the FRONT and count in order: first, second, third, fourth, fifth, sixth, seventh, eighth, ninth, tenth!",
         id: "Selalu mulai dari DEPAN dan hitung urutannya: pertama, kedua, ketiga, keempat, kelima, keenam, ketujuh, kedelapan, kesembilan, kesepuluh!",
       },
-      min: 6.8,
-      sfx: [
-        { at: 1.8, kind: "pop", step: 1 },
-        { at: 2.3, kind: "pop", step: 2 },
-        { at: 2.8, kind: "pop", step: 3 },
-        { at: 3.3, kind: "pop", step: 4 },
-        { at: 3.8, kind: "pop", step: 5 },
+      words: [
+        { at: 0.05, say: { en: "Always start at the FRONT and count in order:", id: "Selalu mulai dari DEPAN dan hitung urutannya:" } },
+        ...POSITIONS.map((pos) => ({ at: countAt(pos), say: { en: ordinalWord("en", pos), id: ordinalWord("id", pos) } })),
       ],
+      min: countAt(11) + 0.4,
+      sfx: POSITIONS.map((pos) => ({ at: countAt(pos), kind: "pop" as const, step: pos })),
     },
     {
       id: "flagFirst",
@@ -398,7 +400,7 @@ function Scene({
 
   // --- What the ten cars show --------------------------------------------------
   // During `count`, highlight cars 1..10 in sequence
-  const countStep = now === "count" ? Math.min(10, Math.floor(since("count", 1.2, 4.6) * 10) + 1) : 0;
+  const countStep = now === "count" ? POSITIONS.filter((pos) => at("count") >= countAt(pos)).length : 0;
   // During `oopsFour`, briefly show wrong tickets on 1..firstTarget, then only on firstTarget
   const oopsWrong =
     (now === "oopsFour" && (calm ? false : at("oopsFour") < 3.3)) ||
@@ -420,7 +422,7 @@ function Scene({
   return (
     <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.day} X={X} sky={<DaySky view={view} wall={wall} sun={44} />}>
       <Harbor view={view} X={X} wall={wall} calm={calm} frontLabel={t("movie.ferryLine.front")} />
-      {now === "bye" ? <BoardingCars view={view} X={X} e={at("bye")} calm={calm} scale={scale} /> : null}
+      {now === "bye" ? <BoardingCars view={view} X={X} e={at("bye")} calm={calm} scale={scale} badge={(pos) => ordinalBadge(locale, pos)} /> : null}
 
       {/* Ali on the quay, above the front of the line */}
       <g transform={`translate(${X(98)}, ${291 - celebrate}) scale(0.84)`}>
@@ -479,31 +481,28 @@ function Scene({
       )}
 
       {/* Ten cars from 1st (front, left) to 10th */}
-      {now === "bye" ? null : Array.from({ length: 10 }, (_, idx) => {
-        const pos = idx + 1;
-        return (
-          <WaitingCar
-            key={pos}
-            pos={pos}
-            x={X(carX(pos))}
-            scale={scale}
-            badge={ordinalBadge(locale, pos)}
-            wall={wall}
-            calm={calm}
-            badgeHidden={turn === "mystery"}
-            highlighted={
-              (now === "count" && (calm || pos === countStep)) ||
-              (turn === "flagFirst" && firstTries.tappedPos === pos) ||
-              (turn === "findSecond" && secondTries.tappedPos === pos) ||
-              (now === "gotMystery" && pos === mysteryTarget)
-            }
-            ticket={((after("gotFirst") && !after("mystery")) || oopsOnlyOne) && pos === firstTarget}
-            wrongTicket={oopsWrong && pos <= firstTarget}
-            flag={now === "gotSecond" && pos === secondTarget}
-            gull={after("mystery") && !after("recap") && pos === mysteryTarget}
-          />
-        );
-      })}
+      {now === "bye" ? null : POSITIONS.map((pos) => (
+        <WaitingCar
+          key={pos}
+          pos={pos}
+          x={X(carX(pos))}
+          scale={scale}
+          badge={ordinalBadge(locale, pos)}
+          wall={wall}
+          calm={calm}
+          badgeHidden={turn === "mystery"}
+          highlighted={
+            pos === countStep ||
+            (turn === "flagFirst" && firstTries.tappedPos === pos) ||
+            (turn === "findSecond" && secondTries.tappedPos === pos) ||
+            (now === "gotMystery" && pos === mysteryTarget)
+          }
+          ticket={((after("gotFirst") && !after("mystery")) || oopsOnlyOne) && pos === firstTarget}
+          wrongTicket={oopsWrong && pos <= firstTarget}
+          flag={now === "gotSecond" && pos === secondTarget}
+          gull={after("mystery") && !after("recap") && pos === mysteryTarget}
+        />
+      ))}
 
       {/* Gentle hint hand pointing at the FRONT (1st) badge during Challenge 1 after a wrong attempt */}
       {turn === "flagFirst" && firstTries.wrong.length > 0 && (

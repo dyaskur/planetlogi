@@ -31,6 +31,14 @@ const hasWrongTicket = (pos: number) => Boolean(stage().querySelector(`[data-tes
 const hasFlag = (pos: number) => Boolean(stage().querySelector(`[data-testid=flag-${pos}]`));
 const hasGull = (pos: number) => Boolean(stage().querySelector(`[data-testid=gull-${pos}]`));
 
+/** All ten cars stand on the ferry, and the first one drove the farthest. */
+const expectAllAboard = () => {
+  const cars = [...stage().querySelectorAll("[data-testid^=boarded-]")].map((car) => car.getAttribute("transform")!.match(/translate\((\S+) (\S+)\)/)!.slice(1).map(Number));
+  expect(cars).toHaveLength(10);
+  expect(new Set(cars.map(([, y]) => y)).size).toBe(1);
+  expect(cars.map(([x]) => x)).toEqual(cars.map(([x]) => x!).sort((a, b) => b - a));
+};
+
 const seekTo = async (seconds: number) => {
   const bar = movie.container.querySelector<HTMLInputElement>("input[type=range]")!;
   await act(async () => {
@@ -126,7 +134,7 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
       expect(hasGull(mysteryTarget)).toBe(true);
       await movie.press(ordinalBadge(locale, mysteryTarget));
       await movie.run(120);
-      expect(stage().querySelectorAll("[data-testid^=boarded-]")).toHaveLength(10);
+      expectAllAboard();
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     }
     await movie.press(text(locale, "practice"));
@@ -135,6 +143,20 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
       expect(onFinish).toHaveBeenCalledOnce();
     });
   }, 60_000);
+
+  it("lights up each car when Ali says its position", async () => {
+    movie = await startMovie("g1-n10-l4", locale);
+    await movie.run(1);
+    const cue = FERRY_LINE_MOVIE.cues.find(({ id }) => id === "count")!;
+    const spoken = cue.words!.slice(1);
+    expect(spoken).toHaveLength(10);
+    expect(cue.sfx!.map(({ at }) => at)).toEqual(spoken.map(({ at }) => at));
+    const lit = () => [...stage().querySelectorAll("[data-testid^=car-]")].filter((car) => car.querySelector("[data-testid=lit]")).map((car) => car.textContent);
+    for (const [i, { at }] of spoken.entries()) {
+      await seekTo(cueStart(locale, "count") + at + 0.3);
+      expect(lit()).toEqual([ordinalBadge(locale, i + 1)]);
+    }
+  });
 
   it("catches the '4 cars' cardinal misconception and off-by-one guesses", async () => {
     movie = await startMovie("g1-n10-l4", locale);
@@ -224,7 +246,7 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
       await toMystery(locale, 4, 9);
       await movie.press(ordinalBadge(locale, 7));
       await movie.run(120);
-      expect(stage().querySelectorAll("[data-testid^=boarded-]")).toHaveLength(10);
+      expectAllAboard();
       expect(movie.find(text(locale, "practice"))).toBeTruthy();
     } finally {
       window.matchMedia = previous;

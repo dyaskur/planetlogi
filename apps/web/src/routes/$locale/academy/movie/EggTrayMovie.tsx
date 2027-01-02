@@ -158,8 +158,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
   {
     id: "bye",
     say: {
-      en: "Both trays are full! Let's take the eggs to our neighbor, because sharing makes people happy. Now make ten on your own. Bye!",
-      id: "Kedua tempat telur sudah penuh! Ayo antar telurnya ke tetangga, karena berbagi membuat orang senang. Sekarang coba buat sepuluh sendiri, ya. Dadah!",
+      en: "Both trays are full! One is for our neighbor and one is for Grandma. Sharing makes people happy. Now make ten on your own. Bye!",
+      id: "Kedua tempat telur sudah penuh! Satu untuk tetangga, satu untuk Nenek. Berbagi membuat orang senang. Sekarang coba buat sepuluh sendiri, ya. Dadah!",
     },
     min: 5.2,
     sfx: [{ at: 0.3, kind: "tada" }],
@@ -185,9 +185,10 @@ const POSES: Record<string, AliPose> = {
 };
 
 type Tries = { run?: number; wrong: number[]; triedTen?: boolean };
-type FillState = { run?: number; added: number; at: number };
+/** `times` says when each egg left the nest. */
+type FillState = { run?: number; added: number; times: number[] };
 const NO_TRIES: Tries = { wrong: [] };
-const NO_FILL: FillState = { added: 0, at: 0 };
+const NO_FILL: FillState = { added: 0, times: [] };
 
 type Version = { numbers: Numbers; cues: MovieCue[] };
 
@@ -287,7 +288,7 @@ function Scene({
   // --- Challenge 2: hands-on filling the empty holes --------------------------
   const addOneEgg = () => {
     const next = fill.added + 1;
-    setFillState({ run: runs.fill, added: next, at: wall });
+    setFillState({ run: runs.fill, added: next, times: [...fill.times, wall] });
     sfx("pop", next);
     speak(String(have + next));
     if (next >= need) solve();
@@ -337,7 +338,7 @@ function Scene({
   const nest = { x: X(128), y: 398 };
   /** How far the added egg `i` is on its way to the tray. */
   const arrive = (i: number) =>
-    calm ? 1 : now === "fill" && i === fill.added - 1 ? clamp01((wall - fill.at) / 0.5) : now === "gotAlone" ? since("gotAlone", i * 0.15, 0.5) : 1;
+    calm ? 1 : now === "gotAlone" ? since("gotAlone", i * 0.15, 0.5) : onSecondTray ? 1 : clamp01((wall - (fill.times[i] ?? -1)) / 0.5);
 
   return (
     <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.day} X={X} sky={<DaySky view={view} wall={wall} sun={44} />}>

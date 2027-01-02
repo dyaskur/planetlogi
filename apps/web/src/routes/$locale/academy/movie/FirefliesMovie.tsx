@@ -78,6 +78,8 @@ export const FIREFLY_NUMBERS: readonly Numbers[] = [
 
 /** Seconds after the start of a cue when some fireflies go behind the bush. */
 const HIDE_AT = 2.4;
+/** The same, at the end of the second game. */
+const HIDE_AGAIN_AT = 3.4;
 
 const buildCues = (
   { whole, shown, hidden, secondWhole, secondShown, secondHidden, thirdWhole, thirdShown, thirdHidden }: Numbers,
@@ -338,17 +340,22 @@ function Scene({
   // Which game the garden shows
   const onThird = after("guessThird") && !after("recap");
   const onSecond = after("secondIntro") && !after("guessThird");
-  const gameWhole = onThird ? thirdWhole : onSecond ? secondWhole : whole;
-  const gameShown = onThird ? thirdShown : onSecond ? secondShown : shown;
-  const gameHidden = onThird ? thirdHidden : onSecond ? secondHidden : hidden;
+  // At the end the fireflies show the same numbers as the crayons: 8 - 3 = 5.
+  const onReal = now === "real";
+  const gameWhole = onReal ? 8 : onThird ? thirdWhole : onSecond ? secondWhole : whole;
+  const gameShown = onReal ? 3 : onThird ? thirdShown : onSecond ? secondShown : shown;
+  const gameHidden = onReal ? 5 : onThird ? thirdHidden : onSecond ? secondHidden : hidden;
 
   const revealCue = onThird ? "revealThird" : onSecond ? "revealSecond" : "revealFirst";
   const isRevealed = after(revealCue) || after("recap");
-  const [hideCue, hideAt] = onThird ? ["guessThird", 0] : onSecond ? ["secondIntro", HIDE_AT] : ["cover", HIDE_AT];
+  /** 0 → 1 while firefly `i` flies, from `delay` seconds after the start of a cue. */
+  const fly = (i: number, id: string, delay: number) => (calm ? Number(at(id) >= delay) : easeInOut(since(id, delay + i * 0.1, 0.8)));
   /** How far firefly `i` is out of the bush, from 0 to 1. */
   const out = (i: number) => {
-    if (calm) return isRevealed || at(hideCue) < hideAt ? 1 : 0;
-    return easeInOut(isRevealed ? since(revealCue, i * 0.1, 0.8) : 1 - since(hideCue, hideAt + i * 0.1, 0.8));
+    if (onThird) return isRevealed ? fly(i, "revealThird", 0) : 0;
+    // After the second game they go back behind the bush, so the third one starts with the question.
+    if (onSecond) return isRevealed ? fly(i, "revealSecond", 0) - fly(i, "revealSecond", HIDE_AGAIN_AT) : 1 - fly(i, "secondIntro", HIDE_AT);
+    return isRevealed ? fly(i, "revealFirst", 0) : 1 - fly(i, "cover", HIDE_AT);
   };
 
   const highlightShown =
