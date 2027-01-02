@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { RotateCcw, RotateCw } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Confetti, SceneButton } from "./props";
 import {
@@ -558,41 +558,47 @@ function Scene({
       {turn && controls
         ? createPortal(
             turn === "guess" ? (
-              <div className="mx-auto grid max-w-xl grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
-                {guesses.map((name) => {
-                  const off = tries.wrong.includes(name);
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      aria-disabled={off}
-                      onClick={() => answerGuess(name)}
-                      className={`${BUTTON} ${off ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4" : PLAIN}`}
-                    >
-                      {text(`names.${name}`)}
-                    </button>
-                  );
-                })}
+              <div className="mx-auto max-w-xl px-3 pb-3 short:pb-2">
+                <TapHere />
+                <div className="grid grid-cols-3 gap-2">
+                  {guesses.map((name) => {
+                    const off = tries.wrong.includes(name);
+                    return (
+                      <button
+                        key={name}
+                        type="button"
+                        aria-disabled={off}
+                        onClick={() => answerGuess(name)}
+                        className={`${BUTTON} ${off ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4" : PLAIN}`}
+                      >
+                        {text(`names.${name}`)}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             ) : turn === "turn" ? (
-              <div className="mx-auto grid max-w-xl grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
-                {own.closed ? (
-                  <button type="button" onClick={nextWindow} className={`${BUTTON} col-span-3 bg-[#34D399] text-[#0B1026] hover:bg-[#6EE7B7]`}>
-                    {text("next")}
-                  </button>
-                ) : (
-                  <>
-                    <button type="button" aria-label={text("turnLeft")} onClick={() => turnBy(-TURN_STEP)} className={`${BUTTON} ${PLAIN}`}>
-                      <RotateCcw className="h-7 w-7" aria-hidden="true" />
+              <div className="mx-auto max-w-xl px-3 pb-3 short:pb-2">
+                <TapHere buttons />
+                <div className="grid grid-cols-3 gap-2">
+                  {own.closed ? (
+                    <button type="button" onClick={nextWindow} className={`${BUTTON} col-span-3 bg-[#34D399] text-[#0B1026] hover:bg-[#6EE7B7]`}>
+                      {text("next")}
                     </button>
-                    <button type="button" onClick={close} className={`${BUTTON} bg-[#34D399] text-[#0B1026] hover:bg-[#6EE7B7]`}>
-                      {text("close")}
-                    </button>
-                    <button type="button" aria-label={text("turnRight")} onClick={() => turnBy(TURN_STEP)} className={`${BUTTON} ${PLAIN}`}>
-                      <RotateCw className="h-7 w-7" aria-hidden="true" />
-                    </button>
-                  </>
-                )}
+                  ) : (
+                    <>
+                      <button type="button" aria-label={text("turnLeft")} onClick={() => turnBy(-TURN_STEP)} className={`${BUTTON} ${PLAIN}`}>
+                        <RotateCcw className="h-7 w-7" aria-hidden="true" />
+                      </button>
+                      <button type="button" onClick={close} className={`${BUTTON} bg-[#34D399] text-[#0B1026] hover:bg-[#6EE7B7]`}>
+                        {text("close")}
+                      </button>
+                      <button type="button" aria-label={text("turnRight")} onClick={() => turnBy(TURN_STEP)} className={`${BUTTON} ${PLAIN}`}>
+                        <RotateCw className="h-7 w-7" aria-hidden="true" />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="mx-auto flex max-w-xl justify-center px-3 pb-3 short:pb-2">
