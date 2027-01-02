@@ -483,11 +483,11 @@
       "lessonCode": "g5-rh-l4",
       "grade": 5,
       "skillCode": "hots-simplify-handshakes-g5",
-      "title": "Banyak Jabat Tangan (Sederhanakan)",
+      "title": "Menghitung Pasangan (Sederhanakan)",
       "conceptTitle": "Coba Kelompok Kecil untuk Menemukan Pola",
       "source": "mathengine",
       "seed": 784931,
-      "stem": "Dalam pertemuan antariksa, 5 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+      "stem": "Dalam pertemuan antariksa, 5 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
       "conceptSummary": "Gunakan pola n × (n − 1) ÷ 2.",
       "hints": [
         "Gunakan pola n × (n − 1) ÷ 2."
@@ -497,8 +497,8 @@
           "text": "5 × 4 ÷ 2 = 10"
         }
       ],
-      "answer": "10 jabat tangan",
-      "recap": "Sekarang coba soal serupa untuk Banyak Jabat Tangan (Sederhanakan) di Latihan Terbimbing."
+      "answer": "10 kali",
+      "recap": "Sekarang coba soal serupa untuk Menghitung Pasangan (Sederhanakan) di Latihan Terbimbing."
     },
     "g5-rv-l1": {
       "lessonCode": "g5-rv-l1",

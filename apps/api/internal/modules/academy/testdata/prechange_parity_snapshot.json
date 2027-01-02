@@ -1729,7 +1729,7 @@
           },
           {
             "code": "g5-rh-l4",
-            "title": "Handshake Count (Simplify)",
+            "title": "Counting Pairs (Simplify)",
             "ageBand": "10-12",
             "completionPct": 0,
             "scrollEarned": false,
@@ -3467,7 +3467,7 @@
           },
           {
             "code": "g5-rh-l4",
-            "title": "Banyak Jabat Tangan (Sederhanakan)",
+            "title": "Menghitung Pasangan (Sederhanakan)",
             "ageBand": "10-12",
             "completionPct": 0,
             "scrollEarned": false,
@@ -12553,14 +12553,14 @@
       {
         "code": "g5-rh-l4",
         "topicCode": "g5-rates-heuristics",
-        "title": "Handshake Count (Simplify)",
+        "title": "Counting Pairs (Simplify)",
         "ageBand": "10-12",
         "skillCode": "hots-simplify-handshakes-g5",
         "storyVideoTitle": "Greeting Every Crew Ambassador",
         "conceptVideoTitle": "Testing Small Groups to Spot the n×(n−1)÷2 Rule",
         "doAndLearn": [
           {
-            "stem": "At a space summit, 6 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 6 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 1,
             "questionId": "PL-G5-g5_hots_simplify-7141",
             "templateCode": "g5_hots_simplify",
@@ -12569,7 +12569,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a space summit, 10 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 10 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 2,
             "questionId": "PL-G5-g5_hots_simplify-7158",
             "templateCode": "g5_hots_simplify",
@@ -12578,7 +12578,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a space summit, 8 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 8 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 3,
             "questionId": "PL-G5-g5_hots_simplify-7175",
             "templateCode": "g5_hots_simplify",
@@ -12587,7 +12587,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "At a space summit, 10 astronauts each shake hands once with every other astronaut. How many handshakes take place in total?",
+            "stem": "At a space summit, 10 astronauts meet. Every pair shares one greeting. How many greetings are shared in total?",
             "index": 4,
             "questionId": "PL-G5-g5_hots_simplify-7192",
             "templateCode": "g5_hots_simplify",
@@ -21679,14 +21679,14 @@
       {
         "code": "g5-rh-l4",
         "topicCode": "g5-rates-heuristics",
-        "title": "Banyak Jabat Tangan (Sederhanakan)",
+        "title": "Menghitung Pasangan (Sederhanakan)",
         "ageBand": "10-12",
         "skillCode": "hots-simplify-handshakes-g5",
         "storyVideoTitle": "Menyapa Semua Duta Kru",
         "conceptVideoTitle": "Coba Kelompok Kecil untuk Menemukan Pola",
         "doAndLearn": [
           {
-            "stem": "Dalam pertemuan antariksa, 6 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 6 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 1,
             "questionId": "PL-G5-g5_hots_simplify-7141",
             "templateCode": "g5_hots_simplify",
@@ -21695,7 +21695,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Dalam pertemuan antariksa, 10 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 10 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 2,
             "questionId": "PL-G5-g5_hots_simplify-7158",
             "templateCode": "g5_hots_simplify",
@@ -21704,7 +21704,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Dalam pertemuan antariksa, 8 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 8 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 3,
             "questionId": "PL-G5-g5_hots_simplify-7175",
             "templateCode": "g5_hots_simplify",
@@ -21713,7 +21713,7 @@
             "skillCode": "hots-simplify-handshakes-g5"
           },
           {
-            "stem": "Dalam pertemuan antariksa, 10 astronaut saling berjabat tangan tepat sekali satu sama lain. Berapa total jabat tangan yang terjadi?",
+            "stem": "Dalam pertemuan antariksa, 10 astronaut saling bertemu. Setiap pasangan bertukar salam satu kali. Berapa kali pertukaran salam terjadi?",
             "index": 4,
             "questionId": "PL-G5-g5_hots_simplify-7192",
             "templateCode": "g5_hots_simplify",
@@ -21725,7 +21725,7 @@
         "selfCheck": [
           {
             "key": "g5_handshake",
-            "label": "Saya bisa menyederhanakan soal pasangan jabat tangan."
+            "label": "Saya bisa menyederhanakan soal pasangan untuk menemukan polanya."
           }
         ]
       }

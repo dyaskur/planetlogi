@@ -5010,8 +5010,8 @@
         "hasMetadataTitlesEn": true,
         "hasMetadataTitlesId": true
       },
-      "nameEn": "Handshake Count (Simplify)",
-      "nameId": "Banyak Jabat Tangan (Sederhanakan)"
+      "nameEn": "Counting Pairs (Simplify)",
+      "nameId": "Menghitung Pasangan (Sederhanakan)"
     },
     {
       "code": "dec-div-pow10",

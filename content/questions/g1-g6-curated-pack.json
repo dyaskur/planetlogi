@@ -3529,8 +3529,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Dani rolls a die three times. The rolls are 5, 4, and 5. What is the total?",
-        "id": "Dani melempar dadu tiga kali. Yang muncul 5, 4, dan 5. Berapa jumlah ketiganya?"
+        "en": "Dani picks three number cards. The cards show 5, 4, and 5. What is the total?",
+        "id": "Dani mengambil tiga kartu angka. Kartunya menunjukkan 5, 4, dan 5. Berapa jumlah ketiganya?"
       },
       "answer": "14",
       "hint": {
@@ -3545,7 +3545,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G1-087",
@@ -8850,8 +8850,8 @@
       "difficulty": 2,
       "inputType": "mcq",
       "stem": {
-        "en": "Dance practice starts at 4:30. Farah comes at 4:00. Farah is ...",
-        "id": "Latihan menari mulai pukul 04.30. Farah datang pukul 04.00. Farah datang ..."
+        "en": "Swimming practice starts at 4:30. Farah comes at 4:00. Farah is ...",
+        "id": "Latihan berenang mulai pukul 04.30. Farah datang pukul 04.00. Farah datang ..."
       },
       "options": [
         {
@@ -8893,7 +8893,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G1-206",
@@ -10805,8 +10805,8 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Three children shake hands with each other. Every two children shake hands once. How many handshakes are there altogether?",
-        "id": "Tiga anak saling berjabat tangan. Setiap dua anak berjabat tangan satu kali. Berapa jabat tangan semuanya?"
+        "en": "Three children play in pairs. Every two children play one game together. How many games are there altogether?",
+        "id": "Tiga anak bermain berpasangan. Setiap dua anak memainkan satu permainan bersama. Ada berapa permainan semuanya?"
       },
       "answer": "3",
       "hint": {
@@ -10814,14 +10814,14 @@
         "id": "Peragakan dengan dua teman, lalu hitung."
       },
       "solutionText": {
-        "en": "Call the children A, B, and C. The pairs are A and B, A and C, B and C. So there are 3 handshakes.",
-        "id": "Beri nama anak A, B, dan C. Pasangannya A dan B, A dan C, B dan C. Jadi, ada 3 jabat tangan."
+        "en": "Call the children A, B, and C. The pairs are A and B, A and C, B and C. So there are 3 games.",
+        "id": "Beri nama anak A, B, dan C. Pasangannya A dan B, A dan C, B dan C. Jadi, ada 3 permainan."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G1-247",
@@ -20386,8 +20386,8 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Dance practice starts in the afternoon at the time on this clock. It ends at 4:45 PM. How many minutes long is it?",
-        "id": "Latihan menari mulai pada sore hari seperti yang ditunjukkan jam ini. Latihan selesai pukul 16.45. Berapa menit lama latihannya?"
+        "en": "Swimming practice starts in the afternoon at the time on this clock. It ends at 4:45 PM. How many minutes long is it?",
+        "id": "Latihan berenang mulai pada sore hari seperti yang ditunjukkan jam ini. Latihan selesai pukul 16.45. Berapa menit lama latihannya?"
       },
       "answer": "30",
       "hint": {
@@ -20410,7 +20410,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru. Gambar baru."
+      "qaNotes": "Soal baru. Gambar baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G2-186",
@@ -28139,8 +28139,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Laras sings 9 lines in each of 6 rounds. How many lines does she sing in all?",
-        "id": "Laras menyanyi dalam 6 putaran, 9 baris tiap putaran. Berapa baris yang ia nyanyikan seluruhnya?"
+        "en": "Laras writes 9 lines on each of 6 pages. How many lines does she write in all?",
+        "id": "Laras menulis di 6 halaman. Ia menulis 9 baris di setiap halaman. Berapa baris yang ia tulis seluruhnya?"
       },
       "answer": "54",
       "hint": {
@@ -28155,7 +28155,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G3-097",
@@ -38668,8 +38668,8 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A school fair sold 7,610 raffle tickets. Round the ticket count to the nearest 1,000.",
-        "id": "Pekan raya sekolah menjual 7.610 kupon hadiah. Bulatkan jumlah kupon itu ke ribuan terdekat."
+        "en": "A school fair sold 7,610 entry tickets. Round the ticket count to the nearest 1,000.",
+        "id": "Pekan raya sekolah menjual 7.610 tiket masuk. Bulatkan jumlah tiket itu ke ribuan terdekat."
       },
       "answer": "8000",
       "hint": {
@@ -38684,7 +38684,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G4-041",
@@ -48661,8 +48661,8 @@
       "difficulty": 3,
       "inputType": "mcq",
       "stem": {
-        "en": "Two standard dice (numbered 1–6) are rolled together. In how many different ordered ways can the dots add up to 7?",
-        "id": "Dua dadu biasa (bernomor 1–6) dilempar bersamaan. Ada berapa pasangan hasil lemparan berbeda (urutan diperhatikan) yang jumlahnya 7?"
+        "en": "Bag 1 and Bag 2 each hold six number cards, numbered 1 to 6. You take one card from each bag. It matters which bag each number comes from. In how many different ways can the two numbers add up to 7?",
+        "id": "Tas 1 dan Tas 2 masing-masing berisi enam kartu angka, bernomor 1 sampai 6. Kamu mengambil satu kartu dari setiap tas. Perhatikan juga dari tas mana setiap angka berasal. Ada berapa cara berbeda agar jumlah kedua angka itu 7?"
       },
       "options": [
         {
@@ -48700,8 +48700,8 @@
         "id": "6"
       },
       "hint": {
-        "en": "List pairs (first die, second die) starting from (1, 6).",
-        "id": "Daftarkan pasangan (dadu pertama, dadu kedua) mulai dari (1, 6)."
+        "en": "List pairs (card from Bag 1, card from Bag 2) starting from (1, 6).",
+        "id": "Daftarkan pasangan (kartu dari Tas 1, kartu dari Tas 2) mulai dari (1, 6)."
       },
       "solutionText": {
         "en": "(1, 6), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1) — that makes 6 ways.",
@@ -48711,7 +48711,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal tantangan: membuat daftar."
+      "qaNotes": "Soal tantangan: membuat daftar. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G4-248",
@@ -54205,8 +54205,8 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "The chart divides 90 entries into categories A and B. Category A is for songs. How many songs were entered?",
-        "id": "Diagram membagi 90 karya menjadi kategori A dan B. Kategori A berisi lagu. Berapa lagu yang dikirim?"
+        "en": "The chart divides 90 entries into categories A and B. Category A is for posters. How many posters were entered?",
+        "id": "Diagram membagi 90 karya menjadi kategori A dan B. Kategori A berisi poster. Berapa poster yang dikirim?"
       },
       "answer": "9",
       "hint": {
@@ -54236,7 +54236,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-102",
@@ -54655,24 +54655,24 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A club keeps Rp160000 in a savings account. It earns 5% of its balance each year. No deposits or withdrawals occur, and each year’s interest is added to the balance. In rupiah, how much more interest does it earn in the second year than in the first?",
-        "id": "Sebuah klub menyimpan Rp160000 di rekening tabungan. Setiap tahun, tabungan memperoleh bunga 5% dari saldo. Tidak ada setoran atau penarikan, dan bunga tiap tahun ditambahkan ke saldo. Berapa rupiah selisih bunga tahun kedua dan tahun pertama?"
+        "en": "A forest has 160000 trees. Each year, villagers plant new trees equal to 5% of the number of trees at the start of that year. No trees are lost. How many more trees do they plant in the second year than in the first?",
+        "id": "Sebuah hutan memiliki 160000 pohon. Setiap tahun, warga desa menanam pohon baru sebanyak 5% dari jumlah pohon pada awal tahun itu. Tidak ada pohon yang hilang. Berapa selisih banyak pohon yang ditanam pada tahun kedua dan tahun pertama?"
       },
       "answer": "400",
       "hint": {
-        "en": "Consider what amount earns interest in each year. What extra amount earns interest only in the second year?",
-        "id": "Perhatikan jumlah yang menghasilkan bunga setiap tahun. Jumlah tambahan mana yang baru menghasilkan bunga pada tahun kedua?"
+        "en": "Consider how many trees there are at the start of each year. Which extra trees are counted only from the second year?",
+        "id": "Perhatikan jumlah pohon pada awal setiap tahun. Pohon tambahan mana yang baru dihitung pada tahun kedua?"
       },
       "solutionText": {
-        "en": "First find the interest added in the first year. In the second year that extra balance earns interest as well, so its interest is the difference asked for. 160000 × 5/100 = 8000. 8000 × 5/100 = 400.",
-        "id": "Cari bunga yang ditambahkan pada tahun pertama. Pada tahun kedua, saldo tambahan itu juga menghasilkan bunga. Itulah selisih yang ditanyakan. 160000 × 5/100 = 8000. 8000 × 5/100 = 400."
+        "en": "First find how many trees are planted in the first year. In the second year, those extra trees are counted as well, so 5% of them is the difference asked for. 160000 × 5/100 = 8000. 8000 × 5/100 = 400.",
+        "id": "Cari banyak pohon yang ditanam pada tahun pertama. Pada tahun kedua, pohon tambahan itu juga ikut dihitung. Jadi, 5% dari pohon tambahan itu adalah selisih yang ditanyakan. 160000 × 5/100 = 8000. 8000 × 5/100 = 400."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_percent_of_quantity",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Tantangan: Pisahkan tambahan saldo dari saldo awal."
+      "qaNotes": "Tantangan: Pisahkan pohon tambahan dari jumlah pohon awal. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-111",
@@ -61445,8 +61445,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61458,8 +61458,8 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "4 children meet for a game. Each greets every other child by shaking hands once. Count the handshakes.",
-        "id": "4 anak bertemu untuk bermain. Setiap anak berjabat tangan sekali dengan tiap anak lainnya. Hitung jumlah jabat tangan."
+        "en": "4 children meet for a game. Every pair shares one greeting. Count the greetings.",
+        "id": "4 anak bertemu untuk bermain. Setiap pasangan bertukar salam satu kali. Hitung berapa kali pertukaran salam terjadi."
       },
       "answer": "6",
       "hint": {
@@ -61467,14 +61467,14 @@
         "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
       },
       "solutionText": {
-        "en": "Each member can shake hands with every other member. Halve the resulting count because each pair has two members. 4 × (4 − 1) ÷ 2 = 6.",
-        "id": "Setiap anggota bisa berjabat tangan dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 4 × (4 − 1) ÷ 2 = 6."
+        "en": "Each member can share a greeting with every other member. Halve the resulting count because each pair has two members. 4 × (4 − 1) ÷ 2 = 6.",
+        "id": "Setiap anggota bisa bertukar salam dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 4 × (4 − 1) ÷ 2 = 6."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-253",
@@ -61486,8 +61486,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61499,8 +61499,8 @@
       "difficulty": 1,
       "inputType": "single_numeric",
       "stem": {
-        "en": "How many pairs can you make when 5 classmates each shake hands once with each of the others?",
-        "id": "Ada 5 teman sekelas yang masing-masing berjabat tangan sekali dengan setiap teman lainnya. Berapa pasangan yang berjabat tangan?"
+        "en": "How many different pairs can greet each other when 5 classmates meet?",
+        "id": "Ada 5 teman sekelas yang bertemu. Berapa pasangan berbeda yang dapat saling memberi salam?"
       },
       "answer": "10",
       "hint": {
@@ -61508,14 +61508,14 @@
         "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
       },
       "solutionText": {
-        "en": "Each member can shake hands with every other member. Halve the resulting count because each pair has two members. 5 × (5 − 1) ÷ 2 = 10.",
-        "id": "Setiap anggota bisa berjabat tangan dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 5 × (5 − 1) ÷ 2 = 10."
+        "en": "Each member can share a greeting with every other member. Halve the resulting count because each pair has two members. 5 × (5 − 1) ÷ 2 = 10.",
+        "id": "Setiap anggota bisa bertukar salam dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 5 × (5 − 1) ÷ 2 = 10."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-254",
@@ -61527,8 +61527,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61540,8 +61540,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "At the end of a workshop, 6 children each give every other child one handshake. How many handshakes does the teacher see?",
-        "id": "Saat lokakarya berakhir, masing-masing dari 6 anak berjabat tangan sekali dengan setiap anak lain. Berapa jabat tangan yang dilihat guru?"
+        "en": "At the end of a workshop, 6 children say goodbye. Every pair says goodbye once. How many pairs of children say goodbye?",
+        "id": "Saat lokakarya berakhir, 6 anak saling berpamitan. Setiap pasangan berpamitan satu kali. Ada berapa pasangan anak yang berpamitan?"
       },
       "answer": "15",
       "hint": {
@@ -61549,14 +61549,14 @@
         "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
       },
       "solutionText": {
-        "en": "Each member can shake hands with every other member. Halve the resulting count because each pair has two members. 6 × (6 − 1) ÷ 2 = 15.",
-        "id": "Setiap anggota bisa berjabat tangan dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 6 × (6 − 1) ÷ 2 = 15."
+        "en": "Each child can say goodbye to every other child. Halve the resulting count because each pair has two children. 6 × (6 − 1) ÷ 2 = 15.",
+        "id": "Setiap anak bisa berpamitan dengan setiap anak lain. Bagi dua jumlahnya karena setiap pasangan terdiri dari dua anak. 6 × (6 − 1) ÷ 2 = 15."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-255",
@@ -61568,8 +61568,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61581,8 +61581,8 @@
       "difficulty": 2,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A group of 7 greets every possible pair with one handshake. How many entries belong in a list of all such handshakes?",
-        "id": "Dalam kelompok berisi 7 orang, tiap pasangan berjabat tangan sekali. Berapa catatan dalam daftar seluruh jabat tangan?"
+        "en": "In a group of 7, every possible pair shares one greeting. How many entries belong in a list of all the greetings?",
+        "id": "Dalam kelompok berisi 7 orang, tiap pasangan bertukar salam satu kali. Berapa catatan dalam daftar seluruh pertukaran salam?"
       },
       "answer": "21",
       "hint": {
@@ -61590,14 +61590,14 @@
         "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
       },
       "solutionText": {
-        "en": "Each member can shake hands with every other member. Halve the resulting count because each pair has two members. 7 × (7 − 1) ÷ 2 = 21.",
-        "id": "Setiap anggota bisa berjabat tangan dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 7 × (7 − 1) ÷ 2 = 21."
+        "en": "Each member can share a greeting with every other member. Halve the resulting count because each pair has two members. 7 × (7 − 1) ÷ 2 = 21.",
+        "id": "Setiap anggota bisa bertukar salam dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 7 × (7 − 1) ÷ 2 = 21."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-256",
@@ -61609,8 +61609,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61622,8 +61622,8 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "There are 8 captains at a meeting. Before leaving, each shakes hands with all the others once. How many handshakes take place?",
-        "id": "Ada 8 kapten dalam pertemuan. Sebelum pulang, masing-masing berjabat tangan sekali dengan semua kapten lainnya. Berapa kali jabat tangan terjadi?"
+        "en": "There are 8 captains at a meeting. Before leaving, every pair of captains shares one greeting. How many greetings are shared?",
+        "id": "Ada 8 kapten dalam pertemuan. Sebelum pulang, setiap pasangan kapten bertukar salam satu kali. Berapa kali pertukaran salam terjadi?"
       },
       "answer": "28",
       "hint": {
@@ -61631,14 +61631,14 @@
         "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
       },
       "solutionText": {
-        "en": "Each member can shake hands with every other member. Halve the resulting count because each pair has two members. 8 × (8 − 1) ÷ 2 = 28.",
-        "id": "Setiap anggota bisa berjabat tangan dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 8 × (8 − 1) ÷ 2 = 28."
+        "en": "Each member can share a greeting with every other member. Halve the resulting count because each pair has two members. 8 × (8 − 1) ÷ 2 = 28.",
+        "id": "Setiap anggota bisa bertukar salam dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 8 × (8 − 1) ÷ 2 = 28."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-257",
@@ -61650,8 +61650,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61663,8 +61663,8 @@
       "difficulty": 3,
       "inputType": "single_numeric",
       "stem": {
-        "en": "At a gathering of 9 cousins, every pair shares one handshake. Count the greetings without counting any pair twice.",
-        "id": "Dalam pertemuan 9 sepupu, setiap pasangan berjabat tangan sekali. Hitung jumlah salam tanpa menghitung pasangan yang sama dua kali."
+        "en": "At a gathering of 9 cousins, every pair shares one greeting. Count the greetings without counting any pair twice.",
+        "id": "Dalam pertemuan 9 sepupu, setiap pasangan bertukar salam satu kali. Hitung pertukaran salam tanpa menghitung pasangan yang sama dua kali."
       },
       "answer": "36",
       "hint": {
@@ -61672,14 +61672,14 @@
         "id": "Coba dengan tiga anggota dahulu. Buat daftar dengan setiap pasangan muncul sekali saja."
       },
       "solutionText": {
-        "en": "Each member can shake hands with every other member. Halve the resulting count because each pair has two members. 9 × (9 − 1) ÷ 2 = 36.",
-        "id": "Setiap anggota bisa berjabat tangan dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 9 × (9 − 1) ÷ 2 = 36."
+        "en": "Each member can share a greeting with every other member. Halve the resulting count because each pair has two members. 9 × (9 − 1) ÷ 2 = 36.",
+        "id": "Setiap anggota bisa bertukar salam dengan setiap anggota lain. Bagi dua jumlahnya karena setiap pasangan memiliki dua anggota. 9 × (9 − 1) ÷ 2 = 36."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-258",
@@ -61691,8 +61691,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61704,24 +61704,24 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A club has 11 players. Each pair must shake hands once. Before lunch, only 7 players have arrived, and each pair among them has already shaken hands. How many handshakes are still needed when all 11 arrive?",
-        "id": "Klub beranggotakan 11 pemain. Setiap pasangan harus berjabat tangan sekali. Sebelum makan siang baru 7 pemain yang datang, dan setiap pasangan di antara mereka sudah berjabat tangan. Berapa jabat tangan yang masih perlu dilakukan ketika semua 11 pemain tiba?"
+        "en": "A club has 11 players. Each pair must share one greeting. Before lunch, only 7 players have arrived, and each pair among them has already shared its greeting. How many greetings are still needed when all 11 arrive?",
+        "id": "Klub beranggotakan 11 pemain. Setiap pasangan harus bertukar salam satu kali. Sebelum makan siang baru 7 pemain yang datang, dan setiap pasangan di antara mereka sudah bertukar salam. Berapa pertukaran salam yang masih perlu dilakukan ketika semua 11 pemain tiba?"
       },
       "answer": "34",
       "hint": {
-        "en": "Mark who has already shaken hands. Separate pairs with two early arrivals from every other pair.",
-        "id": "Tandai siapa yang sudah berjabat tangan. Pisahkan pasangan yang keduanya datang lebih awal dari pasangan lain."
+        "en": "Mark who has already shared a greeting. Separate pairs with two early arrivals from every other pair.",
+        "id": "Tandai siapa yang sudah bertukar salam. Pisahkan pasangan yang keduanya datang lebih awal dari pasangan lain."
       },
       "solutionText": {
-        "en": "Count all pairs in the full group. Subtract the pairs who already shook hands before lunch. 11 × 10 ÷ 2 = 55. 7 × 6 ÷ 2 = 21. 55 − 21 = 34.",
-        "id": "Hitung semua pasangan dalam kelompok lengkap. Kurangi pasangan yang sudah berjabat tangan sebelum makan siang. 11 × 10 ÷ 2 = 55. 7 × 6 ÷ 2 = 21. 55 − 21 = 34."
+        "en": "Count all pairs in the full group. Subtract the pairs who already shared a greeting before lunch. 11 × 10 ÷ 2 = 55. 7 × 6 ÷ 2 = 21. 55 − 21 = 34.",
+        "id": "Hitung semua pasangan dalam kelompok lengkap. Kurangi pasangan yang sudah bertukar salam sebelum makan siang. 11 × 10 ÷ 2 = 55. 7 × 6 ÷ 2 = 21. 55 − 21 = 34."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_hots_simplify",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-259",
@@ -61733,8 +61733,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61746,8 +61746,8 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "Teams A and B meet after a game. The chart shows the number of children on each team. Each child shakes hands once with every child on the other team. Two pairs meet again and each shakes hands one extra time. Count all the handshakes.",
-        "id": "Tim A dan B bertemu setelah pertandingan. Diagram menunjukkan jumlah anak pada tiap tim. Setiap anak berjabat tangan sekali dengan setiap anak dari tim lawan. Dua pasangan bertemu kembali dan masing-masing berjabat tangan sekali lagi. Hitung seluruh jabat tangan."
+        "en": "Teams A and B meet after a game. The chart shows the number of children on each team. Each child shares one greeting with every child on the other team. Two pairs meet again and each pair shares one extra greeting. Count all the greetings.",
+        "id": "Tim A dan B bertemu setelah pertandingan. Diagram menunjukkan jumlah anak pada tiap tim. Setiap anak bertukar salam satu kali dengan setiap anak dari tim lawan. Dua pasangan bertemu kembali dan masing-masing bertukar salam sekali lagi. Hitung seluruh pertukaran salam."
       },
       "answer": "37",
       "hint": {
@@ -61755,8 +61755,8 @@
         "id": "Buat tabel kecil untuk pasangan antartim. Catatan apa yang perlu ditambahkan setelah setiap pasangan biasa dicatat?"
       },
       "solutionText": {
-        "en": "Read the two team sizes. Count the cross-team pairs once, then add the two extra handshakes. 5 × 7 = 35. 35 + 2 = 37.",
-        "id": "Baca jumlah anak di kedua tim. Hitung pasangan antartim satu kali, lalu tambahkan dua jabat tangan ekstra. 5 × 7 = 35. 35 + 2 = 37."
+        "en": "Read the two team sizes. Count the cross-team pairs once, then add the two extra greetings. 5 × 7 = 35. 35 + 2 = 37.",
+        "id": "Baca jumlah anak di kedua tim. Hitung pasangan antartim satu kali, lalu tambahkan dua pertukaran salam ekstra. 5 × 7 = 35. 35 + 2 = 37."
       },
       "diagram": {
         "type": "bar_chart",
@@ -61778,7 +61778,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": ""
+      "qaNotes": "Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G5-260",
@@ -61790,8 +61790,8 @@
       },
       "skillCode": "hots-simplify-handshakes-g5",
       "skillName": {
-        "en": "Handshake Count (Simplify)",
-        "id": "Banyak Jabat Tangan (Sederhanakan)"
+        "en": "Counting Pairs (Simplify)",
+        "id": "Menghitung Pasangan (Sederhanakan)"
       },
       "curricula": [
         "HOTS_WHEEL",
@@ -61803,8 +61803,8 @@
       "difficulty": 5,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A group of children shakes hands once per pair. The list records 36 handshakes. A late arrival then shakes hands with everyone already there. How many handshakes are on the completed list?",
-        "id": "Sekelompok anak berjabat tangan sekali untuk setiap pasangan. Daftar mencatat 36 jabat tangan. Seorang anak yang datang belakangan lalu berjabat tangan dengan semua anak yang sudah hadir. Berapa jabat tangan yang tercatat pada daftar akhir?"
+        "en": "In a group of children, every pair shares one greeting. The list records 36 greetings. A late arrival then shares one greeting with each child already there. How many greetings are on the completed list?",
+        "id": "Dalam sekelompok anak, setiap pasangan bertukar salam satu kali. Daftar mencatat 36 pertukaran salam. Seorang anak yang datang belakangan lalu bertukar salam satu kali dengan setiap anak yang sudah hadir. Berapa pertukaran salam yang tercatat pada daftar akhir?"
       },
       "answer": "45",
       "hint": {
@@ -61812,15 +61812,15 @@
         "id": "Coba kelompok lebih kecil dan perhatikan perubahan setiap kali satu anak bergabung. Gunakan polanya untuk mencari banyak anak yang hadir semula."
       },
       "solutionText": {
-        "en": "Build the pair counts by adding one fewer handshake than the new group size each time. This reaches the given total with nine children. The late arrival makes one handshake with each of them. 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 = 36. 36 + 9 = 45.",
-        "id": "Susun jumlah pasangan dengan menambahkan jabat tangan sebanyak satu kurang dari jumlah anggota baru pada setiap langkah. Jumlah yang diketahui tercapai saat ada sembilan anak. Anak yang datang belakangan berjabat tangan dengan masing-masing anak itu. 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 = 36. 36 + 9 = 45."
+        "en": "Build the pair counts by adding one fewer greeting than the new group size each time. This reaches the given total with nine children. The late arrival shares one greeting with each of them. 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 = 36. 36 + 9 = 45.",
+        "id": "Susun jumlah pasangan dengan menambahkan pertukaran salam sebanyak satu kurang dari jumlah anggota baru pada setiap langkah. Jumlah yang diketahui tercapai saat ada sembilan anak. Anak yang datang belakangan bertukar salam dengan masing-masing anak itu. 1 + 2 + 3 + 4 + 5 + 6 + 7 + 8 = 36. 36 + 9 = 45."
       },
       "source": "TEMPLATE_CURATED",
       "templateCode": "g5_hots_simplify",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Tantangan: Sederhanakan ke kelompok kecil dan cari pola penambahan pasangan."
+      "qaNotes": "Tantangan: Sederhanakan ke kelompok kecil dan cari pola penambahan pasangan. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G6-001",
@@ -64634,8 +64634,8 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "A savings account holds 400 thousand rupiah and earns 4% simple interest per year. What is the total balance after 1 year in thousand rupiah?",
-        "id": "Tabungan berisi 400 ribu rupiah mendapat bunga tunggal 4% per tahun. Berapa total saldo setelah 1 tahun dalam ribu rupiah?"
+        "en": "A school library has 400 books. After parents donate books, the number of books grows by 4%. How many books does the library have now?",
+        "id": "Perpustakaan sekolah memiliki 400 buku. Setelah orang tua murid menyumbangkan buku, jumlah buku bertambah 4%. Berapa jumlah buku di perpustakaan sekarang?"
       },
       "answer": "416",
       "hint": {
@@ -64643,14 +64643,14 @@
         "id": "4% artinya 4 dari setiap 100. Ada berapa ratusan dalam 400?"
       },
       "solutionText": {
-        "en": "Interest = 4% × 400 = 16. Balance = 400 + 16 = 416. So the balance is 416 thousand rupiah.",
-        "id": "Bunga = 4% × 400 = 16. Saldo = 400 + 16 = 416. Jadi, saldonya 416 ribu rupiah."
+        "en": "Increase = 4% × 400 = 16. Total = 400 + 16 = 416. So the library now has 416 books.",
+        "id": "Tambahan = 4% × 400 = 16. Jumlah = 400 + 16 = 416. Jadi, perpustakaan sekarang memiliki 416 buku."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G6-062",
@@ -64938,8 +64938,8 @@
       "difficulty": 4,
       "inputType": "single_numeric",
       "stem": {
-        "en": "After a 15% discount, a guitar bag costs 255 thousand rupiah. What was the original price before the discount, in thousand rupiah?",
-        "id": "Setelah diskon 15%, harga tas gitar menjadi 255 ribu rupiah. Berapa harga awalnya sebelum diskon dalam ribu rupiah?"
+        "en": "After a 15% discount, a school bag costs 255 thousand rupiah. What was the original price before the discount, in thousand rupiah?",
+        "id": "Setelah diskon 15%, harga tas sekolah menjadi 255 ribu rupiah. Berapa harga awalnya sebelum diskon dalam ribu rupiah?"
       },
       "answer": "300",
       "hint": {
@@ -64954,7 +64954,7 @@
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G6-069",
@@ -72044,8 +72044,8 @@
       "difficulty": 1,
       "inputType": "mcq",
       "stem": {
-        "en": "A standard six-sided die (numbered 1 to 6) is rolled once. How likely is it to roll the number 7?",
-        "id": "Sebuah dadu bersisi enam (angka 1 sampai 6) dilempar satu kali. Bagaimana peluang munculnya angka 7?"
+        "en": "A bag holds six number cards, numbered 1 to 6. You take one card without looking. How likely is it that the card shows 7?",
+        "id": "Sebuah tas berisi enam kartu angka, bernomor 1 sampai 6. Kamu mengambil satu kartu tanpa melihat. Bagaimana peluang kartu itu menunjukkan angka 7?"
       },
       "options": [
         {
@@ -72083,18 +72083,18 @@
         "id": "Mustahil"
       },
       "hint": {
-        "en": "Check whether 7 appears anywhere on the six faces of the die.",
-        "id": "Periksa apakah angka 7 ada di antara enam sisi dadu tersebut."
+        "en": "Check whether 7 appears on any of the six cards.",
+        "id": "Periksa apakah angka 7 ada di antara enam kartu tersebut."
       },
       "solutionText": {
-        "en": "A standard die only shows 1 to 6, so rolling 7 is impossible. The correct option is A.",
-        "id": "Dadu hanya memiliki angka 1 sampai 6, jadi muncul angka 7 adalah mustahil. Pilihan yang benar adalah A."
+        "en": "The cards only show 1 to 6, so taking a 7 is impossible. The correct option is A.",
+        "id": "Kartu hanya memiliki angka 1 sampai 6, jadi mengambil angka 7 adalah mustahil. Pilihan yang benar adalah A."
       },
       "source": "STORY_CURATED",
       "qaStatus": "APPROVED",
       "qaReviewer": "project-owner",
       "qaReviewedAt": "2026-12-28T09:39:53Z",
-      "qaNotes": "Soal baru."
+      "qaNotes": "Soal baru. Konteks cerita diganti 2027-01-02; menunggu dibaca ulang oleh pemilik."
     },
     {
       "code": "PL-CUR-G6-216",

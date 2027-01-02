@@ -272,9 +272,21 @@ func TestReseedMovesQuestionsToTheirCurrentSkillPG(t *testing.T) {
 	`, oldSkill); err != nil {
 		t.Fatal(err)
 	}
+	const oldName = "old skill name"
+	if _, err := pool.Exec(ctx, `UPDATE skills SET translations = jsonb_build_object('en', $1::text) WHERE canonical_code = $2`, oldName, oldSkill); err != nil {
+		t.Fatal(err)
+	}
 	before := load()
 	seed()
 	after := load()
+
+	var name string
+	if err := pool.QueryRow(ctx, `SELECT COALESCE(translations->>'en', '') FROM skills WHERE canonical_code = $1`, oldSkill).Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	if name == "" || name == oldName {
+		t.Errorf("skill %s: name = %q after reseed, want the name from the curricula file", oldSkill, name)
+	}
 
 	moved := 0
 	for _, q := range pack.Questions {
