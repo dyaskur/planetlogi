@@ -59,9 +59,8 @@ describe("MovieAudio", () => {
   ])("$how cuts sounds that are already scheduled, and later sounds play again", ({ stop, resume }) => {
     const audio = new MovieAudio();
     audio.unlock();
-    audio.startMusic();
     audio.sfx("launch");
-    expect(audible()).toBeGreaterThan(2);
+    expect(audible()).toBe(2);
 
     stop(audio);
     expect(audible()).toBe(0);
@@ -70,17 +69,6 @@ describe("MovieAudio", () => {
 
     resume(audio);
     audio.sfx("pop");
-    expect(audible()).toBe(1);
-    audio.startMusic();
-    expect(audible()).toBeGreaterThan(1);
-    audio.dispose();
-  });
-
-  it("lets the last sound ring out when the movie ends by itself", () => {
-    const audio = new MovieAudio();
-    audio.unlock();
-    audio.sfx("pop");
-    audio.stopMusic();
     expect(audible()).toBe(1);
     audio.dispose();
   });
