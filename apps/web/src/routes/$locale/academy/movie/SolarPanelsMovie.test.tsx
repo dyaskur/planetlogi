@@ -131,6 +131,23 @@ describe("solar panels numbers", () => {
   });
 });
 
+describe("start-screen poster", () => {
+  it.each(VERSIONS.map((version, set) => ({ version, set })))("uses a cue before the first question in set $set", ({ version }) => {
+    const ids = version.cues.map((cue) => cue.id);
+    expect(ids.indexOf(version.poster.cue)).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf(version.poster.cue)).toBeLessThan(version.cues.findIndex((cue) => cue.turn));
+  });
+
+  it.each(LOCALES)("shows both roofs without the total (%s)", async (locale) => {
+    movie = await startMovie("g1-wn-l6", locale);
+    const { firstA, firstB, firstSum } = PANEL_NUMBERS[0]!;
+    const picture = movie.startPicture.textContent;
+    expect(picture).toContain(String(firstA));
+    expect(picture).toContain(String(firstB));
+    expect(picture).not.toContain(String(firstSum));
+  });
+});
+
 describe.each(LOCALES)("solar panels movie (%s)", (locale) => {
   it("plays every set with wrong answers, hints, hands-on stacking, and replay reset", async () => {
     const onFinish = vi.fn();
