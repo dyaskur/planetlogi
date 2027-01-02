@@ -583,6 +583,12 @@ describe("narration", () => {
     await wait(150);
     await movie.press("Nyalakan suara");
     expect(spoken).toHaveLength(2);
+
+    // Off and on again very fast: the line comes after the short pause.
+    await movie.press("Matikan suara");
+    await movie.press("Nyalakan suara");
+    await wait(150);
+    expect(spoken).toHaveLength(3);
   });
 
   it("goes on when the learner answers while Ali is still talking", async () => {
