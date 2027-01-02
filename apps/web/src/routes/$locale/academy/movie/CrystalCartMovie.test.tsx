@@ -100,6 +100,38 @@ describe("crystal cart numbers", () => {
   });
 });
 
+describe("start-screen poster", () => {
+  it.each(VERSIONS.map((version, set) => ({ version, set })))("uses a cue before the first question in set $set", ({ version }) => {
+    const ids = version.cues.map((cue) => cue.id);
+    expect(ids.indexOf(version.poster.cue)).toBeGreaterThanOrEqual(0);
+    expect(ids.indexOf(version.poster.cue)).toBeLessThan(version.cues.findIndex((cue) => cue.turn));
+  });
+
+  it.each(LOCALES)("shows the crystals without the greatest number or their order (%s)", async (locale) => {
+    const i18n = createInstance();
+    await i18n.use(initReactI18next).init({ resources, lng: locale, ns: ["academy"], defaultNS: "academy", interpolation: { escapeValue: false } });
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          <I18nextProvider i18n={i18n}>
+            <LessonMoviePlayer lessonCode="g1-wn-l4" locale={locale} title="Movie" onFinish={() => {}} />
+          </I18nextProvider>
+        );
+      });
+      const svg = container.querySelector("svg[role=group]") ?? container.querySelector("svg")!;
+      for (const value of CART_NUMBERS[0]!.cart1) expect(svg.textContent).toContain(String(value));
+      expect(svg.textContent).not.toContain(say(locale, "greatestFound", { value: 17 }));
+      expect(container.querySelectorAll("[data-testid^=track-pin-]")).toHaveLength(0);
+    } finally {
+      await act(async () => root.unmount());
+      container.remove();
+    }
+  });
+});
+
 describe.each(LOCALES)("crystal cart movie (%s)", (locale) => {
   it("plays all 3 sets and wraps around with wrong answers, hints, and clean replay state", async () => {
     const onFinish = vi.fn();

@@ -712,7 +712,8 @@ const makeMovie = (numbers: Numbers, again: boolean): LessonMovie => {
   return {
     cues: version.cues,
     Scene: (props) => <Scene {...props} version={version} />,
-    poster: { cue: "revealTrack", at: 1.5 },
+    // Shown behind the start button, so it must come before the first question.
+    poster: { cue: "track", at: 3.6 },
   };
 };
 
