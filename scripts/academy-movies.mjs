@@ -44,7 +44,8 @@ export async function discoverMovies(existing, helpers, directory = root) {
       throw new Error(`${code}: EN/ID keys or interpolation variables differ`);
     }
     const { default: preview } = await import(new URL("preview.mjs", dir));
-    const { drag, then } = preview(helpers);
+    if (typeof preview !== "function") throw new Error(`${code}: preview.mjs must default-export a function`);
+    const { drag, then } = preview(helpers) ?? {};
     if (typeof drag !== "function" || (then !== undefined && typeof then !== "function")) {
       throw new Error(`${code}: invalid preview interaction`);
     }

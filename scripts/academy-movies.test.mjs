@@ -27,6 +27,18 @@ test("two independent scaffolds register together and cannot overwrite one anoth
   await assert.rejects(discoverMovies({ "g2-a1k-l1": {} }, helpers, dir), /duplicate preview/);
 });
 
+test("invalid preview exports and interactions identify the lesson", async (t) => {
+  for (const [source, error] of [
+    ["export const invalid = true;", /g2-a1k-l1: preview.mjs must default-export a function/],
+    ["export default () => null;", /g2-a1k-l1: invalid preview interaction/],
+  ]) {
+    const dir = workspace(t);
+    scaffold("g2-a1k-l1", dir);
+    writeFileSync(new URL("g2-a1k-l1/preview.mjs", dir), source);
+    await assert.rejects(discoverMovies({}, helpers, dir), error);
+  }
+});
+
 test("missing entries, previews and mismatched copy fail before capture", async (t) => {
   const dir = workspace(t);
   scaffold("g2-a1k-l1", dir);

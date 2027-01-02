@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { getWebBaseUrl } from "./e2eOrigins";
+
+// The family profile defaults to the teacher portal. Academy needs the combined web app.
+test.use({ baseURL: getWebBaseUrl() });
 
 function makeLesson(
   code: string,
@@ -47,6 +51,7 @@ function makeLesson(
 async function mockBaseApi(page: Page, locale: "en" | "id", allowMovie = false) {
   // Keep these worked examples reachable when a fixture gains a story movie.
   if (!allowMovie) await page.route(/\/LessonMoviePlayer(?:-[^/]+)?\.(?:tsx|js)(?:\?.*)?$/, (route) => route.abort());
+  await page.route("**/api/v1/tts/status", (route) => route.fulfill({ json: { audioAvailable: false } }));
   let mutations = 0;
 
   await page.route("**/api/v1/auth/me", (route) =>

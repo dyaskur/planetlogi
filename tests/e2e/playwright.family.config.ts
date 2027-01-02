@@ -47,7 +47,7 @@ const servers = [
 
 export default defineConfig({
   testDir: ".",
-  testMatch: /(portal-entries|parent-pilot|portal-move|school-teacher|teacher-portal)\.spec\.ts/,
+  testMatch: /(academy-worked-examples|portal-entries|parent-pilot|portal-move|school-teacher|teacher-portal)\.spec\.ts/,
   timeout: 30_000,
   retries: process.env.CI ? 2 : 0,
   use: {
