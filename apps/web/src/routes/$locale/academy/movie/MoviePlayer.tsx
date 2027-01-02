@@ -258,7 +258,6 @@ export function MoviePlayer({
         if (s.t >= timeline.duration && !audio.speaking) s.playing = false;
       });
       if (e.playing) raf = requestAnimationFrame(tick);
-      else audio.stopMusic();
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
@@ -276,7 +275,6 @@ export function MoviePlayer({
   const play = () => {
     enterFocus();
     audio.unlock();
-    audio.startMusic();
     update((e) => {
       const timeline = timelines[e.version]!;
       if (e.t >= timeline.duration) e.t = 0;
@@ -322,7 +320,6 @@ export function MoviePlayer({
     audio.setMuted(next);
     if (next || !frame.playing) return;
     audio.unlock();
-    audio.startMusic();
     if (engine.current) sayCurrentLine(engine.current);
   };
 
