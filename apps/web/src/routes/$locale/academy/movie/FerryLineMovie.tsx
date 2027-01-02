@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import { Ali, type AliPose } from "./Ali";
-import { NumberButtons, PictureTap, TapHere } from "./answerButtons";
+import { NumberButtons, PictureTap } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { OrdinalWord, ordinalBadge, ordinalWord, word } from "./numberWords";
 import { DaySky } from "./outdoorArt";
@@ -398,10 +398,7 @@ function Scene({
       {turn &&
         controls &&
         createPortal(
-          <>
-            <TapHere />
-            <NumberButtons options={options} wrong={wrong} onAnswer={pick} label={(pos) => ordinalBadge(locale, pos)} />
-          </>,
+          <NumberButtons options={options} wrong={wrong} onAnswer={pick} label={(pos) => ordinalBadge(locale, pos)} />,
           controls
         )}
     </SpaceStage>

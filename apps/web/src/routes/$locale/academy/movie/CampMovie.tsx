@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { AliActor, PALETTES, SpaceStage, sceneClock } from "./stage";
 import { BigText, Confetti } from "./props";
-import { FOCUS, NumberButtons } from "./answerButtons";
+import { FOCUS, NumberButtons, TapHere } from "./answerButtons";
 import type { MovieCue } from "./timeline";
 
 export function line(id: string, en: string, idText: string): MovieCue {
@@ -74,7 +74,8 @@ function CampScene({ model, ns, ...props }: MovieSceneProps & { model: Model; ns
       {controls && turn
         ? createPortal(
             turn === "build" ? (
-              <div className="mx-auto flex max-w-xl gap-2 px-3 pb-2">
+              <div className="mx-auto flex max-w-xl flex-wrap gap-2 px-3 pb-2">
+                <TapHere buttons />
                 {actions.map((action) => (
                   <button
                     type="button"

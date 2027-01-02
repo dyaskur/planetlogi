@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AliPose } from "./Ali";
+import { TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText, Confetti, Tag } from "./props";
 import {
@@ -271,6 +272,7 @@ function LengthChoices({
     "inline-flex min-h-14 short:min-h-12 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 px-2 py-1.5 text-xs sm:text-sm leading-none font-extrabold whitespace-nowrap transition focus-visible:outline-3 focus-visible:outline-[#FBBF24]";
   return (
     <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5 px-3 pb-3 short:pb-2 short-wide:px-2">
+      <TapHere />
       <button
         type="button"
         aria-disabled={wrongShort}
@@ -318,6 +320,7 @@ function OpChoices({
     "inline-flex min-h-14 short:min-h-12 w-full items-center justify-center rounded-2xl border-2 px-3 text-xl font-extrabold transition focus-visible:outline-3 focus-visible:outline-[#FBBF24]";
   return (
     <div className="mx-auto grid max-w-md grid-cols-2 gap-2.5 px-3 pb-3 short:pb-2 short-wide:px-2">
+      <TapHere />
       <button
         type="button"
         aria-label={t("movie.barModel.opAdd")}
@@ -360,6 +363,7 @@ function NumberChoices({
 }) {
   return (
     <div className="mx-auto grid max-w-md grid-cols-3 gap-2 px-3 pb-3 short:pb-2 short-wide:px-2">
+      <TapHere />
       {options.map((value, i) => {
         const disabled = wrong.includes(value);
         return (

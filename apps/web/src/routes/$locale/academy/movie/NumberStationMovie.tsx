@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AliPose } from "./Ali";
-import { FOCUS, NumberButtons } from "./answerButtons";
+import { FOCUS, NumberButtons, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import {
   ExpressPairCard,
@@ -414,6 +414,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
         controls &&
         createPortal(
           <div className="mx-auto grid max-w-xl grid-cols-3 gap-1.5 px-3 pb-3 short:pb-2 short-wide:gap-1">
+            <TapHere />
             {numbers.predictOrder.map((kind) => {
               const label = ticketLabel(numbers, kind);
               const off = predictWrong.includes(kind);
@@ -441,6 +442,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
         controls &&
         createPortal(
           <div className="mx-auto flex max-w-xl flex-col items-center gap-1.5 px-3 pb-3 short:pb-2">
+            <TapHere buttons />
             <div role="status" className="text-sm font-bold text-amber-200">
               {t("movie.numberStation.buildStatus", {
                 first: activeSlots[0] ?? "?",

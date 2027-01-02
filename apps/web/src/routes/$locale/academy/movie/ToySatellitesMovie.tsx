@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight, Check, Equal, Minus, Plus } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import { Block, BLOCK_H, ExtraBracket, GapMark, INK, Lifter, MeasureLine, Ruler, ToyRocket, ToySatellite, ZAP, ZIP } from "./blocksArt";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { listed, Word, word } from "./numberWords";
@@ -221,6 +221,7 @@ function GuessControls({ wrong, onGuess }: { wrong: More[]; onGuess: (guess: Mor
   const { t } = useTranslation("academy");
   return (
     <div className="mx-auto grid max-w-xl grid-cols-3 gap-2 px-3 pb-3 short:pb-2 short-wide:gap-1.5">
+      <TapHere />
       {MORE.map((guess) => {
         const off = wrong.includes(guess);
         const Icon = MORE_ICONS[guess];
@@ -266,6 +267,7 @@ function LayControls({ status, onSlide, onPut, onDone }: { status: string; onSli
 function CountControls({ choices, wrong, onPick }: { choices: readonly number[]; wrong: number[]; onPick: (value: number) => void }) {
   return (
     <div className="mx-auto grid max-w-xl grid-cols-4 gap-2 px-3 pb-3 short:pb-2">
+      <TapHere />
       {choices.map((value) => {
         const off = wrong.includes(value);
         return (

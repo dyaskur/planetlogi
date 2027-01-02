@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BigText } from "./props";
 import { AliActor, GROUND, PALETTES, sceneClock, SpaceStage } from "./stage";
@@ -220,7 +221,8 @@ function RoverScene(props: MovieSceneProps & { cues: MovieCue[]; out: Route; hom
       </g>
       {showSum && <BigText x={200} y={303} color={GOLD} size={24}>{km(trip.total, id)}</BigText>}
       {controls && turn && createPortal(
-        <div className="mx-auto flex max-w-md justify-center gap-2 px-2 pb-2">
+        <div className="mx-auto flex max-w-md flex-wrap justify-center gap-2 px-2 pb-2">
+          <TapHere />
           {choices.map((value, i) => <button key={i} type="button"
             className="min-h-12 min-w-12 flex-1 cursor-pointer rounded-xl bg-cyan-200 font-extrabold text-slate-950 focus-visible:outline-4 focus-visible:outline-amber-400"
             onClick={() => choose(value)}>{value}</button>)}

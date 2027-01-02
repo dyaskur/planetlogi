@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Check, Plus } from "lucide-react";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import {
   BENCH_Y,
   CRATE_STYLES,
@@ -285,6 +285,7 @@ function PairButtons({
   const { t } = useTranslation("academy");
   return (
     <div className="mx-auto grid max-w-lg grid-cols-3 gap-1.5 px-3 pb-3 sm:gap-2 short:pb-2">
+      <TapHere />
       {pairs.map((pair) => {
         const key = pairKey(pair);
         const off = wrong.includes(key);
@@ -325,6 +326,7 @@ function TotalButtons({
 }) {
   return (
     <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
+      <TapHere />
       {options.map((value) => {
         const off = wrong.includes(value);
         return (
@@ -664,6 +666,7 @@ function Scene({
         controls &&
         createPortal(
           <div className="mx-auto flex max-w-lg flex-col items-center gap-1.5 px-3 pb-3 short:pb-2">
+            <TapHere buttons />
             <span
               role="status"
               className="rounded-xl border border-indigo-400/40 bg-indigo-950/90 px-3 py-1 text-sm font-extrabold text-amber-200 tabular-nums short-wide:px-2 short-wide:text-xs"

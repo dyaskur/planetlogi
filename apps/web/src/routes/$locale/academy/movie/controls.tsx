@@ -1,6 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { Delete } from "lucide-react";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 
 export const KEY = `inline-flex min-h-12 min-w-11 items-center justify-center rounded-xl bg-[#4F46E5] text-xl font-extrabold text-white hover:bg-[#6366F1] ${FOCUS}`;
 
@@ -15,7 +15,8 @@ export function NumberAnswers({ options, unit, label, wrong, onAnswer }: {
   onAnswer: (value: number) => void;
 }) {
   return (
-    <div className="mx-auto flex max-w-xl justify-center gap-2 px-3 pb-3 short:pb-2 short-wide:flex-col">
+    <div className="mx-auto flex max-w-xl flex-wrap justify-center gap-2 px-3 pb-3 short:pb-2">
+      <TapHere />
       {options.map((value) => {
         const off = wrong.includes(value);
         return (
@@ -25,7 +26,7 @@ export function NumberAnswers({ options, unit, label, wrong, onAnswer }: {
             aria-disabled={off}
             aria-label={label(value)}
             onClick={() => onAnswer(value)}
-            className={`inline-flex min-h-14 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl px-2 text-2xl font-extrabold short:min-h-12 ${FOCUS} ${off ? "border-2 border-slate-500 bg-slate-800 text-slate-300" : "bg-[#FDE68A] text-[#111827] hover:bg-white"}`}
+            className={`inline-flex min-h-14 min-w-0 flex-1 short-wide:basis-2/5 items-center justify-center gap-1.5 rounded-2xl px-2 text-2xl font-extrabold short:min-h-12 ${FOCUS} ${off ? "border-2 border-slate-500 bg-slate-800 text-slate-300" : "bg-[#FDE68A] text-[#111827] hover:bg-white"}`}
           >
             <span className={off ? "line-through decoration-4" : ""}>{value}</span>
             <span className="text-sm">{unit}</span>
@@ -115,6 +116,7 @@ export function Keypad({ typed, onType, onSubmit, submitLabel, deleteLabel, icon
   return (
     <div ref={box} className="mx-auto max-w-xl px-3 pb-3 short:pb-2">
       <div className="grid grid-cols-6 gap-1.5 short-wide:gap-1">
+        <TapHere />
         {["1", "2", "3", "4", "5", "delete", "6", "7", "8", "9", "0", "submit"].map((key) =>
           key === "delete" ? (
             <button key={key} type="button" className={KEY} aria-label={deleteLabel} onClick={(event) => tap(event, typed.slice(0, -1))}>

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Minus, PackageMinus, PackagePlus, Plus, Rocket as RocketIcon } from "lucide-react";
 import type { AliPose } from "./Ali";
+import { TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Confetti, HintHand, SceneButton, Tag } from "./props";
 import {
@@ -319,8 +320,9 @@ function ShipControls({
   const { t } = useTranslation("academy");
   return (
     <div className="flex flex-wrap items-end justify-center gap-2.5 px-3 pb-3 sm:gap-5 short:gap-1.5 short:pb-2 short-wide:px-2">
+      <TapHere buttons />
       <div className="grid grid-cols-2 gap-1.5">
-        <span className="col-span-2 text-center text-xs font-extrabold">{t("movie.crystals.boxesLabel")}</span>
+        <span className="col-span-2 text-center text-xs leading-none font-extrabold">{t("movie.crystals.boxesLabel")}</span>
         <button type="button" className={BTN} aria-label={t("movie.crystals.lessBoxes")} disabled={boxes <= 0} onClick={() => onBoxes(boxes - 1)}>
           <Minus className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -329,7 +331,7 @@ function ShipControls({
         </button>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
-        <span className="col-span-2 text-center text-xs font-extrabold">{t("movie.crystals.leftLabel")}</span>
+        <span className="col-span-2 text-center text-xs leading-none font-extrabold">{t("movie.crystals.leftLabel")}</span>
         <button type="button" className={BTN} aria-label={t("movie.crystals.lessLeft")} disabled={rem <= 0} onClick={() => onRem(rem - 1)}>
           <Minus className="h-4 w-4" aria-hidden="true" />
         </button>

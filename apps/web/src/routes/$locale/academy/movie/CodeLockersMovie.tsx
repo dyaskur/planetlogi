@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti } from "./props";
@@ -226,6 +226,7 @@ function ChoiceRow({
 }) {
   return (
     <div className={`mx-auto grid max-w-lg grid-cols-3 px-3 pb-3 short:pb-2 ${compact ? "gap-1.5 short-wide:gap-1 short-wide:px-2" : "gap-2"}`}>
+      <TapHere />
       {items.map(({ value, label }) => {
         const off = wrong.includes(value);
         return (

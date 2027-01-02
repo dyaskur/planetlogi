@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS, NumberButtons, PictureTap, TapHere } from "./answerButtons";
+import { FOCUS, NumberButtons, PictureTap } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti, PointAt } from "./props";
@@ -380,10 +380,7 @@ function Scene({
       {turn === "guess" &&
         controls &&
         createPortal(
-          <>
-            <TapHere />
-            <NumberButtons options={guessOptions} wrong={guessTries.wrong} onAnswer={pickGuess} />
-          </>,
+          <NumberButtons options={guessOptions} wrong={guessTries.wrong} onAnswer={pickGuess} />,
           controls
         )}
 
@@ -417,10 +414,7 @@ function Scene({
       {turn === "alone" &&
         controls &&
         createPortal(
-          <>
-            <TapHere />
-            <NumberButtons options={aloneOptions} wrong={aloneTries.wrong} onAnswer={pickAlone} />
-          </>,
+          <NumberButtons options={aloneOptions} wrong={aloneTries.wrong} onAnswer={pickAlone} />,
           controls
         )}
     </SpaceStage>
