@@ -493,7 +493,7 @@ func grade2ExpandedTemplates() []TemplateMeta {
 				}
 				items := []solidQ{
 					{"cube", LocaleText{EN: "How many flat square faces does a cube have?", ID: "Berapa banyak sisi datar berbentuk persegi pada kubus?"}, [4]string{"4", "5", "6", "8"}, "C",
-						LocaleText{EN: "Imagine holding a dice and counting every flat square side around it.", ID: "Bayangkan memegang dadu dan hitung semua sisi datar berbentuk persegi di sekelilingnya."},
+						LocaleText{EN: "Imagine holding a cube-shaped box and counting every flat square side around it.", ID: "Bayangkan memegang kotak berbentuk kubus dan hitung semua sisi datar berbentuk persegi di sekelilingnya."},
 						LocaleText{EN: "A cube has 6 flat square faces.", ID: "Kubus memiliki 6 sisi datar berbentuk persegi."}},
 					{"cube", LocaleText{EN: "How many corners (vertices) does a cube have?", ID: "Berapa banyak titik sudut pada kubus?"}, [4]string{"6", "8", "10", "12"}, "B",
 						LocaleText{EN: "Count the corners around the top face and around the bottom face.", ID: "Hitung semua titik sudut pada bagian atas dan bagian bawah kubus."},

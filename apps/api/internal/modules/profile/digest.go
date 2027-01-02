@@ -769,7 +769,7 @@ func (s *Service) buildChildSummariesPG(ctx context.Context, parentID, locale st
 
 		skillRows, err := s.pool.Query(ctx, `
 			SELECT ts.skill_code,
-			       COALESCE(NULLIF(sk.translations->$2::text->>'name', ''), NULLIF(sk.translations->'en'->>'name', ''), ts.skill_code),
+			       COALESCE(NULLIF(sk.translations->>$2::text, ''), NULLIF(sk.translations->>'en', ''), ts.skill_code),
 			       ts.proficiency_pct
 			FROM training_skill_stats ts
 			LEFT JOIN skills sk ON sk.canonical_code = ts.skill_code
