@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS, NumberButtons } from "./answerButtons";
+import { FOCUS, NumberButtons, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti } from "./props";
@@ -632,6 +632,7 @@ function Scene({
         controls &&
         createPortal(
           <div className="mx-auto flex max-w-lg flex-col gap-1.5 px-3 pb-3 short:pb-2">
+            <TapHere buttons />
             <div className="flex items-center justify-center">
               <span
                 role="status"

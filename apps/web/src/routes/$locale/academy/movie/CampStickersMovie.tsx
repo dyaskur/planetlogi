@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AliPose } from "./Ali";
-import { FOCUS, NumberButtons } from "./answerButtons";
+import { FOCUS, NumberButtons, TapHere } from "./answerButtons";
 import { CampBench, StickerCampTray, StickerSentenceCard, StickerSummaryCard, TRAY_Y } from "./campStickersArt";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Confetti } from "./props";
@@ -397,13 +397,14 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
         controls &&
         createPortal(
           <div className="mx-auto flex max-w-xl flex-col items-center gap-1.5 px-3 pb-3 short:pb-2">
+            <TapHere buttons />
             <div role="status" className="text-sm font-bold text-amber-200">
               {t("movie.campStickers.peelStatus", {
                 given: activePeeled,
                 left: numbers.start - activePeeled,
               })}
             </div>
-            <div className="grid w-full grid-cols-4 gap-1.5">
+            <div className="grid w-full grid-cols-4 gap-1.5 short-wide:grid-cols-[3rem_3rem_1fr_1fr]">
               <button
                 type="button"
                 onClick={handlePeelOne}
@@ -431,7 +432,7 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
               <button
                 type="button"
                 onClick={handleCheck}
-                className={`min-h-12 min-w-12 rounded-2xl bg-emerald-400 px-2 text-base font-extrabold text-slate-950 hover:bg-emerald-300 ${FOCUS}`}
+                className={`min-h-12 min-w-12 rounded-2xl bg-emerald-400 px-1 text-base short-wide:text-sm font-extrabold text-slate-950 hover:bg-emerald-300 ${FOCUS}`}
               >
                 {t("movie.campStickers.check")}
               </button>

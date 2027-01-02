@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti, HintHand } from "./props";
@@ -252,6 +252,7 @@ function PatchButtons({
   const { t } = useTranslation("academy");
   return (
     <div className="mx-auto grid max-w-xl grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
+      <TapHere />
       {patches.map((sides) => {
         const off = wrong.includes(sides);
         const name = t(`movie.roverHatch.shapes.${sides}`);
@@ -293,6 +294,7 @@ function SideNumberButtons({
 }) {
   return (
     <div className="mx-auto grid max-w-xl grid-cols-4 gap-2 px-3 pb-3 short:pb-2">
+      <TapHere />
       {options.map((value) => {
         const off = wrong.includes(value);
         return (

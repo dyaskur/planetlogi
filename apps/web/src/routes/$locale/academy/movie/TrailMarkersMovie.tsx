@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti, HintHand, SceneButton } from "./props";
@@ -295,6 +295,7 @@ type Version = { numbers: Numbers; cues: MovieCue[] };
 function ChoiceButtons({ options, wrong, onPick }: { options: readonly number[]; wrong: number[]; onPick: (value: number) => void }) {
   return (
     <div className={`mx-auto grid max-w-xl gap-2 px-3 pb-3 short:pb-2 short-wide:gap-1.5 ${options.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
+      <TapHere />
       {options.map((value) => {
         const off = wrong.includes(value);
         return (

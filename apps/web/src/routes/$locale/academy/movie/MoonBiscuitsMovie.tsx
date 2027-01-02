@@ -2,10 +2,10 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AliPose } from "./Ali";
-import { FOCUS, NumberButtons } from "./answerButtons";
+import { FOCUS, NumberButtons, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { BiscuitTin, SkyEquationCard, SummaryCard, TIN_Y, TinBench } from "./moonBiscuitsArt";
-import { Confetti, HintHand } from "./props";
+import { Confetti } from "./props";
 import { AliActor, cameraAt, IdeaBulb, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot, type QuizState } from "./stage";
 import type { MovieCue } from "./timeline";
 
@@ -424,7 +424,6 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
           : null;
 
   const jump = hop("predicted", 3) + hop("checked", 5) + hop("soloSolved", 5);
-  const showTakeHint = turn === "takeAway" && activeTake.tens === 0 && activeTake.ones === 0 && at("takeAway") > 4;
 
   return (
     <SpaceStage view={view} wall={wall} camera={camera} palette={PALETTES.violet} X={X}>
@@ -473,7 +472,6 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
             closed={tinClosed}
             highlightCol={highlightCol}
           />
-          {showTakeHint && <HintHand x={X(258) - 56} y={TIN_Y - 56} press={calm ? 0 : Math.abs(Math.sin(wall * 3))} />}
         </g>
       )}
 
@@ -488,13 +486,14 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
         controls &&
         createPortal(
           <div className="mx-auto flex max-w-xl flex-col items-center gap-1.5 px-3 pb-3 short:pb-2">
+            <TapHere buttons />
             <div role="status" className="text-sm font-bold text-amber-200">
               {t("movie.moonBiscuits.takenStatus", {
                 tens: tensLabel(activeTake.tens),
                 ones: onesLabel(activeTake.ones),
               })}
             </div>
-            <div className="grid w-full grid-cols-4 gap-1.5">
+            <div className="grid w-full grid-cols-4 gap-1.5 short-wide:grid-cols-[3rem_3rem_1.15fr_1fr]">
               <button
                 type="button"
                 onClick={handleTakeTen}
@@ -515,14 +514,14 @@ function Scene({ at, wall, view, calm, talking, turn, runs, controls, solve, sfx
                 type="button"
                 onClick={handleReset}
                 aria-label={t("movie.moonBiscuits.putBack")}
-                className={`min-h-12 min-w-12 rounded-2xl border-2 border-slate-500 bg-slate-800 px-2 text-sm font-extrabold text-white hover:bg-slate-700 ${FOCUS}`}
+                className={`min-h-12 min-w-12 rounded-2xl border-2 border-slate-500 bg-slate-800 px-0.5 text-xs font-extrabold text-white sm:text-sm short-wide:text-xs hover:bg-slate-700 ${FOCUS}`}
               >
                 {t("movie.moonBiscuits.putBack")}
               </button>
               <button
                 type="button"
                 onClick={handleCheck}
-                className={`min-h-12 min-w-12 rounded-2xl bg-emerald-400 px-2 text-base font-extrabold text-slate-950 hover:bg-emerald-300 ${FOCUS}`}
+                className={`min-h-12 min-w-12 rounded-2xl bg-emerald-400 px-1 text-base short-wide:text-sm font-extrabold text-slate-950 hover:bg-emerald-300 ${FOCUS}`}
               >
                 {t("movie.moonBiscuits.check")}
               </button>

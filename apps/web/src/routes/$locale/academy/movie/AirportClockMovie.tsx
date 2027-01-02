@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Play, RotateCcw, RotateCw } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import { ControlTower, Plane, Runway, TownAirport } from "./airportArt";
 import { ClockFace, ClockGears, ClockTower, HAND_COLORS, handTip, LooseSprings, SteamPuff } from "./clockArt";
 import { handAt, nearestPlace, onDial, sectorPath, type Hand } from "./clockMath";
@@ -298,6 +298,7 @@ function GuessControls({ hour, wrong, onGuess }: { hour: number; wrong: Guess[];
   const next = nextHour(hour);
   return (
     <div className="mx-auto grid max-w-xl grid-cols-3 gap-2 px-3 pb-3 short:pb-2 short-wide:gap-1.5">
+      <TapHere />
       {GUESSES.map((guess, i) => {
         const off = wrong.includes(guess);
         const tip = handTip("short", hour + i / 2, 24);
@@ -334,7 +335,7 @@ function GuessControls({ hour, wrong, onGuess }: { hour: number; wrong: Guess[];
 function SetControls({ status, onTurn, onStart }: { status: string; onTurn: (hand: Hand, step: 1 | -1) => void; onStart: () => void }) {
   const { t } = useTranslation("academy");
   return (
-    <div className="mx-auto grid max-w-xl grid-cols-2 gap-x-3 gap-y-1.5 px-3 pb-3 short:pb-2">
+    <div className="mx-auto grid max-w-xl grid-cols-2 gap-x-3 gap-y-1.5 px-3 pb-3 short:pb-2 short-wide:grid-cols-1">
       <p className="sr-only" role="status">{status}</p>
       {(["short", "long"] as const).map((hand) => {
         const name = t(`movie.airportClock.${hand}`);
@@ -353,7 +354,7 @@ function SetControls({ status, onTurn, onStart }: { status: string; onTurn: (han
           </div>
         );
       })}
-      <button type="button" onClick={onStart} className={`col-span-2 inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#FBBF24] text-lg font-extrabold text-[#111827] hover:bg-[#FDE68A] ${FOCUS}`}>
+      <button type="button" onClick={onStart} className={`col-span-full inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#FBBF24] text-lg font-extrabold text-[#111827] hover:bg-[#FDE68A] ${FOCUS}`}>
         <Play className="h-5 w-5 fill-current" aria-hidden="true" />
         {t("movie.airportClock.start")}
       </button>
@@ -364,6 +365,7 @@ function SetControls({ status, onTurn, onStart }: { status: string; onTurn: (han
 function TimeControls({ choices, wrong, onPick }: { choices: readonly Time[]; wrong: Time[]; onPick: (value: Time) => void }) {
   return (
     <div className="mx-auto grid max-w-xl grid-cols-4 gap-2 px-3 pb-3 short:pb-2 short-wide:grid-cols-2 short-wide:gap-1.5">
+      <TapHere />
       {choices.map((value) => {
         const off = wrong.some((tried) => sameTime(tried, value));
         return (

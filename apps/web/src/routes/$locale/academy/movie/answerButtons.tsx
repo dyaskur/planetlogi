@@ -4,14 +4,18 @@ import type { MovieView } from "./MoviePlayer";
 
 export const FOCUS = "cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[var(--pl-focus-ring,#FBBF24)]";
 
-/** Shows where to answer. It goes right above the answer buttons. */
-export function TapHere() {
+/**
+ * Shows where to tap. It is the first thing in the box with the buttons, in challenges that are answered with them.
+ * It also shows when taps on the picture only help, for example to tick off what was counted.
+ * `buttons` is for buttons that build the answer step by step.
+ */
+export function TapHere({ buttons = false }: { buttons?: boolean }) {
   const { t } = useTranslation("academy");
   const arrow = <ArrowDown className="h-5 w-5 shrink-0 stroke-[3] motion-safe:animate-bounce" aria-hidden="true" />;
   return (
-    <p className="flex items-center justify-center gap-2 px-3 pb-1.5 text-sm font-extrabold text-[var(--pl-gold-text,#FBBF24)] short:pb-1">
+    <p className="col-span-full flex w-full items-center justify-center gap-2 text-sm font-extrabold text-[var(--pl-gold-text,#FBBF24)]">
       {arrow}
-      {t("movie.tapHere")}
+      {t(buttons ? "movie.tapButtons" : "movie.tapHere")}
       {arrow}
     </p>
   );
@@ -26,6 +30,7 @@ export function PictureTap({ view, onTap }: { view: MovieView; onTap: () => void
 export function NumberButtons({ options, wrong, onAnswer, label = String }: { options: readonly number[]; wrong: number[]; onAnswer: (value: number) => void; label?: (value: number) => string }) {
   return (
     <div className={`mx-auto grid max-w-xl gap-1.5 px-3 pb-3 short:pb-2 short-wide:gap-1 ${options.length > 5 ? "grid-cols-5" : "grid-cols-3"}`}>
+      <TapHere />
       {options.map((value) => {
         const off = wrong.includes(value);
         return (

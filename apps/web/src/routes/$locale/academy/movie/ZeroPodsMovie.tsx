@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AliPose } from "./Ali";
-import { FOCUS, NumberButtons } from "./answerButtons";
+import { FOCUS, NumberButtons, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti, HintHand, SceneButton } from "./props";
@@ -468,6 +468,7 @@ function RackButtons({ pods, options, wrong, onAnswer }: { pods: number; options
   const { t } = useTranslation("academy");
   return (
     <div className="mx-auto grid max-w-xl grid-cols-3 gap-1.5 px-3 pb-3 short:pb-2">
+      <TapHere />
       {options.map((left) => {
         const off = wrong.includes(left);
         return (

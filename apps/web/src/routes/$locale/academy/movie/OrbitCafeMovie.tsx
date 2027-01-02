@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Equal } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import { biggestFirst, COIN_VALUES, INK_COLOR, runningTotals, sumOf } from "./coinMath";
 import { CafeRobot, CafeRoof, Coin, CoinIcons, CometJuice, MoonMuffin, PriceTag, Tray } from "./coinsArt";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
@@ -219,6 +219,7 @@ function PileControls({ piles, wrong, onGuess }: { piles: readonly [Pile, Pile];
   const { t } = useTranslation("academy");
   return (
     <div className="mx-auto grid max-w-xl grid-cols-3 gap-2 px-3 pb-3 short:pb-2 short-wide:gap-1.5">
+      <TapHere />
       {(["first", "same", "second"] as const).map((guess) => {
         const off = wrong.includes(guess);
         const own = guess === "same" ? null : piles[guess === "first" ? 0 : 1];
@@ -245,6 +246,7 @@ function CoinControls({ left, onDrop }: { left: (value: number) => number; onDro
   const { t } = useTranslation("academy");
   return (
     <div className="mx-auto grid max-w-xl grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
+      <TapHere buttons />
       {[...COIN_VALUES].reverse().map((value) => {
         const count = left(value);
         return (
@@ -270,6 +272,7 @@ function CoinControls({ left, onDrop }: { left: (value: number) => number; onDro
 function TotalControls({ options, wrong, onPick }: { options: readonly number[]; wrong: number[]; onPick: (value: number) => void }) {
   return (
     <div className={`mx-auto grid max-w-xl gap-2 px-3 pb-3 short:pb-2 ${options.length === 4 ? "grid-cols-4" : "grid-cols-3"}`}>
+      <TapHere />
       {options.map((value) => {
         const off = wrong.includes(value);
         return (

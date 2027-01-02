@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS, NumberButtons } from "./answerButtons";
+import { FOCUS, NumberButtons, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { DaySky, FarTrees } from "./outdoorArt";
@@ -234,6 +234,7 @@ type Version = { numbers: Numbers; cues: MovieCue[] };
 function FiveButtons({ options, wrong, onAnswer }: { options: readonly number[]; wrong: number[]; onAnswer: (value: number) => void }) {
   return (
     <div className="mx-auto grid max-w-xl grid-cols-5 gap-1.5 px-3 pb-3 short:pb-2 short-wide:gap-1">
+      <TapHere />
       {options.map((value) => {
         const off = wrong.includes(value);
         return (

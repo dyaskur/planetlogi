@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Ali, type AliPose } from "./Ali";
-import { NumberButtons, PictureTap, TapHere } from "./answerButtons";
+import { NumberButtons, PictureTap } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti } from "./props";
@@ -403,30 +403,21 @@ function Scene({
       {turn === "guessFirst" &&
         controls &&
         createPortal(
-          <>
-            <TapHere />
-            <NumberButtons options={firstOptions} wrong={firstTries.wrong} onAnswer={(v) => checkPick("guessFirst", firstTries, setFirstState, v, whole, shown, hidden)} />
-          </>,
+          <NumberButtons options={firstOptions} wrong={firstTries.wrong} onAnswer={(v) => checkPick("guessFirst", firstTries, setFirstState, v, whole, shown, hidden)} />,
           controls
         )}
 
       {turn === "guessSecond" &&
         controls &&
         createPortal(
-          <>
-            <TapHere />
-            <NumberButtons options={secondOptions} wrong={secondTries.wrong} onAnswer={(v) => checkPick("guessSecond", secondTries, setSecondState, v, secondWhole, secondShown, secondHidden)} />
-          </>,
+          <NumberButtons options={secondOptions} wrong={secondTries.wrong} onAnswer={(v) => checkPick("guessSecond", secondTries, setSecondState, v, secondWhole, secondShown, secondHidden)} />,
           controls
         )}
 
       {turn === "guessThird" &&
         controls &&
         createPortal(
-          <>
-            <TapHere />
-            <NumberButtons options={thirdOptions} wrong={thirdTries.wrong} onAnswer={(v) => checkPick("guessThird", thirdTries, setThirdState, v, thirdWhole, thirdShown, thirdHidden)} />
-          </>,
+          <NumberButtons options={thirdOptions} wrong={thirdTries.wrong} onAnswer={(v) => checkPick("guessThird", thirdTries, setThirdState, v, thirdWhole, thirdShown, thirdHidden)} />,
           controls
         )}
     </SpaceStage>
