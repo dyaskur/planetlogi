@@ -391,11 +391,11 @@ async function tapWrongStepChoice(page) {
 }
 
 async function tapWrongFerryChoice(page) {
-  await page.getByRole("button", { name: "4 mobil", exact: true }).tap();
+  await page.getByRole("button", { name: "ke-3", exact: true }).tap();
   await page
-    .locator('dialog button[aria-disabled="true"]', { hasText: "4 mobil" })
+    .locator('dialog button[aria-disabled="true"]', { hasText: "ke-3" })
     .waitFor({ state: "visible", timeout: 2_000 })
-    .catch(() => check(false, "tapping 4 mobil did not mark it tried"));
+    .catch(() => check(false, "tapping ke-3 did not mark it tried"));
 }
 
 async function tapWrongLockerKey(page) {

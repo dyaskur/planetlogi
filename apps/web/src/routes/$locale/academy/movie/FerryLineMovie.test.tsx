@@ -29,6 +29,7 @@ const stage = () => movie.container.querySelector("svg[role=group]")!;
 const hasTicket = (pos: number) => Boolean(stage().querySelector(`[data-testid=ticket-${pos}]`));
 const hasWrongTicket = (pos: number) => Boolean(stage().querySelector(`[data-testid=wrong-ticket-${pos}]`));
 const hasFlag = (pos: number) => Boolean(stage().querySelector(`[data-testid=flag-${pos}]`));
+const tapPicture = (id: string) => act(async () => void stage().querySelector(`[data-testid=${id}]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 const hasGull = (pos: number) => Boolean(stage().querySelector(`[data-testid=gull-${pos}]`));
 
 /** All ten cars stand on the ferry, and the first one drove the farthest. */
@@ -64,15 +65,14 @@ const toMystery = async (locale: Locale, firstTarget: number, secondTarget: numb
 describe("ferry line numbers", () => {
   it.each(LINE_NUMBERS)(
     "fit the story and layout: first=$firstTarget, second=$secondTarget, mystery=$mysteryTarget",
-    ({ firstTarget, firstChoices, secondTarget, secondOptions, mysteryTarget, mysteryOptions }) => {
+    ({ firstTarget, firstOptions, secondTarget, secondOptions, mysteryTarget, mysteryOptions }) => {
       expect(firstTarget).toBeGreaterThanOrEqual(2);
       expect(firstTarget).toBeLessThanOrEqual(5);
       expect(secondTarget).toBeGreaterThanOrEqual(7);
       expect(secondTarget).toBeLessThanOrEqual(10);
       expect(mysteryTarget).toBeGreaterThanOrEqual(5);
       expect(mysteryTarget).toBeLessThanOrEqual(9);
-      expect(firstChoices.some((c) => c.kind === "group" && c.count === firstTarget)).toBe(true);
-      expect(firstChoices.some((c) => c.kind === "ordinal" && c.pos === firstTarget)).toBe(true);
+      expect(firstOptions).toContain(firstTarget);
       expect(secondOptions).toContain(secondTarget);
       expect(mysteryOptions).toContain(mysteryTarget);
       expect(carX(1) - 16).toBeGreaterThanOrEqual(0);
@@ -87,9 +87,7 @@ describe("ferry line numbers", () => {
     expect(new Set(LINE_NUMBERS.map((n) => n.firstTarget)).size).toBe(LINE_NUMBERS.length);
     expect(new Set(LINE_NUMBERS.map((n) => n.secondTarget)).size).toBe(LINE_NUMBERS.length);
     expect(new Set(LINE_NUMBERS.map((n) => n.mysteryTarget)).size).toBe(LINE_NUMBERS.length);
-    expect(
-      new Set(LINE_NUMBERS.map((n) => n.firstChoices.findIndex((c) => c.kind === "ordinal" && c.pos === n.firstTarget))).size
-    ).toBe(LINE_NUMBERS.length);
+    expect(new Set(LINE_NUMBERS.map((n) => n.firstOptions.indexOf(n.firstTarget))).size).toBe(LINE_NUMBERS.length);
     expect(new Set(LINE_NUMBERS.map((n) => n.secondOptions.indexOf(n.secondTarget))).size).toBe(LINE_NUMBERS.length);
     expect(new Set(LINE_NUMBERS.map((n) => n.mysteryOptions.indexOf(n.mysteryTarget))).size).toBe(LINE_NUMBERS.length);
   });
@@ -158,32 +156,39 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
     }
   });
 
-  it("catches the '4 cars' cardinal misconception and off-by-one guesses", async () => {
+  it("shows four wrong tickets in the story, then only one", async () => {
+    movie = await startMovie("g1-n10-l4", locale);
+    await seekTo(cueStart(locale, "oopsFour") + 1);
+    await movie.run(0.3);
+    expect([1, 2, 3, 4, 5].map(hasWrongTicket)).toEqual([true, true, true, true, false]);
+    await seekTo(cueStart(locale, "oopsFour") + 4);
+    await movie.run(0.3);
+    expect([1, 2, 3, 4, 5].map(hasWrongTicket)).toEqual([false, false, false, false, false]);
+    expect(hasTicket(4)).toBe(true);
+  });
+
+  it("lets the learner tap a car or its number to give the ticket", async () => {
     movie = await startMovie("g1-n10-l4", locale);
     await toFlagFirst();
     expect(isTurn(locale)).toBe(true);
+    expect(movie.container.textContent).toContain(text(locale, "tapHere"));
+    const wrongSpot = (pos: number) => say(locale, "wrongSpot", { picked: ordinalBadge(locale, pos), target: ordinalBadge(locale, 4) });
 
-    // Tapping "4 cars" / "4 mobil" gives wrong tickets to 1..4 and the misconception hint
-    const groupBtn = say(locale, "groupCount", { count: 4 });
-    await movie.press(groupBtn);
-    expect(movie.subtitle()).toBe(say(locale, "groupMistake", { count: 4, ordinal: ordinalBadge(locale, 4) }));
-    expect(movie.find(groupBtn)!.getAttribute("aria-disabled")).toBe("true");
-    expect(hasWrongTicket(1)).toBe(true);
-    expect(hasWrongTicket(4)).toBe(true);
+    // A wrong car lights up and crosses out its number. A car without a button works too.
+    await tapPicture("tap-car-3");
+    expect(movie.subtitle()).toBe(wrongSpot(3));
+    expect(movie.find(ordinalBadge(locale, 3))!.getAttribute("aria-disabled")).toBe("true");
+    expect(stage().querySelector("[data-testid=car-3] [data-testid=lit]")).toBeTruthy();
+    await tapPicture("tap-car-8");
+    expect(movie.subtitle()).toBe(wrongSpot(8));
+    await movie.press(ordinalBadge(locale, 5));
+    expect(movie.subtitle()).toBe(wrongSpot(5));
 
-    // Off-by-one ordinal button
-    const thirdBtn = ordinalBadge(locale, 3);
-    await movie.press(thirdBtn);
-    expect(movie.subtitle()).toBe(
-      say(locale, "wrongSpot", { picked: ordinalBadge(locale, 3), target: ordinalBadge(locale, 4) })
-    );
-    expect(movie.find(thirdBtn)!.getAttribute("aria-disabled")).toBe("true");
-
-    // Solving gives one ticket to the 4th car
-    await movie.press(ordinalBadge(locale, 4));
+    await tapPicture("tap-car-4");
     await movie.run(1);
     expect(hasTicket(4)).toBe(true);
-    expect(hasTicket(1)).toBe(false);
+    expect(hasTicket(3)).toBe(false);
+    expect(stage().querySelector("[data-testid^=tap-car-]")).toBeNull();
   });
 
   it("gives directional hints in challenge 2 and waves Grandpa's flag on solve", async () => {
@@ -214,6 +219,12 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
     await toMystery(locale, 4, 9);
     expect(stage().querySelector("[data-testid=car-7]")?.textContent).toContain("?");
 
+    // The answer is a number now, so a tap on the cars only explains where to tap.
+    expect(stage().querySelector("[data-testid^=tap-car-]")).toBeNull();
+    await tapPicture("picture-tap");
+    expect(movie.subtitle()).toBe(text(locale, "tapYellow"));
+    expect(isTurn(locale)).toBe(true);
+
     const wrongSix = ordinalBadge(locale, 6);
     await movie.press(wrongSix);
     expect(movie.subtitle()).toBe(say(locale, "countAgain", { picked: wrongSix }));
@@ -223,7 +234,7 @@ describe.each(LOCALES)("ferry line movie (%s)", (locale) => {
     await seekTo(cueStart(locale, "flagFirst"));
     await movie.run(0.5);
     expect(isTurn(locale)).toBe(true);
-    expect(movie.find(say(locale, "groupCount", { count: 4 }))!.getAttribute("aria-disabled")).toBe("false");
+    for (const pos of LINE_NUMBERS[0]!.firstOptions) expect(movie.find(ordinalBadge(locale, pos))!.getAttribute("aria-disabled")).toBe("false");
   });
 
   it("supports reduced motion without breaking the finale", async () => {

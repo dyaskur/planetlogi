@@ -3,10 +3,10 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, NumberButtons, PictureTap, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
-import { BigText, Confetti } from "./props";
+import { BigText, Confetti, PointAt } from "./props";
 import { cameraAt, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
 import { EggTray, FarmTable, FarmYard, Nest } from "./eggTrayArt";
 import { DaySky } from "./outdoorArt";
@@ -98,8 +98,8 @@ const buildCues = ({ have, need, aloneHave, aloneNeed }: Numbers, again: boolean
     id: "fill",
     turn: true,
     say: {
-      en: `Your turn! Tap Add 1 egg to fill the tray from ${word("en", have)} up to ten.`,
-      id: `Giliranmu! Ketuk Tambah 1 telur untuk mengisi dari ${word("id", have)} sampai sepuluh.`,
+      en: "Your turn! Tap the green Add 1 egg button. One tap, one egg. Keep tapping until there are ten!",
+      id: "Giliranmu! Ketuk tombol hijau Tambah 1 telur. Satu ketukan, satu telur. Ketuk terus sampai ada sepuluh!",
     },
   },
   {
@@ -192,40 +192,6 @@ const NO_FILL: FillState = { added: 0, times: [] };
 
 type Version = { numbers: Numbers; cues: MovieCue[] };
 
-/** Three accessible choice buttons in a single row (all >= 48x48 px). */
-function ThreeNumbers({
-  options,
-  wrong,
-  onPick,
-}: {
-  options: readonly number[];
-  wrong: number[];
-  onPick: (value: number) => void;
-}) {
-  return (
-    <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
-      {options.map((value) => {
-        const off = wrong.includes(value);
-        return (
-          <button
-            key={value}
-            type="button"
-            aria-disabled={off}
-            onClick={() => onPick(value)}
-            className={`min-h-12 min-w-12 rounded-2xl text-2xl font-extrabold ${FOCUS} ${
-              off
-                ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4"
-                : "bg-[#FDE68A] text-[#111827] hover:bg-white"
-            }`}
-          >
-            {value}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function Scene({
   version: { numbers, cues },
   at,
@@ -290,8 +256,12 @@ function Scene({
     const next = fill.added + 1;
     setFillState({ run: runs.fill, added: next, times: [...fill.times, wall] });
     sfx("pop", next);
+    if (next < need) {
+      react(String(have + next), t("movie.eggTray.tapAgain", { count: need - next }));
+      return;
+    }
     speak(String(have + next));
-    if (next >= need) solve();
+    solve();
   };
 
   // --- Challenge 3: independent make-10 tray ----------------------------------
@@ -306,6 +276,9 @@ function Scene({
         : t("movie.eggTray.countOnHint", { have: aloneHave });
     miss("alone", aloneTries, setAloneState, value, hint);
   };
+
+  /** The hand points at the button until the first tap, and again when nothing happens for a while. */
+  const pointAtButton = wall - (fill.times.at(-1) ?? -Infinity) > 4;
 
   // Determine which tray is currently shown
   const onSecondTray = after("aloneIntro") && !after("recap");
@@ -399,11 +372,17 @@ function Scene({
       {!calm && <Confetti e={at("full")} x={X(258)} y={TRAY_Y - 120} />}
       {!calm && <Confetti e={at("gotAlone")} x={X(258)} y={TRAY_Y - 120} />}
 
+      {(turn === "guess" || turn === "alone") && <PictureTap view={view} onTap={() => react(t("movie.tapYellow"))} />}
+      {turn === "fill" && <PictureTap view={view} onTap={() => react(t("movie.eggTray.tapGreen"))} />}
+
       {/* Accessible HTML controls below subtitles */}
       {turn === "guess" &&
         controls &&
         createPortal(
-          <ThreeNumbers options={guessOptions} wrong={guessTries.wrong} onPick={pickGuess} />,
+          <>
+            <TapHere />
+            <NumberButtons options={guessOptions} wrong={guessTries.wrong} onAnswer={pickGuess} />
+          </>,
           controls
         )}
 
@@ -424,10 +403,11 @@ function Scene({
             <button
               type="button"
               onClick={addOneEgg}
-              className={`inline-flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-2xl bg-[#34D399] px-3 text-sm font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] sm:px-4 sm:text-base short-wide:px-2.5 short-wide:text-sm ${FOCUS}`}
+              className={`relative inline-flex min-h-12 min-w-12 items-center justify-center gap-1 rounded-2xl bg-[#34D399] px-3 text-sm font-extrabold text-[#0B1026] hover:bg-[#6EE7B7] sm:px-4 sm:text-base short-wide:px-2.5 short-wide:text-sm ${FOCUS}`}
             >
               <Plus className="h-4 w-4 shrink-0 stroke-[3] sm:h-5 sm:w-5" aria-hidden="true" />
               {t("movie.eggTray.addEgg")}
+              {pointAtButton ? <PointAt place="top-[35%] -right-7" /> : null}
             </button>
           </div>,
           controls
@@ -436,7 +416,10 @@ function Scene({
       {turn === "alone" &&
         controls &&
         createPortal(
-          <ThreeNumbers options={aloneOptions} wrong={aloneTries.wrong} onPick={pickAlone} />,
+          <>
+            <TapHere />
+            <NumberButtons options={aloneOptions} wrong={aloneTries.wrong} onAnswer={pickAlone} />
+          </>,
           controls
         )}
     </SpaceStage>

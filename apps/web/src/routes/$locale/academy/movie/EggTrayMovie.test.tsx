@@ -25,6 +25,7 @@ const text = (locale: Locale, key: string, vars?: Record<string, string | number
 const say = (locale: Locale, key: string, vars?: Record<string, string | number>) => text(locale, `eggTray.${key}`, vars);
 const isTurn = (locale: Locale) => movie.container.textContent!.includes(text(locale, "yourTurn"));
 const stage = () => movie.container.querySelector("svg[role=group]")!;
+const tapPicture = (id: string) => act(async () => void stage().querySelector(`[data-testid=${id}]`)!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 const hasOverflow = () => Boolean(stage().querySelector("[data-testid=overflow-eggs]"));
 const addedEggCount = () => stage().querySelectorAll("[data-testid^=egg-added-]").length;
 
@@ -138,6 +139,39 @@ describe.each(LOCALES)("egg tray movie (%s)", (locale) => {
       await movie.run(0.6);
       expect(place(`egg-added-${hole}`)).toBe(place(`hole-${hole}`));
     }
+  });
+
+  it("points at the green button and says what to do after each tap", async () => {
+    movie = await startMovie("g1-n10-l6", locale);
+    await toGuess();
+    expect(movie.container.textContent).toContain(text(locale, "tapHere"));
+    await tapPicture("picture-tap");
+    expect(movie.subtitle()).toBe(text(locale, "tapYellow"));
+    await movie.press("4");
+    await movie.run(60);
+
+    const hand = () => Boolean(movie.find(say(locale, "addEgg"))!.querySelector("svg[viewBox='-28 -26 62 84']"));
+    expect(hand()).toBe(true);
+    await tapPicture("picture-tap");
+    expect(movie.subtitle()).toBe(say(locale, "tapGreen"));
+    expect(addedEggCount()).toBe(0);
+
+    await movie.press(say(locale, "addEgg"));
+    expect(movie.subtitle()).toBe("7");
+    await movie.run(3);
+    expect(hand()).toBe(false);
+    expect(movie.subtitle()).toBe(say(locale, "tapAgain", { count: 3 }));
+    // The hand comes back when nothing happens.
+    await movie.run(3);
+    expect(hand()).toBe(true);
+
+    await movie.press(say(locale, "addEgg"));
+    await movie.press(say(locale, "addEgg"));
+    await movie.run(3);
+    expect(movie.subtitle()).toBe(say(locale, "tapAgain_one", { count: 1 }));
+    await movie.press(say(locale, "addEgg"));
+    await movie.run(1);
+    expect(isTurn(locale)).toBe(false);
   });
 
   it("explains picking the existing count and resets tries on seek", async () => {

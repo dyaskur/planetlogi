@@ -3,25 +3,21 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Locale } from "@planetlogi/i18n";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { NumberButtons, PictureTap, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { OrdinalWord, ordinalBadge, ordinalWord, word } from "./numberWords";
 import { DaySky } from "./outdoorArt";
-import { BigText, Confetti, HintHand } from "./props";
+import { BigText, Confetti } from "./props";
 import { cameraAt, PALETTES, PuzzledMarks, sceneClock, SpaceStage, type CameraShot } from "./stage";
 import { BoardingCars, CardinalVsOrdinalCard, carX, Harbor, LINE_Y, RealOrdinalsBoard, WaitingCar } from "./ferryLineArt";
 import { SkyBoard } from "./starTrayArt";
 import type { MovieCue } from "./timeline";
 
-type FirstChoice =
-  | { kind: "group"; count: number }
-  | { kind: "ordinal"; pos: number };
-
 type Numbers = {
   /** Car for Challenge 1 (give one ticket). */
   firstTarget: number;
-  /** Three buttons for Challenge 1: includes the "N cars" cardinal trap, the target ordinal, and a neighbor ordinal. */
-  firstChoices: readonly [FirstChoice, FirstChoice, FirstChoice];
+  /** Three ordinal buttons for Challenge 1. */
+  firstOptions: readonly [number, number, number];
   /** Car for Challenge 2 (near the back, e.g. 9th). */
   secondTarget: number;
   /** Three ordinal buttons for Challenge 2. */
@@ -36,11 +32,7 @@ type Numbers = {
 export const LINE_NUMBERS: readonly Numbers[] = [
   {
     firstTarget: 4,
-    firstChoices: [
-      { kind: "group", count: 4 },
-      { kind: "ordinal", pos: 4 },
-      { kind: "ordinal", pos: 3 },
-    ],
+    firstOptions: [3, 4, 5],
     secondTarget: 9,
     secondOptions: [8, 9, 10],
     mysteryTarget: 7,
@@ -48,11 +40,7 @@ export const LINE_NUMBERS: readonly Numbers[] = [
   },
   {
     firstTarget: 3,
-    firstChoices: [
-      { kind: "ordinal", pos: 3 },
-      { kind: "group", count: 3 },
-      { kind: "ordinal", pos: 4 },
-    ],
+    firstOptions: [3, 2, 4],
     secondTarget: 8,
     secondOptions: [9, 7, 8],
     mysteryTarget: 6,
@@ -60,11 +48,7 @@ export const LINE_NUMBERS: readonly Numbers[] = [
   },
   {
     firstTarget: 5,
-    firstChoices: [
-      { kind: "ordinal", pos: 4 },
-      { kind: "group", count: 5 },
-      { kind: "ordinal", pos: 5 },
-    ],
+    firstOptions: [4, 6, 5],
     secondTarget: 10,
     secondOptions: [10, 8, 9],
     mysteryTarget: 8,
@@ -128,8 +112,8 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "flagFirst",
       turn: true,
       say: {
-        en: `Your turn! Which car gets the ticket? It is the ${ordinalWord("en", firstTarget)} car from the front.`,
-        id: `Giliranmu! Tiketnya untuk yang mana? Ini milik mobil ${ordinalWord("id", firstTarget)} dari depan.`,
+        en: `Your turn! Give the ticket to the ${ordinalWord("en", firstTarget)} car from the front. Tap that car, or tap its number!`,
+        id: `Giliranmu! Berikan tiketnya ke mobil ${ordinalWord("id", firstTarget)} dari depan. Ketuk mobilnya, atau ketuk nomornya!`,
       },
       sfx: [{ at: 0.15, kind: "idea" }],
     },
@@ -155,8 +139,8 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "findSecond",
       turn: true,
       say: {
-        en: `Your turn! Find Grandpa in the ${ordinalWord("en", secondTarget)} car from the front.`,
-        id: `Giliranmu! Cari Kakek di mobil ${ordinalWord("id", secondTarget)} dari depan.`,
+        en: `Your turn! Find Grandpa in the ${ordinalWord("en", secondTarget)} car from the front. Tap that car, or tap its number!`,
+        id: `Giliranmu! Cari Kakek di mobil ${ordinalWord("id", secondTarget)} dari depan. Ketuk mobilnya, atau ketuk nomornya!`,
       },
     },
     {
@@ -172,8 +156,8 @@ const buildCues = ({ firstTarget, secondTarget, mysteryTarget }: Numbers, again:
       id: "mystery",
       turn: true,
       say: {
-        en: "Last one! The numbers are hidden, and a seagull sits on one car. Count from the front. Which position is it?",
-        id: "Yang terakhir! Nomornya tersembunyi, dan seekor burung camar hinggap di satu mobil. Hitung dari depan. Urutan ke berapa itu?",
+        en: "Last one! The numbers are hidden, and a seagull sits on one car. Count from the front. Which car is it?",
+        id: "Yang terakhir! Nomornya tersembunyi, dan seekor burung camar hinggap di satu mobil. Hitung dari depan. Mobil ke berapa itu?",
       },
       sfx: [{ at: 0.2, kind: "pop", step: 2 }],
     },
@@ -235,44 +219,10 @@ const POSES: Record<string, AliPose> = {
   real: { right: 140, look: LOOK_UP },
 };
 
-type Tries = { run?: number; wrong: string[]; wrongGroup?: boolean; tappedPos?: number };
+type Tries = { turn?: string; run?: number; wrong: number[] };
 const NO_TRIES: Tries = { wrong: [] };
 
 type Version = { numbers: Numbers; cues: MovieCue[] };
-
-/** Three choice buttons in a single row so every touch target stays at least 48x48 px on every viewport. */
-function ChoiceButtons({
-  items,
-  wrong,
-  onPick,
-}: {
-  items: { key: string; label: string }[];
-  wrong: string[];
-  onPick: (key: string) => void;
-}) {
-  return (
-    <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
-      {items.map(({ key, label }) => {
-        const off = wrong.includes(key);
-        return (
-          <button
-            key={key}
-            type="button"
-            aria-disabled={off}
-            onClick={() => onPick(key)}
-            className={`min-h-12 min-w-12 rounded-2xl px-2 text-lg font-extrabold sm:text-xl ${FOCUS} ${
-              off
-                ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4"
-                : "bg-[#FDE68A] text-[#111827] hover:bg-white"
-            }`}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
 
 function Scene({
   version: { numbers, cues },
@@ -290,12 +240,10 @@ function Scene({
 }: MovieSceneProps & { version: Version }) {
   const { t, i18n } = useTranslation("academy");
   const locale: Locale = i18n.language?.startsWith("id") ? "id" : "en";
-  const [firstState, setFirstState] = useState(NO_TRIES);
-  const [secondState, setSecondState] = useState(NO_TRIES);
-  const [mysteryState, setMysteryState] = useState(NO_TRIES);
+  const [state, setState] = useState(NO_TRIES);
 
   const { X, now, since, hop } = sceneClock({ at, calm }, cues, view);
-  const { firstTarget, firstChoices, secondTarget, secondOptions, mysteryTarget, mysteryOptions } = numbers;
+  const { firstTarget, firstOptions, secondTarget, secondOptions, mysteryTarget, mysteryOptions } = numbers;
   const after = (id: string) => at(id) >= 0;
   const show = (k: number) => (calm ? 1 : k);
 
@@ -303,111 +251,31 @@ function Scene({
     hello: [1, 200, 220],
   } satisfies Record<string, CameraShot>);
 
-  const mine = (state: Tries, id: string) => (state.run === runs[id] ? state : NO_TRIES);
-  const firstTries = mine(firstState, "flagFirst");
-  const secondTries = mine(secondState, "findSecond");
-  const mysteryTries = mine(mysteryState, "mystery");
-
-  const miss = (
-    id: string,
-    tries: Tries,
-    set: (next: Tries) => void,
-    key: string,
-    hint: string,
-    extra?: Partial<Tries>
-  ) => {
+  // --- The challenges: find one car ---------------------------------------------
+  const [target, options] =
+    turn === "flagFirst" ? [firstTarget, firstOptions] : turn === "findSecond" ? [secondTarget, secondOptions] : [mysteryTarget, mysteryOptions];
+  const { wrong } = turn && state.turn === turn && state.run === runs[turn] ? state : NO_TRIES;
+  const pick = (pos: number) => {
+    if (!turn) return;
+    if (pos === target) {
+      solve();
+      return;
+    }
+    const hint = turn === "mystery" ? "countAgain" : turn === "flagFirst" ? "wrongSpot" : pos < target ? "tooEarly" : "tooLate";
     sfx("oops");
-    react(hint);
-    set({
-      run: runs[id],
-      wrong: tries.wrong.includes(key) ? tries.wrong : [...tries.wrong, key],
-      ...extra,
-    });
-  };
-
-  // --- Challenge 1: give 1 ticket to firstTarget --------------------------
-  const pickFirstKey = (key: string) => {
-    if (key === `group-${firstTarget}`) {
-      miss(
-        "flagFirst",
-        firstTries,
-        setFirstState,
-        key,
-        t("movie.ferryLine.groupMistake", {
-          count: firstTarget,
-          ordinal: ordinalBadge(locale, firstTarget),
-        }),
-        { wrongGroup: true }
-      );
-      return;
-    }
-    const pos = Number(key.replace("ord-", ""));
-    if (pos === firstTarget) {
-      solve();
-      return;
-    }
-    miss(
-      "flagFirst",
-      firstTries,
-      setFirstState,
-      key,
-      t("movie.ferryLine.wrongSpot", {
-        picked: ordinalBadge(locale, pos),
-        target: ordinalBadge(locale, firstTarget),
-      }),
-      { wrongGroup: false, tappedPos: pos }
-    );
-  };
-
-  // --- Challenge 2: find secondTarget (e.g. 9th) ------------------------------
-  const pickSecondPos = (pos: number) => {
-    if (pos === secondTarget) {
-      solve();
-      return;
-    }
-    const key = `ord-${pos}`;
-    const hintKey = pos < secondTarget ? "movie.ferryLine.tooEarly" : "movie.ferryLine.tooLate";
-    miss(
-      "findSecond",
-      secondTries,
-      setSecondState,
-      key,
-      t(hintKey, {
-        picked: ordinalBadge(locale, pos),
-        target: ordinalBadge(locale, secondTarget),
-      }),
-      { tappedPos: pos }
-    );
-  };
-
-  // --- Challenge 3: mystery car with hidden badges -------------------------
-  const pickMysteryPos = (pos: number) => {
-    if (pos === mysteryTarget) {
-      solve();
-      return;
-    }
-    miss(
-      "mystery",
-      mysteryTries,
-      setMysteryState,
-      `ord-${pos}`,
-      t("movie.ferryLine.countAgain", {
-        picked: ordinalBadge(locale, pos),
-      }),
-      { tappedPos: pos }
-    );
+    react(t(`movie.ferryLine.${hint}`, { picked: ordinalBadge(locale, pos), target: ordinalBadge(locale, target) }));
+    setState({ turn, run: runs[turn], wrong: [...wrong.filter((tried) => tried !== pos), pos] });
   };
 
   // --- What the ten cars show --------------------------------------------------
   // During `count`, highlight cars 1..10 in sequence
   const countStep = now === "count" ? POSITIONS.filter((pos) => at("count") >= countAt(pos)).length : 0;
   // During `oopsFour`, briefly show wrong tickets on 1..firstTarget, then only on firstTarget
-  const oopsWrong =
-    (now === "oopsFour" && (calm ? false : at("oopsFour") < 3.3)) ||
-    (turn === "flagFirst" && Boolean(firstTries.wrongGroup));
+  const oopsWrong = now === "oopsFour" && !calm && at("oopsFour") < 3.3;
   const oopsOnlyOne = now === "oopsFour" && (calm || at("oopsFour") >= 3.3);
   /** Cars are bigger where the line has more room. */
-  const scale = Math.min(1.45, (X(carX(2)) - X(carX(1))) / 35);
+  const gap = X(carX(2)) - X(carX(1));
+  const scale = Math.min(1.45, gap / 35);
 
   // Ali pose & bounce
   const celebrate = hop("gotFirst", 2) + hop("gotSecond", 2) + hop("gotMystery", 2);
@@ -493,8 +361,7 @@ function Scene({
           badgeHidden={turn === "mystery"}
           highlighted={
             pos === countStep ||
-            (turn === "flagFirst" && firstTries.tappedPos === pos) ||
-            (turn === "findSecond" && secondTries.tappedPos === pos) ||
+            (turn !== "mystery" && pos === wrong.at(-1)) ||
             (now === "gotMystery" && pos === mysteryTarget)
           }
           ticket={((after("gotFirst") && !after("mystery")) || oopsOnlyOne) && pos === firstTarget}
@@ -504,10 +371,23 @@ function Scene({
         />
       ))}
 
-      {/* Gentle hint hand pointing at the FRONT (1st) badge during Challenge 1 after a wrong attempt */}
-      {turn === "flagFirst" && firstTries.wrong.length > 0 && (
-        <HintHand x={X(carX(1))} y={LINE_Y + 38 * scale} press={calm ? 0 : (Math.sin(wall * 6) + 1) / 2} />
-      )}
+      {/* The learner can tap the cars too. The buttons below do the same and are bigger. */}
+      {(turn === "flagFirst" || turn === "findSecond") &&
+        POSITIONS.map((pos) => (
+          <rect
+            key={pos}
+            x={X(carX(pos)) - gap / 2}
+            y={LINE_Y - 38 * scale}
+            width={gap}
+            height={84 * scale}
+            fill="transparent"
+            className="cursor-pointer"
+            data-testid={`tap-car-${pos}`}
+            aria-hidden="true"
+            onClick={() => pick(pos)}
+          />
+        ))}
+      {turn === "mystery" && <PictureTap view={view} onTap={() => react(t("movie.tapYellow"))} />}
 
       {/* Celebrations */}
       {!calm && <Confetti e={at("gotFirst")} x={X(carX(firstTarget))} y={LINE_Y - 70} />}
@@ -515,52 +395,13 @@ function Scene({
       {!calm && <Confetti e={at("gotMystery")} x={X(carX(mysteryTarget))} y={LINE_Y - 70} />}
 
       {/* Portal buttons below subtitles */}
-      {turn === "flagFirst" &&
+      {turn &&
         controls &&
         createPortal(
-          <ChoiceButtons
-            items={firstChoices.map((choice) =>
-              choice.kind === "group"
-                ? {
-                    key: `group-${choice.count}`,
-                    label: t("movie.ferryLine.groupCount", { count: choice.count }),
-                  }
-                : {
-                    key: `ord-${choice.pos}`,
-                    label: ordinalBadge(locale, choice.pos),
-                  }
-            )}
-            wrong={firstTries.wrong}
-            onPick={pickFirstKey}
-          />,
-          controls
-        )}
-
-      {turn === "findSecond" &&
-        controls &&
-        createPortal(
-          <ChoiceButtons
-            items={secondOptions.map((pos) => ({
-              key: `ord-${pos}`,
-              label: ordinalBadge(locale, pos),
-            }))}
-            wrong={secondTries.wrong}
-            onPick={(key) => pickSecondPos(Number(key.replace("ord-", "")))}
-          />,
-          controls
-        )}
-
-      {turn === "mystery" &&
-        controls &&
-        createPortal(
-          <ChoiceButtons
-            items={mysteryOptions.map((pos) => ({
-              key: `ord-${pos}`,
-              label: ordinalBadge(locale, pos),
-            }))}
-            wrong={mysteryTries.wrong}
-            onPick={(key) => pickMysteryPos(Number(key.replace("ord-", "")))}
-          />,
+          <>
+            <TapHere />
+            <NumberButtons options={options} wrong={wrong} onAnswer={pick} label={(pos) => ordinalBadge(locale, pos)} />
+          </>,
           controls
         )}
     </SpaceStage>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Ali, type AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { NumberButtons, PictureTap, TapHere } from "./answerButtons";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { Word, word } from "./numberWords";
 import { BigText, Confetti } from "./props";
@@ -229,40 +229,6 @@ const NO_TRIES: Tries = { wrong: [] };
 
 type Version = { numbers: Numbers; cues: MovieCue[] };
 
-/** Three accessible number buttons in a single row (all >= 48x48 px). */
-function ThreeChoices({
-  options,
-  wrong,
-  onPick,
-}: {
-  options: readonly number[];
-  wrong: number[];
-  onPick: (value: number) => void;
-}) {
-  return (
-    <div className="mx-auto grid max-w-lg grid-cols-3 gap-2 px-3 pb-3 short:pb-2">
-      {options.map((value) => {
-        const off = wrong.includes(value);
-        return (
-          <button
-            key={value}
-            type="button"
-            aria-disabled={off}
-            onClick={() => onPick(value)}
-            className={`min-h-12 min-w-12 rounded-2xl text-2xl font-extrabold ${FOCUS} ${
-              off
-                ? "border-2 border-slate-500 bg-slate-800 text-slate-300 line-through decoration-4"
-                : "bg-[#FDE68A] text-[#111827] hover:bg-white"
-            }`}
-          >
-            {value}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 function Scene({
   version: { numbers, cues },
   at,
@@ -431,37 +397,36 @@ function Scene({
       {!calm && <Confetti e={at("revealSecond")} x={X(BUSH_X)} y={236} />}
       {!calm && <Confetti e={at("revealThird")} x={X(BUSH_X)} y={236} />}
 
+      {turn && <PictureTap view={view} onTap={() => react(t("movie.tapYellow"))} />}
+
       {/* Accessible HTML controls below subtitles */}
       {turn === "guessFirst" &&
         controls &&
         createPortal(
-          <ThreeChoices
-            options={firstOptions}
-            wrong={firstTries.wrong}
-            onPick={(v) => checkPick("guessFirst", firstTries, setFirstState, v, whole, shown, hidden)}
-          />,
+          <>
+            <TapHere />
+            <NumberButtons options={firstOptions} wrong={firstTries.wrong} onAnswer={(v) => checkPick("guessFirst", firstTries, setFirstState, v, whole, shown, hidden)} />
+          </>,
           controls
         )}
 
       {turn === "guessSecond" &&
         controls &&
         createPortal(
-          <ThreeChoices
-            options={secondOptions}
-            wrong={secondTries.wrong}
-            onPick={(v) => checkPick("guessSecond", secondTries, setSecondState, v, secondWhole, secondShown, secondHidden)}
-          />,
+          <>
+            <TapHere />
+            <NumberButtons options={secondOptions} wrong={secondTries.wrong} onAnswer={(v) => checkPick("guessSecond", secondTries, setSecondState, v, secondWhole, secondShown, secondHidden)} />
+          </>,
           controls
         )}
 
       {turn === "guessThird" &&
         controls &&
         createPortal(
-          <ThreeChoices
-            options={thirdOptions}
-            wrong={thirdTries.wrong}
-            onPick={(v) => checkPick("guessThird", thirdTries, setThirdState, v, thirdWhole, thirdShown, thirdHidden)}
-          />,
+          <>
+            <TapHere />
+            <NumberButtons options={thirdOptions} wrong={thirdTries.wrong} onAnswer={(v) => checkPick("guessThird", thirdTries, setThirdState, v, thirdWhole, thirdShown, thirdHidden)} />
+          </>,
           controls
         )}
     </SpaceStage>

@@ -177,6 +177,11 @@ describe.each(LOCALES)("fireflies movie (%s)", (locale) => {
   it("gives subtraction hint for non-shown distractors and resets tries on seek", async () => {
     movie = await startMovie("g1-n10-l7", locale);
     await toGuessFirst();
+    expect(movie.container.textContent).toContain(text(locale, "tapHere"));
+
+    // The answer is below the picture, so a tap on the fireflies explains where to tap.
+    await act(async () => void stage().querySelector("[data-testid=picture-tap]")!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    expect(movie.subtitle()).toBe(text(locale, "tapYellow"));
     await movie.press("4");
     await movie.run(60);
     expect(isTurn(locale)).toBe(true);
