@@ -90,11 +90,11 @@ const buildCues = (
     say: again
       ? {
           en: "Hi again, it's Ali! The fireflies are back in Grandpa's garden. They want to play hide and seek again!",
-          id: "Halo lagi, ini Ali! Kunang-kunangnya datang lagi ke kebun Kakek. Mereka mau main petak umpet lagi!",
+          id: "Assalamualaikum, ini Ali lagi! Kunang-kunangnya datang lagi ke kebun Kakek. Mereka mau main petak umpet lagi!",
         }
       : {
           en: "Hi, it's Ali! It is night in Grandpa's garden. Look, fireflies! We don't catch them, we just enjoy their light.",
-          id: "Halo, ini Ali! Sudah malam di kebun Kakek. Lihat, ada kunang-kunang! Kita tidak menangkapnya, cukup melihat cahayanya.",
+          id: "Assalamualaikum, ini Ali! Sudah malam di kebun Kakek. Lihat, ada kunang-kunang! Kita tidak menangkapnya, cukup melihat cahayanya.",
         },
     sfx: [{ at: 0.2, kind: "pop" }],
   },

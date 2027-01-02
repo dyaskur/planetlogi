@@ -7,7 +7,7 @@ function story(groups: number, size: number, more: number, each: number): Model 
       line(
         "hello",
         `Cabin B is hungry! I'm Ali, packing fruit for our first flight.`,
-        `Kabin B sudah lapar! Aku Ali, sedang menyiapkan buah untuk penerbangan pertama.`,
+        `Assalamualaikum, aku Ali! Kabin B sudah lapar. Aku sedang menyiapkan buah untuk penerbangan pertama.`,
       ),
       line("order", `The crew ordered ${groups} baskets of apples.`, `Kru memesan ${groups} keranjang apel.`),
       line("model", `Let's put ${size} apples in the first basket.`, `Ayo masukkan ${size} apel ke keranjang pertama.`),

@@ -61,8 +61,8 @@ const buildCues = ({ piles, coins, purse }: Numbers, again: boolean): MovieCue[]
     {
       id: "hello",
       say: again
-        ? { en: "Hi again, it's Ali! I'm back at the Orbit Cafe, and today the prices are new!", id: "Halo lagi, ini Ali! Aku ke Kafe Orbit lagi, dan hari ini harganya baru!" }
-        : { en: "Hi, it's Ali! Flying makes me hungry. Let's stop at the Orbit Cafe!", id: "Halo, ini Ali! Terbang membuatku lapar. Ayo mampir ke Kafe Orbit!" },
+        ? { en: "Hi again, it's Ali! I'm back at the Orbit Cafe, and today the prices are new!", id: "Assalamualaikum, ini Ali lagi! Aku ke Kafe Orbit lagi, dan hari ini harganya baru!" }
+        : { en: "Hi, it's Ali! Flying makes me hungry. Let's stop at the Orbit Cafe!", id: "Assalamualaikum, ini Ali! Terbang membuatku lapar. Ayo mampir ke Kafe Orbit!" },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {

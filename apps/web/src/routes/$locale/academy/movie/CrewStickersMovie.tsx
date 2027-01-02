@@ -4,7 +4,7 @@ import { BigText } from "./props";
 function story(a: number, b: number, c: number, d: number): Model {
   return {
     cues: [
-      line("hello", `I'm Ali. Our rocket crew is decorating their helmets.`, `Aku Ali. Kru roket kita sedang menghias helm.`),
+      line("hello", `I'm Ali. Our rocket crew is decorating their helmets.`, `Assalamualaikum, aku Ali! Kru roket kita sedang menghias helm.`),
       line(
         "lost",
         `Budi lost his sticker list. Can we build his row again?`,

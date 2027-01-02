@@ -58,7 +58,7 @@ const CUES: MovieCue[] = [
     id: "hello",
     say: {
       en: "Hi, it's Ali! Welcome to the Aquaris cargo dock!",
-      id: "Halo, ini Ali! Selamat datang di dermaga kargo Akuaris!",
+      id: "Assalamualaikum, ini Ali! Selamat datang di dermaga kargo Akuaris!",
     },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },

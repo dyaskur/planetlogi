@@ -65,8 +65,8 @@ const buildCues = ({ example, leaves, town }: Numbers, again: boolean): MovieCue
     {
       id: "hello",
       say: again
-        ? { en: "Hi again, it's Ali! Another plane is leaving today, at a new time!", id: "Halo lagi, ini Ali! Hari ini ada pesawat lain yang berangkat, waktunya juga baru!" }
-        : { en: "Hi, it's Ali! Today I'm flying to Grandma's town!", id: "Halo, ini Ali! Hari ini aku naik pesawat ke kota Nenek!" },
+        ? { en: "Hi again, it's Ali! Another plane is leaving today, at a new time!", id: "Assalamualaikum, ini Ali lagi! Hari ini ada pesawat lain yang berangkat, waktunya juga baru!" }
+        : { en: "Hi, it's Ali! Today I'm flying to Grandma's town!", id: "Assalamualaikum, ini Ali! Hari ini aku naik pesawat ke kota Nenek!" },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {

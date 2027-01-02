@@ -82,7 +82,7 @@ export const ROCKET_LIFT_RECORDINGS: Partial<Record<Locale, Record<string, strin
     "18": "/audio/movies/g1-wn-l1/id/num-18.mp3",
     "19": "/audio/movies/g1-wn-l1/id/num-19.mp3",
     "20": "/audio/movies/g1-wn-l1/id/num-20.mp3",
-    "Halo, aku Ali! Roketku punya dua puluh lantai!": "/audio/movies/g1-wn-l1/id/cue-hello.mp3",
+    "Assalamualaikum, aku Ali! Roketku punya dua puluh lantai!": "/audio/movies/g1-wn-l1/id/cue-salam.mp3",
     "Aku mau terbang ke planet ungu itu. Tapi baterai roketku habis!": "/audio/movies/g1-wn-l1/id/cue-stop.mp3",
     "Ada tiga baterai cadangan di balik pintu, di lantai berbeda.": "/audio/movies/g1-wn-l1/id/cue-need.mp3",
     "Catatan ini petunjuk lantainya. Yuk, naik lift dan ambil semuanya!": "/audio/movies/g1-wn-l1/id/cue-note.mp3",

@@ -39,11 +39,11 @@ const buildCues = ({ start, alone }: Numbers, again: boolean): MovieCue[] => {
       say: again
         ? {
             en: "Hi again, it's Ali! I'm back at the river, and so is the morning mist!",
-            id: "Halo lagi, ini Ali! Aku kembali ke sungai, dan kabut paginya juga kembali!",
+            id: "Assalamualaikum, ini Ali lagi! Aku kembali ke sungai, dan kabut paginya juga kembali!",
           }
         : {
             en: "Hi, it's Ali! I'm crossing the river on stepping stones to get to my tent.",
-            id: "Halo, ini Ali! Aku sedang menyeberangi sungai lewat batu loncatan menuju tendaku.",
+            id: "Assalamualaikum, ini Ali! Aku sedang menyeberangi sungai lewat batu loncatan menuju tendaku.",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

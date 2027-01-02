@@ -55,7 +55,7 @@ const CUES: MovieCue[] = [
     id: "hello",
     say: {
       en: "Hi, it's Ali! Today we'll solve 'more than' word problems with bar models.",
-      id: "Halo, ini Ali! Hari ini kita belajar soal 'lebih banyak' pakai model batang.",
+      id: "Assalamualaikum, ini Ali! Hari ini kita belajar soal 'lebih banyak' pakai model batang.",
     },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },

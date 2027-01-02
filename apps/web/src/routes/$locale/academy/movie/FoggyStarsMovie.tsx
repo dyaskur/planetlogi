@@ -74,11 +74,11 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => [
     say: again
       ? {
           en: "Hi again, it's Ali! Fog rolled over another star chart on Terra Pebble!",
-          id: "Halo lagi, ini Ali! Kabut menutupi peta bintang lain di Planet Kerikil!",
+          id: "Assalamualaikum, ini Ali lagi! Kabut menutupi peta bintang lain di Planet Kerikil!",
         }
       : {
           en: "Hi, it's Ali! I'm checking our star map before our first rocket leaves Terra Pebble.",
-          id: "Halo, ini Ali! Aku sedang mengecek peta bintang sebelum roket pertama kita berangkat dari Planet Kerikil.",
+          id: "Assalamualaikum, ini Ali! Aku sedang mengecek peta bintang sebelum roket pertama kita berangkat dari Planet Kerikil.",
         },
     min: 5.8,
     sfx: [{ at: 0.2, kind: "whoosh" }],

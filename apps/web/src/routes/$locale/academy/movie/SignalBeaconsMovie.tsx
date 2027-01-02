@@ -50,8 +50,8 @@ const buildCues = ({ beacons, door }: Numbers, again: boolean): MovieCue[] => {
     {
       id: "hello",
       say: again
-        ? { en: "Hi again, it's Ali! I'm back at the signal beacons, and the lights have new numbers.", id: "Halo lagi, ini Ali! Aku menjaga lampu sinyal lagi, dan sekarang angkanya baru." }
-        : { en: "Hi, it's Ali! Tonight I look after the signal beacons on Terra Pebble.", id: "Halo, ini Ali! Malam ini aku menjaga lampu sinyal di Planet Kerikil." },
+        ? { en: "Hi again, it's Ali! I'm back at the signal beacons, and the lights have new numbers.", id: "Assalamualaikum, ini Ali lagi! Aku menjaga lampu sinyal lagi, dan sekarang angkanya baru." }
+        : { en: "Hi, it's Ali! Tonight I look after the signal beacons on Terra Pebble.", id: "Assalamualaikum, ini Ali! Malam ini aku menjaga lampu sinyal di Planet Kerikil." },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {

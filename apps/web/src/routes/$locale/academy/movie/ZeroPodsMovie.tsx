@@ -40,8 +40,8 @@ const buildCues = ({ pods, orbs }: Numbers, again: boolean): MovieCue[] => {
     {
       id: "hello",
       say: again
-        ? { en: "Hi again, it's Ali! My rover has another box for the rocket!", id: "Halo lagi, ini Ali! Roverku membawa satu kotak lagi untuk roket!" }
-        : { en: "Hi, it's Ali! My rover has a job today: take this box to my rocket!", id: "Halo, ini Ali! Hari ini roverku punya tugas: mengantar kotak ini ke roketku!" },
+        ? { en: "Hi again, it's Ali! My rover has another box for the rocket!", id: "Assalamualaikum, ini Ali lagi! Roverku membawa satu kotak lagi untuk roket!" }
+        : { en: "Hi, it's Ali! My rover has a job today: take this box to my rocket!", id: "Assalamualaikum, ini Ali! Hari ini roverku punya tugas: mengantar kotak ini ke roketku!" },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {

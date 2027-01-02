@@ -106,11 +106,11 @@ const buildCues = ({ first, second }: CrateNumbers, again: boolean): MovieCue[] 
       say: again
         ? {
             en: "Hi again, it's Ali! Three new crates of star gems just arrived on Terra Pebble!",
-            id: "Halo lagi, ini Ali! Tiga peti permata bintang baru saja tiba di Planet Kerikil!",
+            id: "Assalamualaikum, ini Ali lagi! Tiga peti permata bintang baru saja tiba di Planet Kerikil!",
           }
         : {
             en: "Hi, it's Ali! Three crates of star gems just arrived to power our rocket on Terra Pebble.",
-            id: "Halo, ini Ali! Tiga peti permata bintang baru saja tiba untuk roket kita di Planet Kerikil.",
+            id: "Assalamualaikum, ini Ali! Tiga peti permata bintang baru saja tiba untuk roket kita di Planet Kerikil.",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

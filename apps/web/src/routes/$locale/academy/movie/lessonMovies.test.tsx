@@ -574,7 +574,7 @@ describe("narration", () => {
     const spoken = stubSpeech(true);
     movie = await startMovie("g2-tm-l1", "id");
     // No frame has run yet.
-    expect(spoken).toEqual(["Halo, ini Ali! Hari ini roketku akan meluncur!"]);
+    expect(spoken).toEqual(["Assalamualaikum, ini Ali! Hari ini roketku akan meluncur!"]);
     await movie.run(1);
     expect(spoken).toHaveLength(1);
 

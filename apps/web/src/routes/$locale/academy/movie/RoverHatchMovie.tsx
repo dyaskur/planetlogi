@@ -49,11 +49,11 @@ const buildCues = ({ first, second }: Numbers, again: boolean): MovieCue[] => [
     say: again
       ? {
           en: "Hi again, it's Ali! Another dusty wind is blowing on Terra Pebble, and my rover has a new hole!",
-          id: "Halo lagi, ini Ali! Angin berdebu bertiup lagi di Planet Kerikil, dan pintu roverku berlubang lagi!",
+          id: "Assalamualaikum, ini Ali lagi! Angin berdebu bertiup lagi di Planet Kerikil, dan pintu roverku berlubang lagi!",
         }
       : {
           en: "Hi, it's Ali! I'm getting my rover ready on Terra Pebble to carry rocket parts.",
-          id: "Halo, ini Ali! Aku sedang menyiapkan roverku di Planet Kerikil untuk membawa bagian roket.",
+          id: "Assalamualaikum, ini Ali! Aku sedang menyiapkan roverku di Planet Kerikil untuk membawa bagian roket.",
         },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },

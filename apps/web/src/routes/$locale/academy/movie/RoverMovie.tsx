@@ -25,7 +25,7 @@ function roverMovie(out: Route, home: Route): LessonMovie {
   const cues: MovieCue[] = [
     { id: "start", say: {
       en: "Ali here! Let's deliver lamps to the dark caves of Crystalia.",
-      id: "Aku Ali! Ayo antar lampu ke gua-gua gelap di Planet Kristalia.",
+      id: "Assalamualaikum, aku Ali! Ayo antar lampu ke gua-gua gelap di Planet Kristalia.",
     }, sfx: [{ at: 0.2, kind: "whoosh" }] },
     { id: "first", say: {
       en: `Our rover travels ${en(out.first)} to the crystal bridge.`,

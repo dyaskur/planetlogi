@@ -100,11 +100,11 @@ const buildCues = (n: Numbers, again: boolean): MovieCue[] => {
       say: again
         ? {
             en: "Hi again, it's Ali! We have a fresh tin of moon biscuits for our rocket on Terra Pebble!",
-            id: "Halo lagi, ini Ali! Kita punya sekaleng baru biskuit bulan untuk roket kita di Planet Kerikil!",
+            id: "Assalamualaikum, ini Ali lagi! Kita punya sekaleng baru biskuit bulan untuk roket kita di Planet Kerikil!",
           }
         : {
             en: "Hi, it's Ali! I'm packing moon biscuits for our first rocket on Terra Pebble.",
-            id: "Halo, ini Ali! Aku sedang menyiapkan biskuit bulan untuk roket pertama kita di Planet Kerikil.",
+            id: "Assalamualaikum, ini Ali! Aku sedang menyiapkan biskuit bulan untuk roket pertama kita di Planet Kerikil.",
           },
       min: 5.5,
       sfx: [{ at: 0.2, kind: "whoosh" }],

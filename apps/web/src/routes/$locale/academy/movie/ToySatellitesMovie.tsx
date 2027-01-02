@@ -55,8 +55,8 @@ const buildCues = ({ zip, gappy, zap, rockets }: Numbers, again: boolean): Movie
     {
       id: "hello",
       say: again
-        ? { en: "Hi again, it's Ali! I built new parts for Zip and Zap. Now they have new lengths!", id: "Halo lagi, ini Ali! Zip dan Zap kuberi bagian baru. Sekarang panjangnya berubah!" }
-        : { en: "Hi, it's Ali! These are my toy satellites, Zip and Zap.", id: "Halo, ini Ali! Ini satelit mainanku, Zip dan Zap." },
+        ? { en: "Hi again, it's Ali! I built new parts for Zip and Zap. Now they have new lengths!", id: "Assalamualaikum, ini Ali lagi! Zip dan Zap kuberi bagian baru. Sekarang panjangnya berubah!" }
+        : { en: "Hi, it's Ali! These are my toy satellites, Zip and Zap.", id: "Assalamualaikum, ini Ali! Ini satelit mainanku, Zip dan Zap." },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },
     {

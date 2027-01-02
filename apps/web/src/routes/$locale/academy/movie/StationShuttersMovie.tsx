@@ -87,11 +87,11 @@ const buildCues = ({ wanted }: Windows, again: boolean): MovieCue[] => [
     say: again
       ? {
           en: "Hi again, it's Ali! Another dust storm is on its way, and the station's windows are open again!",
-          id: "Halo lagi, ini Ali! Badai debu datang lagi, dan jendela stasiun terbuka semua!",
+          id: "Assalamualaikum, ini Ali lagi! Badai debu datang lagi, dan jendela stasiun terbuka semua!",
         }
       : {
           en: "Hi, it's Ali! A dust storm is on its way to our space station on Terra Pebble!",
-          id: "Halo, ini Ali! Badai debu sedang menuju stasiun antariksa kita di Planet Kerikil!",
+          id: "Assalamualaikum, ini Ali! Badai debu sedang menuju stasiun antariksa kita di Planet Kerikil!",
         },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },

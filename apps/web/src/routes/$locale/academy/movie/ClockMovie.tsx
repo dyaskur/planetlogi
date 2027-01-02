@@ -32,7 +32,7 @@ const FIVE_WORDS = hops(6, 3.6);
 const ANSWER_WORDS = hops(5, HOP_FROM + 1.2);
 
 const CUES: MovieCue[] = [
-  { id: "hello", say: { en: "Hi, it's Ali! My rocket launches today!", id: "Halo, ini Ali! Hari ini roketku akan meluncur!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
+  { id: "hello", say: { en: "Hi, it's Ali! My rocket launches today!", id: "Assalamualaikum, ini Ali! Hari ini roketku akan meluncur!" }, sfx: [{ at: 0.2, kind: "whoosh" }] },
   { id: "late", say: { en: "But what time is it? This clock confuses me!", id: "Tapi, sekarang jam berapa? Aku bingung membaca jam ini!" }, sfx: [{ at: 0.2, kind: "oops" }] },
   { id: "short", say: { en: "The short hand shows the hour. It points to nine.", id: "Jarum pendek menunjukkan jam. Sekarang di angka sembilan." }, sfx: [{ at: 0.4, kind: "pop" }] },
   { id: "long", say: { en: "The long hand shows the minutes. At twelve, it means zero minutes.", id: "Jarum panjang menunjukkan menit. Di angka dua belas, artinya nol menit." }, sfx: [{ at: 0.4, kind: "pop", step: 4 }] },

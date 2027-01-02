@@ -6,7 +6,7 @@ function story(a: number, b: number, c: number, d: number): Model {
       line(
         "hello",
         `Welcome to cadet camp on Terra Pebble! I'm Ali.`,
-        `Selamat datang di kemah kadet di Planet Kerikil! Aku Ali.`,
+        `Assalamualaikum, aku Ali! Selamat datang di kemah kadet di Planet Kerikil.`,
       ),
       line("fall", `Oh no! Our sticker chart fell off the wall.`, `Aduh! Grafik stiker kita jatuh dari dinding.`),
       line("model", `I saved a picture. See the two rows of stars?`, `Untung ada fotonya. Lihat dua baris bintang itu?`),

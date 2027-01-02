@@ -64,11 +64,11 @@ const buildCues = (numbers: Numbers, again: boolean): MovieCue[] => {
       say: again
         ? {
             en: "Hi again, it's Ali! I'm back in the forest. Listen, more birds are coming!",
-            id: "Halo lagi, ini Ali! Aku kembali ke hutan. Dengar, ada lebih banyak burung!",
+            id: "Assalamualaikum, ini Ali lagi! Aku kembali ke hutan. Dengar, ada lebih banyak burung!",
           }
         : {
             en: "Hi, it's Ali! Today I'm taking a walk in the forest. Can you hear the birds?",
-            id: "Halo, ini Ali! Hari ini aku jalan-jalan di hutan. Kamu dengar suara burung?",
+            id: "Assalamualaikum, ini Ali! Hari ini aku jalan-jalan di hutan. Kamu dengar suara burung?",
           },
       sfx: [{ at: 0.2, kind: "whoosh" }],
     },

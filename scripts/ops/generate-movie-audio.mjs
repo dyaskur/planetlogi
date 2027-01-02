@@ -114,7 +114,7 @@ function buildEntriesForLocale(locale) {
   const fullCues =
     locale === "id"
       ? [
-          ["cue-hello", "Halo, aku Ali! Roketku punya dua puluh lantai!"],
+          ["cue-salam", "Assalamualaikum, aku Ali! Roketku punya dua puluh lantai!"],
           ["cue-stop", "Aku mau terbang ke planet ungu itu. Tapi baterai roketku habis!"],
           ["cue-need", "Ada tiga baterai cadangan di balik pintu, di lantai berbeda."],
           ["cue-note", "Catatan ini petunjuk lantainya. Yuk, naik lift dan ambil semuanya!"],

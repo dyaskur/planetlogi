@@ -102,11 +102,11 @@ const buildCues = (
     say: again
       ? {
           en: "Hi again, it's Ali! Our rocket has a fresh 10-slot energy tray to charge!",
-          id: "Halo lagi, ini Ali! Roket kita punya baki energi 10 slot yang baru untuk diisi!",
+          id: "Assalamualaikum, ini Ali lagi! Roket kita punya baki energi 10 slot yang baru untuk diisi!",
         }
       : {
           en: "Hi, it's Ali! Our Terra Pebble rocket gets power from this 10-slot energy tray!",
-          id: "Halo, ini Ali! Roket Planet Kerikil kita mendapat tenaga dari baki energi 10 slot ini!",
+          id: "Assalamualaikum, ini Ali! Roket Planet Kerikil kita mendapat tenaga dari baki energi 10 slot ini!",
         },
     sfx: [{ at: 0.2, kind: "whoosh" }],
   },
