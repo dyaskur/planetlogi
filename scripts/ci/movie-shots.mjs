@@ -46,6 +46,7 @@ const LESSONS = {
   "g3-md-l1": { grade: 3, title: "Mengemas Kristal Bintang dengan Sisa", drag: packCrystalBox },
   "g4-fm-l1": { grade: 4, title: "Menyelaraskan Mercusuar Antariksa dengan KPK", drag: tapWrongFlashTime },
   "g4-dec-l1": { grade: 4, title: "Menjumlahkan Persepuluhan & Perseratusan", drag: tapWrongDistance },
+  "g5-rv-l1": { grade: 5, title: "Menyelesaikan Soal Rasio dengan Unit", drag: tapHalfOfGems, then: shareGems },
 };
 
 const shot = (lesson, viewport) => ({
@@ -475,6 +476,27 @@ async function tapWrongFlashTime(page) {
     .locator('dialog button[aria-disabled="true"][aria-label="15 detik"]')
     .waitFor({ state: "visible", timeout: 2_000 })
     .catch(() => check(false, "tapping 15 detik did not mark it tried"));
+}
+
+async function tapHalfOfGems(page) {
+  await page.getByRole("button", { name: "24 permata di satu unit" }).tap();
+  await page
+    .locator('dialog button[aria-disabled="true"][aria-label="24 permata di satu unit"]')
+    .waitFor({ state: "visible", timeout: 2_000 })
+    .catch(() => check(false, "tapping 24 did not mark it tried"));
+}
+
+/** Goes on to the second challenge, where every tap puts one gem in each unit. */
+async function shareGems(page, shotInfo, press) {
+  await press(page.getByRole("button", { name: "6 permata di satu unit", exact: true }));
+  const share = page.getByRole("button", { name: "Satu ke setiap unit", exact: true });
+  await advanceMovie(page, 180);
+  await share.waitFor({ state: "visible", timeout: 10_000 }).catch(() => check(false, "the tray did not open after 6"));
+  for (let round = 0; round < 2; round += 1) await press(share);
+  await advanceMovie(page, 10);
+  const status = await page.locator('dialog [role="status"]').first().textContent({ timeout: 2_000 });
+  check(status === "Isi tiap unit: 2 • Sisa: 32", `sharing twice shows ${status}`);
+  await checkControls(page, shotInfo);
 }
 
 async function dragClockHand(page, touch) {

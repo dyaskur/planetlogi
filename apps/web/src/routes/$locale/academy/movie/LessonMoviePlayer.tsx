@@ -12,6 +12,7 @@ import { CLOCK_MOVIE } from "./ClockMovie";
 import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
 import { DOCK_CLOCK_MOVIE } from "./DockClockMovie";
+import { FESTIVAL_CROWN_MOVIE } from "./FestivalCrownMovie";
 import { FOGGY_STARS_MOVIE } from "./FoggyStarsMovie";
 import { GEM_CRATES_MOVIE } from "./GemCratesMovie";
 import { HIDDEN_STARS_MOVIE } from "./HiddenStarsMovie";
@@ -71,6 +72,7 @@ const MOVIES: Record<MovieLesson, LessonMovie> = {
   "g3-md-l1": CRYSTAL_CARGO_MOVIE,
   "g4-fm-l1": TWIN_CRYSTALS_MOVIE,
   "g4-dec-l1": ROVER_MOVIE,
+  "g5-rv-l1": FESTIVAL_CROWN_MOVIE,
 };
 
 export default function LessonMoviePlayer({
