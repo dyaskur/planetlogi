@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Minus, Plus } from "lucide-react";
 import type { Locale } from "@planetlogi/i18n";
 import type { AliPose } from "./Ali";
-import { FOCUS } from "./answerButtons";
+import { FOCUS, TapHere } from "./answerButtons";
 import { Beacon, CodeTile, HouseRow, Jump, PatternBoard, SupplyShip, Track, TRACK_Y } from "./beaconsArt";
 import type { LessonMovie, MovieSceneProps } from "./MoviePlayer";
 import { word, Word } from "./numberWords";
@@ -415,28 +415,31 @@ function Scene({
 
       {turn && controls
         ? createPortal(
-            turn === "guess" ? (
-              <NumberChoices options={guesses} wrong={guess.wrong} onAnswer={answerGuess} />
-            ) : turn === "jump" ? (
-              <div className="mx-auto grid max-w-xl grid-cols-[3.5rem_1fr_3.5rem_1.6fr] gap-2 px-3 pb-3 short:pb-2">
-                <button type="button" aria-label={text("smaller")} aria-disabled={own.size <= 1} onClick={() => resize(-1)} className={`${BUTTON} ${own.size <= 1 ? TRIED : PLAIN}`}>
-                  <Minus className="h-7 w-7" aria-hidden="true" />
-                </button>
-                <p role="status" className="flex min-h-14 flex-col items-center justify-center rounded-2xl border-2 border-[#818CF8] bg-[#0B1026] text-center font-extrabold leading-none text-white short:min-h-12">
-                  <span className="text-xs">{text("jumpName")}</span>
-                  <span className="text-2xl">+{own.size}</span>
-                  <span className="sr-only">{text("landsOn", { numbers: lights.map((value) => value + own.size).join(", ") })}</span>
-                </p>
-                <button type="button" aria-label={text("bigger")} aria-disabled={own.size >= MAX_JUMP} onClick={() => resize(1)} className={`${BUTTON} ${own.size >= MAX_JUMP ? TRIED : PLAIN}`}>
-                  <Plus className="h-7 w-7" aria-hidden="true" />
-                </button>
-                <button type="button" onClick={lightUp} className={`${BUTTON} bg-[#34D399] text-[#0B1026] hover:bg-[#6EE7B7]`}>
-                  {text("light")}
-                </button>
-              </div>
-            ) : (
-              <NumberChoices options={choices} wrong={coded.wrong} onAnswer={answerCode} />
-            ),
+            <div>
+              <TapHere buttons={turn === "jump"} />
+              {turn === "guess" ? (
+                <NumberChoices options={guesses} wrong={guess.wrong} onAnswer={answerGuess} />
+              ) : turn === "jump" ? (
+                <div className="mx-auto grid max-w-xl grid-cols-[3.5rem_1fr_3.5rem_1.6fr] gap-2 px-3 pb-3 short:pb-2">
+                  <button type="button" aria-label={text("smaller")} aria-disabled={own.size <= 1} onClick={() => resize(-1)} className={`${BUTTON} ${own.size <= 1 ? TRIED : PLAIN}`}>
+                    <Minus className="h-7 w-7" aria-hidden="true" />
+                  </button>
+                  <p role="status" className="flex min-h-14 flex-col items-center justify-center rounded-2xl border-2 border-[#818CF8] bg-[#0B1026] text-center font-extrabold leading-none text-white short:min-h-12">
+                    <span className="text-xs">{text("jumpName")}</span>
+                    <span className="text-2xl">+{own.size}</span>
+                    <span className="sr-only">{text("landsOn", { numbers: lights.map((value) => value + own.size).join(", ") })}</span>
+                  </p>
+                  <button type="button" aria-label={text("bigger")} aria-disabled={own.size >= MAX_JUMP} onClick={() => resize(1)} className={`${BUTTON} ${own.size >= MAX_JUMP ? TRIED : PLAIN}`}>
+                    <Plus className="h-7 w-7" aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={lightUp} className={`${BUTTON} bg-[#34D399] text-[#0B1026] hover:bg-[#6EE7B7]`}>
+                    {text("light")}
+                  </button>
+                </div>
+              ) : (
+                <NumberChoices options={choices} wrong={coded.wrong} onAnswer={answerCode} />
+              )}
+            </div>,
             controls
           )
         : null}
