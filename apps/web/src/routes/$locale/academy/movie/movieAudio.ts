@@ -30,7 +30,12 @@ export class MovieAudio {
   muted = false;
 
   /** `recordings` maps a narration line to its audio file. Other lines use neural TTS or the device voice. */
-  constructor(private readonly recordings: Readonly<Record<string, string>> = {}) {}
+  constructor(private recordings: Readonly<Record<string, string>> = {}) {}
+
+  /** Updates the active recording map (for example after lazy-loading a movie's locale manifest). */
+  setRecordings(recordings: Readonly<Record<string, string>>) {
+    this.recordings = recordings;
+  }
 
   /** Call from a tap or key press, because browsers block audio until then. */
   unlock() {
@@ -104,7 +109,7 @@ export class MovieAudio {
     const recording = this.recordings[text];
     if (recording) {
       this.hush();
-      this.playRecording(recording, text);
+      this.playRecording(recording, text, () => this.speakFallback(text, locale, true));
       return;
     }
 
@@ -170,7 +175,10 @@ export class MovieAudio {
       onError: () => done(true),
     });
     if (active) {
-      this.clipCancel = cancel;
+      this.clipCancel = () => {
+        active = false;
+        cancel();
+      };
     }
   }
 

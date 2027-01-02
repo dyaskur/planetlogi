@@ -183,4 +183,121 @@ describe("MovieAudio", () => {
     expect(spoken).toEqual(["Gagal sintesis"]);
     audio.dispose();
   });
+
+  it("falls back to device voice when a recorded clip fails to load", async () => {
+    vi.useRealTimers();
+    const spoken: string[] = [];
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      constructor(readonly text: string) {}
+    });
+    vi.stubGlobal("speechSynthesis", {
+      speaking: false,
+      pending: false,
+      getVoices: () => [],
+      speak: (u: { text: string }) => spoken.push(u.text),
+      cancel: () => {},
+    });
+
+    class FailingAudio {
+      src = "";
+      preload = "";
+      playsInline = false;
+      currentTime = 0;
+      duration = 0;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onloadedmetadata: (() => void) | null = null;
+      setAttribute() {}
+      play() {
+        return Promise.reject(new Error("404 Not Found"));
+      }
+      pause() {}
+    }
+    vi.stubGlobal("Audio", FailingAudio);
+
+    const audio = new MovieAudio({
+      "Assalamualaikum, ini Ali!": "https://cdn.example.com/movies/v1/id/missing.mp3",
+    });
+    audio.say("Assalamualaikum, ini Ali!", "id");
+    await new Promise((r) => setTimeout(r, 10));
+    expect(spoken).toEqual(["Assalamualaikum, ini Ali!"]);
+    audio.dispose();
+  });
+
+  it("does not fall back to device voice if a failing recording was muted or hushed first", async () => {
+    vi.useRealTimers();
+    const spoken: string[] = [];
+    vi.stubGlobal("SpeechSynthesisUtterance", class {
+      constructor(readonly text: string) {}
+    });
+    vi.stubGlobal("speechSynthesis", {
+      speaking: false,
+      pending: false,
+      getVoices: () => [],
+      speak: (u: { text: string }) => spoken.push(u.text),
+      cancel: () => {},
+    });
+
+    const rejectors: Array<(err: Error) => void> = [];
+    class DeferredFailingAudio {
+      src = "";
+      preload = "";
+      playsInline = false;
+      currentTime = 0;
+      duration = 0;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onloadedmetadata: (() => void) | null = null;
+      setAttribute() {}
+      play() {
+        return new Promise<void>((_, reject) => {
+          rejectors.push(reject);
+        });
+      }
+      pause() {}
+    }
+    vi.stubGlobal("Audio", DeferredFailingAudio);
+
+    const audio = new MovieAudio({
+      "Line one": "https://cdn.example.com/line-one.mp3",
+    });
+    audio.say("Line one", "en");
+    audio.hush();
+    for (const reject of rejectors) reject(new Error("aborted"));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(spoken).toEqual([]);
+    audio.dispose();
+  });
+
+  it("uses updated recordings after setRecordings is called", async () => {
+    vi.useRealTimers();
+    const playedUrls: string[] = [];
+    class RecordingAudio {
+      src = "";
+      preload = "";
+      playsInline = false;
+      currentTime = 0;
+      duration = 1;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      onloadedmetadata: (() => void) | null = null;
+      setAttribute() {}
+      play() {
+        playedUrls.push(this.src);
+        return Promise.resolve();
+      }
+      pause() {}
+    }
+    vi.stubGlobal("Audio", RecordingAudio);
+
+    const audio = new MovieAudio();
+    audio.setRecordings({
+      "Hello Ali": "https://cdn.example.com/movies/v1/en/hello-ali-abc123456789.mp3",
+    });
+    audio.say("Hello Ali", "en");
+    expect(playedUrls.filter((u) => !u.startsWith("data:"))).toEqual([
+      "https://cdn.example.com/movies/v1/en/hello-ali-abc123456789.mp3",
+    ]);
+    audio.dispose();
+  });
 });
