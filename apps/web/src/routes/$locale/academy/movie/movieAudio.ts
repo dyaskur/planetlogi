@@ -9,9 +9,10 @@ import {
   speakWebSpeech,
   unlockSharedAudio,
 } from "../../../../components/ttsAudio";
+import { AMBIENCE_RATE, ambienceSamples, type Ambience } from "./ambience";
 import { readingSeconds, type SfxKind } from "./timeline";
 
-/** Narration and sound effects for one movie, with no background music. Every method is safe without audio support. */
+/** Narration, sound effects and quiet nature sounds for one movie. There is never music. Every method is safe without audio support. */
 export class MovieAudio {
   private ctx: AudioContext | null = null;
   /** Every sound passes through here, so cutting it silences sounds that are already scheduled. */
@@ -249,7 +250,28 @@ export class MovieAudio {
     }
   }
 
-  /** Cuts narration and sound effects at once. Later sounds play normally. */
+  /** Plays the sounds of a place in a loop, until the returned function is called. Call `unlock` first. */
+  startAmbience(kind: Ambience): () => void {
+    const ctx = this.ctx;
+    if (!ctx || !this.out || this.muted) return () => {};
+    const samples = ambienceSamples(kind);
+    const buffer = ctx.createBuffer(1, samples.length, AMBIENCE_RATE);
+    buffer.getChannelData(0).set(samples);
+    const loop = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    loop.buffer = buffer;
+    loop.loop = true;
+    gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(1, ctx.currentTime + 1);
+    loop.connect(gain).connect(this.out);
+    loop.start();
+    return () => {
+      loop.stop();
+      gain.disconnect();
+    };
+  }
+
+  /** Cuts narration, sound effects and nature sounds at once. Later sounds play normally. */
   silence() {
     this.hush();
     this.connectOutput();

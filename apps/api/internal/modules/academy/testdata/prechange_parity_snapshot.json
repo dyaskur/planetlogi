@@ -677,7 +677,7 @@
         "lessons": [
           {
             "code": "g1-n10-l1",
-            "title": "Counting Cosmic Objects to 10",
+            "title": "Counting Objects to 10",
             "ageBand": "6-8",
             "completionPct": 0,
             "scrollEarned": false,
@@ -2415,7 +2415,7 @@
         "lessons": [
           {
             "code": "g1-n10-l1",
-            "title": "Menghitung Benda Kosmik sampai 10",
+            "title": "Menghitung Benda sampai 10",
             "ageBand": "6-8",
             "completionPct": 0,
             "scrollEarned": false,
@@ -7041,14 +7041,14 @@
       {
         "code": "g1-n10-l1",
         "topicCode": "g1-numbers-10",
-        "title": "Counting Cosmic Objects to 10",
+        "title": "Counting Objects to 10",
         "ageBand": "6-8",
         "skillCode": "num-count-objects-10",
-        "storyVideoTitle": "Stars on Terra Pebble's Launchpad",
+        "storyVideoTitle": "Birds in the Big Tree",
         "conceptVideoTitle": "One-to-One Counting up to 10",
         "doAndLearn": [
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 1,
             "questionId": "PL-G1-g1_count_objects_10-84773",
             "templateCode": "g1_count_objects_10",
@@ -7057,7 +7057,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 2,
             "questionId": "PL-G1-g1_count_objects_10-84790",
             "templateCode": "g1_count_objects_10",
@@ -7066,7 +7066,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 3,
             "questionId": "PL-G1-g1_count_objects_10-84807",
             "templateCode": "g1_count_objects_10",
@@ -7075,7 +7075,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Count the cosmic objects shown below. How many objects are there?",
+            "stem": "Count the objects shown below. How many objects are there?",
             "index": 4,
             "questionId": "PL-G1-g1_count_objects_10-84824",
             "templateCode": "g1_count_objects_10",
@@ -7150,7 +7150,7 @@
         "title": "1 More and 1 Less",
         "ageBand": "6-8",
         "skillCode": "num-one-more-less",
-        "storyVideoTitle": "Stepping Stones on Moon Base",
+        "storyVideoTitle": "Stepping Stones Across the River",
         "conceptVideoTitle": "Finding One More and One Less",
         "doAndLearn": [
           {
@@ -11549,7 +11549,7 @@
         "title": "Telling Time (O'Clock \u0026 Half Past)",
         "ageBand": "6-8",
         "skillCode": "measure-clock-oclock-half",
-        "storyVideoTitle": "Launch Time at Star Dock",
+        "storyVideoTitle": "The Plane to Grandma's Town",
         "conceptVideoTitle": "Reading the Hour and Minute Hands",
         "doAndLearn": [
           {
@@ -16167,14 +16167,14 @@
       {
         "code": "g1-n10-l1",
         "topicCode": "g1-numbers-10",
-        "title": "Menghitung Benda Kosmik sampai 10",
+        "title": "Menghitung Benda sampai 10",
         "ageBand": "6-8",
         "skillCode": "num-count-objects-10",
-        "storyVideoTitle": "Bintang di Landasan Planet Kerikil",
+        "storyVideoTitle": "Burung di Pohon Besar",
         "conceptVideoTitle": "Menghitung Satu per Satu sampai 10",
         "doAndLearn": [
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 1,
             "questionId": "PL-G1-g1_count_objects_10-84773",
             "templateCode": "g1_count_objects_10",
@@ -16183,7 +16183,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 2,
             "questionId": "PL-G1-g1_count_objects_10-84790",
             "templateCode": "g1_count_objects_10",
@@ -16192,7 +16192,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 3,
             "questionId": "PL-G1-g1_count_objects_10-84807",
             "templateCode": "g1_count_objects_10",
@@ -16201,7 +16201,7 @@
             "skillCode": "num-count-objects-10"
           },
           {
-            "stem": "Hitung benda kosmik di bawah ini. Ada berapa benda semuanya?",
+            "stem": "Hitung benda di bawah ini. Ada berapa benda semuanya?",
             "index": 4,
             "questionId": "PL-G1-g1_count_objects_10-84824",
             "templateCode": "g1_count_objects_10",
@@ -16276,7 +16276,7 @@
         "title": "1 Lebihnya dan 1 Kurangnya",
         "ageBand": "6-8",
         "skillCode": "num-one-more-less",
-        "storyVideoTitle": "Batu Loncatan di Pangkalan Bulan",
+        "storyVideoTitle": "Batu Loncatan di Sungai",
         "conceptVideoTitle": "Mencari 1 Lebihnya dan 1 Kurangnya",
         "doAndLearn": [
           {
@@ -20675,7 +20675,7 @@
         "title": "Membaca Jam (Tepat \u0026 Setengah)",
         "ageBand": "6-8",
         "skillCode": "measure-clock-oclock-half",
-        "storyVideoTitle": "Waktu Peluncuran di Dermaga Bintang",
+        "storyVideoTitle": "Pesawat ke Kota Nenek",
         "conceptVideoTitle": "Membaca Jarum Pendek dan Jarum Panjang",
         "doAndLearn": [
           {

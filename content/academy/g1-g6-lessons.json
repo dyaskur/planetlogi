@@ -2564,12 +2564,12 @@
           "templateCode": "g1_count_objects_10",
           "skillCode": "num-count-objects-10",
           "translations": {
-            "en": "Counting Cosmic Objects to 10",
-            "id": "Menghitung Benda Kosmik sampai 10"
+            "en": "Counting Objects to 10",
+            "id": "Menghitung Benda sampai 10"
           },
           "storyVideo": {
-            "en": "Stars on Terra Pebble's Launchpad",
-            "id": "Bintang di Landasan Planet Kerikil"
+            "en": "Birds in the Big Tree",
+            "id": "Burung di Pohon Besar"
           },
           "conceptVideo": {
             "en": "One-to-One Counting up to 10",
@@ -2618,8 +2618,8 @@
             "id": "1 Lebihnya dan 1 Kurangnya"
           },
           "storyVideo": {
-            "en": "Stepping Stones on Moon Base",
-            "id": "Batu Loncatan di Pangkalan Bulan"
+            "en": "Stepping Stones Across the River",
+            "id": "Batu Loncatan di Sungai"
           },
           "conceptVideo": {
             "en": "Finding One More and One Less",
@@ -6012,8 +6012,8 @@
             "id": "Membaca Jam (Tepat & Setengah)"
           },
           "storyVideo": {
-            "en": "Launch Time at Star Dock",
-            "id": "Waktu Peluncuran di Dermaga Bintang"
+            "en": "The Plane to Grandma's Town",
+            "id": "Pesawat ke Kota Nenek"
           },
           "conceptVideo": {
             "en": "Reading the Hour and Minute Hands",

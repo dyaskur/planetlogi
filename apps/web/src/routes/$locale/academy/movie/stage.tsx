@@ -24,6 +24,7 @@ export const PALETTES = {
   violet: { sky: ["#12103A", "#31277A", "#B0528F"], hill: "#4B3DA6", ground: ["#6D5BD0", "#33298A"], crater: "#2A2178", shine: "#8B7BE8", planet: ["#FDBA74", "#DB2777"] },
   tropica: { sky: ["#08203E", "#0F5C6E", "#F2A65A"], hill: "#0F766E", ground: ["#22A06B", "#0B5D4B"], crater: "#0A4F41", shine: "#6EE7A8", planet: ["#FDE68A", "#F97316"] },
   aquaris: { sky: ["#0A1440", "#1B3F94", "#5CB8E4"], hill: "#1E63A8", ground: ["#2E8BC9", "#134A86"], crater: "#103F75", shine: "#8FD6FF", planet: ["#C4B5FD", "#7C3AED"] },
+  day: { sky: ["#2C86C9", "#6DBBEA", "#CBEBE4"], hill: "#4C9A63", ground: ["#5FAE57", "#2F7A48"], crater: "#2F7A48", shine: "#8AD07A", planet: ["#FEF3C7", "#FBBF24"] },
   lumina: { sky: ["#070B2B", "#152A6B", "#3E5BB8"], hill: "#1B2F78", ground: ["#2A4AA0", "#0E1B4D"], crater: "#0B1640", shine: "#22D3EE", planet: ["#FDE68A", "#0891B2"] },
 } satisfies Record<string, Palette>;
 
@@ -70,7 +71,7 @@ export function localPoint(event: PointerEvent<SVGGraphicsElement>) {
   return new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
 }
 
-/** Sky, planet and ground, with everything else inside the camera. */
+/** Sky, planet and ground, with everything else inside the camera. On Earth, `sky` takes the place of the stars and planet, and the ground has no craters. */
 export function SpaceStage({
   view,
   wall,
@@ -79,6 +80,7 @@ export function SpaceStage({
   X,
   quake = 0,
   planet = { x: 338, y: 54, scale: 1 },
+  sky,
   children,
 }: {
   view: MovieView;
@@ -88,6 +90,7 @@ export function SpaceStage({
   X: (x: number) => number;
   quake?: number;
   planet?: { x: number; y: number; scale: number };
+  sky?: ReactNode;
   children: ReactNode;
 }) {
   const uid = useId().replace(/:/g, "");
@@ -112,7 +115,7 @@ export function SpaceStage({
       </defs>
 
       <rect x={view.x} y={view.y} width={view.w} height={view.h} fill={`url(#${uid}sky)`} />
-      {Array.from({ length: 46 }, (_, i) => (
+      {sky ?? Array.from({ length: 46 }, (_, i) => (
         <circle
           key={i}
           cx={view.x + noise(i, 7) * view.w}
@@ -122,15 +125,15 @@ export function SpaceStage({
           opacity={0.35 + 0.55 * Math.abs(Math.sin(wall * (0.6 + noise(i, 10)) + i))}
         />
       ))}
-      <g transform={`translate(${X(planet.x) - (camX - 200) * 0.25 + Math.sin(wall * 0.25) * 5} ${planet.y - (camY - 220) * 0.2}) scale(${planet.scale})`}>
+      {sky ? null : <g transform={`translate(${X(planet.x) - (camX - 200) * 0.25 + Math.sin(wall * 0.25) * 5} ${planet.y - (camY - 220) * 0.2}) scale(${planet.scale})`}>
         <circle r="34" fill={`url(#${uid}planet)`} />
         <path d="M-52 13 C-32 27 32 5 52 -13 C44 -21 34 -18 31 -14 C40 -8 -20 14 -31 14 C-36 6 -50 7 -52 13 Z" fill="#FDE68A" opacity="0.9" />
-      </g>
+      </g>}
 
       <g transform={`translate(${200 + quake * Math.sin(wall * 47)} ${midY + quake * Math.cos(wall * 39)}) scale(${zoom}) translate(${-X(camX)} ${-(midY + camY - 220)})`}>
         <path d="M-2600 268 H-900 C-560 190 -330 262 -120 236 C40 214 90 246 210 232 C340 216 420 254 560 226 C800 190 1000 260 1300 236 H3000 V900 H-2600 Z" fill={palette.hill} opacity="0.75" />
         <path d="M-2600 262 H-900 C-500 236 -200 262 60 254 C240 248 420 262 700 250 C900 244 1100 262 1300 254 H3000 V900 H-2600 Z" fill={`url(#${uid}ground)`} />
-        {[[40, 300, 26], [365, 296, 20], [150, 432, 34], [330, 424, 24], [-90, 350, 38], [500, 350, 36]].map(([x, y, r]) => (
+        {sky ? null : [[40, 300, 26], [365, 296, 20], [150, 432, 34], [330, 424, 24], [-90, 350, 38], [500, 350, 36]].map(([x, y, r]) => (
           <g key={x}>
             <ellipse cx={X(x!)} cy={y} rx={r} ry={r! * 0.32} fill={palette.crater} opacity="0.55" />
             <ellipse cx={X(x!)} cy={y! + 2} rx={r! * 0.8} ry={r! * 0.2} fill={palette.shine} opacity="0.35" />
@@ -153,6 +156,7 @@ export function AliActor({
   now,
   X,
   jump = 0,
+  outdoor,
   children,
 }: Pick<MovieSceneProps, "at" | "wall" | "calm" | "talking"> & {
   cues: MovieCue[];
@@ -160,6 +164,7 @@ export function AliActor({
   now: string;
   X: (x: number) => number;
   jump?: number;
+  outdoor?: boolean;
   children?: ReactNode;
 }) {
   const enter = calm ? 1 : easeOut(ramp(at(cues[0]!.id), 0, 1.1));
@@ -168,7 +173,7 @@ export function AliActor({
   const step = enter < 1 ? Math.abs(Math.sin(enter * Math.PI * 3)) * 20 : 0;
   return (
     <g transform={`translate(${X(ALI_X) - (1 - enter) * 190} ${GROUND + 10 - jump - step})`}>
-      <Ali pose={waving ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose} wall={wall} talking={talking} calm={calm} />
+      <Ali pose={waving ? { ...pose, right: 145 + (calm ? 0 : Math.sin(wall * 9) * 22) } : pose} wall={wall} talking={talking} calm={calm} outdoor={outdoor} />
       {children}
     </g>
   );

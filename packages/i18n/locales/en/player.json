@@ -96,7 +96,7 @@
     "fractionBar": "Fraction bar: {{num}} of {{den}} equal parts are shaded",
     "rectangle": "Rectangle {{length}} {{unit}} by {{width}} {{unit}}",
     "objectCount": "Objects to count",
-    "singleObject": "Cosmic object",
+    "singleObject": "Object",
     "objectGroups": "{{groups}} equal groups with {{perGroup}} objects in each group",
     "clock": "Analog clock face: {{shortHand}}; {{longHand}}",
     "clockShortExact": "short hand points exactly at {{hour}}",

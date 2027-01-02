@@ -168,7 +168,7 @@ describe("DiagramRenderer", () => {
       expect(group.getAttribute("aria-label")).toBe(locale === "en" ? "Objects to count" : "Benda untuk dihitung");
       const items = group.querySelectorAll('[role="img"]');
       expect(items).toHaveLength(3);
-      items.forEach(item => expect(item.getAttribute("aria-label")).toBe(locale === "en" ? "Cosmic object" : "Benda kosmik"));
+      items.forEach(item => expect(item.getAttribute("aria-label")).toBe(locale === "en" ? "Object" : "Benda"));
     }
     act(() => root.unmount());
   });

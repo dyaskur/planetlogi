@@ -15,7 +15,7 @@ const LESSONS = {
   "g1-mm-l1": { grade: 1, title: "Membaca Jam (Tepat & Setengah)", drag: tapHandStillOnThree },
   "g1-mm-l2": { grade: 1, title: "Mengukur Panjang dengan Satuan", drag: tapFewerBlocks },
   "g1-mm-l3": { grade: 1, title: "Menghitung Total Koin", drag: tapPileWithMoreCoins },
-  "g1-n10-l1": { grade: 1, title: "Menghitung Benda Kosmik sampai 10", drag: tapStarWithOneDot },
+  "g1-n10-l1": { grade: 1, title: "Menghitung Benda sampai 10", drag: tapBirdWithOneSeed },
   "g1-n10-l2": { grade: 1, title: "Mengenal Bilangan Nol", drag: tapRackWithOnePod },
   "g1-n10-l3": { grade: 1, title: "1 Lebihnya dan 1 Kurangnya", drag: tapWrongStepChoice },
   "g1-n10-l4": { grade: 1, title: "Urutan Posisi (ke-1 sampai ke-10)", drag: tapWrongParadeChoice },
@@ -342,12 +342,12 @@ async function dragRocks(page, touch) {
   check(count !== "0/10", "a swipe over the rocks picked none");
 }
 
-async function tapStarWithOneDot(page) {
-  await page.getByRole("button", { name: "Bintang dengan satu titik", exact: true }).first().tap();
+async function tapBirdWithOneSeed(page) {
+  await page.getByRole("button", { name: "Burung dengan satu biji", exact: true }).first().tap();
   await page
-    .locator("dialog p[aria-live]", { hasText: "Cari bintang yang punya dua titik" })
+    .locator("dialog p[aria-live]", { hasText: "Cari burung yang punya dua biji" })
     .waitFor({ state: "attached", timeout: 2_000 })
-    .catch(() => check(false, "tapping a star with one dot gave no hint"));
+    .catch(() => check(false, "tapping a bird with one seed gave no hint"));
 }
 
 async function tapHandStillOnThree(page) {

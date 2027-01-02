@@ -4,6 +4,7 @@ import { Maximize, Pause, Play, RotateCcw, Star, Volume2, VolumeX, X } from "luc
 import type { Locale } from "@planetlogi/i18n";
 import { pickText } from "../conceptWalkthroughs";
 import { warmTtsCapability } from "../../../../components/ttsAudio";
+import type { Ambience } from "./ambience";
 import { MovieAudio } from "./movieAudio";
 import {
   advance,
@@ -50,6 +51,8 @@ export type LessonMovie = {
   /** Frame shown behind the start button. */
   poster: { cue: string; at: number };
   recordings?: Partial<Record<Locale, Record<string, string>>>;
+  /** Quiet sounds of the place, for as long as the movie plays. */
+  ambience?: Ambience;
   /** The same lesson with other numbers. "Watch again" plays the next one, then starts over with this movie. */
   replays?: LessonMovie[];
 };
@@ -186,6 +189,10 @@ export function MoviePlayer({
     },
     [timelines]
   );
+
+  useEffect(() => {
+    if (frame.playing && !muted && movie.ambience) return audio.startAmbience(movie.ambience);
+  }, [audio, frame.playing, movie.ambience, muted]);
 
   const prefetchFrom = useCallback(
     (e: Engine, idx: number) => {

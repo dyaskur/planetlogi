@@ -6,12 +6,13 @@ import { STAR_TRAILS_MOVIE } from "./StarTrailsMovie";
 import { CREW_STICKERS_MOVIE } from "./CrewStickersMovie";
 import { RAIN_TALLIES_MOVIE } from "./RainTalliesMovie";
 import type { ComponentProps } from "react";
+import { AIRPORT_CLOCK_MOVIE } from "./AirportClockMovie";
 import { BAR_MODEL_MOVIE } from "./BarModelMovie";
+import { BIRD_COUNT_MOVIE } from "./BirdCountMovie";
 import { CAMP_STICKERS_MOVIE } from "./CampStickersMovie";
 import { CLOCK_MOVIE } from "./ClockMovie";
 import { CODE_LOCKERS_MOVIE } from "./CodeLockersMovie";
 import { CRYSTAL_CARGO_MOVIE } from "./CrystalCargoMovie";
-import { DOCK_CLOCK_MOVIE } from "./DockClockMovie";
 import { ENERGY_TRAY_MOVIE } from "./EnergyTrayMovie";
 import { FESTIVAL_CROWN_MOVIE } from "./FestivalCrownMovie";
 import { FOGGY_STARS_MOVIE } from "./FoggyStarsMovie";
@@ -28,7 +29,6 @@ import { ROCKET_PARADE_MOVIE } from "./RocketParadeMovie";
 import { ROVER_HATCH_MOVIE } from "./RoverHatchMovie";
 import { ROVER_MOVIE } from "./RoverMovie";
 import { SOLAR_PANELS_MOVIE } from "./SolarPanelsMovie";
-import { STAR_COUNT_MOVIE } from "./StarCountMovie";
 import { STAR_ROCK_MOVIE } from "./StarRockMovie";
 import { STAR_TRAY_MOVIE } from "./StarTrayMovie";
 import { STEPPING_STONES_MOVIE } from "./SteppingStonesMovie";
@@ -39,10 +39,10 @@ import { TWIN_CRYSTALS_MOVIE } from "./TwinCrystalsMovie";
 import { ZERO_PODS_MOVIE } from "./ZeroPodsMovie";
 
 const MOVIES: Record<MovieLesson, LessonMovie> = {
-  "g1-mm-l1": DOCK_CLOCK_MOVIE,
+  "g1-mm-l1": AIRPORT_CLOCK_MOVIE,
   "g1-mm-l2": TOY_SATELLITES_MOVIE,
   "g1-mm-l3": ORBIT_CAFE_MOVIE,
-  "g1-n10-l1": STAR_COUNT_MOVIE,
+  "g1-n10-l1": BIRD_COUNT_MOVIE,
   "g1-n10-l2": ZERO_PODS_MOVIE,
   "g1-n10-l3": STEPPING_STONES_MOVIE,
   "g1-n10-l4": ROCKET_PARADE_MOVIE,
